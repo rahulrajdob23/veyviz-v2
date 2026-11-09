@@ -874,14 +874,29 @@ export class PreparedPolicyOperation implements OnModuleInit,OnModuleDestroy{
           {$ne:['$data.operation.inputHash','$data.releaseAck.inputHash']}]}}]})
       .session(session).maxTimeMS(3000).lean().exec();
     if(pending)throw new ServiceUnavailableException('prepared_policy_operation_drain_required');
+    // Generic provider executions have a local terminal, never an Analytics release acknowledgement.
+    const pendingGeneric=await this.records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.generic-provider-operation',
+      $or:[{'data.state':{$ne:'committed'}},{'data.status':{$ne:'complete'}},{'data.releasePending':{$ne:false}},
+        {'data.operation.version':{$ne:2}},{'data.operation.kind':{$ne:'generic_provider'}},{'data.localTerminal.version':{$ne:1}},
+        {'data.operation.inputHash':{$not:/^[a-f0-9]{64}$/}},{'data.operation.cutHash':{$not:/^[a-f0-9]{64}$/}},
+        {'data.providerExecution.phase':{$ne:'returned'}},{'data.providerExecution.outcome':{$nin:['accepted','rejected','not_invoked']}},
+        {'data.localTerminal.terminalHash':{$not:/^[a-f0-9]{64}$/}},{'data.localTerminal.bindingHash':{$not:/^[a-f0-9]{64}$/}},
+        {$expr:{$or:[{$ne:['$tenantId','$data.localTerminal.tenantId']},{$ne:['$key','$data.localTerminal.operationId']},
+          {$ne:['$tenantId','$data.operation.tenantId']},{$ne:['$tenantId','$data.providerExecution.binding.tenantId']},
+          {$ne:['$data.operation.operationId','$data.localTerminal.operationId']},{$ne:['$data.operation.inputHash','$data.localTerminal.inputHash']},
+          {$ne:['$data.providerExecution.bindingHash','$data.localTerminal.bindingHash']},{$ne:['$data.operation.cutHash','$data.providerExecution.cutHash']},
+          {$ne:['$data.providerExecution.outcome','$data.localTerminal.outcome']}]}}]})
+      .session(session).maxTimeMS(3000).lean().exec();
+    if(pendingGeneric)throw new ServiceUnavailableException('prepared_policy_operation_drain_required');
     if(this.connection.models[DeliveryJobEntity.name]){
       const unsafe=await this.connection.model(DeliveryJobEntity.name).aggregate([
         {$match:{tenantId,i4Execution:{$exists:true}}},
         {$lookup:{from:RESPONSE_POLICY_COLLECTION,let:{operationId:'$i4Execution.operationId',inputHash:'$i4Execution.inputHash',claimToken:'$i4Execution.claimToken',jobId:{$toString:'$_id'},outcome:'$i4Execution.outcome'},
-          pipeline:[{$match:{tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.actionable-operation','data.state':'committed','data.status':'complete','data.releasePending':false,
+          pipeline:[{$match:{tenantId,policyId:sourceControlPolicyId(tenantId),'data.state':'committed','data.status':'complete','data.releasePending':false,
             'data.providerExecution.phase':'returned',$expr:{$and:[{$eq:['$key','$$operationId']},{$eq:['$data.operation.inputHash','$$inputHash']},
               {$eq:['$data.providerExecution.binding.claimToken','$$claimToken']},{$eq:['$data.providerExecution.binding.jobId','$$jobId']},{$eq:['$data.providerExecution.outcome','$$outcome']},
-              {$eq:['$data.releaseAck.operationId','$$operationId']},{$eq:['$data.releaseAck.inputHash','$$inputHash']},{$eq:['$data.releaseAck.terminal','committed']}]}}}],as:'executionOwner'}},
+              {$or:[{$and:[{$eq:['$kind','i4.actionable-operation']},{$eq:['$data.releaseAck.operationId','$$operationId']},{$eq:['$data.releaseAck.inputHash','$$inputHash']},{$eq:['$data.releaseAck.terminal','committed']}]},
+                {$and:[{$eq:['$kind','i4.generic-provider-operation']},{$eq:['$data.localTerminal.operationId','$$operationId']},{$eq:['$data.localTerminal.inputHash','$$inputHash']},{$eq:['$data.localTerminal.outcome','$$outcome']},{$eq:['$data.localTerminal.tenantId',tenantId]}]}]}]}}}],as:'executionOwner'}},
         {$match:{$or:[{'i4Execution.version':{$ne:1}},{'i4Execution.state':{$ne:'returned'}},{'i4Execution.outcome':{$nin:['accepted','rejected','not_invoked']}},
           {$expr:{$ne:[{$size:'$executionOwner'},1]}}]}},{$limit:1},{$project:{_id:1}},
       ]).session(session).option({maxTimeMS:3000}).exec();

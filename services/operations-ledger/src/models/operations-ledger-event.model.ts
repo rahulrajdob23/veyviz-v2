@@ -1,9 +1,28 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { OperationsGenericAlertSourceSchema } from '@veyviz/shared/dist/domain/operations-ledger';
 
 @Schema({ collection: 'operations_ledger_events', versionKey: false, timestamps: true })
 export class OperationsLedgerEventEntity {
   @Prop({ type: Boolean })
   i5Managed?: boolean;
+
+  @Prop({ type: Object })
+  i5Materialization?: Record<string, unknown>;
+
+  @Prop({ type: Object })
+  i5IncidentBinding?: Record<string, unknown>;
+
+  @Prop({ enum:['operations_rule','generic_alert'] })
+  sourceKind?: 'operations_rule'|'generic_alert';
+
+  @Prop({ type:Object })
+  genericSource?: Record<string, unknown>;
+
+  @Prop({ enum:['unverified','bounded'] })
+  sourceTimeAssurance?: 'unverified'|'bounded';
+
+  @Prop({ type:Date })
+  sourceReceivedAt?: Date;
 
   @Prop({ required: true, index: true })
   id!: string;
@@ -14,23 +33,23 @@ export class OperationsLedgerEventEntity {
   @Prop({ required: true, index: true })
   siteId!: string;
 
-  @Prop({ required: true, index: true })
-  areaId!: string;
+  @Prop({ required: function(this:OperationsLedgerEventEntity){return this.sourceKind!=='generic_alert';}, index: true })
+  areaId?: string;
 
-  @Prop({ required: true, index: true })
-  ruleId!: string;
+  @Prop({ required: function(this:OperationsLedgerEventEntity){return this.sourceKind!=='generic_alert';}, index: true })
+  ruleId?: string;
 
-  @Prop({ required: true, index: true })
-  rulePackId!: string;
+  @Prop({ required: function(this:OperationsLedgerEventEntity){return this.sourceKind!=='generic_alert';}, index: true })
+  rulePackId?: string;
 
   @Prop({ required: true })
   title!: string;
 
-  @Prop({ required: true })
-  plainLanguageIssue!: string;
+  @Prop({ required: function(this:OperationsLedgerEventEntity){return this.sourceKind!=='generic_alert';} })
+  plainLanguageIssue?: string;
 
-  @Prop({ required: true })
-  limitation!: string;
+  @Prop({ required: function(this:OperationsLedgerEventEntity){return this.sourceKind!=='generic_alert';} })
+  limitation?: string;
 
   @Prop({ required: true, index: true })
   status!: string;
@@ -59,11 +78,11 @@ export class OperationsLedgerEventEntity {
   @Prop({ type: Object, default: {} })
   measurement!: Record<string, unknown>;
 
-  @Prop({ type: Object, required: true })
-  evidenceHealth!: Record<string, unknown>;
+  @Prop({ type: Object, required: function(this:OperationsLedgerEventEntity){return this.sourceKind!=='generic_alert';} })
+  evidenceHealth?: Record<string, unknown>;
 
-  @Prop({ required: true })
-  financialBasisStatus!: string;
+  @Prop({ required: function(this:OperationsLedgerEventEntity){return this.sourceKind!=='generic_alert';} })
+  financialBasisStatus?: string;
 
   @Prop({ type: [String], default: [] })
   sourceEventIds!: string[];
@@ -115,6 +134,15 @@ export class OperationsLedgerEventEntity {
 export const OperationsLedgerEventSchema = SchemaFactory.createForClass(
   OperationsLedgerEventEntity,
 );
+OperationsLedgerEventSchema.pre('validate',function(){
+  if(this.sourceKind==='generic_alert'){
+    if(this.areaId!==undefined||this.ruleId!==undefined||this.rulePackId!==undefined||!OperationsGenericAlertSourceSchema.safeParse(this.genericSource).success||
+      !this.registryId||this.registryId!==this.cameraId||!this.sourceTimeAssurance||!this.sourceReceivedAt)
+      this.invalidate('genericSource','Generic Alert identity is incomplete or contains rule-only fields');
+  }else if(this.genericSource!==undefined||this.sourceTimeAssurance!==undefined||this.sourceReceivedAt!==undefined){
+    this.invalidate('genericSource','Rule events cannot carry generic Alert identity');
+  }
+});
 OperationsLedgerEventSchema.index({ tenantId: 1, id: 1 }, { unique: true });
 OperationsLedgerEventSchema.index({ tenantId: 1, siteId: 1, occurredAt: -1 });
 OperationsLedgerEventSchema.index({ tenantId: 1, siteId: 1, areaId: 1, occurredAt: -1 });

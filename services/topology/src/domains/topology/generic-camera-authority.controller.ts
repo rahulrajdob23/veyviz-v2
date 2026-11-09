@@ -1,6 +1,5 @@
 import {BadRequestException,Controller,ForbiddenException,ServiceUnavailableException} from '@nestjs/common';
 import {MessagePattern,Payload} from '@nestjs/microservices';
-import {z} from 'zod';
 import {GENERIC_CAMERA_AUTHORITY_COMMANDS,GenericCameraAuthorityReadV1Schema,GenericCameraAuthorityReadResultV1Schema,GenericCameraAuthorityEnrollV1Schema} from '@veyviz/contracts/dist/generic-camera-authority-v1';
 import {requireInternalServiceToken} from '../internal-auth';
 import {SitesService} from '../../services/sites.service';
@@ -14,18 +13,20 @@ export class GenericCameraAuthorityController {
   constructor(private readonly owner:GenericCameraScopeCommandService,private readonly sites:SitesService,private readonly iam:IamAuthorizationClient,private readonly remote:GenericCameraAuthorityClient){}
   @MessagePattern({cmd:GENERIC_CAMERA_AUTHORITY_COMMANDS.read})
   async read(@Payload() raw:unknown){
-    const carrier=z.object({internalToken:z.string()}).passthrough().safeParse(raw);
-    if(!carrier.success)throw new BadRequestException('Invalid camera authority request');
-    requireInternalServiceToken(carrier.data,'topology camera authority');
-    const {internalToken:_token,...body}=carrier.data,input=GenericCameraAuthorityReadV1Schema.safeParse(body);
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Invalid camera authority request');
+    const {internalToken,...body}=raw as Record<string,unknown>;
+    if(typeof internalToken!=='string')throw new BadRequestException('Invalid camera authority request');
+    requireInternalServiceToken({internalToken},'topology camera authority');
+    const input=GenericCameraAuthorityReadV1Schema.safeParse(body);
     if(!input.success)throw new BadRequestException('Invalid camera authority request');
     return GenericCameraAuthorityReadResultV1Schema.parse(await this.owner.readCommand(input.data.tenantId,input.data.commandId));
   }  @MessagePattern({cmd:GENERIC_CAMERA_AUTHORITY_COMMANDS.enroll})
   async enroll(@Payload() raw:unknown){
-    const carrier=z.object({internalToken:z.string()}).passthrough().safeParse(raw);
-    if(!carrier.success)throw new BadRequestException('Invalid camera enrollment');
-    requireInternalServiceToken(carrier.data,'topology camera enrollment');
-    const {internalToken:_token,...body}=carrier.data,input=GenericCameraAuthorityEnrollV1Schema.safeParse(body);
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new BadRequestException('Invalid camera enrollment');
+    const {internalToken,...body}=raw as Record<string,unknown>;
+    if(typeof internalToken!=='string')throw new BadRequestException('Invalid camera enrollment');
+    requireInternalServiceToken({internalToken},'topology camera enrollment');
+    const input=GenericCameraAuthorityEnrollV1Schema.safeParse(body);
     if(!input.success)throw new BadRequestException('Invalid camera enrollment');
     const request=input.data,camera=await this.sites.assertActiveCamera(request.registryId,request.tenantId);
     if(camera.id!==request.registryId)throw new ForbiddenException('Camera enrollment scope denied');

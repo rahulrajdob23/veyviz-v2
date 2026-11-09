@@ -827,7 +827,7 @@ function ExceptionTable({
                   </div>
                 </td>
                 <td className="px-4 py-4 align-top">
-                  <div className="font-medium">{areaDisplayName(area, event.areaId)}</div>
+                  <div className="font-medium">{event.sourceKind==='generic_alert'?term('generic_alert'):areaDisplayName(area, event.areaId)}</div>
                   <div className="text-muted-foreground text-xs">
                     {cameraDisplayName(event.cameraId, { area })}
                   </div>
@@ -835,7 +835,7 @@ function ExceptionTable({
                 <td className="max-w-md px-4 py-4 align-top">
                   <div className="font-medium">{event.title}</div>
                   <div className="text-muted-foreground mt-1 text-xs leading-5">
-                    {event.plainLanguageIssue}
+                    {event.plainLanguageIssue??event.title}
                   </div>
                 </td>
                 <td className="px-4 py-4 align-top">
@@ -2088,7 +2088,7 @@ function ExceptionDetailSheet({
         <SheetHeader>
           <SheetTitle>{event?.title ?? 'Exception detail'}</SheetTitle>
           <SheetDescription>
-            {areaDisplayName(area, event?.areaId ?? 'Selected area')} -{' '}
+            {event?.sourceKind==='generic_alert'?term('generic_alert'):areaDisplayName(area, event?.areaId ?? 'Selected area')} -{' '}
             {cameraDisplayName(event?.cameraId, { area })} - {formatDateTime(event?.occurredAt)}
           </SheetDescription>
         </SheetHeader>
@@ -2101,7 +2101,9 @@ function ExceptionDetailSheet({
           <div className="mt-4 grid gap-4">
             {manualReview && <p>{locale.startsWith('ar') ? 'مراجعة يدوية للموظفين. حالة الأتمتة غير متاحة في هذا العرض.' : 'Manual staff review. Automation status is unavailable in this view.'}</p>}
             <DetailSection title={opsCopy.whatHappened} icon={ClipboardList}>
-              <p>{event.plainLanguageIssue}</p>
+              <p>{event.plainLanguageIssue??event.title}</p>
+              {event.sourceKind==='generic_alert'&&<p className="text-muted-foreground mt-2">{term(`producer_reported_${event.sourceTimeAssurance}`)}{' '}
+                {locale.startsWith('ar')?'استُلم في: ':'Received: '}{formatDateTime(event.sourceReceivedAt)}</p>}
             </DetailSection>
             <DetailSection title={opsCopy.evidence} icon={Camera}>
               <div className="rounded-md border border-slate-700 bg-slate-950 p-4 text-white">
@@ -2119,15 +2121,15 @@ function ExceptionDetailSheet({
             </DetailSection>
             <div className="grid gap-4 lg:grid-cols-2">
               <DetailSection title={opsCopy.operationalContext} icon={CalendarClock}>
-                <Fact label={opsCopy.area} value={areaDisplayName(area, event.areaId)} />
-                <Fact
-                  label={opsCopy.ruleTemplate}
-                  value={rule?.name?.trim() ? displayResourceName(rule.name, 'rule', locale) : term(rule?.rulePackId ?? event.rulePackId)}
-                />
+                {event.sourceKind==='generic_alert'?<Fact label={locale.startsWith('ar')?'المصدر':'Source'} value={term('generic_alert')} />:<>
+                  <Fact label={opsCopy.area} value={areaDisplayName(area, event.areaId)} />
+                  <Fact label={opsCopy.ruleTemplate}
+                    value={rule?.name?.trim() ? displayResourceName(rule.name, 'rule', locale) : term(rule?.rulePackId ?? event.rulePackId)} />
+                </>}
                 <Fact label={opsCopy.financialBasis} value={term(event.financialBasisStatus)} />
               </DetailSection>
               <DetailSection title={opsCopy.whatThisProves} icon={ShieldCheck}>
-                <p>{event.limitation}</p>
+                <p>{event.limitation??term(undefined)}</p>
                 <p className="text-muted-foreground mt-2">{opsCopy.theSystemDoesNotClaimLegal}</p>
               </DetailSection>
             </div>

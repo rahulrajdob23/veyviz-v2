@@ -198,6 +198,8 @@ export const DASHBOARD_MESSAGES = {
         historyLoading: 'Loading source detections…',
         historyUnavailable: 'Detection history could not be loaded.',
         historyRetry: 'Retry',
+        taskAcceptanceOverdue: 'Task acceptance deadline overdue',
+        taskAttendanceOverdue: 'Task attendance deadline overdue',
         measurement: '{label}: {value} · Limit: {limit}',
         measurementWithoutLimit: '{label}: {value} · Limit not reported',
         measurementLabels: {
@@ -558,6 +560,8 @@ export const DASHBOARD_MESSAGES = {
         historyUnavailable:
           '\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0633\u062c\u0644 \u0627\u0644\u0627\u0643\u062a\u0634\u0627\u0641\u0627\u062a.',
         historyRetry: 'إعادة المحاولة',
+        taskAcceptanceOverdue: 'تم تجاوز الموعد النهائي لقبول المهمة',
+        taskAttendanceOverdue: 'تم تجاوز الموعد النهائي للحضور إلى المهمة',
         measurement: '{label}: {value} · الحد: {limit}',
         measurementWithoutLimit: '{label}: {value} · لم يُذكر الحد',
         measurementLabels: {

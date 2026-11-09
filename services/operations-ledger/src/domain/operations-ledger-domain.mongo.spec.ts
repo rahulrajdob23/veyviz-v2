@@ -8,11 +8,16 @@ import { OperationsLedgerSettingsEntity, OperationsLedgerSettingsSchema } from '
 import { OperationsAlertTriageTenantFenceEntity, OperationsAlertTriageTenantFenceSchema } from '../models/operations-alert-triage-tenant-fence.model';
 import { OperationsEscalationEntity, OperationsEscalationSchema } from '../models/operations-escalation.model';
 import { OperationsTaskWorkflowEntity, OperationsTaskWorkflowSchema } from '../models/operations-task-workflow.model';
+import { OperationsObservationEntity, OperationsObservationSchema } from '../models/operations-observation.model';
+import { readAlertsIncidentTaskOpening,readAlertsGenericIncidentTaskOpening } from '../services/incident-task-opening.client';
+import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
+import {StaffTaskAssignResultSchema} from '@veyviz/contracts/dist/staff-follow-up-v1';
+jest.mock('../services/incident-task-opening.client',()=>({readAlertsIncidentTaskOpening:jest.fn(),readAlertsGenericIncidentTaskOpening:jest.fn()}));
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 const databaseName = `veyviz_i5_ledger_${randomUUID().replace(/-/g, '')}`;
 const ownedDatabase = /^veyviz_i5_ledger_[a-f0-9]{32}$/;
-const collections = ['operations_audit_logs', 'operations_ledger_events', 'operations_ledger_outbox_events', 'operations_ledger_settings', 'operations_escalations', 'operations_alert_triage_tenant_fences', 'operations_task_workflows'];
+const collections = ['operations_audit_logs', 'operations_ledger_events', 'operations_ledger_outbox_events', 'operations_ledger_settings', 'operations_escalations', 'operations_alert_triage_tenant_fences', 'operations_task_workflows','operations_observations'];
 const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
 const policy = { revision: 'current', attendanceDueMs: 60000, escalationRoleId: 'role-supervisor',
   transitionRoles: Object.fromEntries(actions.map(action => [action, ['supervisor']])),
@@ -27,6 +32,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
   let escalations: Model<OperationsEscalationEntity>;
   let domain: OperationsLedgerDomainService;
   let workflows: Model<OperationsTaskWorkflowEntity>;
+  let observations: Model<OperationsObservationEntity>;
 
   beforeAll(async () => {
     if (!uri) throw new Error('ALERTS_INTEGRATION_MONGO_URI required');
@@ -46,19 +52,20 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     escalationSchema.pre('save', function () { if (this.target === 'fixture-failed-role') throw new Error('fixture_escalation_failure'); });
     escalations = connection.model(OperationsEscalationEntity.name, escalationSchema);
     workflows = connection.model(OperationsTaskWorkflowEntity.name, OperationsTaskWorkflowSchema);
-    for (const model of [events, audits, outbox, settings, escalations, workflows] as Model<any>[]) {
+    observations = connection.model(OperationsObservationEntity.name,OperationsObservationSchema);
+    for (const model of [events, audits, outbox, settings, escalations, workflows,observations] as Model<any>[]) {
       if (!collections.includes(model.collection.name)) throw new Error('Unowned fixture collection');
       await model.createCollection();
       await model.createIndexes();
     }
     domain = Object.create(OperationsLedgerDomainService.prototype) as OperationsLedgerDomainService;
-    Object.assign(domain, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, escalationModel: escalations, workflows, escalationRoleActive: jest.fn().mockResolvedValue(true), staffAssigneesEligible: jest.fn().mockResolvedValue(true) });
+    Object.assign(domain, { eventModel: events, auditModel: audits, outboxModel: outbox, settingsModel: settings, observationModel:observations,escalationModel: escalations, workflows, escalationRoleActive: jest.fn().mockResolvedValue(true), staffAssigneesEligible: jest.fn().mockResolvedValue(true) });
   }, 60000);
 
   beforeEach(async () => {
     Object.assign(domain, { escalationRoleActive: jest.fn().mockResolvedValue(true), staffAssigneesEligible: jest.fn().mockResolvedValue(true) });
     await connection.model(OperationsAlertTriageTenantFenceEntity.name).deleteMany({});
-    await Promise.all([events.deleteMany({}), audits.deleteMany({}), outbox.deleteMany({}), settings.deleteMany({}), escalations.deleteMany({}), workflows.deleteMany({})]);
+    await Promise.all([events.deleteMany({}), audits.deleteMany({}), outbox.deleteMany({}), settings.deleteMany({}), escalations.deleteMany({}), workflows.deleteMany({}),observations.deleteMany({})]);
     await settings.create({ tenantId: 'tenant', enabled: true, enabledSiteIds: [], rulePacks: [], updatedBy: 'fixture', taskPolicy: policy });
   });
 
@@ -78,6 +85,70 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       status: 'open', occurredAt: new Date(0), cameraId: 'camera', evidenceHealth: {}, evidenceRefs: { recordingId: 'recording' },
       financialBasisStatus: 'unknown', priority: 'medium', version: 1, incidentLocked: false, ...(task ? { task } : {}) } as any);
   }
+
+  it('atomically binds a proven opening without triage and recovers the original receipt after task progression',async()=>{
+    const configured={...policy,revision:'r1'};
+    await domain.writeTaskPolicy({tenantId:'tenant',actorId:'admin',actorRole:'supervisor',commandId:'v2-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:['camera'],allowedCameraIds:['camera'],policy:configured});
+    await seed('v2-event');
+    const opening={version:1 as const,tenantId:'tenant',incidentId:'incident',siteId:'site',registryId:'camera',ruleId:'alerts-rule',episodeId:'episode',openingAlertId:'alert',sourceEventId:'source',openedAt:'2026-01-01T00:00:00.000Z',openingHash:'a'.repeat(64),workspaceGeneration:1};
+    jest.mocked(readAlertsIncidentTaskOpening).mockResolvedValue(opening);
+    const source={version:1,tenantId:'tenant',registryId:'camera',siteId:'site',sourceEventId:'source',acceptedEventId:'accepted-event',envelopeDigest:'b'.repeat(64)};
+    await observations.create({id:'obs',tenantId:'tenant',siteId:'site',cameraId:'camera',registryId:'camera',observedAt:new Date(),observationType:'tracking_count',i5AcceptedSource:source});
+    const proof={version:1,tenantId:'tenant',registryId:'camera',siteId:'site',ledgerEventId:'v2-event',materializationIdempotencyKey:'seed-v2-event',sourceEventId:'source',acceptedEventId:'accepted-event',observationIds:['obs'],ledgerRuleId:'rule',envelopeDigest:'b'.repeat(64)};
+    await events.updateOne({id:'v2-event'},{$set:{registryId:'camera',sourceEventIds:['source'],observationIds:['obs'],i5Materialization:{...proof,digest:ruleEpisodeHash(proof)}}});
+    const body={decisionId:'v2-decision',opening:{incidentId:'incident',siteId:'site',registryId:'camera',ruleId:'alerts-rule',episodeId:'episode',openingAlertId:'alert',sourceEventId:'source'},workflowId:'north',revision:'r1',ownerId:'staff'};
+    const digest=ruleEpisodeHash({version:2,tenantId:'tenant',body});
+    expect(await domain.readStaffAssignment('tenant',{decisionId:'v2-decision',assignmentVersion:2,digest})).toMatchObject({status:'absent'});
+    for(const field of ['incidentId','siteId','registryId','ruleId','episodeId','openingAlertId','sourceEventId'] as const){
+      await expect(domain.assignStaffTaskV2('tenant',{...body,opening:{...body.opening,[field]:'foreign'}})).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    }
+    await events.updateOne({id:'v2-event'},{$set:{'i5Materialization.digest':'c'.repeat(64)}});
+    await expect(domain.assignStaffTaskV2('tenant',body)).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    await events.updateOne({id:'v2-event'},{$set:{'i5Materialization.digest':ruleEpisodeHash(proof)}});
+    await observations.updateOne({id:'obs'},{$set:{'i5AcceptedSource.sourceEventId':'foreign'}});
+    await expect(domain.assignStaffTaskV2('tenant',body)).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    await observations.updateOne({id:'obs'},{$set:{'i5AcceptedSource.sourceEventId':'source'}});
+    await seed('ambiguous-v2');await events.updateOne({id:'ambiguous-v2'},{$set:{registryId:'camera',sourceEventIds:['source']}});
+    await expect(domain.assignStaffTaskV2('tenant',body)).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    await events.deleteOne({id:'ambiguous-v2'});
+    expect((await events.findOne({id:'v2-event'}).lean())?.task).toBeUndefined();
+    expect(await audits.countDocuments({entityId:'v2-event'})).toBe(0);expect(await outbox.countDocuments({eventId:'v2-event'})).toBe(0);
+    const assigned=await domain.assignStaffTaskV2('tenant',body);
+    expect(assigned).toMatchObject({eventId:'v2-event',state:'assigned'});
+    const event=await events.findOne({id:'v2-event'}).lean();expect(event?.i5IncidentBinding).toMatchObject({incidentId:'incident',ledgerEventId:'v2-event',ruleId:'alerts-rule',openingHash:'a'.repeat(64)});
+    expect(await domain.readStaffAssignment('tenant',{decisionId:'v2-decision',assignmentVersion:2,digest:'c'.repeat(64)})).toMatchObject({status:'conflict'});
+    await events.updateOne({id:'v2-event'},{$set:{'task.state':'accepted'},$inc:{version:1}});
+    expect(await domain.readStaffAssignment('tenant',{decisionId:'v2-decision',assignmentVersion:2,digest})).toMatchObject({status:'committed',outcome:assigned});
+    expect(await audits.countDocuments({entityId:'v2-event',action:'task.assign'})).toBe(1);expect(await outbox.countDocuments({eventId:'v2-event'})).toBe(1);
+  });
+
+  it('preserves the generic source marker on genuine owner-scheduled acceptance and attendance overdue rows',async()=>{
+    // The Alerts opening RPC is a fixture double; task and scheduler writes use real Mongo.
+    await domain.writeTaskPolicy({tenantId:'tenant',actorId:'admin',actorRole:'supervisor',commandId:'generic-deadline-policy',expectedRevision:null,
+      workflowId:'north',name:'North',cameraIds:['camera'],allowedCameraIds:['camera'],policy:{...policy,revision:'r1',acceptanceDueMs:1000}});
+    const opening={sourceKind:'generic_alert' as const,incidentId:'incident',siteId:'site',registryId:'camera',openingAlertId:'source',sourceEventId:'source',sourceActionableId:'source-action',
+      sourceActionableHash:'a'.repeat(64),admissionDigest:'b'.repeat(64),catalogBindingDigest:'c'.repeat(64)};
+    const retained={version:1 as const,tenantId:'tenant',workspaceGeneration:1,opening,
+      display:{typeKey:'custom-a',typeLabel:'Custom A',category:'operational',severity:'medium',occurredAtMs:1000,receivedAtMs:2000,timeAssurance:'unverified'},
+      evidence:{available:true as const,refs:{snapshotObjectId:'tenants/tenant/alerts/source/snapshot.jpg'}}} as const;
+    jest.mocked(readAlertsGenericIncidentTaskOpening).mockResolvedValue(retained);
+    const request={decisionId:'generic-decision',opening,workflowId:'north',revision:'r1',ownerId:'staff'};
+    const assigned=StaffTaskAssignResultSchema.parse(await domain.assignStaffTaskV2('tenant',request));
+    expect((await events.findOne({tenantId:'tenant',id:assigned.eventId}).lean())?.evidenceRefs).toEqual(retained.evidence.refs);
+    jest.mocked(readAlertsGenericIncidentTaskOpening).mockResolvedValue({...retained,evidence:{available:true,refs:{snapshotObjectId:'tenants/tenant/alerts/source/changed.jpg'}}});
+    expect(await domain.assignStaffTaskV2('tenant',request)).toEqual(assigned);
+    await expect(domain.assignStaffTaskV2('tenant',{...request,decisionId:'conflicting-evidence'})).rejects.toThrow('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    expect((await events.findOne({tenantId:'tenant',id:assigned.eventId}).lean())?.evidenceRefs).toEqual(retained.evidence.refs);
+    await events.updateOne({tenantId:'tenant',id:assigned.eventId},{$set:{'task.acceptanceDueAt':new Date(0),'task.nextAcceptanceCheckAt':new Date(0),'task.dueAt':new Date(0)}});
+    expect(await domain.runAcceptanceDueTasks({tenantId:'tenant',limit:10})).toMatchObject({emitted:1});
+    const acceptance=await outbox.findOne({tenantId:'tenant',eventId:assigned.eventId,eventType:'operations.ledger.task.acceptance-overdue.v1'}).lean().exec();
+    expect(acceptance?.envelope).toMatchObject({sourceKind:'generic_alert',taskCycleId:assigned.taskCycleId,taskPolicyRevision:'r1'});
+    expect(await domain.readCurrentStaffTask('tenant',{eventId:assigned.eventId,taskCycleId:assigned.taskCycleId,registryId:'camera'})).toMatchObject({available:true,acceptanceDueAt:0,acceptanceOverdueAt:expect.any(Number)});
+    expect(await domain.runDueTasks({tenantId:'tenant',limit:10})).toMatchObject({emitted:1});
+    const attendance=await outbox.findOne({tenantId:'tenant',eventId:assigned.eventId,eventType:'operations.ledger.action.overdue.v1'}).lean().exec();
+    expect(attendance?.envelope).toMatchObject({sourceKind:'generic_alert',taskCycleId:assigned.taskCycleId,taskPolicyRevision:'r1'});
+    expect(await domain.readCurrentStaffTask('tenant',{eventId:assigned.eventId,taskCycleId:assigned.taskCycleId,registryId:'camera'})).toMatchObject({available:true,dueAt:0,overdueAt:expect.any(Number)});
+  });
 
   it('rechecks the exact assignee against the current canonical camera and policy before a human assignment', async () => {
     await seed('assignment-valid'); await events.updateOne({ id: 'assignment-valid' }, { $set: { registryId: 'canonical-camera', cameraId: 'display-camera' } });

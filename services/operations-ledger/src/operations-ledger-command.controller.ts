@@ -80,11 +80,25 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.tasks.action.v1', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.incidents.task-context.v1' })
+  incidentTaskContext(@Payload() payload: unknown) {
+    return this.delegate('operations.ledger.incidents.task-context.v1', payload);
+  }
+
   @MessagePattern({ cmd: 'operations.ledger.staff-workflow.read.v1' })
   staffWorkflow(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-workflow.read.v1', payload); }
 
   @MessagePattern({ cmd: 'operations.ledger.staff-task.assign.v1' })
   staffTaskAssign(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-task.assign.v1', payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.staff-task.assign.v2' })
+  staffTaskAssignV2(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-task.assign.v2', payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.staff-task.assignment.read.v1' })
+  staffTaskAssignmentRead(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-task.assignment.read.v1', payload); }
+
+  @MessagePattern({ cmd: 'operations.ledger.staff-task.current.read.v1' })
+  staffTaskCurrentRead(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-task.current.read.v1', payload); }
 
   @MessagePattern({ cmd: 'operations.ledger.tasks.capabilities.v1' })
   taskCapabilities(@Payload() payload: unknown) {

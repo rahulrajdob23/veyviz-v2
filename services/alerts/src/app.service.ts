@@ -1156,6 +1156,8 @@ export class AppService {
       return { digest: input.digest, result: { incidentId, eventId, manual: true as const } };
     });
   }
+  usesNotificationSourceCapture(runtime:unknown):boolean { return runtime!==undefined&&runtime!==null&&this.notificationSourceCapture===runtime; }
+
   private alertCameraIdentity(tenantId:string,lookup:CameraLookupResult):string {
     const camera=lookup.camera,localId=(camera as {_id?:unknown})._id;
     if(lookup.source==='local'&&!localId)throw new ServiceUnavailableException('alert_ingest_camera_admission_unavailable');

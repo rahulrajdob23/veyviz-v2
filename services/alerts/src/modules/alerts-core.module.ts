@@ -1,6 +1,10 @@
 import {AlertsMeasurementProjectionController} from '../notification-decisions/alerts-measurement-projection.controller';
 import {GenericCameraAuthorityController} from '../response-policy/generic-camera-authority.controller';
 import {GenericCameraScopeProjection} from '../response-policy/response-policy-v2-generic-camera-authority';
+import {GenericLedgerOpeningController,GenericLedgerFactController} from '../response-policy/generic-ledger-opening.controller';
+import {ResponsePolicyV2GenericLedgerOpening} from '../response-policy/response-policy-v2-generic-ledger-opening';
+import {ResponsePolicyGenericLedgerFactOwner} from '../response-policy/response-policy-generic-ledger-fact.owner';
+import {ResponsePolicyGenericTaskClosureOwner} from '../response-policy/response-policy-generic-task-closure.owner';
 import {MongoModule} from '../config/mongo.module';
 import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
 import {CountReaderReleaseController,D4_COUNT_READER_OWNER} from '../response-policy/count-reader-release.controller';
@@ -78,6 +82,8 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    GenericLedgerOpeningController,
+    GenericLedgerFactController,
     GenericCameraAuthorityController,
     AlertsMeasurementProjectionController,
     CountReaderReleaseController,
@@ -95,6 +101,14 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    {provide:ResponsePolicyGenericTaskClosureOwner,inject:[getConnectionToken()],
+      useFactory:(connection:Connection)=>new ResponsePolicyGenericTaskClosureOwner(connection)},
+    {provide:ResponsePolicyGenericLedgerFactOwner,inject:[getConnectionToken(),AlertsWorkspaceStore,AlertsIncidentJournalService,ResponsePolicyV2GenericLedgerOpening],
+      useFactory:(connection:Connection,workspace:AlertsWorkspaceStore,journal:AlertsIncidentJournalService,opening:ResponsePolicyV2GenericLedgerOpening)=>
+        new ResponsePolicyGenericLedgerFactOwner(connection,workspace,journal,opening)},
+    {provide:ResponsePolicyV2GenericLedgerOpening,inject:[getConnectionToken(),AlertsWorkspaceStore,NotificationRuntime,GenericCameraScopeProjection,AlertsMediaOwnerService],
+      useFactory:(connection:Connection,workspace:AlertsWorkspaceStore,runtime:NotificationRuntime,camera:GenericCameraScopeProjection,media:AlertsMediaOwnerService)=>
+        new ResponsePolicyV2GenericLedgerOpening(connection,workspace,runtime.healthSourceOwner(),camera,media)},
     {provide:GenericCameraScopeProjection,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new GenericCameraScopeProjection(connection)},
     {provide:ConfiguredCountReaderReleaseAuthority,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new ConfiguredCountReaderReleaseAuthority(connection)},
     {provide:D4_COUNT_READER_OWNER,inject:[getConnectionToken(),ConfiguredCountReaderReleaseAuthority],useFactory:(connection:Connection,authority:ConfiguredCountReaderReleaseAuthority)=>new CountReaderCompatibilityOwner(connection,authority)},
@@ -111,7 +125,21 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},
     {provide:'I3_PREDICATE_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_PREDICATE_PATH_QUALIFIED??'false')},
     {provide:'I3_GENERIC_POINT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_GENERIC_POINT_PATH_QUALIFIED??'false')},
+    {provide:'I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED??'false')},
     ResponsePolicyStaffOutboxDispatcher,
+    {provide:'I3_GENERIC_INITIAL_EFFECT_BINDING',inject:[NotificationRuntime,ResponsePolicyStaffOutboxDispatcher,
+      ResponsePolicyV2GenericLedgerOpening,ResponsePolicyGenericLedgerFactOwner,ResponsePolicyGenericTaskClosureOwner,'I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED'],
+      useFactory:(runtime:NotificationRuntime,staff:ResponsePolicyStaffOutboxDispatcher,opening:ResponsePolicyV2GenericLedgerOpening,
+        fact:ResponsePolicyGenericLedgerFactOwner,closure:ResponsePolicyGenericTaskClosureOwner,qualified:boolean)=>({
+          // The initialized poller and actual owner identities are checked after module initialization.
+          onApplicationBootstrap(){
+            if(qualified!==true)return;
+            if(!(runtime instanceof NotificationRuntime)||!(staff instanceof ResponsePolicyStaffOutboxDispatcher)||
+              !(opening instanceof ResponsePolicyV2GenericLedgerOpening)||!(fact instanceof ResponsePolicyGenericLedgerFactOwner)||
+              !(closure instanceof ResponsePolicyGenericTaskClosureOwner))throw new Error('generic_effect_receivers_unavailable');
+            runtime.installGenericInitialEffects(staff,opening,fact,closure);
+          },
+        })},
     {provide:'I4_TASK_CLOSURE_OWNER',inject:[getConnectionToken(),NotificationRuntime],
       useFactory:(connection:Connection,runtime:NotificationRuntime)=>{const capability=runtime.resolutionExecutionCapability();return capability?new ResponsePolicyTaskClosureOwner(connection,capability):undefined;}},
     {provide:ResponsePolicyTaskClosureDispatcher,inject:[AlertsOutboxStore,{token:'I4_TASK_CLOSURE_OWNER',optional:true}],
@@ -173,7 +201,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner,ResponsePolicyTopologyScope,NotificationRuntime],
       useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner,topology:ResponsePolicyTopologyScope,runtime:NotificationRuntime)=>{
         const ledger=runtime.ledgerPolicyCapability();topology.bindLedgerSources(ledger);
-        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability(),()=>hasMountedPredicateOwner(runtime),()=>runtime.v2NativeOccurrenceCapability(),()=>runtime.v2GenericPointCapability());
+        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability(),()=>hasMountedPredicateOwner(runtime),()=>runtime.v2NativeOccurrenceCapability(),()=>runtime.v2GenericPointCapability(),()=>runtime.v2GenericInitialEffectsCapability());
       }},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{

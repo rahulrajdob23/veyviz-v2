@@ -11,6 +11,19 @@ it('reads an exact authorized event without relying on the queue', async () => {
  expect(await readLinkedIncidentEvent('scope-a', 'event-a', 'tenant-a', 'site-a', signal)).toMatchObject(event);
  expect(fetchMock).toHaveBeenCalledWith('scope-a', '/web-api/operations-ledger/exceptions/event-a', expect.objectContaining({ signal }));
 });
+it('reads a committed generic Alert task without inventing Operations identities',async()=>{
+ const {areaId:_area,rulePackId:_pack,...base}=event;
+ const generic={...base,sourceKind:'generic_alert',registryId:'camera-a',sourceEventIds:['source'],sourceTimeAssurance:'unverified',
+  sourceReceivedAt:'2026-11-04T00:00:01Z',genericSource:{incidentId:'incident',openingAlertId:'source',sourceEventId:'source',sourceActionableId:'SOURCE',
+    sourceActionableHash:'a'.repeat(64),admissionDigest:'b'.repeat(64),catalogBindingDigest:'c'.repeat(64)}};
+ fetchMock.mockResolvedValueOnce(response(generic));
+ expect(await readLinkedIncidentEvent('scope-a','event-a','tenant-a','site-a',new AbortController().signal)).toMatchObject(generic);
+ for(const changed of [{...generic,areaId:'invented'},{...generic,rulePackId:'invented'},
+  {...generic,registryId:'other'},{...generic,sourceEventIds:['other']},{...generic,genericSource:{...generic.genericSource,ruleId:'invented'}}]){
+  fetchMock.mockResolvedValueOnce(response(changed));
+  await expect(readLinkedIncidentEvent('scope-a','event-a','tenant-a','site-a',new AbortController().signal)).rejects.toThrow();
+ }
+});
 it.each([{ ...event, id: 'other' }, { ...event, tenantId: 'tenant-b' }, { ...event, siteId: 'site-b' }, null])('rejects mismatched or missing event', async value => {
  fetchMock.mockResolvedValueOnce(response(value)); await expect(readLinkedIncidentEvent('scope-a', 'event-a', 'tenant-a', 'site-a', new AbortController().signal)).rejects.toThrow();
 });

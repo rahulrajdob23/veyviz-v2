@@ -15,7 +15,7 @@ type SourceEvent = {
   payload?: Record<string, unknown>;
 };
 
-type LedgerFact = { id: string; occurredAt: number; action?: string; actorId?: string; hasEvidence: boolean };
+type LedgerFact = { id: string; occurredAt: number; action?: string; actorId?: string; hasEvidence: boolean; deadlineKind?: 'acceptance' | 'attendance' };
 
 export function IncidentEventHistory({
   incidentId,
@@ -103,7 +103,9 @@ export function IncidentEventHistory({
         {timeline?.map((entry) => entry.kind === 'task' ? (
           <article className="border-border/50 space-y-1 border-t pt-3" key={`task-${entry.key}`}>
             <time className="text-muted-foreground block">{new Date(entry.time).toLocaleString()}</time>
-            <p className="text-foreground">Task {entry.fact.action ?? 'updated'}{entry.fact.actorId ? ` ${entry.fact.action === 'overdue' ? '- assigned by' : 'by'} ${entry.fact.actorId}` : ''}</p>
+            <p className="text-foreground">{entry.fact.action === 'overdue' && entry.fact.deadlineKind
+              ? t(entry.fact.deadlineKind === 'acceptance' ? 'taskAcceptanceOverdue' : 'taskAttendanceOverdue')
+              : `Task ${entry.fact.action ?? 'updated'}`}{entry.fact.actorId ? ` by ${entry.fact.actorId}` : ''}</p>
             {entry.fact.hasEvidence && <p className="text-muted-foreground">Evidence recorded</p>}
           </article>
         ) : (

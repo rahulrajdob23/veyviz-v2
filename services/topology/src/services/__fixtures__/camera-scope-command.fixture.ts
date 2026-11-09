@@ -4,9 +4,9 @@ export function cameraScopeUnitBoundary() {
   const session = { inTransaction: () => true };
   const commands = {
     canonical: jest.fn(async (_session: typeof session, tenantId: string, registryId: string) => ({ tenantId, registryId, canonicalScope: null, enabled: false })),
-    reserve: jest.fn(async (input: Record<string, unknown>, cohort: (session: typeof session) => Promise<unknown>) => { await cohort(session); return { ...input, commandId: 'fixture-command' }; }),
+    reserve: jest.fn(async (input: Record<string, unknown>, cohort: (current: typeof session) => Promise<unknown>) => { await cohort(session); return { ...input, commandId: 'fixture-command' }; }),
     block: jest.fn(async () => undefined),
-    apply: jest.fn(async (_block: unknown, authorize: () => Promise<boolean>, cohort: (session: typeof session) => Promise<unknown>, mutation: (session: typeof session) => Promise<unknown>) => {
+    apply: jest.fn(async (_block: unknown, authorize: () => Promise<boolean>, cohort: (current: typeof session) => Promise<unknown>, mutation: (current: typeof session) => Promise<unknown>) => {
       if (!await authorize()) throw new Error('fixture_authorization_denied');
       await cohort(session);
       await mutation(session);

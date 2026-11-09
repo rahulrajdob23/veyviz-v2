@@ -30,4 +30,16 @@ describe('incident task history', () => {
     expect(host.textContent).not.toContain('operator-a');
     await act(async () => { root.unmount(); });
   });
+  it('distinguishes committed acceptance and attendance deadlines without inventing the assignee', async () => {
+    mockScope = 'tenant-a'; mockFetch.mockReset().mockResolvedValue({ ok: true, json: async () => ({ sourceEvents: [],
+      ledgerFacts: ['acceptance', 'attendance'].map((deadlineKind, index) => ({ id: `deadline-${index}`, occurredAt: index + 1,
+        action: 'overdue', deadlineKind, actorId: 'operations-ledger-service', hasEvidence: false })) }) });
+    const host = document.createElement('div'); const root = createRoot(host);
+    await act(async () => { root.render(React.createElement(IncidentEventHistory, { incidentId: 'incident-a' })); });
+    await act(async () => { const details = host.querySelector('details')!; details.open = true; details.dispatchEvent(new Event('toggle')); });
+    expect(host.textContent).toContain('taskAcceptanceOverdue by operations-ledger-service');
+    expect(host.textContent).toContain('taskAttendanceOverdue by operations-ledger-service');
+    expect(host.textContent).not.toContain('assigned by');
+    await act(async () => { root.unmount(); });
+  });
 });

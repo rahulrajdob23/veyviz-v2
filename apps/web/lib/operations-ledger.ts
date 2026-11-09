@@ -1,6 +1,7 @@
 import { AlertTriageEventSchema, type AlertTriageEvent } from '@veyviz/contracts/dist/alerts-workspace';
 import { z } from 'zod';
 import { authenticatedFetch } from './authenticated-fetch';
+import {OperationsGenericAlertSourceSchema} from '@veyviz/shared/dist/domain/operations-ledger';
 
 export class OperationsAlertTriageReadError extends Error {
   constructor(public readonly status: number) { super(`Alert triage audit request failed: ${status}`); }
@@ -46,17 +47,14 @@ export type OperationsRuleTemplate = {
   contextUse?: string;
 };
 
-export type OperationsLedgerEvent = {
+type OperationsLedgerEventFields = {
   id: string;
   tenantId: string;
   siteId: string;
   i5Managed?: boolean;
-  areaId: string;
-  ruleId?: string;
-  rulePackId: string;
   title: string;
-  plainLanguageIssue: string;
-  limitation: string;
+  plainLanguageIssue?: string;
+  limitation?: string;
   status: string;
   version?: number;
   taskLabels?: Array<{ id: string; label: string }>;
@@ -86,6 +84,12 @@ export type OperationsLedgerEvent = {
     assignToUserId?: string;
   };
 };
+
+export type OperationsLedgerEvent=OperationsLedgerEventFields & (
+  {sourceKind?:'operations_rule';areaId:string;ruleId?:string;rulePackId:string;genericSource?:never} |
+  {sourceKind:'generic_alert';areaId?:never;ruleId?:never;rulePackId?:never;genericSource:z.infer<typeof OperationsGenericAlertSourceSchema>;
+    sourceTimeAssurance:'unverified'|'bounded';sourceReceivedAt:string;registryId:string;sourceEventIds:string[]}
+);
 
 export type OperationsArea = {
   id: string;
@@ -201,11 +205,20 @@ function queryString(query: Record<string, string | undefined>) {
   return serialized ? `?${serialized}` : '';
 }
 
-const linkedEventSchema = z.object({ id: z.string().min(1), tenantId: z.string().min(1), siteId: z.string().min(1),
+const linkedRuleEventSchema = z.object({ id: z.string().min(1), tenantId: z.string().min(1), siteId: z.string().min(1),
   areaId: z.string().min(1), ruleId: z.string().min(1).optional(), rulePackId: z.string().min(1), cameraId: z.string().min(1),
   title: z.string(), plainLanguageIssue: z.string(), limitation: z.string(), status: z.string(), occurredAt: z.string(),
   version: z.number().int().nonnegative().optional(), i5Managed: z.boolean().optional(),
-  taskLabels: z.array(z.object({ id: z.string().min(1).max(200), label: z.string().trim().min(1).max(200) }).strict()).max(2).optional() }).passthrough();
+  taskLabels: z.array(z.object({ id: z.string().min(1).max(200), label: z.string().trim().min(1).max(200) }).strict()).max(2).optional(),
+  sourceKind:z.literal('operations_rule').optional(),genericSource:z.never().optional() }).passthrough();
+const linkedGenericEventSchema=linkedRuleEventSchema.omit({areaId:true,ruleId:true,rulePackId:true,sourceKind:true,genericSource:true})
+  .extend({sourceKind:z.literal('generic_alert'),genericSource:OperationsGenericAlertSourceSchema,
+    registryId:z.string().min(1),sourceEventIds:z.array(z.string().min(1)).min(1).max(100),
+    sourceTimeAssurance:z.enum(['unverified','bounded']),sourceReceivedAt:z.string().datetime(),
+    plainLanguageIssue:z.string().optional(),limitation:z.string().optional(),
+    areaId:z.never().optional(),ruleId:z.never().optional(),rulePackId:z.never().optional(),
+  }).refine(value=>value.registryId===value.cameraId&&value.sourceEventIds.includes(value.genericSource.sourceEventId));
+const linkedEventSchema=z.union([linkedRuleEventSchema,linkedGenericEventSchema]);
 export async function readOperationsException(id: string, signal: AbortSignal): Promise<OperationsLedgerEvent> {
   return linkedEventSchema.parse(await requestJson<unknown>(`/web-api/operations-ledger/exceptions/${encodeURIComponent(id)}`, { signal })) as OperationsLedgerEvent;
 }

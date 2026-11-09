@@ -31,6 +31,9 @@ export class AlertsDomainController {
     return this.alertsService.acceptLedgerFact(payload);
   }
 
+  @MessagePattern({cmd:'alerts.ledger.incident-task.opening.resolve.v1'})
+  resolveLedgerOpening(@Payload() payload:AlertsControllerPayload<'resolveLedgerOpening'>){return this.alertsService.resolveLedgerOpening(payload);}
+
   @MessagePattern({cmd:'alerts.measurement.configured-action.accept.v1'})
   acceptConfiguredAction(@Payload() payload:AlertsControllerPayload<'acceptConfiguredAction'>){return this.alertsService.acceptConfiguredAction(payload);}
 

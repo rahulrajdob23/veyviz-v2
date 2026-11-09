@@ -18,6 +18,10 @@ describe('generic camera enrollment authority',()=>{
     await expect(controller.enroll(input)).resolves.toMatchObject({commandId:'command-a'});expect(iam.hasPolicyConfigurePermission).toHaveBeenCalledTimes(2);
     expect(owner.apply).toHaveBeenCalledTimes(1);expect(owner.deliver).toHaveBeenCalledTimes(1);
     await expect(controller.enroll({...input,actorType:'client'})).rejects.toThrow();expect(owner.reserve).toHaveBeenCalledTimes(1);
+    await expect(controller.enroll({...input,internalToken:'wrong'})).rejects.toThrow();
+    await expect(controller.enroll({...input,unexpected:true})).rejects.toThrow();
+    await expect(controller.enroll(null)).rejects.toThrow();expect(owner.reserve).toHaveBeenCalledTimes(1);
+    await expect(controller.read({version:1,tenantId:'tenant-a',commandId:'command-a',internalToken:'wrong'})).rejects.toThrow();
     iam.hasPolicyConfigurePermission.mockResolvedValue(false);await expect(controller.enroll(input)).rejects.toThrow();expect(owner.reserve).toHaveBeenCalledTimes(1);
   });
 });

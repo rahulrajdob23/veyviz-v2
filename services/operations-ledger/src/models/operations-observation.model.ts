@@ -2,6 +2,8 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
 @Schema({ collection: 'operations_observations', versionKey: false, timestamps: true })
 export class OperationsObservationEntity {
+  @Prop({ type: Object })
+  i5AcceptedSource?: Record<string, unknown>;
   @Prop({ required: true, index: true })
   id!: string;
 

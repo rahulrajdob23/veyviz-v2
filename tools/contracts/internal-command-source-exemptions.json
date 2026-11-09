@@ -320,7 +320,13 @@
     "watchlist.sync-config.get": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.sync-config.upsert": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
-    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created."
+    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "alerts.ledger.generic-task.opening.resolve.v1": "Private Alerts owner readback uses the dedicated Ledger credential, strict tenant/camera scope and retained generic SOURCE/admission/catalog identity. Registered in generic-ledger-opening.controller.ts; the Ledger client integration is source work in progress. No direct Gateway sender or installed flow is claimed.",
+    "alerts.ledger.incident-task.opening.resolve.v1": "Dedicated Ledger credential and actual canonical native Alerts opening owner read. Ledger incident-task-opening.client.ts calls the registered AlertsDomainController directly; no Gateway sender.",
+    "operations.ledger.staff-task.assign.v2": "Alerts follow-up dispatcher calls this strict v2 immutable-opening Ledger receiver directly; receipt-first recovery is internal and no Gateway sender exists.",
+    "operations.ledger.staff-task.assignment.read.v1": "Alerts follow-up dispatcher reads exact Ledger command outcome before any retry; command identity and digest are required. No Gateway sender.",
+    "operations.ledger.staff-task.current.read.v1": "Private Ledger current task-cycle receiver is registered for same-case escalation reuse; client/service integration is source work in progress, no installed outcome or Gateway sender claimed.",
+    "alerts.ledger.generic-fact.accept.v1": "Private generic Ledger transition receiver uses the existing dedicated Ledger credential and validates committed SOURCE/admission/catalog lineage plus exact transition receipt. Caller/receiver are source work in progress; no direct Gateway sender or installed proof claimed."
   },
   "commandsWithNoHandler": {
     "dashboard.events": "Handled by AnalyticsCoreController as @MessagePattern({cmd: DASHBOARD_READ_MODEL_COMMANDS[2]}) - an indexed constant the inventory scanner cannot resolve.",

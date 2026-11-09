@@ -78,7 +78,7 @@ test('incident detail preserves old and additive response timing fields through 
       ? json({ data: { id: 'incident-1', sourceEvents: [], policyResponses: [policy] } }) : undefined });
     const result = await api.getIncident(session, 'incident-1');
     assert.equal(result.ok, true);
-    assert.deepEqual(result.data.policyResponses, [policy]);
+    assert.deepEqual(JSON.parse(JSON.stringify(result.data.policyResponses)), [policy]);
   }
 });
 

@@ -31,6 +31,9 @@ export class RuntimeConfiguredOutbox extends RuntimeSourceOutbox{
       const generic=cut.reasonCut.ownerRef.startsWith('i3-generic-source-cut:')&&await this.current.isGeneric(cut.trigger,refs);
       source={cut:branch,prepared:await this.prepareSourceIntent({decision,cut:branch},generic?undefined:1)};
     }else{
+      const refs=cut.reasons.map(reason=>actionableReference('sourceActionable' in reason?reason.sourceActionable:reason.actionable));
+      const generic=cut.reasonCut.ownerRef.startsWith('i3-generic-source-cut:')&&await this.current.isGeneric(cut.trigger,refs);
+      if(cut.reasonCut.ownerRef.startsWith('i3-generic-source-cut:')&&!generic)throw new Error('notification_policy_current_unavailable');
       const book=await this.routeBook.readVersioned(decision.tenantId),items=book?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
       const item=items[0];if(!book||items.length!==1||book.routingRevision!==recipient.revision||book.routingAuthorityRef!==recipient.authorityRef||
         item.i4Binding?.consent!=='opted_in'||item.i4Binding.principalId!==recipient.recipientRef)throw new Error('notification_policy_recipient_changed');
@@ -40,7 +43,7 @@ export class RuntimeConfiguredOutbox extends RuntimeSourceOutbox{
       const payload=decision.channel==='email'?rendered:(rendered as ReturnType<NotificationService['buildI4PolicyWhatsapp']>).payload;
       const destination=decision.channel==='email'?item.contact:(rendered as ReturnType<NotificationService['buildI4PolicyWhatsapp']>).recipient;
       input={tenantId:decision.tenantId,sourceDomain:'alerts',sourceId:decision.key,idempotencyKey:decision.key,channel:decision.channel,recipient:destination,
-        recipientLabel:item.label,provider:decision.channel==='email'?'smtp':'twilio',payload:{...payload,notificationDecision:{occurrenceId:decision.occurrenceId,recipientKey:decision.recipientKey,payloadHash:decision.payloadHash,policyExecutionVersion:1}}};
+        recipientLabel:item.label,provider:decision.channel==='email'?'smtp':'twilio',payload:{...payload,notificationDecision:{occurrenceId:decision.occurrenceId,recipientKey:decision.recipientKey,payloadHash:decision.payloadHash,policyExecutionVersion:generic?2:1}}};
       reference={version:1,decisionKey:decision.key,recipientId:item.id,principalId:item.i4Binding.principalId,routingRevision:book.routingRevision,registryIds:decision.payload.registryIds};
     }
     const native=await this.current.prepareDispatch(decision,cut),token={};

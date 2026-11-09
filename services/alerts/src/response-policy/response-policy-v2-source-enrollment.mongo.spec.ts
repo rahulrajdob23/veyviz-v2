@@ -42,6 +42,9 @@ import {DeliveryJobEntity,DeliveryJobSchema} from '../models/delivery-job.model'
 import {DeliveryAttemptEntity,DeliveryAttemptSchema} from '../models/delivery-attempt.model';
 import {DeliveryOutboxService} from '../services/delivery-outbox.service';
 import {NotificationService} from '../notification.service';
+import {ResponsePolicyV2GenericLedgerOpening} from './response-policy-v2-generic-ledger-opening';
+import {ResponsePolicyGenericTaskClosureOwner} from './response-policy-generic-task-closure.owner';
+import {policyHash} from './response-policy.contract';
 
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_${randomUUID().replaceAll('-','')}`;
 // Controlled Mongo owner fixture; it does not represent an actual producer clock or an installed runtime.
@@ -82,6 +85,21 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     const indexes=await records().collection.indexes(),index=indexes.find(value=>value.name==='response_policy_v2_source_pending');
     expect(index?.key).toEqual({kind:1,'data.status':1,'data.nextAttemptAt':1,_id:1});
     expect(index?.partialFilterExpression).toEqual({kind:'i3.v2-source-pending','data.status':'pending'});
+  });
+  it('keeps a retained verify fact while blocked camera scope prevents a closure',async()=>{
+    // Seeded retained fact exercises the actual Mongo camera fence, not a live Ledger RPC.
+    const opening={sourceKind:'generic_alert',incidentId:'incident',siteId:'site',registryId:cameraId,openingAlertId:'event',sourceEventId:'event',sourceActionableId:'source',
+      sourceActionableHash:'a'.repeat(64),admissionDigest:'b'.repeat(64),catalogBindingDigest:'c'.repeat(64)};
+    const fact={tenantId,factId:'verify-fact',eventId:'ledger-event',incidentId:'incident',cameraId,registryId:cameraId,opening,sourceEventIds:['event'],taskVersion:2,
+      actorId:'staff',occurredAt:base,eventType:'operations.ledger.task.transition.v1',action:'verify',evidenceRefs:{},taskTransition:{taskCycleId:'cycle',commandId:'verify'}};
+    const scope=`i3-ledger-deadline:${policyHash(tenantId)}`,key=policyHash(fact.factId),data={version:1,body:fact,bodyHash:policyHash(fact),journalRevision:1};
+    await records().create({tenantId,policyId:scope,kind:'i3.generic-ledger-task-transition-receipt',key,data});
+    const projection=new GenericCameraScopeProjection(connection);
+    await transact(session=>projection.blockInSession(session,{version:1,tenantId,commandId:'block',requestHash:'c'.repeat(64),cohortDigest:'a'.repeat(64),members:[{registryId:cameraId,generation:1}]}));
+    const closure=new ResponsePolicyGenericTaskClosureOwner(connection);
+    await expect(closure.process({version:1,tenantId,factId:fact.factId})).rejects.toThrow();
+    expect((await records().findOne({tenantId,policyId:scope,kind:'i3.generic-ledger-task-transition-receipt',key}).lean().exec())?.data).toEqual(data);
+    expect(await records().countDocuments({tenantId,kind:'ledger-case-closure'})).toBe(0);
   });
   it.each([['custom-a','custom-b',false,false],['custom-a','custom-b',false,true],['custom-a','custom-b',true,false],['custom-a','custom-b',true,true],
     ['vehicle','gate',false,false],['vehicle','gate',false,true],['vehicle','gate',true,false],['vehicle','gate',true,true]])
@@ -129,6 +147,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
           {tenantId,registryId:cameraId,eventId,principalType:'client',principalId:'producer',inputHash:(i?'b':'a').repeat(64),cameraIdentityHash:'d'.repeat(64),occurredAtMs:occurredAt,receivedAtMs:base+1000});});
       if(value.status!=='captured')throw new Error('fixture SOURCE unavailable');captured.push(value);const exact=value.facts.find(fact=>fact.edge==='exact_type');if(!exact)throw new Error('fixture exact SOURCE missing');keys.push(ruleEpisodeHash([exact.id,policy.policyId]));
     }
+    // Uses the actual retained SOURCE owner and real Mongo transaction; the workspace wrapper is a fixture, not an installed RPC proof.
+    const openingOwner=new ResponsePolicyV2GenericLedgerOpening(connection,{sharesConnection:(value:Connection)=>value===connection,
+      transaction:async<T>(tenant:string,work:(session:ClientSession)=>Promise<T>)=>transact(async session=>{await touchActiveAlertsTenant(connection,session,tenant);return work(session);})} as never,liveOwner,projection);
+    const exact=captured[0].facts.find(fact=>fact.edge==='exact_type');if(!exact)throw new Error('fixture SOURCE unavailable');
+    await expect(openingOwner.resolve({tenantId,incidentId:exact.incidentId,sourceActionableId:exact.id,allowedCameraIds:[cameraId]})).resolves.toMatchObject({tenantId,
+      opening:{sourceKind:'generic_alert',incidentId:exact.incidentId,registryId:cameraId,openingAlertId:exact.eventId,sourceEventId:exact.eventId,sourceActionableId:exact.id},
+      display:{typeKey:firstKey,timeAssurance:'unverified'}});
+    await expect(openingOwner.resolve({tenantId,incidentId:exact.incidentId,sourceActionableId:exact.id,allowedCameraIds:['foreign']})).rejects.toThrow('generic_incident_opening_unavailable');
     const order=reverse?[1,0]:[0,1];await liveEnrollment.recoverPending(tenantId,keys[order[0]]);
     expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'actionable'})).toBe(0);
     const cut=new MongoSourceOnlyCut(connection,new MongoNotificationDecisionStore(connection),liveOwner,
@@ -213,6 +239,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     expect(await execution.resolve(last.trigger)).toMatchObject({status:'resolved',decisions:1});
     await runtime.process(last.trigger);await runtime.process(last.trigger);
     expect(await jobs.countDocuments({tenantId,status:'queued'})).toBe(1);
+    if(firstKey==='custom-a'&&!reverse&&!reverseDelivery){
+      // A deliberately unsupported marker must never fall through to the ordinary SOURCE adapter.
+      const queued=await jobs.findOne({tenantId,status:'queued'}).lean().exec();if(!queued)throw new Error('fixture queued job unavailable');
+      await jobs.updateOne({_id:queued._id},{$set:{'payload.notificationDecision.policyExecutionVersion':3}});
+      await runtimeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+      const held=await jobs.findOne({_id:queued._id}).lean().exec();expect(held?.status).toBe('retry_scheduled');
+      await jobs.updateOne({_id:queued._id},{$unset:{'payload.notificationDecision.policyExecutionVersion':1},$set:{retryAfter:new Date()}});
+    }
     if(firstKey==='vehicle'&&reverse&&reverseDelivery){
       const version=await routing.readVersioned(tenantId);if(!version)throw new Error('fixture routing unavailable');
       await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_out',expectedRevision:version.routingRevision,commandId:'fixture-revoke'},'fixture-admin');

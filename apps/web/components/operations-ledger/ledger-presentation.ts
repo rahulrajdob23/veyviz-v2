@@ -1,4 +1,7 @@
 const terms: Record<string, readonly [string, string]> = {
+  generic_alert: ['Configured alert response', 'استجابة لتنبيه مهيأ'],
+  producer_reported_unverified: ['Producer-reported event time; clock accuracy is unverified.', 'وقت الحدث كما أبلغ عنه المصدر؛ لم يتم التحقق من دقة الساعة.'],
+  producer_reported_bounded: ['Producer-reported event time with configured clock bounds.', 'وقت الحدث كما أبلغ عنه المصدر ضمن حدود الساعة المهيأة.'],
   strong: ['Strong evidence', 'أدلة قوية'], warning: ['Evidence needs attention', 'الأدلة تحتاج إلى مراجعة'], weak: ['Weak evidence', 'أدلة ضعيفة'],
   open: ['Open', 'مفتوح'], acknowledged: ['Acknowledged', 'تم الإقرار'], reviewing: ['Being reviewed', 'قيد المراجعة'], under_review: ['Under review', 'قيد المراجعة'],
   authorized: ['Authorized', 'مصرح به'], escalated: ['Escalated', 'تم التصعيد'], snoozed: ['Snoozed', 'مؤجل'], incident_locked: ['Incident locked', 'الحادث مقفل'],

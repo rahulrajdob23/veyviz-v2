@@ -631,4 +631,22 @@ describe('OperationsLedgerService', () => {
       }),
     );
   });
+  it('opens only a committed incident task under fresh human, camera and review scope',async()=>{
+    process.env.INTERNAL_SERVICE_TOKEN='test-token';
+    const send=jest.fn().mockImplementation(({cmd})=>of(cmd==='operations.ledger.incidents.task-context.v1'?{available:true,eventId:'event-a'}:
+      cmd==='operations.ledger.exceptions.get'?{registryId:'cam-a',cameraId:'display',version:2,task:{workflowId:'north',state:'assigned'}}:
+      {policy:{revision:'r1',escalationRoleId:'role-a',transitionRoles:{accept:['role-a']}}}));
+    mockedCreateInternalTcpClient.mockReturnValue({send} as never);
+    const objectAuth={resolveAllowedCameraIds:jest.fn().mockResolvedValue(['cam-a'])},iam={resolveTaskRoles:jest.fn().mockResolvedValue({matchedRoleIds:['role-a']})};
+    const service=new OperationsLedgerService(objectAuth as never,iam as never),user={sub:'person',tenantId:'tenant-a',roles:['viewer'],permissions:['operations.events.review'],raw:{}};
+    await expect(service.incidentTaskContext({tenantId:'tenant-a',user,body:{incidentId:'incident-a',commandId:'request-a'}})).resolves.toEqual({available:true,eventId:'event-a'});
+    expect(send).toHaveBeenCalledWith({cmd:'operations.ledger.incidents.task-context.v1'},expect.objectContaining({tenantId:'tenant-a',allowedCameraIds:['cam-a'],body:{incidentId:'incident-a',commandId:'request-a',actorId:'person',actorRole:'viewer'}}));
+    expect(iam.resolveTaskRoles).not.toHaveBeenCalled();
+    objectAuth.resolveAllowedCameraIds.mockResolvedValue(['foreign']);
+    await expect(service.incidentTaskContext({tenantId:'tenant-a',user,body:{incidentId:'incident-a',commandId:'request-a'}})).resolves.toEqual({available:false});
+    let calls=0;objectAuth.resolveAllowedCameraIds.mockImplementation(async()=>++calls<=3?['cam-a']:[]);
+    await expect(service.incidentTaskContext({tenantId:'tenant-a',user,body:{incidentId:'incident-a',commandId:'request-a'}})).rejects.toThrow('Task authorization is unavailable');
+    await expect(service.incidentTaskContext({tenantId:'tenant-a',user:{...user,principalType:'client'} as never,body:{incidentId:'incident-a',commandId:'request-a'}})).rejects.toThrow();
+  });
+
 });

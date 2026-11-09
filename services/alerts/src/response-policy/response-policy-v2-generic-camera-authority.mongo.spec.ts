@@ -4,6 +4,7 @@ import {policyHash} from './response-policy.contract';
 import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from './response-policy.store';
 import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
 import {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+import {genericProviderOperationHash} from '../notification-decisions/generic-provider-operation';
 
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
 const dbName=`veyviz_generic_camera_${randomUUID().replaceAll('-','')}`;
@@ -57,4 +58,20 @@ const dbName=`veyviz_generic_camera_${randomUUID().replaceAll('-','')}`;
       await expect(use(old)).rejects.toThrow();await old.abortTransaction();
     }finally{if(old.inTransaction())await old.abortTransaction();await old.endSession();}
   },60000);
+  it('withholds a newer block for admitted or indeterminate provider work until it is settled',async()=>{
+    await transact(s=>projection.blockInSession(s,block));await transact(s=>projection.confirmInSession(s,confirmation));
+    const rows=connection.model(RESPONSE_POLICY_MODEL),next={...block,commandId:'command-2',members:[{registryId:camera.registryId,generation:2}]};
+    const binding={tenantId:camera.tenantId},base={version:2 as const,kind:'generic_provider' as const,tenantId:camera.tenantId,operationId:'attempt',cutHash:'b'.repeat(64),registryIds:[camera.registryId]};
+    const operation={...base,inputHash:genericProviderOperationHash(base,binding)};
+    await rows.create({tenantId:camera.tenantId,policyId:'source-control',kind:'i4.generic-provider-operation',key:'attempt',
+      data:{state:'open',status:'executing',operation,providerExecution:{binding,bindingHash:policyHash(binding),cutHash:base.cutHash}}});
+    await expect(transact(s=>projection.blockInSession(s,next))).rejects.toThrow('generic_camera_scope_unavailable');
+    await rows.updateOne({tenantId:camera.tenantId,kind:'i4.generic-provider-operation',key:'attempt'},{$set:{'data.operation.registryIds':['foreign-camera']}});
+    await expect(transact(s=>projection.blockInSession(s,next))).rejects.toThrow('generic_camera_scope_unavailable');
+    await rows.updateOne({tenantId:camera.tenantId,kind:'i4.generic-provider-operation',key:'attempt'},{$set:{'data.operation.registryIds':[camera.registryId]}});
+    await rows.updateOne({tenantId:camera.tenantId,kind:'i4.generic-provider-operation',key:'attempt'},{$set:{'data.state':'committed','data.status':'reconciliation'}});
+    await expect(transact(s=>projection.blockInSession(s,next))).rejects.toThrow('generic_camera_scope_unavailable');
+    await rows.updateOne({tenantId:camera.tenantId,kind:'i4.generic-provider-operation',key:'attempt'},{$set:{'data.status':'complete'}});
+    expect((await transact(s=>projection.blockInSession(s,next))).members[0].state).toBe('blocked');
+  });
 });

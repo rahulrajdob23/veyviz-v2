@@ -1,3 +1,4 @@
+import {OperationsLedgerIncidentTaskContextBodySchema,OperationsLedgerIncidentTaskContextResultSchema,type OperationsLedgerIncidentTaskContextBody} from './operations-ledger.schemas';
 import { StaffLabelReadResultSchema } from '@veyviz/contracts/dist/staff-label-read-v1';
 import { z } from 'zod';
 import { VisitFollowUpChoicesResultSchema,VisitFollowUpBindingResultSchema,VisitFollowUpLabelResultSchema } from '@veyviz/contracts/dist/visit-follow-up-v1';
@@ -386,6 +387,28 @@ export class OperationsLedgerService {
     return this.send('operations.ledger.role-queue.ack.v1', { tenantId: scope.tenantId, eventId: input.eventId,
       escalationId: input.escalationId, allowedCameraIds: scope.allowedCameraIds,
       body: { ...input.body, actorId: scope.actor.actorId, roleId: scope.policy.escalationRoleId } });
+  }
+
+  /** Existing committed task only; this route never assigns or creates an event. */
+  async incidentTaskContext(input:ScopedInput&{body:OperationsLedgerIncidentTaskContextBody}){
+    const body=OperationsLedgerIncidentTaskContextBodySchema.parse(input.body),actor=this.actor(input.user),tenantId=this.requireTenant(input.tenantId);
+    const scope=async()=>{
+      const [alerts,ledger,review]=await Promise.all([this.scope(input,'alerts.alerts.read',true),this.scope(input,'operations.ledger.read',true),this.scope(input,'operations.events.review',true)]);
+      if(alerts.tenantId!==ledger.tenantId||ledger.tenantId!==review.tenantId||!Array.isArray(alerts.allowedCameraIds)||!Array.isArray(ledger.allowedCameraIds)||!Array.isArray(review.allowedCameraIds))throw new ForbiddenException('Task authorization is unavailable.');
+      const readable=new Set(ledger.allowedCameraIds),reviewable=new Set(review.allowedCameraIds);
+      return [...new Set(alerts.allowedCameraIds.filter(id=>readable.has(id)&&reviewable.has(id)))].sort();
+    };
+    const allowed=await scope();if(!allowed.length||allowed.length>500)return {available:false as const};
+    const result=OperationsLedgerIncidentTaskContextResultSchema.safeParse(await this.send('operations.ledger.incidents.task-context.v1',{
+      tenantId,allowedCameraIds:allowed,body:{...body,actorId:actor.actorId,actorRole:actor.actorRole}}));
+    if(!result.success)throw new ServiceUnavailableException('Task context is unavailable.');
+    const fresh=await scope();if(JSON.stringify(fresh)!==JSON.stringify(allowed))throw new ForbiddenException('Task authorization is unavailable.');
+    if(!result.data.available)return result.data;
+    const event=await this.send('operations.ledger.exceptions.get',{tenantId,exceptionId:result.data.eventId,allowedCameraIds:allowed}) as {cameraId?:unknown;registryId?:unknown}|null;
+    const cameraId=event?.registryId===undefined?event?.cameraId:event.registryId;
+    if(!event||typeof cameraId!=='string'||!cameraId.trim()||cameraId!==cameraId.trim()||!allowed.includes(cameraId))return {available:false as const};
+    const after=await scope();if(JSON.stringify(after)!==JSON.stringify(allowed))throw new ForbiddenException('Task authorization is unavailable.');
+    return result.data;
   }
 
   async taskAction(input: ScopedInput & { eventId: string; body: OperationsLedgerTaskActionBody }) {

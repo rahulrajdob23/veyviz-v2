@@ -1,0 +1,83 @@
+import {ServiceUnavailableException} from '@nestjs/common';
+import type {ClientSession,Connection,Model} from 'mongoose';
+import {z} from 'zod';
+import {ResolveGenericLedgerOpeningBodySchema,ResolveGenericLedgerOpeningResultSchema} from '@veyviz/contracts/dist/generic-staff-opening-v1';
+import {AlertEntity} from '../models/alert.model';
+import {AlertIncidentEntity} from '../models/alert-incident.model';
+import {AlertTriageGenerationEntity} from '../models/alert-triage.model';
+import {AlertsWorkspaceStore} from '../services/alerts-workspace.store';
+import type {MongoNotificationSourceOwner} from '../notification-decisions/source-owner/notification-source-owner';
+import {CatalogEventBindingSchema,CATALOG_EVENT_BINDING_KIND,validCatalogEventBinding} from '../notification-decisions/source-owner/catalog-event-binding';
+import {SourceFactRecordSchema,SOURCE_FACT_KIND,sourceControlPolicyId} from '../notification-decisions/source-owner/notification-source-owner.contract';
+import {GenericEventAdmissionReceiptSchema,GENERIC_EVENT_ADMISSION_KIND} from './response-policy-v2-generic-admission';
+import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
+import {policyHash} from './response-policy.contract';
+import type {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+import type {AlertsMediaOwnerService} from '../services/media-owner.service';
+
+const unavailable=()=>new ServiceUnavailableException('generic_incident_opening_unavailable');
+const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/u.test(value));
+
+/** Ledger may read only the actual committed generic SOURCE; body fields are lookup keys, not evidence. */
+export class ResponsePolicyV2GenericLedgerOpening {
+  private readonly rows:Model<ResponsePolicyRecord>;
+  private readonly alerts:Model<AlertEntity>;
+  private readonly incidents:Model<AlertIncidentEntity>;
+  private readonly generations:Model<AlertTriageGenerationEntity>;
+  constructor(private readonly connection:Connection,private readonly workspace:AlertsWorkspaceStore,
+    private readonly source:Pick<MongoNotificationSourceOwner,'readRetainedGenericInSession'>,private readonly camera:Pick<GenericCameraScopeProjection,'useCurrentInSession'>,
+    private readonly media?:Pick<AlertsMediaOwnerService,'retainedSnapshotObjectKey'>){
+    this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model(AlertEntity.name);
+    this.incidents=connection.model(AlertIncidentEntity.name);this.generations=connection.model(AlertTriageGenerationEntity.name);
+    if(!workspace.sharesConnection(connection)||[this.rows,this.alerts,this.incidents,this.generations].some(model=>model.db!==connection))throw unavailable();
+  }
+  usesConnection(connection:Connection){return this.connection===connection&&this.workspace.sharesConnection(connection);}
+  async resolve(input:{tenantId:string;incidentId:string;sourceActionableId:string;allowedCameraIds:string[]}){
+    if(!ResolveGenericLedgerOpeningBodySchema.safeParse({incidentId:input.incidentId,sourceActionableId:input.sourceActionableId,allowedCameraIds:input.allowedCameraIds}).success||!ref.safeParse(input.tenantId).success)throw unavailable();
+    return this.workspace.transaction(input.tenantId,session=>this.resolveInSession(session,input));
+  }
+  async resolveInSession(session:ClientSession,input:{tenantId:string;incidentId:string;sourceActionableId:string;allowedCameraIds:string[]}){
+    return this.readInSession(session,input,true);
+  }
+  /** Historical projection only: this never grants authority for a new task effect. */
+  async resolveRetainedInSession(session:ClientSession,input:{tenantId:string;incidentId:string;sourceActionableId:string;allowedCameraIds:string[]}){
+    return this.readInSession(session,input,false);
+  }
+  private async readInSession(session:ClientSession,input:{tenantId:string;incidentId:string;sourceActionableId:string;allowedCameraIds:string[]},requireCurrent:boolean){
+    const scope=ResolveGenericLedgerOpeningBodySchema.safeParse({incidentId:input.incidentId,sourceActionableId:input.sourceActionableId,allowedCameraIds:input.allowedCameraIds});
+    if(!scope.success||!ref.safeParse(input.tenantId).success||!ref.safeParse(input.sourceActionableId).success||
+      !session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient())throw unavailable();
+      const partition={tenantId:input.tenantId,policyId:sourceControlPolicyId(input.tenantId)};
+      const receiptRow=await this.rows.findOne({...partition,kind:GENERIC_EVENT_ADMISSION_KIND,key:input.sourceActionableId}).session(session).lean().exec();
+      const receipt=GenericEventAdmissionReceiptSchema.safeParse(receiptRow?.data);
+      if(!receipt.success||receipt.data.incidentId!==scope.data.incidentId||receipt.data.reference.id!==input.sourceActionableId||
+        receipt.data.reference.kind!=='source_actionable'||receipt.data.admission.tenantId!==input.tenantId||
+        !scope.data.allowedCameraIds.includes(receipt.data.admission.registryId))throw unavailable();
+      const reference=receipt.data.reference,source=await this.source.readRetainedGenericInSession(session,reference);
+      if(!source||source.incidentId!==scope.data.incidentId||source.eventId!==receipt.data.admission.eventId||source.registryId!==receipt.data.admission.registryId)throw unavailable();
+      const rawFact=await this.rows.findOne({...partition,kind:SOURCE_FACT_KIND,key:source.id}).session(session).lean().exec();
+      const rawBinding=await this.rows.findOne({...partition,kind:CATALOG_EVENT_BINDING_KIND,key:source.id}).session(session).lean().exec();
+      const alerts=await this.alerts.find({tenantId:input.tenantId,id:source.eventId,incidentId:source.incidentId,cameraId:source.registryId}).limit(2).session(session).lean().exec();
+      const incidents=await this.incidents.find({tenantId:input.tenantId,id:source.incidentId,cameraId:source.registryId}).limit(2).session(session).lean().exec();
+      const fence=await this.generations.findOne({tenantId:input.tenantId}).session(session).lean().exec();
+      const fact=SourceFactRecordSchema.safeParse(rawFact?.data),binding=CatalogEventBindingSchema.safeParse(rawBinding?.data);
+      if(!fact.success||!binding.success||alerts.length!==1||incidents.length!==1||!fence||fence.purgedAt||
+        !Number.isSafeInteger(fence.generation)||fence.generation<0||policyHash(fact.data.fact)!==policyHash(source)||
+        binding.data.digest!==receipt.data.catalogBindingHash)throw unavailable();
+      const alert=alerts[0];
+      if(typeof alert.siteId!=='string'||typeof alert.category!=='string'||!Number.isSafeInteger(alert.incidentJournalRevision)||
+        !validCatalogEventBinding(binding.data,fact.data,{tenantId:input.tenantId,registryId:source.registryId,siteId:alert.siteId,eventId:source.eventId,
+          incidentId:source.incidentId,typeKey:alert.type,category:alert.category,sourceRevision:alert.incidentJournalRevision!,occurredAt:alert.ts,severity:alert.severity,
+          agentId:alert.agentId,floorId:alert.floorId,zoneId:alert.zoneId}))throw unavailable();
+      if(requireCurrent)await this.camera.useCurrentInSession(session,input.tenantId,source.registryId,alert.siteId);
+      const typeLabel=alert.typeLabel?.trim()||alert.type;
+      if(!typeLabel||typeLabel.length>200||alert.ts!==receipt.data.admission.occurredAtMs)throw unavailable();
+      const snapshot=this.media?.retainedSnapshotObjectKey(alert,{tenantId:input.tenantId,registryId:source.registryId});
+      return ResolveGenericLedgerOpeningResultSchema.parse({version:1 as const,tenantId:input.tenantId,workspaceGeneration:fence.generation,opening:{sourceKind:'generic_alert' as const,
+        incidentId:source.incidentId,siteId:alert.siteId,registryId:source.registryId,openingAlertId:source.eventId,sourceEventId:source.eventId,
+        sourceActionableId:source.id,sourceActionableHash:reference.hash,admissionDigest:receipt.data.digest,catalogBindingDigest:binding.data.digest},
+        display:{typeKey:source.typeKey,typeLabel,category:alert.category,severity:source.severity,occurredAtMs:receipt.data.admission.occurredAtMs,
+          receivedAtMs:receipt.data.admission.receivedAtMs,timeAssurance:receipt.data.admission.assurance},
+        evidence:snapshot?{available:true,refs:{snapshotObjectId:snapshot}}:{available:false,reason:'source_media_unavailable'}});
+  }
+}

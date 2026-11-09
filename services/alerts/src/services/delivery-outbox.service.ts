@@ -662,7 +662,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
             Object.prototype.hasOwnProperty.call(binding, 'policyExecutionVersion');
           const marked = (job as DeliveryJobRecord & { i4Execution?: unknown }).i4Execution !== undefined;
           if (configured || marked) {
-            if (!configured || (binding as { policyExecutionVersion?: unknown }).policyExecutionVersion !== 1 || !this.i4ProviderExecutionOwner) {
+            if (!configured || ![1, 2].includes((binding as { policyExecutionVersion?: number }).policyExecutionVersion ?? 0) || !this.i4ProviderExecutionOwner) {
               if (!marked) await this.releaseClaimBeforeSend(job, now, 'notification_provider_execution_owner_unavailable');
             } else {
               // The owner invokes this exact callback once, outside Mongo, and keeps its native evidence lease through owner persistence.
@@ -832,7 +832,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
           provider: registration.adapter.provider,
           status: { $in: ['queued', 'retry_scheduled'] },
           $and: [
-            {$or: [{'payload.notificationDecision.policyExecutionVersion': {$ne: 1}}, {providerAcceptanceState: {$ne: 'indeterminate'}}]},
+            {$or: [{'payload.notificationDecision.policyExecutionVersion': {$nin: [1, 2]}}, {providerAcceptanceState: {$ne: 'indeterminate'}}]},
             {$or: [{i4Execution: {$exists: false}}, {'i4Execution.state': 'returned', 'i4Execution.outcome': {$in: ['rejected', 'not_invoked']}}]},
           ],
           retryAfter: { $lte: now },
@@ -912,7 +912,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     try {
       const policyBinding = job.payload?.notificationDecision;
       if ((!!policyBinding && typeof policyBinding === 'object' && !Array.isArray(policyBinding) &&
-          (policyBinding as {policyExecutionVersion?: unknown}).policyExecutionVersion === 1) ||
+          [1, 2].includes((policyBinding as {policyExecutionVersion?: number}).policyExecutionVersion ?? 0)) ||
           (job as DeliveryJobRecord & {i4Execution?: unknown}).i4Execution !== undefined) {
         if (!this.i4ProviderExecutionOwner) throw new DeliveryProviderError('Configured provider execution unavailable', {retryable: true});
         this.i4ProviderExecutionOwner.beforeProviderCall(job);

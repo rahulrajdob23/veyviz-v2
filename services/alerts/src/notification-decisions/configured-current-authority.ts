@@ -22,6 +22,7 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
   private readonly providerCurrents=new WeakMap<object,Current>();
   private readonly genericCuts=new Map<string,ClosedOccurrence>();
   private readonly genericAdmissions=new WeakMap<object,{cut:ClosedOccurrence;decisionKey:string;used:boolean}>();
+  private readonly genericProviderCurrents=new WeakMap<object,ClosedOccurrence>();
   constructor(private readonly owner:ConfiguredPolicyCut,private readonly operations:PreparedPolicyOperation,
     private readonly source:OccurrenceAuthority,private readonly retained:(trigger:Trigger)=>Promise<ClosedOccurrence|null>,
     private readonly historical?:HistoricalConfiguredExecution,private readonly sourceStore?:MongoNotificationDecisionStore,
@@ -83,6 +84,18 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     if(!cut||!current||!references.some(ref=>ref.kind==='i3_actionable'))throw new Error('notification_provider_current_unavailable');
     const token={};this.providerCurrents.set(token,current);return {token,cut,heads:current.heads};
   }
+  /** A generic attempt retains the complete owner cut; it never fabricates a native operation or head. */
+  async prepareGenericProviderCurrent(trigger:Trigger,references:ActionableReference[]){
+    const cut=await this.current(trigger,references,Date.now());
+    if(!cut||!cut.authorityRef.startsWith('i3-generic-source-cut:')||!this.genericCuts.has(hash(cut))||
+      !references.some(ref=>ref.kind==='i3_actionable'))throw new Error('notification_provider_current_unavailable');
+    const token={};this.genericProviderCurrents.set(token,cut);return {token,cut};
+  }
+  async assertGenericProviderInSession(token:object,tx:NotificationTransaction,cut:ClosedOccurrence){
+    const retained=this.genericProviderCurrents.get(token);
+    return !!retained&&retained.validUntil>Date.now()&&hash(retained)===hash(cut)&&await this.source.assertCutInSession(tx,cut);
+  }
+  releaseGenericProviderCurrent(token:object){this.genericProviderCurrents.delete(token);}
   /** The provider receives no reconstructable Current object; the strategy consumes this owner's private token. */
   prepareHistoricalProvider(token:object,binding:ConfiguredProviderBinding,strategy:HistoricalConfiguredExecution){
     const current=this.providerCurrents.get(token);

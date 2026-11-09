@@ -4,7 +4,7 @@ import { OperationsLedgerService } from './operations-ledger.service';
 const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId: 'event-a', allowedCameraIds: ['cam-a'],
   body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
 function fixture() {
-  const domain = { reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), readStaffWorkflow: jest.fn(), assignStaffTask: jest.fn(), writeTaskPolicy: jest.fn(),
+  const domain = { resolveCommittedIncidentTaskContext:jest.fn().mockResolvedValue({available:false}), reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), readStaffWorkflow: jest.fn(), assignStaffTask: jest.fn(), writeTaskPolicy: jest.fn(),
     listDueTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }), runAcceptanceDueTasks: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }),
     runDueVisitFollowUps: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }), replayOperationsLedgerOutbox: jest.fn() };
   return { domain, service: new OperationsLedgerService(domain as never) };
@@ -18,6 +18,15 @@ describe('I5 internal mutations and due scheduler', () => {
     const f = fixture();
     expect(() => f.service.handleCommand('operations.ledger.events.review.v2', { ...payload, internalToken: 'wrong' })).toThrow(RpcException);
     expect(f.domain.reviewEvent).not.toHaveBeenCalled();
+  });
+  it('authenticates and strictly parses incident task context without accepting body overrides',async()=>{
+    const f=fixture(),input={tenantId:'tenant-a',internalToken:'fixture-token',allowedCameraIds:['cam-a'],body:{incidentId:'incident-a',commandId:'command-a',actorId:'human-a',actorRole:'viewer'}};
+    await expect(f.service.handleCommand('operations.ledger.incidents.task-context.v1',input)).resolves.toEqual({available:false});
+    expect(f.domain.resolveCommittedIncidentTaskContext).toHaveBeenCalledWith({tenantId:'tenant-a',incidentId:'incident-a',allowedCameraIds:['cam-a']});
+    expect(()=>f.service.handleCommand('operations.ledger.incidents.task-context.v1',{...input,internalToken:'wrong'})).toThrow();
+    expect(()=>f.service.handleCommand('operations.ledger.incidents.task-context.v1',{...input,body:{...input.body,tenantId:'foreign'}})).toThrow();
+    expect(()=>f.service.handleCommand('operations.ledger.incidents.task-context.v1',{...input,allowedCameraIds:[]})).toThrow();
+    expect(f.domain.resolveCommittedIncidentTaskContext).toHaveBeenCalledTimes(1);
   });
   it('authenticates and strictly bounds the staff workflow owner read', async () => {
     const f = fixture(), body = { workflowId: 'north', revision: 'r1', registryIds: ['cam-a'] };

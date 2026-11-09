@@ -24,6 +24,9 @@ ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.loca
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, key: 1 }, { name: 'response_policy_held' });
 ResponsePolicyRecordSchema.index({ kind: 1, 'data.status': 1, 'data.nextAttemptAt': 1, _id: 1 }, { name: 'response_policy_v2_source_pending',
   partialFilterExpression: { kind: 'i3.v2-source-pending', 'data.status': 'pending' } });
+ResponsePolicyRecordSchema.index({ tenantId: 1, kind: 1, 'data.state': 1, 'data.status': 1 }, {
+  name: 'response_policy_generic_provider_unsettled_v1', partialFilterExpression: { kind: 'i4.generic-provider-operation' },
+});
 
 /** V1 rows are unchanged; V2 rows retain exact witness and timer identities. */
 export function validateV2CaseProgress(state:Partial<CaseState>):boolean {

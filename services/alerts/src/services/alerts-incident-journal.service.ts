@@ -55,10 +55,12 @@ export class AlertsIncidentJournalService {
 
   async readIncidentLedgerFacts(tenantId: string, incidentId: string, cameraId: string) {
     const rows = await this.eventModel.find({ tenantId, incidentId, cameraId, ledgerFactDigest: { $type: 'string' },
-      type: { $in: ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1'] } })
+      type: { $in: ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1', 'operations.ledger.task.acceptance-overdue.v1'] } })
       .sort({ revision: -1 }).limit(50).maxTimeMS(5000).lean().exec();
     return rows.reverse().map(row => ({ id: row.sourceEventId, occurredAt: row.occurredAt,
-      action: row.action, actorId: row.actorId, ...(row.ledgerCameraId ? { ledgerCameraId: row.ledgerCameraId } : {}), hasEvidence: Boolean(row.evidenceRefs && Object.keys(row.evidenceRefs).length) }));
+      action: row.action, actorId: row.actorId,
+      ...(row.type==='operations.ledger.task.acceptance-overdue.v1'?{deadlineKind:'acceptance' as const}:row.type==='operations.ledger.action.overdue.v1'?{deadlineKind:'attendance' as const}:{}),
+      ...(row.ledgerCameraId ? { ledgerCameraId: row.ledgerCameraId } : {}), hasEvidence: Boolean(row.evidenceRefs && Object.keys(row.evidenceRefs).length) }));
   }
 
   async append(input: AppendAlertsIncidentJournalInput) {

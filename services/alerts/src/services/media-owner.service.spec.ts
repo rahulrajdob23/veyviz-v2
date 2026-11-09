@@ -11,6 +11,7 @@ describe('AlertsMediaOwnerService', () => {
     delete process.env.GCS_ALERTS_BUCKET;
     delete process.env.ALERT_MEDIA_UPLOAD_URL_TTL_SECONDS;
     delete process.env.ALERT_MEDIA_INGEST_ALLOWED_BUCKETS;
+    delete process.env.ALERT_MEDIA_READ_ALLOWED_BUCKETS;
   });
 
   it('owns the alert bucket, object key, TTL, and signed PUT decision', async () => {
@@ -61,5 +62,20 @@ describe('AlertsMediaOwnerService', () => {
         snapshot: { bucket: 'foreign-bucket', objectKey: 'key' },
       } as never),
     ).toThrow(BadRequestException);
+  });
+
+  it('returns only the committed snapshot reference in its actual tenant, camera and Alert namespace', () => {
+    const storage={createSignedUploadUrl:jest.fn()},service=new AlertsMediaOwnerService(storage as never);
+    const scope={tenantId:'tenant',registryId:'camera'},key='tenants/tenant/alerts/event/snapshot.jpg';
+    const alert={id:'event',tenantId:'tenant',cameraId:'camera',snapshotBucket:'alerts-bucket',snapshotObjectKey:key};
+    expect(service.retainedSnapshotObjectKey(alert,scope)).toBe(key);
+    for(const change of [{tenantId:'other'},{cameraId:'other'},{id:'other'},{snapshotBucket:'foreign-bucket'},
+      {snapshotObjectKey:undefined},{snapshotObjectKey:'https://media.example/image.jpg'},
+      {snapshotObjectKey:'tenants/tenant/alerts/event/../other.jpg'},
+      {snapshotObjectKey:'tenants/tenant/alerts/event/%2e%2e/other.jpg'},
+      {snapshotObjectKey:'tenants/tenant/alerts/event/'+ 'x'.repeat(241)}])
+      expect(service.retainedSnapshotObjectKey({...alert,...change},scope)).toBeUndefined();
+    expect(service.retainedSnapshotObjectKey({...alert,snapshotObjectKey:undefined,snapshotUrl:'https://media.example/image.jpg'} as typeof alert,scope)).toBeUndefined();
+    expect(storage.createSignedUploadUrl).not.toHaveBeenCalled();
   });
 });

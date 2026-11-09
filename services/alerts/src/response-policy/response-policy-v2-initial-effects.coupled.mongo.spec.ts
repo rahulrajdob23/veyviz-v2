@@ -1,0 +1,327 @@
+let mockPrivateBridge:(command:string,body:unknown)=>Promise<unknown>=async()=>{throw new Error('fixture_bridge_uninitialized');};
+jest.mock('../common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
+jest.mock('../../../operations-ledger/src/common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
+import {randomUUID} from 'node:crypto';
+import {mkdtempSync,writeFileSync,unlinkSync,rmdirSync,lstatSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createConnection,type Connection} from 'mongoose';
+import {of,from} from 'rxjs';
+import {GenericCameraAuthorityController as AlertsCameraController} from './generic-camera-authority.controller';
+import {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
+import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from './response-policy.store';
+import {GenericCameraAuthorityController as TopologyCameraController} from '../../../topology/src/domains/topology/generic-camera-authority.controller';
+import {GenericCameraScopeCommandService} from '../../../topology/src/services/generic-camera-scope-command.service';
+import {GenericCameraAuthorityClient} from '../../../topology/src/services/generic-camera-authority.client';
+import {SitesService} from '../../../topology/src/services/sites.service';
+import {IamAuthorizationClient} from '../../../topology/src/services/iam-authorization.client';
+import {TopologySyncOutboxService} from '../../../topology/src/services/topology-sync-outbox.service';
+import {GenericCameraScopeTenantGuardEntity,GenericCameraScopeTenantGuardSchema,GenericCameraScopeHeadEntity,GenericCameraScopeHeadSchema,GenericCameraScopeCommandEntity,GenericCameraScopeCommandSchema} from '../../../topology/src/models/generic-camera-scope.model';
+import {CameraEntity as TopologyCamera,CameraSchema as TopologyCameraSchema} from '../../../topology/src/models/camera.model';
+import {SiteEntity,SiteSchema} from '../../../topology/src/models/site.model';
+import {AgentEntity as TopologyAgent,AgentSchema as TopologyAgentSchema} from '../../../topology/src/models/agent.model';
+import {ZoneEntity as TopologyZone,ZoneSchema as TopologyZoneSchema} from '../../../topology/src/models/zone.model';
+import {SyncCounterEntity,SyncCounterSchema} from '../../../topology/src/models/sync-counter.model';
+import {TopologySyncEventEntity,TopologySyncEventSchema} from '../../../topology/src/models/topology-sync-event.model';
+import {GENERIC_CAMERA_AUTHORITY_COMMANDS} from '@veyviz/contracts/dist/generic-camera-authority-v1';
+import {AlertEntity,AlertSchema} from '../models/alert.model';
+import {AlertIncidentEntity,AlertIncidentSchema} from '../models/alert-incident.model';
+import {AlertTypeEntity,AlertTypeSchema} from '../models/alert-type.model';
+import {NotificationRoutingEntity,NotificationRoutingSchema} from '../models/notification-routing.model';
+import {AlertsIncidentJournalEntity,AlertsIncidentJournalSchema,AlertsIncidentJournalCursorEntity,AlertsIncidentJournalCursorSchema} from '../models/alerts-incident-journal.model';
+import {AlertTriageReceiptEntity,AlertTriageReceiptSchema} from '../models/alert-triage.model';
+import {AlertPreferenceEntity,AlertPreferenceSchema,AlertPreferenceReceiptEntity,AlertPreferenceReceiptSchema} from '../models/alert-preference.model';
+import {DeliveryJobEntity,DeliveryJobSchema} from '../models/delivery-job.model';
+import {DeliveryAttemptEntity,DeliveryAttemptSchema} from '../models/delivery-attempt.model';
+import {CameraEntity,CameraSchema} from '../models/camera.model';
+import {AgentEntity,AgentSchema} from '../models/agent.model';
+import {ZoneEntity,ZoneSchema} from '../models/zone.model';
+import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema} from '../workflow/alerts-outbox.store';
+import {AlertsWorkspaceStore} from '../services/alerts-workspace.store';
+import {AlertsIncidentJournalService} from '../services/alerts-incident-journal.service';
+import {NotificationRoutingService} from '../services/notification-routing.service';
+import {NotificationRecipientAuthority} from '../notification-decisions/notification-recipient-authority';
+import {NotificationService} from '../notification.service';
+import {DeliveryOutboxService} from '../services/delivery-outbox.service';
+import {PreparedPolicyOperation} from '../notification-decisions/prepared-policy-operation';
+import {NotificationRuntime} from '../notification-decisions/notification-runtime';
+import {ResponsePolicyTopologyScope} from './response-policy.topology-scope';
+import {PolicyNotificationTypes} from '../notification-decisions/policy-notification-types';
+import {ResponsePolicyV2GenericLedgerOpening} from './response-policy-v2-generic-ledger-opening';
+import {ResponsePolicyGenericLedgerFactOwner} from './response-policy-generic-ledger-fact.owner';
+import {ResponsePolicyGenericTaskClosureOwner} from './response-policy-generic-task-closure.owner';
+import {ResponsePolicyRuntimeAdmission} from './response-policy-runtime-admission';
+import {AlertsOutboxStore} from '../workflow/alerts-outbox.store';
+import {ResponsePolicyStaffOutboxDispatcher} from './response-policy-staff-outbox-dispatcher';
+import {AppService} from '../app.service';
+import {AlertsMediaOwnerService} from '../services/media-owner.service';
+import {AlertTypesService} from '../services/alert-types.service';
+import {ResponsePolicySourceOwner} from './response-policy-source.owner';
+import {MongoResponsePolicyCatalog,MongoResponsePolicyStore} from './response-policy.store';
+import {ResponsePolicyOwner} from './response-policy.owner';
+import {SOURCE_CONTROL_KIND,sourceControlPolicyId} from '../notification-decisions/source-owner/notification-source-owner.contract';
+import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
+import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import {I4_PENDING_INDEX,I4_PENDING_INDEX_KEYS,I4_PENDING_INDEX_PARTIAL} from '../notification-decisions/notification-pending-owner';
+import {OperationsLedgerDomainService} from '../../../operations-ledger/src/domain/operations-ledger-domain.service';
+import {OperationsLedgerService} from '../../../operations-ledger/src/operations-ledger.service';
+import {OperationsLedgerCommandController} from '../../../operations-ledger/src/operations-ledger-command.controller';
+import {OperationsLedgerEventEntity,OperationsLedgerEventSchema} from '../../../operations-ledger/src/models/operations-ledger-event.model';
+import {OperationsLedgerOutboxEventEntity,OperationsLedgerOutboxEventSchema} from '../../../operations-ledger/src/models/operations-ledger-outbox-event.model';
+import {OperationsLedgerSettingsEntity,OperationsLedgerSettingsSchema} from '../../../operations-ledger/src/models/operations-ledger-settings.model';
+import {OperationsAuditLogEntity,OperationsAuditLogSchema} from '../../../operations-ledger/src/models/operations-audit-log.model';
+import {OperationsEscalationEntity,OperationsEscalationSchema} from '../../../operations-ledger/src/models/operations-escalation.model';
+import {OperationsObservationEntity,OperationsObservationSchema} from '../../../operations-ledger/src/models/operations-observation.model';
+import {OperationsTaskWorkflowEntity,OperationsTaskWorkflowSchema} from '../../../operations-ledger/src/models/operations-task-workflow.model';
+import {OperationsAlertTriageTenantFenceEntity,OperationsAlertTriageTenantFenceSchema} from '../../../operations-ledger/src/models/operations-alert-triage-tenant-fence.model';
+import {OperationsAlertTriageTransitionEntity,OperationsAlertTriageTransitionSchema} from '../../../operations-ledger/src/models/operations-alert-triage-transition.model';
+import {GenericLedgerOpeningController,GenericLedgerFactController} from './generic-ledger-opening.controller';
+import {AlertsLedgerFactsService} from '../services/alerts-ledger-facts.service';
+import {LedgerFactDispatcher} from '../../../operations-ledger/src/services/ledger-fact-dispatcher';
+import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
+import {policy as policyFixture} from './response-policy.test-fixtures';
+import {sourceCausalActionId,SOURCE_FACT_KIND} from '../notification-decisions/source-owner/notification-source-owner.contract';
+
+// Cloud-only coupled fixture; the private bridge invokes real owner controllers and rejects unknown commands.
+const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
+const suffix=randomUUID().replaceAll('-','');
+const alertsName=`veyviz_initial_alerts_${suffix}`,topologyName=`veyviz_initial_topology_${suffix}`,ledgerName=`veyviz_initial_ledger_${suffix}`;
+describe('generic Initial effects through real owners',()=>{
+  let alerts:Connection,topology:Connection,ledger:Connection;
+  beforeAll(async()=>{
+    if(!uri||!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
+    alerts=await createConnection(uri,{dbName:alertsName}).asPromise();topology=await createConnection(uri,{dbName:topologyName}).asPromise();ledger=await createConnection(uri,{dbName:ledgerName}).asPromise();
+    await alerts.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema).init();
+    await alerts.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema).init();
+    for(const [name,schema] of [[AlertEntity.name,AlertSchema],[AlertIncidentEntity.name,AlertIncidentSchema],[AlertTypeEntity.name,AlertTypeSchema],
+      [NotificationRoutingEntity.name,NotificationRoutingSchema],[AlertsIncidentJournalEntity.name,AlertsIncidentJournalSchema],
+      [AlertsIncidentJournalCursorEntity.name,AlertsIncidentJournalCursorSchema],[AlertTriageReceiptEntity.name,AlertTriageReceiptSchema],
+      [AlertPreferenceEntity.name,AlertPreferenceSchema],[AlertPreferenceReceiptEntity.name,AlertPreferenceReceiptSchema],
+      [DeliveryJobEntity.name,DeliveryJobSchema],[DeliveryAttemptEntity.name,DeliveryAttemptSchema],[CameraEntity.name,CameraSchema],
+      [AgentEntity.name,AgentSchema],[ZoneEntity.name,ZoneSchema],[ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxSchema]] as const)
+      await alerts.model(name,schema as never).init();
+    for(const [name,schema] of [[GenericCameraScopeTenantGuardEntity.name,GenericCameraScopeTenantGuardSchema],[GenericCameraScopeHeadEntity.name,GenericCameraScopeHeadSchema],
+      [GenericCameraScopeCommandEntity.name,GenericCameraScopeCommandSchema],[TopologyCamera.name,TopologyCameraSchema],[SiteEntity.name,SiteSchema],
+      [TopologyAgent.name,TopologyAgentSchema],[TopologyZone.name,TopologyZoneSchema],[SyncCounterEntity.name,SyncCounterSchema],[TopologySyncEventEntity.name,TopologySyncEventSchema]] as const)
+      await topology.model(name,schema as never).init();
+    for(const [name,schema] of [[OperationsLedgerEventEntity.name,OperationsLedgerEventSchema],[OperationsLedgerOutboxEventEntity.name,OperationsLedgerOutboxEventSchema],
+      [OperationsLedgerSettingsEntity.name,OperationsLedgerSettingsSchema],[OperationsAuditLogEntity.name,OperationsAuditLogSchema],[OperationsEscalationEntity.name,OperationsEscalationSchema],
+      [OperationsObservationEntity.name,OperationsObservationSchema],[OperationsTaskWorkflowEntity.name,OperationsTaskWorkflowSchema],
+      [OperationsAlertTriageTenantFenceEntity.name,OperationsAlertTriageTenantFenceSchema],[OperationsAlertTriageTransitionEntity.name,OperationsAlertTriageTransitionSchema]] as const)
+      await ledger.model(name,schema as never).init();
+  },60000);
+  afterAll(async()=>{
+    for(const [connection,name,prefix] of [[alerts,alertsName,'veyviz_initial_alerts_'],[topology,topologyName,'veyviz_initial_topology_'],[ledger,ledgerName,'veyviz_initial_ledger_']] as const)if(connection){
+      try{if(connection.name!==name||!name.startsWith(prefix)||!new RegExp(`^${prefix}[a-f0-9]{32}$`).test(name))throw new Error('foreign fixture database');
+        await connection.getClient().db(name).dropDatabase();}finally{await connection.close();}}
+  },60000);
+  it('publishes and evaluates two custom points through real owners, then delivers and verifies one task',async()=>{
+    const envKeys=['INTERNAL_SERVICE_TOKEN','INTERNAL_SERVICE_TOKEN_FILE','LEDGER_FACT_INTERNAL_TOKEN_FILE','IAM_INTERNAL_SERVICE_TOKEN','IAM_SERVICE_TLS_ENABLED',
+      'OPERATIONS_LEDGER_SERVICE_TLS_ENABLED','ALERTS_SERVICE_TLS_ENABLED','RESPONSE_POLICY_STAFF_DISPATCH_ENABLED','LEDGER_FACT_RESERVATIONS_ENABLED','GCS_ALERTS_BUCKET'] as const;
+    const previous=Object.fromEntries(envKeys.map(key=>[key,process.env[key]])),tokenDir=mkdtempSync(join(tmpdir(),'veyviz-coupled-token-')),tokenPath=join(tokenDir,'token');
+    writeFileSync(tokenPath,'fixture-ledger-token',{mode:0o600});process.env.INTERNAL_SERVICE_TOKEN='fixture-internal-token';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=tokenPath;process.env.IAM_INTERNAL_SERVICE_TOKEN='fixture-iam-token';process.env.IAM_SERVICE_TLS_ENABLED='true';
+    process.env.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED='true';process.env.ALERTS_SERVICE_TLS_ENABLED='true';process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED='true';process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
+    process.env.GCS_ALERTS_BUCKET='fixture-alerts-bucket';
+    const tenantId='tenant-a',siteId='site-a',agentId='agent-a',registryId='camera-a';let closeOwners:()=>Promise<void>=async()=>undefined;
+    try{
+      await topology.model(SiteEntity.name).collection.insertOne({tenantId,id:siteId});
+      await topology.model(TopologyAgent.name).collection.insertOne({tenantId,id:agentId,siteId});
+      await topology.model(TopologyCamera.name).collection.insertOne({tenantId,id:registryId,cameraId:registryId,siteId,agentId,name:'Fixture camera',permitted:true});
+      const cameras=topology.model<TopologyCamera>(TopologyCamera.name),sites=topology.model<SiteEntity>(SiteEntity.name),agents=topology.model<TopologyAgent>(TopologyAgent.name),zones=topology.model<TopologyZone>(TopologyZone.name),counters=topology.model<SyncCounterEntity>(SyncCounterEntity.name);
+      const topologyOutbox=new TopologySyncOutboxService(topology.model<TopologySyncEventEntity>(TopologySyncEventEntity.name),counters,agents);
+      const commandOwner=new GenericCameraScopeCommandService(topology.model(GenericCameraScopeTenantGuardEntity.name),topology.model(GenericCameraScopeHeadEntity.name),
+        topology.model(GenericCameraScopeCommandEntity.name),cameras,sites,agents,zones,counters,topologyOutbox);
+      const sitesOwner=new SitesService(sites,agents,cameras,zones,topologyOutbox),iam=new IamAuthorizationClient(),remote=new GenericCameraAuthorityClient();
+      jest.spyOn(iam,'hasPolicyConfigurePermission').mockResolvedValue(true); // Explicit IAM fixture boundary.
+      const topologyController=new TopologyCameraController(commandOwner,sitesOwner,iam,remote);
+      const projection=new GenericCameraScopeProjection(alerts),alertsController=new AlertsCameraController(alerts,projection);
+      Reflect.set(alertsController,'client',{send:({cmd}:{cmd:string},body:unknown)=>{
+        if(cmd!==GENERIC_CAMERA_AUTHORITY_COMMANDS.read)throw new Error('fixture_unknown_topology_command');return from(topologyController.read(body));},close:()=>undefined});
+      Reflect.set(remote,'client',{send:({cmd}:{cmd:string},body:unknown)=>{
+        if(cmd===GENERIC_CAMERA_AUTHORITY_COMMANDS.block)return from(alertsController.block(body));
+        if(cmd===GENERIC_CAMERA_AUTHORITY_COMMANDS.confirm)return from(alertsController.confirm(body));throw new Error('fixture_unknown_alerts_command');},close:()=>undefined});
+      await alerts.model(CameraEntity.name).create({tenantId,id:registryId,cameraId:registryId,siteId,agentId,name:'Fixture camera',rtspUrl:'rtsp://fixture.invalid/stream'});
+      await alerts.model(AgentEntity.name).create({tenantId,id:agentId,siteId,name:'Fixture agent',lastSeen:Date.now()});
+      for(const key of ['custom-a','custom-b','selected-response'])await alerts.model(AlertTypeEntity.name).create({tenantId,id:`type-${key}`,key,label:key,
+        category:'operational',defaultSeverity:'medium',enabled:true,scope:{cameraIds:[registryId]},notifications:{email:['fixture@example.invalid']}});
+      const routing=new NotificationRoutingService(alerts.model(NotificationRoutingEntity.name) as never,alerts.model(AlertTypeEntity.name) as never);
+      await routing.setSettings(tenantId,{recipients:[{id:'recipient',channel:'email',contact:'fixture@example.invalid',label:'Fixture'}]});
+      await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'recipient-user',consent:'opted_in',subscriptions:{groupOpen:false,eventTypes:[]},expectedRevision:1,commandId:'bind'},'operator');
+      const session=await alerts.startSession();try{await session.withTransaction(async()=>{await touchActiveAlertsTenant(alerts,session,tenantId);
+        await alerts.model(AlertTriageGenerationEntity.name).updateOne({tenantId},{$set:{i4EverAdmitted:true}},{session});
+        const drain={version:1,tenantId,prepareId:'prepare',writerGeneration:7,throughJournalRevision:0,quiescedAt:Date.now()-1000};
+        await alerts.model(RESPONSE_POLICY_MODEL).create([{tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_CONTROL_KIND,key:'head',data:{version:2,writerGeneration:7,
+          throughJournalRevision:0,prepareId:'prepare',drainReceiptHash:ruleEpisodeHash(drain),status:'active'}},
+          {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.cutover-drain',key:'prepare',data:drain}],{session});
+      },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});}finally{await session.endSession();}
+      await alerts.model(RESPONSE_POLICY_MODEL).collection.createIndex(I4_PENDING_INDEX_KEYS,{name:I4_PENDING_INDEX,partialFilterExpression:I4_PENDING_INDEX_PARTIAL});
+      const topologyScope=new ResponsePolicyTopologyScope();
+      Reflect.set(topologyScope,'client',{send:({cmd}:{cmd:string},body:any)=>{
+        if(cmd===GENERIC_CAMERA_AUTHORITY_COMMANDS.enroll)return from(topologyController.enroll(body));
+        if(cmd==='cameras.list')return from(sitesOwner.assertActiveCamera(body.query.cameraRef,body.tenantId).then(camera=>({data:[camera]})));
+        throw new Error('fixture_unknown_topology_command');},close:()=>undefined});
+      const recipientAuthority=new NotificationRecipientAuthority(routing);Reflect.set(recipientAuthority,'client',{send:()=>of({data:[registryId]}),close:()=>undefined});
+      const jobs=alerts.model(DeliveryJobEntity.name),delivery=new DeliveryOutboxService(jobs as never,alerts.model(DeliveryAttemptEntity.name) as never);
+      Reflect.set(delivery,'requestDrain',()=>undefined);
+      const smtpConfig:Record<string,string>={ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture-user',SMTP_FROM:'fixture@example.invalid'};
+      const renderer=new NotificationService({get:(key:string)=>smtpConfig[key]} as never,delivery,routing),operations=new PreparedPolicyOperation(alerts),types=new PolicyNotificationTypes(alerts,topologyScope);
+      const send=jest.fn(async()=>({messageId:'fixture-provider'}));Reflect.set(renderer,'mailer',{sendMail:send});
+      const runtime=new NotificationRuntime(alerts,routing,recipientAuthority,delivery,renderer,jobs,true,operations,types,undefined,false,false,false,true,projection);
+      const sourceOwner=new ResponsePolicySourceOwner(alerts,topologyScope,undefined,{supportsAlertType:()=>!!runtime.v2GenericPointCapability()});
+      const workspace=new AlertsWorkspaceStore(alerts.model(AlertTriageGenerationEntity.name) as never,alerts.model(AlertIncidentEntity.name) as never,alerts.model(AlertTriageReceiptEntity.name) as never,
+        alerts.model(AlertPreferenceEntity.name) as never,alerts.model(AlertPreferenceReceiptEntity.name) as never,alerts.model(ALERTS_OUTBOX_MODEL) as never);
+      const journal=new AlertsIncidentJournalService(alerts.model(AlertsIncidentJournalEntity.name) as never,alerts.model(AlertsIncidentJournalCursorEntity.name) as never);
+      const mediaOwner=new AlertsMediaOwnerService({} as never);
+      const openingOwner=new ResponsePolicyV2GenericLedgerOpening(alerts,workspace,runtime.healthSourceOwner()!,projection,mediaOwner),factOwner=new ResponsePolicyGenericLedgerFactOwner(alerts,workspace,journal,openingOwner),closureOwner=new ResponsePolicyGenericTaskClosureOwner(alerts);
+      const admission=new ResponsePolicyRuntimeAdmission(alerts,true,sourceOwner,true,undefined,undefined,()=>false,()=>undefined,()=>runtime.v2GenericPointCapability(),()=>runtime.v2GenericInitialEffectsCapability());
+      const alertsOutbox=new AlertsOutboxStore(alerts.model(ALERTS_OUTBOX_MODEL) as never),alertTypes=new AlertTypesService(alerts.model(AlertTypeEntity.name) as never);
+      const app=new AppService(alerts.model(AlertEntity.name) as never,alerts.model(CameraEntity.name) as never,alerts.model(ZoneEntity.name) as never,alerts.model(AgentEntity.name) as never,
+        alertTypes,{isEnabled:()=>false} as never,renderer,{} as never,alertsOutbox,alerts.model(AlertIncidentEntity.name) as never,journal,undefined,
+        alerts.model(AlertTriageGenerationEntity.name) as never,runtime,workspace);
+      const staff=new ResponsePolicyStaffOutboxDispatcher(alertsOutbox,app,alerts,admission,runtime,openingOwner,closureOwner);
+      const unsupported=new Proxy({},{get(){throw new Error('fixture_unused_ledger_model');}}) as never;
+      const ledgerDomain=new OperationsLedgerDomainService(ledger.model(OperationsLedgerSettingsEntity.name) as never,unsupported,unsupported,
+        ledger.model(OperationsLedgerOutboxEventEntity.name) as never,unsupported,ledger.model(OperationsObservationEntity.name) as never,
+        unsupported,unsupported,unsupported,unsupported,unsupported,unsupported,unsupported,ledger.model(OperationsLedgerEventEntity.name) as never,
+        ledger.model(OperationsEscalationEntity.name) as never,unsupported,unsupported,unsupported,ledger.model(OperationsAuditLogEntity.name) as never,
+        unsupported,ledger.model(OperationsTaskWorkflowEntity.name) as never);
+      // IAM responses are the explicit fixture boundary; Ledger and Alerts operations below are actual owner handlers.
+      Reflect.set(ledgerDomain,'staffAssigneesEligible',jest.fn().mockResolvedValue(true));Reflect.set(ledgerDomain,'escalationRoleActive',jest.fn().mockResolvedValue(true));
+      const ledgerService=new OperationsLedgerService(ledgerDomain),ledgerController=new OperationsLedgerCommandController(ledgerService,undefined as never);
+      const factAuthority=new AlertsLedgerFactsService(app,journal,workspace),openingController=new GenericLedgerOpeningController(openingOwner,factAuthority),factController=new GenericLedgerFactController(factOwner,factAuthority);
+      const factDispatcher=new LedgerFactDispatcher(ledger.model(OperationsLedgerOutboxEventEntity.name) as never,ledger.model(OperationsAlertTriageTransitionEntity.name) as never);
+      closeOwners=async()=>{await factDispatcher.onModuleDestroy();staff.onModuleDestroy();runtime.onModuleDestroy();delivery.onModuleDestroy();recipientAuthority.onModuleDestroy();
+        const appClient=Reflect.get(app,'topologyClient');if(appClient&&typeof appClient.close==='function')await appClient.close();alertsController.onModuleDestroy();remote.onModuleDestroy();await sitesOwner.onModuleDestroy();};
+      mockPrivateBridge=async(command,raw)=>{
+        const payload=raw as {tenantId:string;body?:any;query?:any;internalToken?:string};
+        if(command==='cameras.list')return {data:[await sitesOwner.assertActiveCamera(payload.query?.cameraRef,payload.tenantId)]};
+        if(command===GENERIC_CAMERA_AUTHORITY_COMMANDS.enroll)return topologyController.enroll(raw);
+        if(command===GENERIC_CAMERA_AUTHORITY_COMMANDS.read)return topologyController.read(raw);
+        if(command==='alerts.ledger.generic-task.opening.resolve.v1')return openingController.resolve(raw);
+        if(command==='alerts.ledger.generic-fact.accept.v1')return factController.accept(raw);
+        if(command==='operations.ledger.staff-workflow.read.v1')return ledgerController.staffWorkflow(raw);
+        if(command==='operations.ledger.staff-task.assign.v2')return ledgerController.staffTaskAssignV2(raw);
+        if(command==='operations.ledger.staff-task.assignment.read.v1')return ledgerController.staffTaskAssignmentRead(raw);
+        if(command==='operations.ledger.staff-task.current.read.v1')return ledgerController.staffTaskCurrentRead(raw);
+        if(command==='iam.staff-enabled.read.v1')return {available:true,items:(payload.body?.ids??[]).map((id:string)=>({id,enabled:true}))};
+        if(command==='iam.permissions.resolve')return {data:['iam.bindings.read','operations.rules.write','alerts.response_policies.configure','operations.ledger.read','operations.events.review']};
+        if(command==='iam.task-roles.resolve.v1')return {activeRoleIds:['supervisor'],matchedRoleIds:['supervisor']};
+        throw new Error(`fixture_unknown_private_command:${command}`);
+      };
+      const actions=['assign','accept','attend','resolve','verify','reopen'];
+      const workflow={revision:'r1',attendanceDueMs:60000,escalationRoleId:'supervisor',transitionRoles:Object.fromEntries(actions.map(action=>[action,['supervisor']])),
+        evidenceKinds:Object.fromEntries(actions.map(action=>[action,['snapshotObjectId']]))};
+      await ledger.model(OperationsLedgerSettingsEntity.name).create({tenantId,enabled:true,enabledSiteIds:[],rulePacks:[],updatedBy:'fixture',taskPolicy:workflow});
+      await ledgerDomain.writeTaskPolicy({tenantId,actorId:'operator',actorRole:'supervisor',commandId:'workflow-create',expectedRevision:null,workflowId:'workflow',name:'Fixture workflow',
+        cameraIds:[registryId],allowedCameraIds:[registryId],policy:workflow});
+      const provider=Reflect.get(runtime,'providerExecution'),routes=Reflect.get(provider,'recipients');topologyScope.bindNotificationRoutes(routes);
+      staff.onModuleInit();runtime.installGenericInitialEffects(staff,openingOwner,factOwner,closureOwner);
+      const selections=await Promise.all(['custom-a','custom-b'].map(key=>alertTypes.resolveCatalogSelection(tenantId,key,{cameraId:registryId,siteId,agentId,floorId:agentId})));
+      if(!selections[0]||!selections[1])throw new Error('fixture_catalog_selection_unavailable');
+      const {windowMs:unused,...legacy}=policyFixture();void unused;
+      const cameraScope={tenantId,registryId,siteId,cameraId:registryId,agentId};
+      const configured=ResponsePolicyV2Schema.parse({...legacy,tenantId,policyId:'custom-policy',revision:1,state:'published',schemaVersion:'responsePolicyV2',clear:'manual',
+        effectiveFrom:Date.now()-1000,location:{kind:'camera',id:registryId,siteId,revision:`camera-scope:${ruleEpisodeHash(cameraScope)}`},
+        selectors:selections.map((selection,index)=>({id:index?'b':'a',kind:'alert_type',sourceId:index?'custom-b':'custom-a',sourceRevision:selection!.revision,domainClass:'operational',registryIds:[registryId]})),
+        followUp:{workflow:'operations_ledger',workflowId:'workflow',taskPolicyRevision:'r1',ownerId:'staff',verificationRequired:true},
+        notifications:{mode:'alert_type_defaults',responseTypeKey:'selected-response',occasions:['initial']},
+        stages:[{id:'medium',severity:'medium',requires:[],routeRefs:[],condition:{kind:'expression',version:2,root:{kind:'all',timing:{kind:'unrestricted'},children:[{kind:'occurrence',selectorId:'a'},{kind:'occurrence',selectorId:'b'}]}}}]});
+      const policyOwner=new ResponsePolicyOwner(new MongoResponsePolicyStore(alerts),new MongoResponsePolicyCatalog(alerts),topologyScope,admission,sourceOwner);
+      await expect(policyOwner.save({tenantId,internalToken:'fixture-internal-token',actorId:'operator',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:[registryId],
+        policy:configured,expectedRevision:0,commandId:'policy-save'})).resolves.toMatchObject({data:{revision:1}});
+      expect(await alerts.model(RESPONSE_POLICY_MODEL).findOne({tenantId,kind:'i3.generic-camera-scope','data.registryId':registryId}).lean().exec()).toMatchObject({data:{state:'confirmed',enabled:true}});
+      factDispatcher.onModuleInit();const captured:Array<{id:string;input:{id:string;cameraId:string;siteId:string;agentId:string;ts:number;type:string;snapshotBucket:string;snapshotObjectKey:string;payload:Record<string,unknown>}}>=[];
+      const source=Reflect.get(runtime,'v2Source'),records=alerts.model(RESPONSE_POLICY_MODEL);
+      for(const [index,type] of ['custom-a','custom-b'].entries()){
+        const id=`fixture-event-${index}`;
+        const input={id,cameraId:registryId,siteId,agentId,ts:Date.now(),type,snapshotBucket:'fixture-alerts-bucket',snapshotObjectKey:`tenants/${tenantId}/alerts/${id}/snapshot.jpg`,payload:{}};
+        const cameraAdmission=await app.preflightAlertIngestCamera(tenantId,input,ruleEpisodeHash(input));
+        await app.create(input,tenantId,undefined,'external',undefined,{...cameraAdmission,principalType:'client',principalId:'mock-service-client'});
+        captured.push({id:input.id,input});
+        const eventId=input.id;
+        const causalActionId=sourceCausalActionId(tenantId,registryId,eventId),row=await records.findOne({tenantId,kind:SOURCE_FACT_KIND,'data.fact.causalActionId':causalActionId,'data.fact.edge':'exact_type'}).lean().exec();
+        if(!row?.data?.fact?.id)throw new Error('fixture_committed_source_unavailable');await source.recoverPending(tenantId,ruleEpisodeHash([row.data.fact.id,configured.policyId]));
+        await runtime.process({version:1,tenantId,causalActionId,kind:'source_event',triggerEventId:eventId,registryIds:[registryId]});
+        if(index===0){await staff.dispatchDue();await delivery.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();
+          expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(0);}
+      }
+      const scopeRow=await records.findOne({tenantId,kind:'i3.generic-camera-scope','data.registryId':registryId}).lean().exec();
+      if(!scopeRow?.data?.generation)throw new Error('fixture_camera_scope_unavailable');
+      const nextBlock={version:1 as const,tenantId,commandId:'fixture-revocation',requestHash:'d'.repeat(64),cohortDigest:'e'.repeat(64),
+        members:[{registryId,generation:scopeRow.data.generation+1}]};
+      let entered!:()=>void,release!:()=>void;const paused=new Promise<void>(resolve=>{entered=resolve;}),resume=new Promise<void>(resolve=>{release=resolve;});
+      const attempts=alerts.model(DeliveryAttemptEntity.name),originalCreate=attempts.create.bind(attempts);
+      const spy=jest.spyOn(attempts,'create').mockImplementationOnce((async(...args:unknown[])=>{
+        const result=await Reflect.apply(originalCreate,attempts,args);entered();await resume;return result;
+      }) as never);
+      const delivering=delivery.processDueJobs(new Date());
+      let pauseTimer:ReturnType<typeof setTimeout>|undefined;
+      try{
+        await Promise.race([paused,new Promise<never>((_,reject)=>{pauseTimer=setTimeout(()=>reject(new Error('fixture_attempt_not_reached')),20000);})]);
+        const session=await alerts.startSession();try{
+          await expect(session.withTransaction(()=>projection.blockInSession(session,nextBlock))).rejects.toThrow('generic_camera_scope_unavailable');
+        }finally{await session.endSession();}
+        expect(send).not.toHaveBeenCalled();
+      }finally{if(pauseTimer)clearTimeout(pauseTimer);release();spy.mockRestore();await delivering;}
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(await jobs.findOne({tenantId,'payload.notificationDecision.policyExecutionVersion':2}).lean().exec()).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
+      expect(await attempts.countDocuments({tenantId,provider:'smtp'})).toBe(1);
+      let task:any;
+      for(let attempt=0;attempt<50;attempt++){
+        await staff.dispatchDue();await factDispatcher.dispatchOne();
+        task=await ledger.model(OperationsLedgerEventEntity.name).findOne({tenantId,sourceKind:'generic_alert'}).lean().exec();
+        if(task?.task?.cycleId)break;await new Promise(resolve=>setTimeout(resolve,20));
+      }
+      if(!task?.task?.cycleId)throw new Error('fixture_real_staff_assignment_unavailable');
+      expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(1);
+      const sameAdmission=await app.preflightAlertIngestCamera(tenantId,captured[1].input,ruleEpisodeHash(captured[1].input));
+      await app.create(captured[1].input,tenantId,undefined,'external',undefined,{...sameAdmission,principalType:'client',principalId:'mock-service-client'});
+      await staff.dispatchDue();await delivery.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
+      expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(1);
+      const evidence=task.evidenceRefs?.snapshotObjectId;
+      if(typeof evidence!=='string'||!evidence)throw new Error('fixture_committed_generic_evidence_unavailable');
+      expect(evidence).toBe(`tenants/${tenantId}/alerts/${task.genericSource.openingAlertId}/snapshot.jpg`);
+      for(const action of ['accept','attend','resolve','verify'] as const){
+        const result=await ledgerDomain.taskAction({tenantId,eventId:task.id,commandId:`fixture-${action}`,expectedVersion:task.version,action,
+          actorId:action==='verify'?'verifier':'staff',actorRole:'supervisor',allowedCameraIds:[registryId],...(['resolve','verify'].includes(action)?{evidenceRefs:{snapshotObjectId:evidence}}:{})});
+        if(!result)throw new Error('fixture_staff_transition_unavailable');task=result;
+      }
+      for(let attempt=0;attempt<50;attempt++){await factDispatcher.dispatchOne();await staff.dispatchDue();
+        const closed=await records.findOne({tenantId,policyId:configured.policyId,kind:'case','data.status':'closed'}).lean().exec();if(closed)break;
+        await new Promise(resolve=>setTimeout(resolve,20));}
+      expect(await records.countDocuments({tenantId,policyId:configured.policyId,kind:'case','data.status':'closed'})).toBe(1);
+      const verified=await ledger.model(OperationsLedgerOutboxEventEntity.name).findOne({tenantId,eventId:task.id,'envelope.commandId':'fixture-verify'}).lean().exec();
+      if(!verified?.idempotencyKey)throw new Error('fixture_verify_fact_unavailable');
+      const restartedClosure=new ResponsePolicyGenericTaskClosureOwner(alerts);
+      await restartedClosure.process({version:1,tenantId,factId:verified.idempotencyKey});
+      expect(await records.countDocuments({tenantId,policyId:configured.policyId,kind:'case','data.status':'closed'})).toBe(1);
+      const oldCycle=task.task.cycleId;
+      const reopened=await ledgerDomain.taskAction({tenantId,eventId:task.id,commandId:'fixture-reopen',expectedVersion:task.version,action:'reopen',
+        actorId:'staff',actorRole:'supervisor',allowedCameraIds:[registryId]});
+      if(!reopened?.task?.cycleId)throw new Error('fixture_reopen_unavailable');
+      expect(reopened.task.cycleId).not.toBe(oldCycle);
+      expect(await ledgerDomain.readCurrentStaffTask(tenantId,{eventId:task.id,taskCycleId:oldCycle,registryId})).toEqual({available:false});
+      expect(await ledgerDomain.readCurrentStaffTask(tenantId,{eventId:task.id,taskCycleId:reopened.task.cycleId,registryId})).toMatchObject({available:true,taskCycleId:reopened.task.cycleId});
+      for(let attempt=0;attempt<50;attempt++){
+        await factDispatcher.dispatchOne();await staff.dispatchDue();
+        const fact=await ledger.model(OperationsLedgerOutboxEventEntity.name).findOne({tenantId,eventId:task.id,'envelope.commandId':'fixture-reopen'}).lean().exec();
+        if(fact?.ledgerFactDelivery?.state==='accepted')break;
+        await new Promise(resolve=>setTimeout(resolve,20));
+      }
+      expect(await ledger.model(OperationsLedgerOutboxEventEntity.name).findOne({tenantId,eventId:task.id,'envelope.commandId':'fixture-reopen'}).lean().exec()).toMatchObject({ledgerFactDelivery:{state:'accepted'}});
+      expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(1);
+      expect(send).toHaveBeenCalledTimes(1);
+      const blockSession=await alerts.startSession();try{
+        const ack=await blockSession.withTransaction(()=>projection.blockInSession(blockSession,nextBlock));
+        expect(ack?.members).toEqual([expect.objectContaining({registryId,state:'blocked'})]);
+      }finally{await blockSession.endSession();}
+    }finally{
+      await closeOwners();
+      for(const key of envKeys)if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];
+      if(!tokenDir.startsWith(join(tmpdir(),'veyviz-coupled-token-'))||lstatSync(tokenDir).isSymbolicLink()||!lstatSync(tokenPath).isFile()||lstatSync(tokenPath).isSymbolicLink())throw new Error('fixture_token_cleanup_refused');
+      unlinkSync(tokenPath);rmdirSync(tokenDir);
+    }
+  },180000);
+});

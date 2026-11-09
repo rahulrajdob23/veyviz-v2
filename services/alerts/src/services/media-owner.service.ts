@@ -9,10 +9,26 @@ import type {
 } from '@veyviz/contracts';
 import type { AlertIngestInput } from '../dto/media.dto';
 import { StorageService } from './storage.service';
+import type { AlertEntity } from '../models/alert.model';
+import { sanitizeObjectKey } from '../utils/storage';
 
 @Injectable()
 export class AlertsMediaOwnerService {
   constructor(private readonly storage: StorageService) {}
+
+  retainedSnapshotObjectKey(alert: Pick<AlertEntity,'id'|'tenantId'|'cameraId'|'snapshotBucket'|'snapshotObjectKey'>,
+    scope: {tenantId:string;registryId:string}): string | undefined {
+    if(alert.tenantId!==scope.tenantId||alert.cameraId!==scope.registryId||!alert.id||!alert.snapshotBucket||!alert.snapshotObjectKey)return undefined;
+    const key=alert.snapshotObjectKey;
+    if(key.length>240||key!==key.trim()||sanitizeObjectKey(alert.snapshotBucket,key)!==key||
+      /[\\%?#:\u0000-\u001f\u007f]/u.test(key)||key.split('/').some(part=>!part||part==='.'||part==='..'))return undefined;
+    try {
+      const tenant=this.requireSegment(scope.tenantId,'tenant'),event=this.requireSegment(alert.id,'alertId');
+      if(!key.startsWith(`tenants/${tenant}/alerts/${event}/`))return undefined;
+      this.assertReadAllowed(alert.snapshotBucket);
+      return key;
+    } catch { return undefined; }
+  }
 
   assertIngestAllowed(dto: AlertIngestInput) {
     this.assertBucketsAllowed(

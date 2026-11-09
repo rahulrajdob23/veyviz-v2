@@ -32,6 +32,9 @@ export class OperationsAuditLogEntity {
   @Prop()
   commandDigest?: string;
 
+  @Prop({ enum: [1, 2] })
+  assignmentVersion?: number;
+
   @Prop({ type: Object })
   commandOutcome?: Record<string, unknown>;
 

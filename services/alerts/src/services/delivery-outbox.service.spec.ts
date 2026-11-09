@@ -1204,3 +1204,14 @@ describe('DeliveryOutboxService durable worker', () => {
     ).rejects.toThrow('retry payload expired');
   });
 });
+
+it.each([2, 3])('routes execution version %s only to an explicitly supported owner',async version=>{
+  const {service}=createHarness(),send=jest.fn(),execute=jest.fn().mockResolvedValue('held'),release=jest.fn();
+  Reflect.set(service,'requestDrain',()=>undefined);Reflect.set(service,'recoverStaleClaims',jest.fn());
+  Reflect.set(service,'claimDueJob',jest.fn().mockResolvedValueOnce(claimedJob({payload:{notificationDecision:{policyExecutionVersion:version}}})).mockResolvedValue(undefined));
+  Reflect.set(service,'releaseClaimBeforeSend',release);
+  service.registerAdapter({channel:'email',provider:'smtp',send});service.registerI4ProviderExecutionOwner({execute} as never);
+  await service.processDueJobs();
+  expect(send).not.toHaveBeenCalled();expect(execute).toHaveBeenCalledTimes(version===2?1:0);expect(release).toHaveBeenCalledTimes(1);
+  service.onModuleDestroy();
+});

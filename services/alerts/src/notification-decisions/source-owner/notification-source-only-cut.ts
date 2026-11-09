@@ -8,7 +8,8 @@ import {SourceProducerCompletionSchema,SourceCaptureRecordSchema,SOURCE_COMPLETI
 import {PolicyCandidateSnapshotSchema,snapshotPolicyCandidatesInSession} from './notification-policy-manifest';
 import type {MongoNotificationSourceOwner} from './notification-source-owner';
 import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
-import {isV2GenericPointNoEffectShape} from '../../response-policy/response-policy-v2-generic-shape';
+import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape} from '../../response-policy/response-policy-v2-generic-shape';
+import {isV2GenericInitialEffects} from '../../response-policy/response-policy-v2-generic-capability';
 import {policyHash,policyWithdrawalCutoff,type CaseState,type Head} from '../../response-policy/response-policy.contract';
 import {ActionableFactSchema} from '../notification-decisions.contract';
 import {CatalogEventBindingSchema,CATALOG_EVENT_BINDING_KIND} from './catalog-event-binding';
@@ -23,10 +24,14 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
   private readonly records:Model<ResponsePolicyRecord>;
   constructor(private readonly connection:Connection,private readonly store:MongoNotificationDecisionStore,private readonly source:MongoNotificationSourceOwner,
     private readonly genericCurrent?:(session:ClientSession,tenantId:string,policyId:string,actionId:string)=>Promise<boolean>,
-    private readonly genericEventCurrent?:(session:ClientSession,tenantId:string,policyId:string,caseId:string,eventId:string,eventHash:string)=>Promise<boolean>){
+    private readonly genericEventCurrent?:(session:ClientSession,tenantId:string,policyId:string,caseId:string,eventId:string,eventHash:string)=>Promise<boolean>,
+    private readonly genericEffectsCapability:()=>unknown=()=>null){
     this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
   }
   supportsGeneric(connection:Connection,source:MongoNotificationSourceOwner){return this.connection===connection&&this.source===source&&!!this.genericCurrent&&!!this.genericEventCurrent;}
+  private allowsGenericPolicy(policy:Parameters<typeof isV2GenericPointNoEffectShape>[0]){
+    return isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy)&&isV2GenericInitialEffects(this.genericEffectsCapability(),this.connection,this);
+  }
   async hasGenericOrigin(trigger:Trigger,refs:ActionableReference[]){
     const actions=refs.filter(ref=>ref.kind==='i3_actionable');if(actions.length!==1)return false;const ref=actions[0];if(ref.kind!=='i3_actionable'||ref.tenantId!==trigger.tenantId)return false;
     const row=await this.records.findOne({tenantId:trigger.tenantId,policyId:ref.policyId,kind:'i3.generic-actionable-origin',key:ref.id}).readConcern('majority').lean().exec();
@@ -112,7 +117,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
     if(originalPinned.length>1)return null;
     const chosenHash=originalPinned[0]?.policyHash??retained.data.candidates[0].policyHash;
     if(!policy.success||!state||!head?.enabled||state.status!=='active'||state.revision<=policyWithdrawalCutoff(head)||state.revision!==action.policyRevision||
-      !isV2GenericPointNoEffectShape(policy.data)||policyHash(policy.data)!==chosenHash||
+      !this.allowsGenericPolicy(policy.data)||policyHash(policy.data)!==chosenHash||
       origin?.version!==1||origin.tenantId!==trigger.tenantId||origin.policyId!==action.policyId||origin.policyRevision!==action.policyRevision||
       origin.policyHash!==policyHash(policy.data)||origin.caseId!==action.caseId||origin.stageId!==action.stageId||origin.causalActionId!==trigger.causalActionId||
       origin.sourceFactId!==exact.id||origin.sourceFactHash!==exact.hash||origin.actionableHash!==actionRef.hash)return null;
@@ -154,7 +159,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
     if(!receipt?.caseId||!Number.isSafeInteger(receipt.revision)||receipt.factId!==exact.reference.id||receipt.payloadHash!==exact.reference.hash)return null;
     const policyRow=await this.records.findOne({tenantId:trigger.tenantId,policyId,kind:'revision',key:String(receipt.revision)}).session(tx.session).lean().exec();
     const policy=ResponsePolicyV2Schema.safeParse(policyRow?.data),pinned=retained.pinnedCases.filter(item=>item.policyId===policyId&&item.caseId===receipt.caseId&&item.revision===receipt.revision);
-    if(!policy.success||!isV2GenericPointNoEffectShape(policy.data)||pinned.length>1||policyHash(policy.data)!==(pinned[0]?.policyHash??retained.candidates[0].policyHash)||
+    if(!policy.success||!this.allowsGenericPolicy(policy.data)||pinned.length>1||policyHash(policy.data)!==(pinned[0]?.policyHash??retained.candidates[0].policyHash)||
       current.pinnedCases.length!==1||current.pinnedCases[0].policyId!==policyId||current.pinnedCases[0].caseId!==receipt.caseId||current.pinnedCases[0].revision!==receipt.revision||
       retained.pinnedCases.some(item=>item.policyId!==policyId||item.caseId!==receipt.caseId||item.revision!==receipt.revision))return null;
     const origin=await this.records.findOne({tenantId:trigger.tenantId,policyId,kind:'i3.generic-actionable-origin','data.causalActionId':trigger.causalActionId}).session(tx.session).lean().exec();
@@ -194,7 +199,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
       binding.data.sourceFactHash!==exact.reference.hash||binding.data.tenantId!==trigger.tenantId||binding.data.registryId!==trigger.registryIds[0])return null;
     const policyRow=await this.records.findOne({tenantId:trigger.tenantId,policyId:candidate.policyId,kind:'revision',key:String(selected.revision)}).session(tx.session).lean().exec();
     const policy=ResponsePolicyV2Schema.safeParse(policyRow?.data);
-    if(!policy.success||!isV2GenericPointNoEffectShape(policy.data)||policyHash(policy.data)!==body.policyHash||policy.data.location.kind!=='camera'||
+    if(!policy.success||!this.allowsGenericPolicy(policy.data)||policyHash(policy.data)!==body.policyHash||policy.data.location.kind!=='camera'||
       policy.data.location.siteId!==binding.data.siteId||policy.data.selectors.some(selector=>selector.kind==='alert_type'&&selector.sourceId===binding.data.catalogKey))return null;
     const types=await this.connection.model<AlertTypeEntity>(AlertTypeEntity.name).find({tenantId:trigger.tenantId,key:binding.data.catalogKey}).limit(1001).session(tx.session).lean().exec();
     const chosen=selectUniqueCatalogType(types,trigger.tenantId,binding.data.catalogKey,binding.data.selectionContext);

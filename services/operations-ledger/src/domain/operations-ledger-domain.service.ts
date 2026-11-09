@@ -1,3 +1,11 @@
+import {readAlertsIncidentTaskOpening,readAlertsGenericIncidentTaskOpening} from '../services/incident-task-opening.client';
+import {ResolveGenericLedgerOpeningResultSchema} from '@veyviz/contracts/dist/generic-staff-opening-v1';
+import {GenericLedgerTaskTransitionFactSchema} from '@veyviz/contracts/dist/generic-ledger-fact-v1';
+import {OperationsGenericAlertSourceSchema} from '@veyviz/shared/dist/domain/operations-ledger';
+import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
+import { StaffTaskAssignV2BodySchema, StaffTaskAssignResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
+import {StaffTaskCurrentReadResultSchema} from '@veyviz/contracts/dist/staff-follow-up-v1';
+import { z } from 'zod';
 import {VisitFollowUpBindingResultSchema,VisitFollowUpReceiptSchema,type VisitFollowUpBinding} from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { readKernelClockSample, businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import {
@@ -63,6 +71,14 @@ import { OperationsRetentionPolicyEntity } from '../models/operations-retention-
 import { OperationsReportEntity } from '../models/operations-report.model';
 import { OperationsRuleEntity } from '../models/operations-rule.model';
 import { AlertsTriageReportService } from '../alerts-triage-report.service';
+
+const i5Ref=z.string().min(1).max(512).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/u.test(value));
+const i5Hash=z.string().regex(/^[a-f0-9]{64}$/);
+const i5MaterializationSchema=z.object({version:z.literal(1),tenantId:i5Ref,registryId:i5Ref,siteId:i5Ref,ledgerEventId:i5Ref,
+  materializationIdempotencyKey:i5Ref,sourceEventId:i5Ref,acceptedEventId:i5Ref,observationIds:z.array(i5Ref).min(1).max(100),
+  ledgerRuleId:i5Ref,envelopeDigest:i5Hash,digest:i5Hash}).strict();
+const i5AcceptedSourceSchema=z.object({version:z.literal(1),tenantId:i5Ref,registryId:i5Ref,siteId:i5Ref,
+  sourceEventId:i5Ref,acceptedEventId:i5Ref,envelopeDigest:i5Hash}).strict();
 
 export type OperationsListEventsInput = {
   tenantId: string;
@@ -504,6 +520,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
   ) {
     const tenantId = this.requiredEventText(tenantIdLike, 'tenantId');
     const envelopes: OperationsLedgerEventContractEnvelope[] = [];
+    const explicitSources = new WeakMap<object,string>();
     let deadLettered = 0;
     for (const candidate of candidates) {
       const envelope = normalize(candidate);
@@ -523,10 +540,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         );
         continue;
       }
+      if(typeof candidate.sourceEventId==='string'&&candidate.sourceEventId.length>0&&candidate.sourceEventId===candidate.sourceEventId.trim()&&candidate.sourceEventId===envelope.sourceEventId)
+        explicitSources.set(envelope,candidate.sourceEventId);
       envelopes.push(envelope);
     }
 
-    await this.publishOperationsLedgerEnvelopes(envelopes);
+    await this.publishOperationsLedgerEnvelopes(envelopes,explicitSources);
 
     if (options.replayNow !== false && envelopes.length > 0) {
       const replayed = await this.replayPublishedOutboxEnvelopes(envelopes);
@@ -800,6 +819,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
   private async publishOperationsLedgerEnvelopes(
     envelopes: OperationsLedgerEventContractEnvelope[],
+    explicitSources?: WeakMap<object,string>,
   ) {
     const seen = new Set<string>();
     const now = new Date();
@@ -826,6 +846,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             replayKey: envelope.replayKey ?? envelope.dedupeKey,
             status: 'pending',
             envelope,
+            ...(explicitSources?.get(envelope) ? {i5AcceptedSource:{version:1,sourceEventId:explicitSources.get(envelope),envelopeDigest:ruleEpisodeHash(envelope)}} : {}),
             attempts: 0,
             availableAt: now,
           },
@@ -1267,6 +1288,67 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     throw new Error('operations_ledger_transaction_retry_exhausted');
   }
 
+  /** Read-only context: fresh Alerts owner opening on both sides of the existing Ledger proof. */
+  async resolveCommittedIncidentTaskContext(input:{tenantId:string;incidentId:string;allowedCameraIds:string[]}){
+    const scope=ResolveLedgerOpeningBodySchema.safeParse({incidentId:input.incidentId,allowedCameraIds:input.allowedCameraIds});
+    if(!scope.success||!input.tenantId?.trim())return {available:false as const};
+    try{
+      const opening=IncidentTaskOpeningSchema.parse(await readAlertsIncidentTaskOpening(input.tenantId,scope.data));
+      if(opening.tenantId!==input.tenantId||opening.incidentId!==scope.data.incidentId||!scope.data.allowedCameraIds.includes(opening.registryId))return {available:false as const};
+      const eventId=await this.readCommittedIncidentTask({tenantId:input.tenantId,opening,allowedCameraIds:scope.data.allowedCameraIds});
+      if(!eventId)return {available:false as const};
+      const current=await readAlertsIncidentTaskOpening(input.tenantId,scope.data);
+      if(!isDeepStrictEqual(opening,current))return {available:false as const};
+      return {available:true as const,eventId};
+    }catch{/* Native opening may be unavailable for a generic Alert. */}
+    return this.resolveGenericCommittedIncidentTaskContext(input);
+  }
+
+  private async resolveGenericCommittedIncidentTaskContext(input:{tenantId:string;incidentId:string;allowedCameraIds:string[]}){
+    try{
+      const scope=ResolveLedgerOpeningBodySchema.parse({incidentId:input.incidentId,allowedCameraIds:input.allowedCameraIds});
+      const query={tenantId:input.tenantId,sourceKind:'generic_alert','genericSource.incidentId':scope.incidentId,registryId:{$in:scope.allowedCameraIds}};
+      const candidates=await this.eventModel.find(query).limit(2).maxTimeMS(5000).lean().exec();if(candidates.length!==1)return {available:false as const};
+      const source=OperationsGenericAlertSourceSchema.safeParse(candidates[0].genericSource);if(!source.success)return {available:false as const};
+      const first=await readAlertsGenericIncidentTaskOpening(input.tenantId,{incidentId:scope.incidentId,sourceActionableId:source.data.sourceActionableId,allowedCameraIds:scope.allowedCameraIds});
+      const eventId=await this.withActiveTenantFence(input.tenantId,async session=>{
+        const settings=await this.settingsModel.findOne({tenantId:input.tenantId}).session(session).lean().exec();
+        assertOperationsLedgerEnabled(settings as OperationsLedgerSettings|null,{siteId:first.opening.siteId});
+        const rows=await this.eventModel.find(query).limit(2).maxTimeMS(5000).session(session).lean().exec();if(rows.length!==1)return null;
+        const event=rows[0],actual=OperationsGenericAlertSourceSchema.safeParse(event.genericSource),task=event.task;
+        if(!actual.success||event.siteId!==first.opening.siteId||event.registryId!==first.opening.registryId||event.cameraId!==first.opening.registryId||
+          !isDeepStrictEqual({sourceKind:'generic_alert',siteId:event.siteId,registryId:event.registryId,...actual.data},first.opening)||
+          !task||!['assigned','accepted','attended','resolved','verified'].includes(String(task.state))||typeof task.cycleId!=='string'||!task.cycleId||
+          typeof task.workflowId!=='string'||!task.workflowId||typeof task.policyRevision!=='string'||!task.policyRevision||!Number.isSafeInteger(event.version))return null;
+        const facts=await this.outboxModel.find({tenantId:input.tenantId,eventId:event.id,direction:'outbound',eventType:'operations.ledger.task.transition.v1'}).limit(501).maxTimeMS(5000).session(session).lean().exec();
+        if(facts.length>500)return null;let proven=false;const versions=new Map<string,string>(),commands=new Map<string,string>(),ids=new Map<string,string>();
+        for(const row of facts){
+          const env=row.envelope as Record<string,unknown>,proof=GenericLedgerTaskTransitionFactSchema.safeParse(row.ledgerFactDelivery?.body);
+          if(!env||env.sourceKind!=='generic_alert'||env.tenantId!==input.tenantId||env.eventId!==event.id||env.eventType!==row.eventType||
+            env.registryId!==event.registryId||env.cameraId!==event.cameraId||!isDeepStrictEqual(env.sourceEventIds,event.sourceEventIds)||
+            typeof env.commandId!=='string'||typeof env.taskCycleId!=='string'||!Number.isSafeInteger(env.taskVersion)||Number(env.taskVersion)>event.version||
+            typeof env.actorId!=='string'||!env.actorId||typeof env.action!=='string'||!['assign','accept','attend','resolve','verify','reopen'].includes(env.action)||
+            !Number.isSafeInteger(new Date(env.occurredAt as string|Date).getTime())||new Date(env.occurredAt as string|Date).getTime()<0||
+            typeof row.idempotencyKey!=='string'||!row.idempotencyKey)return null;
+          const tuple=ruleEpisodeHash({eventId:event.id,version:env.taskVersion,cycle:env.taskCycleId,command:env.commandId,fact:row.idempotencyKey,action:env.action,actor:env.actorId,at:env.occurredAt,source:env.sourceEventIds,camera:env.cameraId,evidence:env.evidenceRefs??{}});
+          for(const [map,key] of [[versions,String(env.taskVersion)],[commands,env.commandId],[ids,row.idempotencyKey]] as const){const old=map.get(key);if(old&&old!==tuple)return null;map.set(key,tuple);}
+          if(row.ledgerFactDelivery?.state==='accepted'){
+            if(!proof.success||proof.data.tenantId!==input.tenantId||proof.data.eventId!==event.id||proof.data.factId!==row.idempotencyKey||
+              !isDeepStrictEqual(proof.data.opening,first.opening)||!isDeepStrictEqual(proof.data.sourceEventIds,event.sourceEventIds)||
+              proof.data.taskVersion!==env.taskVersion||proof.data.action!==env.action||proof.data.actorId!==env.actorId||
+              proof.data.taskTransition.commandId!==env.commandId||proof.data.taskTransition.taskCycleId!==env.taskCycleId||
+              proof.data.occurredAt!==new Date(env.occurredAt as string|Date).getTime()||!isDeepStrictEqual(proof.data.evidenceRefs,env.evidenceRefs??{}))return null;
+            if(proof.data.taskTransition.taskCycleId===task.cycleId)proven=true;
+          }
+        }
+        return proven?event.id:null;
+      },true);
+      if(!eventId)return {available:false as const};
+      const second=await readAlertsGenericIncidentTaskOpening(input.tenantId,{incidentId:scope.incidentId,sourceActionableId:source.data.sourceActionableId,allowedCameraIds:scope.allowedCameraIds});
+      return isDeepStrictEqual(first,second)?{available:true as const,eventId}:{available:false as const};
+    }catch{return {available:false as const};}
+  }
+
   async readCommittedIncidentTask(input: { tenantId: string; opening: IncidentTaskOpening; allowedCameraIds: string[] }): Promise<string | null> {
     const openingResult = IncidentTaskOpeningSchema.safeParse(input?.opening);
     const scope = ResolveLedgerOpeningBodySchema.safeParse({ incidentId: input?.opening?.incidentId, allowedCameraIds: input?.allowedCameraIds });
@@ -1443,21 +1525,122 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return { acceptanceDueAt: due, nextAcceptanceCheckAt: due, ...(policy.reminderMs === undefined ? {} : { acceptanceReminderMs: policy.reminderMs, acceptanceReminderCount: 0 }) };
   }
 
-  async assignStaffTask(tenantId: string, input: { decisionId: string; registryId: string; sourceEventId: string; workflowId: string; revision: string; ownerId: string; backupId?: string }) {
-    if (this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.workflows.db) throw new Error('ledger_models_require_same_mongo_connection');
+  async readCurrentStaffTask(tenantId:string,body:{eventId:string;taskCycleId:string;registryId:string}){
+    try{
+      const result=await this.withActiveTenantFence(tenantId,async session=>{
+        const event=await this.eventModel.findOne({tenantId,id:body.eventId}).session(session).lean().exec();
+        if(!event||this.taskCameraId(event)!==body.registryId||event.task?.cycleId!==body.taskCycleId)return {available:false as const};
+        const parsed=StaffTaskCurrentReadResultSchema.safeParse({available:true,tenantId,registryId:body.registryId,eventId:event.id,
+          taskCycleId:event.task.cycleId,taskVersion:event.version,state:event.task.state,assigneeId:event.task.assigneeId,
+          ...(event.task.backupId===undefined?{}:{backupId:event.task.backupId}),workflowId:event.task.workflowId,revision:event.task.policyRevision,
+          ...(event.task.acceptanceDueAt==null?{}:{acceptanceDueAt:new Date(event.task.acceptanceDueAt).getTime()}),
+          ...(event.task.acceptanceOverdueAt==null?{}:{acceptanceOverdueAt:new Date(event.task.acceptanceOverdueAt).getTime()}),
+          ...(event.task.dueAt==null?{}:{dueAt:new Date(event.task.dueAt).getTime()}),
+          ...(event.task.overdueAt==null?{}:{overdueAt:new Date(event.task.overdueAt).getTime()})});
+        return parsed.success?parsed.data:{available:false as const};
+      },true);
+      return result??{available:false as const};
+    }catch{return {available:false as const};}
+  }
+
+  async readStaffAssignment(tenantId: string, body: { decisionId: string; assignmentVersion: 1 | 2; digest: string }) {
+    const commandId = `staff-task:${createHash('sha256').update(JSON.stringify([tenantId, body.decisionId])).digest('hex')}`;
+    const identity = { tenantId, decisionId: body.decisionId, assignmentVersion: body.assignmentVersion, commandId, digest: body.digest };
+    try {
+      const value = await this.withActiveTenantFence(tenantId, async session => {
+        const receipt = await this.auditModel.findOne({ tenantId, commandId }).session(session).lean().exec();
+        if (!receipt) return { ...identity, status: 'absent' as const };
+        if (receipt.commandDigest !== body.digest || (receipt.assignmentVersion ?? 1) !== body.assignmentVersion)
+          return { ...identity, status: 'conflict' as const };
+        const parsed = StaffTaskAssignResultSchema.safeParse(receipt.commandOutcome);
+        if (!parsed.success || receipt.entityType !== 'operations-ledger-task' || receipt.entityId !== parsed.data.eventId ||
+            !['task.assign', 'task.link'].includes(receipt.action)) return { ...identity, status: 'unavailable' as const };
+        return { ...identity, status: 'committed' as const, outcome: parsed.data };
+      }, true);
+      return value ?? { ...identity, status: 'unavailable' as const };
+    } catch { return { ...identity, status: 'unavailable' as const }; }
+  }
+
+  async assignStaffTaskV2(tenantId: string, raw: unknown) {
+    const body = StaffTaskAssignV2BodySchema.parse(raw);
+    if('sourceKind' in body.opening){
+      const current=await readAlertsGenericIncidentTaskOpening(tenantId,{incidentId:body.opening.incidentId,sourceActionableId:body.opening.sourceActionableId,allowedCameraIds:[body.opening.registryId]});
+      if(current.tenantId!==tenantId||!isDeepStrictEqual(current.opening,body.opening))throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+      return this.assignStaffTask(tenantId,{decisionId:body.decisionId,registryId:body.opening.registryId,sourceEventId:body.opening.sourceEventId,
+        workflowId:body.workflowId,revision:body.revision,ownerId:body.ownerId,...(body.backupId?{backupId:body.backupId}:{})},{body,generic:current});
+    }
+    const opening = await readAlertsIncidentTaskOpening(tenantId, { incidentId: body.opening.incidentId, allowedCameraIds: [body.opening.registryId] });
+    const selected = { incidentId: opening.incidentId, siteId: opening.siteId, registryId: opening.registryId,
+      ruleId: opening.ruleId, episodeId: opening.episodeId, openingAlertId: opening.openingAlertId, sourceEventId: opening.sourceEventId };
+    if (opening.tenantId !== tenantId || !isDeepStrictEqual(selected, body.opening)) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    return this.assignStaffTask(tenantId, { decisionId: body.decisionId, registryId: body.opening.registryId,
+      sourceEventId: body.opening.sourceEventId, workflowId: body.workflowId, revision: body.revision,
+      ownerId: body.ownerId, ...(body.backupId ? { backupId: body.backupId } : {}) }, { body, opening });
+  }
+
+  async assignStaffTask(tenantId: string, input: { decisionId: string; registryId: string; sourceEventId: string; workflowId: string; revision: string; ownerId: string; backupId?: string }, v2?: { body: ReturnType<typeof StaffTaskAssignV2BodySchema.parse>; opening?: IncidentTaskOpening; generic?: ReturnType<typeof ResolveGenericLedgerOpeningResultSchema.parse> }) {
+    if (this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.workflows.db || (v2 && (this.eventModel.db !== this.auditModel.db || (!v2.generic && this.eventModel.db !== this.observationModel.db)))) throw new Error('ledger_models_require_same_mongo_connection');
     const commandId = `staff-task:${createHash('sha256').update(JSON.stringify([tenantId, input.decisionId])).digest('hex')}`;
-    const digest = createHash('sha256').update(JSON.stringify(input)).digest('hex');
-    const outcome = await this.withActiveTenantFence(tenantId, async session => {
+    const digest = v2 ? ruleEpisodeHash({ version: 2, tenantId, body: v2.body }) : createHash('sha256').update(JSON.stringify(input)).digest('hex');
+    let outcome;
+    try { outcome = await this.withActiveTenantFence(tenantId, async session => {
       const receipt = await this.auditModel.findOne({ tenantId, commandId }).session(session).lean().exec();
       if (receipt) {
-        if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT');
+        if (receipt.commandDigest !== digest || (receipt.assignmentVersion ?? 1) !== (v2 ? 2 : 1)) throw new ConflictException('LEDGER_COMMAND_CONFLICT');
         return receipt.commandOutcome;
       }
       const settings = await this.settingsModel.findOne({ tenantId }).session(session).lean().exec();
-      assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
-      const events = await this.eventModel.find({ tenantId, registryId: input.registryId, sourceEventIds: input.sourceEventId }).limit(2).maxTimeMS(5000).session(session).lean().exec();
-      if (events.length !== 1) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
-      const event = events[0];
+      assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, v2 ? {siteId:v2.body.opening.siteId} : {});
+      let event:OperationsLedgerEventEntity;
+      if(v2?.generic){
+        const current=v2.generic,opening=current.opening,display=current.display,evidenceRefs=current.evidence.available?current.evidence.refs:{};
+        if(!('sourceKind' in v2.body.opening)||!isDeepStrictEqual(opening,v2.body.opening))throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        const eventId=`generic-alert:${ruleEpisodeHash([tenantId,opening.sourceActionableId])}`;
+        const {sourceKind:_kind,siteId:_site,registryId:_registry,...genericSource}=opening;void _kind;void _site;void _registry;
+        const existing=await this.eventModel.find({tenantId,id:eventId}).limit(2).maxTimeMS(5000).session(session).lean().exec();
+        if(existing.length>1)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        if(existing.length){event=existing[0];if(event.sourceKind!=='generic_alert'||event.siteId!==opening.siteId||event.cameraId!==opening.registryId||event.registryId!==opening.registryId||
+          !isDeepStrictEqual(event.genericSource,genericSource)||!isDeepStrictEqual(event.evidenceRefs??{},evidenceRefs)||event.title!==display.typeLabel||event.sourceTimeAssurance!==display.timeAssurance||
+          new Date(event.occurredAt).getTime()!==display.occurredAtMs||new Date(event.sourceReceivedAt!).getTime()!==display.receivedAtMs)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');}
+        else{
+          const now=new Date(),priority=display.severity==='critical'?'high':display.severity;
+          const created=await this.eventModel.create([{id:eventId,idempotencyKey:eventId,tenantId,siteId:opening.siteId,cameraId:opening.registryId,registryId:opening.registryId,
+            sourceKind:'generic_alert',genericSource,title:display.typeLabel,status:'open',occurredAt:new Date(display.occurredAtMs),sourceReceivedAt:new Date(display.receivedAtMs),
+            sourceTimeAssurance:display.timeAssurance,evidenceRefs,sourceEventIds:[opening.sourceEventId],observationIds:[],priority,version:1,incidentLocked:false,lastUpdatedAt:now}],{session});
+          if(created.length!==1)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');event=created[0].toObject();
+        }
+      }else{
+        const events = await this.eventModel.find({ tenantId, registryId: input.registryId, sourceEventIds: input.sourceEventId }).limit(2).maxTimeMS(5000).session(session).lean().exec();
+        if (events.length !== 1) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        event=events[0];
+      }
+      if (v2 && (event.siteId !== v2.body.opening.siteId || event.registryId !== v2.body.opening.registryId)) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+      let binding: Record<string,unknown>|undefined;
+      if(v2&&!v2.generic){
+        if(!v2.opening)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        const parsed=i5MaterializationSchema.safeParse(event.i5Materialization);
+        if(!parsed.success)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        const {digest:materializationDigest,...materialization}=parsed.data;
+        if(ruleEpisodeHash(materialization)!==materializationDigest||materialization.tenantId!==tenantId||materialization.registryId!==input.registryId||
+          materialization.siteId!==v2.opening.siteId||materialization.ledgerEventId!==event.id||materialization.ledgerRuleId!==event.ruleId||
+          materialization.materializationIdempotencyKey!==event.idempotencyKey||materialization.sourceEventId!==v2.opening.sourceEventId||
+          new Set(materialization.observationIds).size!==materialization.observationIds.length||!isDeepStrictEqual(event.observationIds,materialization.observationIds))
+          throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        const observations=await this.observationModel.find({tenantId,id:{$in:materialization.observationIds}}).limit(101).maxTimeMS(5000).session(session).lean().exec();
+        if(observations.length!==materialization.observationIds.length)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        for(const observation of observations){
+          const source=i5AcceptedSourceSchema.safeParse(observation.i5AcceptedSource);
+          if(!source.success||!materialization.observationIds.includes(observation.id)||observation.tenantId!==tenantId||observation.registryId!==input.registryId||
+            observation.siteId!==materialization.siteId||source.data.tenantId!==tenantId||source.data.registryId!==input.registryId||source.data.siteId!==materialization.siteId||
+            source.data.sourceEventId!==materialization.sourceEventId||source.data.acceptedEventId!==materialization.acceptedEventId||source.data.envelopeDigest!==materialization.envelopeDigest)
+            throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        }
+        const identity={version:1,tenantId,ledgerEventId:event.id,materializationDigest,incidentId:v2.opening.incidentId,siteId:v2.opening.siteId,
+          registryId:v2.opening.registryId,ruleId:v2.opening.ruleId,episodeId:v2.opening.episodeId,openingAlertId:v2.opening.openingAlertId,
+          sourceEventId:v2.opening.sourceEventId,openingHash:v2.opening.openingHash};
+        binding={...identity,bindingDigest:ruleEpisodeHash(identity)};
+        if(event.i5IncidentBinding&&!isDeepStrictEqual(event.i5IncidentBinding,binding))throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+      }
       const workflow = await this.workflows.findOne({ tenantId, workflowId: input.workflowId, 'policy.revision': input.revision, cameraIds: input.registryId }).session(session).lean().exec();
       if (!workflow || !Number.isSafeInteger(workflow.policy.attendanceDueMs) || workflow.policy.attendanceDueMs <= 0) throw new ConflictException('LEDGER_TASK_POLICY_UNAVAILABLE');
       if (!await this.staffAssigneesEligible(tenantId, [input.ownerId, ...(input.backupId ? [input.backupId] : [])], input.registryId, workflow.policy)) throw new ForbiddenException('LEDGER_TASK_ASSIGNEE_UNAVAILABLE');
@@ -1465,8 +1648,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       if (fenced.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
       if (event.task?.state) {
         if (!['assigned', 'accepted', 'attended'].includes(String(event.task.state)) || event.task.workflowId !== input.workflowId || event.task.policyRevision !== input.revision || event.task.assigneeId !== input.ownerId || event.task.backupId !== input.backupId || typeof event.task.cycleId !== 'string' || !event.task.cycleId) throw new ConflictException('LEDGER_TASK_ALREADY_EXISTS');
+        if(binding&&!event.i5IncidentBinding){
+          const linked=await this.eventModel.updateOne({tenantId,id:event.id,version:event.version,i5IncidentBinding:{$exists:false}},{$set:{i5IncidentBinding:binding}},{session});
+          if(linked.matchedCount!==1)throw new ConflictException('LEDGER_VERSION_CONFLICT');
+        }
         const result = { eventId: event.id, taskCycleId: event.task.cycleId, version: event.version, state: event.task.state, assigneeId: event.task.assigneeId };
-        await this.auditModel.create([{ tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: 'task.link', actorId: 'response-policy-service', actorRole: 'service', createdAt: new Date(), commandId, commandDigest: digest, commandOutcome: result, evidenceRefs: {} }], { session });
+        await this.auditModel.create([{ tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: 'task.link', actorId: 'response-policy-service', actorRole: 'service', createdAt: new Date(), commandId, commandDigest: digest, ...(v2 ? { assignmentVersion: 2 } : {}), commandOutcome: result, evidenceRefs: {} }], { session });
         return result;
       }
       const now = new Date(), dueAt = new Date(now.getTime() + workflow.policy.attendanceDueMs);
@@ -1474,16 +1661,22 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const actorId = 'response-policy-service', actorRole = 'service';
       if (input.backupId && (!workflow.policy.acceptanceDueMs || input.backupId === input.ownerId)) throw new BadRequestException('LEDGER_TASK_POLICY_INVALID');
       const task = { state: 'assigned', assigneeId: input.ownerId, ...(input.backupId ? { backupId: input.backupId } : {}), assignedBy: actorId, policyRevision: input.revision, workflowId: input.workflowId, dueAt, cycleId: commandId, ...this.acceptanceSchedule(workflow.policy, now) };
-      const updated = await this.eventModel.findOneAndUpdate({ tenantId, id: event.id, version: event.version, 'task.state': { $exists: false } }, { $set: { task, i5Managed: true, lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+      const updated = await this.eventModel.findOneAndUpdate({ tenantId, id: event.id, version: event.version, 'task.state': { $exists: false } }, { $set: { task, i5Managed: true, ...(binding?{i5IncidentBinding:binding}:{}), lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
       if (!updated) throw new ConflictException('LEDGER_VERSION_CONFLICT');
       const result = { eventId: event.id, taskCycleId: commandId, version: updated.version, state: 'assigned', assigneeId: input.ownerId };
-      await this.auditModel.create([{ tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: 'task.assign', actorId, actorRole, createdAt: now, commandId, commandDigest: digest, commandOutcome: result, evidenceRefs: {} }], { session });
+      await this.auditModel.create([{ tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: 'task.assign', actorId, actorRole, createdAt: now, commandId, commandDigest: digest, ...(v2 ? { assignmentVersion: 2 } : {}), commandOutcome: result, evidenceRefs: {} }], { session });
       const idempotencyKey = `task-action:${createHash('sha256').update(JSON.stringify([tenantId, event.id, commandId])).digest('hex')}`;
       const eventType = 'operations.ledger.task.transition.v1';
       await this.outboxModel.create([{ id: idempotencyKey, tenantId, eventId: event.id, eventType, sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
-        envelope: { eventType, tenantId, eventId: event.id, cameraId: event.cameraId, registryId: input.registryId, sourceEventIds: event.sourceEventIds, action: 'assign', commandId, actorId, taskCycleId: commandId, taskVersion: updated.version, evidenceRefs: {}, occurredAt: now } }], { session });
+        envelope: { eventType, tenantId, eventId: event.id, cameraId: event.cameraId, registryId: input.registryId, sourceEventIds: event.sourceEventIds, ...(event.sourceKind==='generic_alert'?{sourceKind:'generic_alert'}:{}), action: 'assign', commandId, actorId, taskCycleId: commandId, taskVersion: updated.version, evidenceRefs: {}, occurredAt: now } }], { session });
       return result;
-    });
+    }); } catch(error) {
+      if(v2){
+        const existing=await this.readStaffAssignment(tenantId,{decisionId:input.decisionId,assignmentVersion:2,digest});
+        if(existing.status==='committed')return existing.outcome;
+      }
+      throw error;
+    }
     if (!outcome) throw new Error('LEDGER_STAFF_ASSIGNMENT_UNAVAILABLE');
     return outcome;
   }
@@ -1721,7 +1914,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const eventType = 'operations.ledger.task.transition.v1';
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: input.eventId, eventType,
             sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: now,
-            envelope: { eventType, tenantId: input.tenantId, eventId: input.eventId, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], action: input.action,
+            envelope: { eventType, tenantId: input.tenantId, eventId: input.eventId, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], ...(event.sourceKind==='generic_alert'?{sourceKind:'generic_alert'}:{}), action: input.action,
               commandId: input.commandId, actorId: input.actorId, taskCycleId: task.cycleId, taskVersion: updated.version,
               evidenceRefs: refs, occurredAt: now } }], { session });
           return updated;
@@ -1898,7 +2091,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const actorId = 'operations-ledger-service';
           await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: overdue ? 'task.acceptance_overdue' : 'task.acceptance_reminder', actorId, actorRole: 'service', createdAt: transitionAt, commandId: idempotencyKey, commandDigest: idempotencyKey, commandOutcome: { eventId: event.id, taskCycleId: cycleId, version: event.version } }], { session });
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType, sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: transitionAt,
-            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: policy.revision, acceptanceDueAt: dueAt, occurredAt: transitionAt, ...(clockProof ? { clockProof } : {}), assigneeId: task.assigneeId, ...(typeof task.backupId === 'string' ? { backupId: task.backupId } : {}) } }], { session });
+            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], ...(event.sourceKind==='generic_alert'?{sourceKind:'generic_alert'}:{}), taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: policy.revision, acceptanceDueAt: dueAt, occurredAt: transitionAt, ...(clockProof ? { clockProof } : {}), assigneeId: task.assigneeId, ...(typeof task.backupId === 'string' ? { backupId: task.backupId } : {}) } }], { session });
           return true;
         }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 });
         if (changed) emitted += 1; else reconciliationPending = true;
@@ -1969,7 +2162,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const eventType = 'operations.ledger.action.overdue.v1';
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType,
             sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: transitionAt,
-            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [],
+            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], ...(event.sourceKind==='generic_alert'?{sourceKind:'generic_alert'}:{}),
               taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: revision, dueAt: event.task?.dueAt, occurredAt: transitionAt, ...(clockProof ? { clockProof } : {}),
               ...(typeof event.task?.assignedBy === 'string' ? { actorId: event.task.assignedBy } : {}) } }], { session });
           return true;
@@ -2049,7 +2242,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const eventType = 'operations.ledger.action.overdue.v1';
           await this.outboxModel.create([{ id: idempotencyKey, tenantId: input.tenantId, eventId: event.id, eventType,
             sourceService: 'operations-ledger', direction: 'outbound', idempotencyKey, status: 'pending', attempts: 0, availableAt: transitionAt,
-            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [],
+            envelope: { eventType, tenantId: input.tenantId, eventId: event.id, cameraId: event.cameraId, ...(event.registryId === undefined ? {} : { registryId: event.registryId }), sourceEventIds: event.sourceEventIds ?? [], ...(event.sourceKind==='generic_alert'?{sourceKind:'generic_alert'}:{}),
               taskCycleId: cycleId, taskVersion: event.version, taskPolicyRevision: revision, dueAt: event.task?.dueAt, occurredAt: transitionAt, ...(clockProof ? { clockProof } : {}),
               ...(typeof event.task?.assignedBy === 'string' ? { actorId: event.task.assignedBy } : {}) } }], { session });
           return true;
@@ -2993,7 +3186,13 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     void this.retentionPolicyModel;
     void this.identityEnableRequestModel;
     if (events.length === 0) return { inserted: 0 };
-    const normalizedEvents = events.map((event) => this.normalizeAnalyticsLedgerEvent(event));
+    const acceptedContracts = new WeakMap<object, OperationsLedgerEventContractEnvelope>();
+    const normalizedEvents = events.map((event) => {
+      const normalized = this.normalizeAnalyticsLedgerEvent(event);
+      const accepted = normalizeOperationsLedgerEventContract(event);
+      if (accepted) acceptedContracts.set(normalized, accepted);
+      return normalized;
+    });
     const tenantIds = Array.from(
       new Set(normalizedEvents.map((event) => String(event.tenantId ?? '')).filter(Boolean)),
     );
@@ -3015,6 +3214,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         const contexts = await this.contextModel.find({ tenantId, enabled: true }).lean().exec();
         const contextInputs = this.toRuleEngineContexts(contexts as OperationsContextEntity[]);
         const output: Record<string, unknown>[] = [];
+        const observations: Array<{ filter: Record<string, unknown>; document: Record<string, unknown> }> = [];
+        const acceptedForOutput: Array<{ contract: OperationsLedgerEventContractEnvelope; digest: string }> = [];
 
         for (const event of tenantEvents) {
           const correlation = this.resolveAnalyticsCalibrationCorrelation(
@@ -3072,10 +3273,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           const observationIdempotencyKey = `${source.idempotencyKey}:observation:${lineId ?? polygonId ?? cameraId}`;
           const observationId = `obs:${observationIdempotencyKey}`;
 
-          await this.observationModel.updateOne(
-            { tenantId, idempotencyKey: observationIdempotencyKey },
-            {
-              $setOnInsert: {
+          const accepted = acceptedContracts.get(event);
+          const acceptedSourceId = accepted && typeof accepted.sourceEventId === 'string' && accepted.sourceEventId.trim() === accepted.sourceEventId && accepted.sourceEventId.length > 0 ? accepted.sourceEventId : undefined;
+          const acceptedDigest = accepted && acceptedSourceId ? ruleEpisodeHash(accepted) : undefined;
+          if (accepted && acceptedDigest) acceptedForOutput.push({contract:accepted,digest:acceptedDigest});
+          observations.push({filter:{ tenantId, idempotencyKey: observationIdempotencyKey },document:{
                 id: observationId,
                 tenantId,
                 siteId: String(event.siteId ?? ''),
@@ -3102,10 +3304,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
                 sourceStreamName: source.sourceStreamName,
                 sourceMessageId: source.sourceMessageId,
                 idempotencyKey: observationIdempotencyKey,
-              },
-            },
-            { upsert: true },
-          );
+                ...(acceptedSourceId && acceptedDigest ? {i5AcceptedSource:{version:1,tenantId,registryId,siteId:String(event.siteId ?? area.siteId),
+                  sourceEventId:acceptedSourceId,acceptedEventId:accepted!.eventId,envelopeDigest:acceptedDigest}} : {}),
+              }});
 
           const evaluated = evaluateOperationsRules({
             event: {
@@ -3128,10 +3329,14 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
           for (const result of evaluated) {
             const eventIdempotencyKey = `${source.idempotencyKey}:event:${result.ruleId}`;
+            const ledgerEventId = `op:${tenantId}:${result.ruleId}:${event.eventId ?? event.sourceEventId ?? event.ts}`;
+            const materialization = acceptedSourceId && acceptedDigest ? { version:1,tenantId,registryId,siteId:String(event.siteId ?? area.siteId),
+              ledgerEventId,materializationIdempotencyKey:eventIdempotencyKey,sourceEventId:acceptedSourceId,acceptedEventId:accepted!.eventId,
+              observationIds:[observationId],ledgerRuleId:result.ruleId,envelopeDigest:acceptedDigest } : undefined;
             const evidenceNeedsReview =
               result.status === 'open' && evidenceHealth.status === 'weak';
             output.push({
-              id: `op:${tenantId}:${result.ruleId}:${event.eventId ?? event.sourceEventId ?? event.ts}`,
+              id: ledgerEventId,
               idempotencyKey: eventIdempotencyKey,
               tenantId,
               siteId: String(event.siteId ?? area.siteId),
@@ -3158,8 +3363,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
               evidenceHealth,
               evidenceRefs: eventEvidenceRefs,
               financialBasisStatus: result.financialBasisStatus,
-              sourceEventIds: [String(event.eventId ?? event.sourceEventId ?? event.ts)],
+              sourceEventIds: [...new Set([String(event.eventId ?? event.sourceEventId ?? event.ts), ...(acceptedSourceId ? [acceptedSourceId] : [])])],
               observationIds: [observationId],
+              ...(materialization ? {i5Materialization:{...materialization,digest:ruleEpisodeHash(materialization)}} : {}),
               sourceStreamName: source.sourceStreamName,
               sourceMessageId: source.sourceMessageId,
               review: evidenceNeedsReview
@@ -3172,20 +3378,53 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           }
         }
 
-        if (output.length > 0) {
-          const result = await this.withActiveTenantFence(tenantId, session => this.eventModel.bulkWrite(
+        if (output.length > 0 || observations.length > 0) {
+          const result = await this.withActiveTenantFence(tenantId, async session => {
+            if(this.observationModel.db!==this.eventModel.db||this.outboxModel.db!==this.eventModel.db)throw new Error('ledger_models_require_same_mongo_connection');
+            const admitted=new Set<string>();
+            for(const accepted of acceptedForOutput){
+              const rows=await this.outboxModel.find({tenantId,eventId:accepted.contract.eventId,status:'processing',
+                $or:[{direction:'inbound'},{direction:{$exists:false}}]}).limit(2).session(session).lean().exec();
+              const marker=rows[0]?.i5AcceptedSource;
+              if(rows.length===1&&ruleEpisodeHash(rows[0].envelope)===accepted.digest&&marker?.version===1&&marker.sourceEventId===accepted.contract.sourceEventId&&marker.envelopeDigest===accepted.digest)admitted.add(accepted.digest);
+            }
+            const retainedObservations=new Set<string>();
+            for(const observation of observations){
+              const source=i5AcceptedSourceSchema.safeParse(observation.document.i5AcceptedSource);
+              const document={...observation.document};
+              if(!source.success||!admitted.has(source.data.envelopeDigest))delete document.i5AcceptedSource;
+              await this.observationModel.updateOne(observation.filter,{$setOnInsert:document},{upsert:true,session});
+              const stored=await this.observationModel.findOne(observation.filter).session(session).lean().exec();
+              if(stored?.i5AcceptedSource&&document.i5AcceptedSource&&!isDeepStrictEqual(stored.i5AcceptedSource,document.i5AcceptedSource))throw new Error('ledger_observation_provenance_conflict');
+              if(document.i5AcceptedSource&&isDeepStrictEqual(stored?.i5AcceptedSource,document.i5AcceptedSource)&&typeof stored?.id==='string')retainedObservations.add(stored.id);
+            }
+            if(!output.length)return {upsertedCount:0};
+            const written=await this.eventModel.bulkWrite(
             output.map((event) => ({
               updateOne: {
                 filter: {
                   tenantId: event.tenantId,
                   idempotencyKey: event.idempotencyKey,
                 },
-                update: { $setOnInsert: event },
+                update: { $setOnInsert: (()=>{
+                  const materialization=i5MaterializationSchema.safeParse(event.i5Materialization);
+                  if(materialization.success&&admitted.has(materialization.data.envelopeDigest)&&materialization.data.observationIds.every(id=>retainedObservations.has(id)))return event;
+                  const {i5Materialization:_discard,...legacy}=event;
+                  if(materialization.success)legacy.sourceEventIds=[materialization.data.acceptedEventId];
+                  return legacy;
+                })() },
                 upsert: true,
               },
             })),
-            { ordered: false, session },
-          ));
+            { ordered: false, session });
+            for(const candidate of output){
+              const proof=i5MaterializationSchema.safeParse(candidate.i5Materialization);
+              if(!proof.success||!admitted.has(proof.data.envelopeDigest)||!proof.data.observationIds.every(id=>retainedObservations.has(id)))continue;
+              const stored=await this.eventModel.findOne({tenantId,idempotencyKey:candidate.idempotencyKey}).session(session).lean().exec();
+              if(stored?.i5Materialization&&!isDeepStrictEqual(stored.i5Materialization,proof.data))throw new Error('ledger_materialization_provenance_conflict');
+            }
+            return written;
+          });
           if (!result) throw new Error('operations_ledger_transaction_no_result');
           inserted += Number(result.upsertedCount ?? 0);
         }

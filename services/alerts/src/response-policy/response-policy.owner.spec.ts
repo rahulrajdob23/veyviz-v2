@@ -187,8 +187,9 @@ describe('response policy owner boundary', () => {
     const runtime={current:jest.fn(async()=>false),currentV2:jest.fn(async()=>true)} as unknown as ResponsePolicyRuntimeAdmission;
     const owner=new ResponsePolicyOwner(f.store,f.catalog,f.topology,runtime);
     await owner.cameras({...f.read,allowedCameraIds:[]});expect(f.topology.enrollGenericCamera).not.toHaveBeenCalled();
-    await expect(owner.save({...f.write,policy:published,expectedRevision:0,commandId:'generic-save'})).resolves.toMatchObject({data:{policyId:'generic-published'}});
+    await expect(owner.save({...f.write,policy:published,expectedRevision:0,commandId:'generic-save'})).resolves.toMatchObject({data:{revision:1,hash:expect.stringMatching(/^[a-f0-9]{64}$/)}});
     expect(f.topology.enrollGenericCamera).toHaveBeenCalledWith('tenant','camera-a','operator',new Set(['camera-a']));
+    await expect(owner.read({...f.read,policyId:'generic-published'})).resolves.toMatchObject({data:published});
     expect(f.store.values('i3.generic-event-admission')).toEqual([]);
     await expect(owner.save({...f.write,actorType:'device',policy:published,expectedRevision:0,commandId:'denied'})).rejects.toThrow();
     expect(f.topology.enrollGenericCamera).toHaveBeenCalledTimes(1);

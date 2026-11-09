@@ -40,6 +40,9 @@ export class OperationsLedgerOutboxEventEntity {
   envelope!: Record<string, unknown>;
 
   @Prop({ type: Object })
+  i5AcceptedSource?: { version: 1; sourceEventId: string; envelopeDigest: string };
+
+  @Prop({ type: Object })
   ledgerFactDelivery?: { state: 'reserved' | 'accepted'; body: Record<string, any> };
 
   @Prop({ required: true, default: 0 })

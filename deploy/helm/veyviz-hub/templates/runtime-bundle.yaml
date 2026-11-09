@@ -713,6 +713,8 @@ data:
   I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates "i4-configured-path-qualified" | default "false" | quote }}
   I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates "i3-health-path-qualified" | default "false" | quote }}
   I3_LEDGER_PATH_QUALIFIED: {{ index $visitGates "i3-ledger-path-qualified" | default "false" | quote }}
+  I3_GENERIC_POINT_PATH_QUALIFIED: {{ index $visitGates "i3-generic-point-path-qualified" | default "false" | quote }}
+  I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED: {{ index $visitGates "i3-generic-initial-effect-path-qualified" | default "false" | quote }}
   D4_COUNT_PATH_QUALIFIED: {{ index $visitGates "d4-count-path-qualified" | default "false" | quote }}
   I3_PREDICATE_PATH_QUALIFIED: {{ index $visitGates "i3-predicate-path-qualified" | default "false" | quote }}
   RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: {{ index $visitGates "response-policy-staff-dispatch-enabled" | default "false" | quote }}
