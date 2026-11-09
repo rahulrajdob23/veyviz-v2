@@ -2,6 +2,8 @@ let mockPrivateBridge:(command:string,body:unknown)=>Promise<unknown>=async()=>{
 jest.mock('../common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
 jest.mock('../../../operations-ledger/src/common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
 import {randomUUID} from 'node:crypto';
+import {eligibleReasons,type ClosedOccurrence,type NotificationDecision} from '../notification-decisions/notification-decisions.contract';
+import type {RuntimeConfiguredOutbox} from '../notification-decisions/notification-configured-outbox';
 import {isDeepStrictEqual} from 'node:util';
 import {policyHash,type PolicyTransaction,type CaseState} from './response-policy.contract';
 import type {ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
@@ -147,7 +149,7 @@ describe('generic Initial effects through real owners',()=>{
     process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=tokenPath;process.env.IAM_INTERNAL_SERVICE_TOKEN='fixture-iam-token';process.env.IAM_SERVICE_TLS_ENABLED='true';
     process.env.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED='true';process.env.ALERTS_SERVICE_TLS_ENABLED='true';process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED='true';process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
     process.env.GCS_ALERTS_BUCKET='fixture-alerts-bucket';
-    const tenantId='tenant-a',siteId='site-a',agentId='agent-a',registryId='camera-a';let closeOwners:()=>Promise<void>=async()=>undefined;
+    const tenantId='tenant-a',siteId='site-a',agentId='agent-a',registryId='camera-a';let closeOwners:()=>Promise<void>=async()=>undefined,restoreCorrelation:()=>void=()=>undefined;
     try{
       await topology.model(SiteEntity.name).collection.insertOne({tenantId,id:siteId});
       await topology.model(TopologyAgent.name).collection.insertOne({tenantId,id:agentId,siteId});
@@ -186,7 +188,7 @@ describe('generic Initial effects through real owners',()=>{
         if(cmd==='cameras.list')return from(sitesOwner.assertActiveCamera(body.query.cameraRef,body.tenantId).then(camera=>({data:[camera]})));
         throw new Error('fixture_unknown_topology_command');},close:()=>undefined});
       const recipientAuthority=new NotificationRecipientAuthority(routing);Reflect.set(recipientAuthority,'client',{send:()=>of({data:[registryId]}),close:()=>undefined});
-      const jobs=alerts.model(DeliveryJobEntity.name),delivery=new DeliveryOutboxService(jobs as never,alerts.model(DeliveryAttemptEntity.name) as never);
+      const jobs=alerts.model<DeliveryJobEntity>(DeliveryJobEntity.name),delivery=new DeliveryOutboxService(jobs as never,alerts.model(DeliveryAttemptEntity.name) as never);
       Reflect.set(delivery,'requestDrain',()=>undefined);
       const smtpConfig:Record<string,string>={ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture-user',SMTP_FROM:'fixture@example.invalid'};
       const renderer=new NotificationService({get:(key:string)=>smtpConfig[key]} as never,delivery,routing),operations=new PreparedPolicyOperation(alerts),types=new PolicyNotificationTypes(alerts,topologyScope);
@@ -283,6 +285,35 @@ describe('generic Initial effects through real owners',()=>{
           }catch{console.error('C1_OWNER_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
         return result;
       });
+      const prepareBranches:Array<{source:number;actionable:number;branch:string}>=[];
+      const actualDelivery=Reflect.get(Reflect.get(runtime,'decisions'),'delivery'),current=Reflect.get(actualDelivery,'current');
+      const originalPrepare=Reflect.get(actualDelivery,'prepareIntent'),originalEnqueue=Reflect.get(actualDelivery,'enqueueIntentInSession');
+      const originalConsume=Reflect.get(current,'consumeAdmission'),originalGuardedEnqueue=Reflect.get(delivery,'enqueueI4IntentInSession');
+      expect(typeof originalPrepare).toBe('function');expect(typeof originalEnqueue).toBe('function');expect(typeof originalConsume).toBe('function');expect(typeof originalGuardedEnqueue).toBe('function');
+      type Correlation={key:string;native:object;entered:boolean;returned:boolean;threw:boolean;consumeEntered:boolean;consumeReturned:boolean;consumeThrew:boolean;guardEntered:boolean;guardReturned:boolean;guardThrew:boolean;inputVersion2:boolean;jobId?:string};
+      const preparedEntries=new WeakMap<object,Correlation>(),nativeEntries=new WeakMap<object,Correlation>(),entries:Correlation[]=[];
+      const prepareHook=async(request:Parameters<RuntimeConfiguredOutbox['prepareIntent']>[0])=>{
+        const selected=eligibleReasons(request.cut,request.decision.recipient,Date.now()),entry={source:selected.filter(reason=>'sourceActionable' in reason).length,
+          actionable:selected.filter(reason=>'actionable' in reason).length,branch:'threw'};prepareBranches.push(entry);
+        const value=await Reflect.apply(originalPrepare,actualDelivery,[request]);const prepared=Reflect.get(actualDelivery,'configured')?.get(value);
+        entry.branch=prepared?(prepared.source?'source':prepared.input?'policy':'unknown'):'base';
+        if(prepared?.input&&value&&typeof value==='object'&&prepared.native&&typeof prepared.native==='object'){
+          const row:Correlation={key:request.decision.key,native:prepared.native,entered:false,returned:false,threw:false,consumeEntered:false,consumeReturned:false,consumeThrew:false,guardEntered:false,guardReturned:false,guardThrew:false,inputVersion2:false};
+          entries.push(row);preparedEntries.set(value,row);nativeEntries.set(prepared.native,row);
+        }return value;
+      };
+      const enqueueHook=async(...args:unknown[])=>{const request=args[0],token=request&&typeof request==='object'?Reflect.get(request,'prepared'):undefined;
+        const row=token&&typeof token==='object'?preparedEntries.get(token):undefined,decision=request&&typeof request==='object'?Reflect.get(request,'decision'):undefined;
+        const same=!!row&&!!decision&&Reflect.get(decision,'key')===row.key;if(same)row.entered=true;
+        try{const result=await Reflect.apply(originalEnqueue,actualDelivery,args);if(same)row.returned=true;return result;}catch(error){if(same)row.threw=true;throw error;}};
+      const consumeHook=async(...args:unknown[])=>{const token=args[0],row=token&&typeof token==='object'?nativeEntries.get(token):undefined,same=!!row&&args[2]===row.key;
+        if(same)row.consumeEntered=true;try{const result=await Reflect.apply(originalConsume,current,args);if(same)row.consumeReturned=true;return result;}catch(error){if(same)row.consumeThrew=true;throw error;}};
+      const guardedHook=async(...args:unknown[])=>{const input=args[0],key=input&&typeof input==='object'?Reflect.get(input,'sourceId'):undefined,matches=entries.filter(item=>item.key===key),row=matches.length===1?matches[0]:undefined;
+        if(row){row.guardEntered=true;const payload=input&&typeof input==='object'?Reflect.get(input,'payload'):undefined,decision=payload&&typeof payload==='object'?Reflect.get(payload,'notificationDecision'):undefined;row.inputVersion2=!!decision&&typeof decision==='object'&&Reflect.get(decision,'policyExecutionVersion')===2;}try{const result=await Reflect.apply(originalGuardedEnqueue,delivery,args);if(row){row.guardReturned=true;if(result&&typeof result==='object')row.jobId=String(Reflect.get(result,'_id'));}return result;}catch(error){if(row)row.guardThrew=true;throw error;}};
+      Reflect.set(actualDelivery,'prepareIntent',prepareHook);Reflect.set(actualDelivery,'enqueueIntentInSession',enqueueHook);Reflect.set(current,'consumeAdmission',consumeHook);Reflect.set(delivery,'enqueueI4IntentInSession',guardedHook);
+      restoreCorrelation=()=>{Reflect.set(actualDelivery,'prepareIntent',originalPrepare);Reflect.set(actualDelivery,'enqueueIntentInSession',originalEnqueue);Reflect.set(current,'consumeAdmission',originalConsume);Reflect.set(delivery,'enqueueI4IntentInSession',originalGuardedEnqueue);};
+      expect(Reflect.get(actualDelivery,'prepareIntent')).toBe(prepareHook);expect(Reflect.get(actualDelivery,'enqueueIntentInSession')).toBe(enqueueHook);
+      expect(Reflect.get(current,'consumeAdmission')).toBe(consumeHook);expect(Reflect.get(delivery,'enqueueI4IntentInSession')).toBe(guardedHook);
       const runtimeOutcomes:Array<{status:string;reason:string}>=[];
       const safeDiagnostic=(value:unknown)=>typeof value==='string'&&/^(?:notification_[a-z_]+|resolved|held|queued|sending|submitted|delivered|read|retrying|test_only|failed|unknown|suppressed|pending|complete|accepted|returned|executing)$/.test(value)?value:'other';
       for(const [index,type] of ['custom-a','custom-b'].entries()){
@@ -313,11 +344,15 @@ describe('generic Initial effects through real owners',()=>{
       const spy=jest.spyOn(attempts,'create').mockImplementationOnce((async(...args:unknown[])=>{
         const result=await Reflect.apply(originalCreate,attempts,args);entered();await resume;return result;
       }) as never);
-      let deliveryProcessed:number|undefined;
+      let deliveryProcessed:number|undefined,selectedJobId:string|undefined;
       const delivering=delivery.processDueJobs(new Date()).then(result=>{deliveryProcessed=result.processed;return result;});
       let pauseTimer:ReturnType<typeof setTimeout>|undefined;
       try{
         await Promise.race([paused,new Promise<never>((_,reject)=>{pauseTimer=setTimeout(()=>reject(new Error('fixture_attempt_not_reached')),20000);})]);
+        const admitted=entries.filter(row=>row.guardReturned);expect(admitted).toHaveLength(1);
+        expect(admitted[0]).toMatchObject({entered:true,returned:true,consumeEntered:true,consumeReturned:true,guardEntered:true,guardReturned:true,inputVersion2:true});
+        selectedJobId=admitted[0].jobId;if(!selectedJobId)throw new Error('fixture_policy_job_identity_unavailable');
+        expect(await jobs.findById(selectedJobId).lean().exec()).toMatchObject({tenantId,payload:{notificationDecision:{policyExecutionVersion:2}}});
         const session=await alerts.startSession();try{
           await expect(session.withTransaction(()=>projection.blockInSession(session,nextBlock))).rejects.toThrow('generic_camera_scope_unavailable');
         }finally{await session.endSession();}
@@ -334,8 +369,23 @@ describe('generic Initial effects through real owners',()=>{
       }catch{console.error('GENERIC_ATTEMPT_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}throw error;
       }finally{if(pauseTimer)clearTimeout(pauseTimer);release();spy.mockRestore();await delivering;}
       expect(send).toHaveBeenCalledTimes(1);
-      expect(await jobs.findOne({tenantId,'payload.notificationDecision.policyExecutionVersion':2}).lean().exec()).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
+      const selectedPolicyJob=selectedJobId?await jobs.findOne({_id:selectedJobId,tenantId}).lean().exec():null;
+      if(!selectedPolicyJob){try{const jobRows=await jobs.find({tenantId}).limit(21).lean().exec(),attemptRows=await attempts.find({tenantId}).limit(21).lean().exec();
+        const linked=await Promise.all(jobRows.map(async job=>{const decision=await records.findOne({tenantId,kind:'i4.decision','data.key':job.sourceId}).lean().exec();
+          const data=decision?.data as NotificationDecision|undefined;const intent=data?await records.findOne({tenantId,kind:'i4.intent','data.trigger.causalActionId':{$exists:true},'data.decisionKeys':data.key}).lean().exec():null;
+          const cut=intent?.data?.cut as ClosedOccurrence|undefined,selected=cut&&data?eligibleReasons(cut,data.recipient,Date.now()):[];
+          return {decisionFound:!!data,attemptLinked:attemptRows.some(attempt=>attempt.deliveryJobId===String(job._id)),
+            marker:Reflect.get(Reflect.get(job.payload??{},'notificationDecision')??{},'policyExecutionVersion')===2?'v2':'other',
+            source:selected.filter(reason=>'sourceActionable' in reason).length,actionable:selected.filter(reason=>'actionable' in reason).length};}));
+        console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({runtimeOutcomes,prepareBranches,linked,correlations:entries.map(row=>({entered:row.entered,returned:row.returned,threw:row.threw,consumeEntered:row.consumeEntered,consumeReturned:row.consumeReturned,consumeThrew:row.consumeThrew,guardEntered:row.guardEntered,guardReturned:row.guardReturned,guardThrew:row.guardThrew,attemptedJobMatched:!!row.jobId&&attemptRows.some(attempt=>attempt.deliveryJobId===row.jobId)})),overflow:jobRows.length>20||attemptRows.length>20}));
+      }catch{console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
+      expect(selectedPolicyJob).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
+      expect(selectedPolicyJob?.payload).toBeUndefined();
       expect(await attempts.countDocuments({tenantId,provider:'smtp'})).toBe(1);
+      expect(await attempts.countDocuments({tenantId,provider:'smtp',deliveryJobId:selectedJobId})).toBe(1);
+      const marker=selectedPolicyJob?.i4Execution;
+      expect(await records.findOne({tenantId,kind:'i4.generic-provider-operation',key:marker?.operationId}).lean().exec()).toMatchObject({
+        data:{state:'committed',status:'complete',operation:{inputHash:marker?.inputHash},providerExecution:{phase:'returned',outcome:'accepted',binding:{jobId:selectedJobId}}}});
       let task:any;
       for(let attempt=0;attempt<50;attempt++){
         await staff.dispatchDue();await factDispatcher.dispatchOne();
@@ -389,7 +439,7 @@ describe('generic Initial effects through real owners',()=>{
         expect(ack?.members).toEqual([expect.objectContaining({registryId,state:'blocked'})]);
       }finally{await blockSession.endSession();}
     }finally{
-      await closeOwners();
+      restoreCorrelation();await closeOwners();
       for(const key of envKeys)if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];
       if(!tokenDir.startsWith(join(tmpdir(),'veyviz-coupled-token-'))||lstatSync(tokenDir).isSymbolicLink()||!lstatSync(tokenPath).isFile()||lstatSync(tokenPath).isSymbolicLink())throw new Error('fixture_token_cleanup_refused');
       unlinkSync(tokenPath);rmdirSync(tokenDir);

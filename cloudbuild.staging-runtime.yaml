@@ -1,5 +1,5 @@
 timeout: 3600s
-serviceAccount: projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com
+serviceAccount: projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com
 options:
   logging: CLOUD_LOGGING_ONLY
 substitutions:
@@ -19,6 +19,9 @@ steps:
         umask 077
         mkdir -p /tools/cloud-sdk /cloud-private
         chmod 700 /tools /cloud-private
+        # Stable carries the signing key; its runtime filesystem omits the SDK apt source.
+        test -s /etc/apt/keyrings/google-cloud-cli.gpg
+        printf '%s\n' 'deb [signed-by=/etc/apt/keyrings/google-cloud-cli.gpg] https://packages.cloud.google.com/apt cloud-sdk main' > /etc/apt/sources.list.d/google-cloud-sdk.list
         apt-get update -qq
         apt-get install -y -qq kubectl google-cloud-cli-gke-gcloud-auth-plugin
         mkdir -p /tools/bin

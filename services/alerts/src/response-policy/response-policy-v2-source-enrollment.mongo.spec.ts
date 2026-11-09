@@ -333,7 +333,23 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     await transact(session=>projection.confirmInSession(session,{...blocked,outcome:'applied',members:[{registryId:cameraId,generation:2,canonicalScope:cameraScope,semanticHash:ruleEpisodeHash({...cameraScope,enabled:true}),enabled:true}]}));
     const indeterminate=firstKey==='custom-a'&&!reverse&&!reverseDelivery;
     if(indeterminate)send.mockRejectedValueOnce(new DeliveryProviderError('fixture acknowledgement lost',{acceptanceIndeterminate:true}));
-    await runtimeOutbox.processDueJobs(delayed.retryAfter);expect(send).toHaveBeenCalledTimes(2);
+    const guardOutcomes:string[]=[],originalGuard=Reflect.get(runtimeOutbox,'i4AttemptGuard');
+    if(typeof originalGuard==='function')Reflect.set(runtimeOutbox,'i4AttemptGuard',async(...args:unknown[])=>{const result=await Reflect.apply(originalGuard,runtimeOutbox,args);guardOutcomes.push(typeof result==='string'&&['eligible','denied','unavailable'].includes(result)?result:'other');return result;});
+    const providerOwner=Reflect.get(runtimeOutbox,'i4ProviderExecutionOwner'),originalExecute=providerOwner&&Reflect.get(providerOwner,'execute'),executionOutcomes:string[]=[];
+    if(typeof originalExecute==='function')Reflect.set(providerOwner,'execute',async(...args:unknown[])=>{const result=await Reflect.apply(originalExecute,providerOwner,args);executionOutcomes.push(typeof result==='string'&&['invoked','held','reconcile'].includes(result)?result:'other');return result;});
+    let retryResult:{processed:number};try{retryResult=await runtimeOutbox.processDueJobs(delayed.retryAfter);}finally{
+      if(typeof originalGuard==='function')Reflect.set(runtimeOutbox,'i4AttemptGuard',originalGuard);if(typeof originalExecute==='function')Reflect.set(providerOwner,'execute',originalExecute);}
+    if(send.mock.calls.length!==2){try{const job=await jobs.findById(delayed._id).lean().exec(),attemptRows=await cAttempts.find({tenantId,deliveryJobId:String(delayed._id)}).limit(21).lean().exec();
+      const safe=(value:unknown)=>typeof value==='string'&&['queued','sending','sent','retry_scheduled','retry_dead','failed','pending','accepted','rejected','indeterminate',
+        'notification_provider_execution_held','notification_current_authority_unavailable','notification_provider_execution_owner_unavailable','open','prepared','executing','returned','complete','committed','reconciliation'].includes(value)?value:'other';
+      const operations=await records().find({tenantId,kind:'i4.generic-provider-operation'}).select({data:1}).limit(21).lean().exec(),binding=job?.payload?.notificationDecision;
+      const decision=job?await records().findOne({tenantId,kind:'i4.decision','data.key':job.sourceId}).select({data:1}).lean().exec():null;
+      console.error('GENERIC_RETRY_DIAGNOSTIC',JSON.stringify({processed:retryResult.processed,jobPresent:!!job,status:safe(job?.status),reason:safe(job?.failureReason),
+        marker:binding&&typeof binding==='object'&&Reflect.get(binding,'policyExecutionVersion')===2?'v2':'other',guardOutcomes,executionOutcomes,attempts:attemptRows.map(value=>safe(value.status)),
+        decisionFound:!!decision,decisionStatus:safe(decision?.data?.status),decisionReason:safe(decision?.data?.reason),
+        operations:operations.map(value=>({state:safe(value.data?.state),phase:safe(value.data?.providerExecution?.phase)})),overflow:attemptRows.length>20||operations.length>20}));
+      }catch{console.error('GENERIC_RETRY_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
+    expect(send).toHaveBeenCalledTimes(2);
     if(indeterminate)expect(await jobs.countDocuments({tenantId,providerAcceptanceState:'indeterminate'})).toBe(1);
     await runtimeOutbox.processDueJobs(new Date(Date.now()+3600000));expect(send).toHaveBeenCalledTimes(2);
     runtime.onModuleDestroy();runtimeOutbox.onModuleDestroy();operations.onModuleDestroy();runtimeIam.onModuleDestroy();iam.onModuleDestroy();

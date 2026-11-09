@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import {
   EXTERNAL_IMAGES,
@@ -20,6 +21,9 @@ import {
   validateRetainedDerivedSupport,
   validateRetainedDerivedSelection,
   assertRenderedSigningInventory,
+  validateInitialSigningOrigins,
+  writeInitialSigningOrigins,
+  validateInitialSigningSelection,
 } from './merge-derived-support-evidence.mjs';
 import { classifyChangedPaths, deriveImageInputsFromRepo } from './compute-image-build-set.mjs';
 
@@ -92,6 +96,481 @@ const merge = (b) =>
     sourceRevision: revision,
     releaseConfigDigest: configDigest,
   });
+
+function initialSigningFixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-initial-signing-'));
+  const qualifiedSource = 'a207d7d533ed343a6a8c4aaebb05b03a551fa6a5';
+  const executorSource = 'f'.repeat(40), supportSource = 'd'.repeat(40), firstSource = '9'.repeat(40);
+  const read = (relative) => fs.readFileSync(new URL('../../' + relative, import.meta.url), 'utf8');
+  const pin = (name, value) => {
+    const bytes = typeof value === 'string' ? value : JSON.stringify(value);
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, bytes);
+    return { path: file, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+  };
+  const hash = (bytes) => 'sha256:' + crypto.createHash('sha256').update(bytes).digest('hex');
+  const additions = [
+    'deploy/helm/veyviz-hub/files/recordings/20261108-recording-export-recovery-ttl.mjs',
+    'deploy/helm/veyviz-hub/files/recordings/run-export-ttl.mjs',
+    'deploy/helm/veyviz-hub/files/reports-seccomp.json',
+    'deploy/helm/veyviz-hub/files/reports-seccomp-installer.cjs',
+    'deploy/helm/veyviz-hub/templates/recordings-export-ttl-migration.yaml',
+  ];
+  const controller = 'tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1';
+  const recipes = ['cloudbuild.images.yaml', 'cloudbuild.external-images.yaml', 'cloudbuild.sign-image.yaml',
+    'cloudbuild.tailscale-derived.yaml', 'docker/tailscale-operator/Dockerfile', 'docker/tailscale-proxy/Dockerfile'];
+  const valuesPath = 'deploy/helm/veyviz-hub/values.yaml';
+  const values = yaml.load(read(valuesPath));
+  delete values.recordingsExportTtlMigration;
+  const firstFiles = new Map(recipes.map((relative) => [relative, read(relative)]));
+  firstFiles.set(controller, 'old controller');
+  firstFiles.set(valuesPath, yaml.dump(values));
+  firstFiles.set('docker/tailscale-operator/Dockerfile', 'old operator');
+  firstFiles.set('docker/tailscale-proxy/Dockerfile', 'old proxy');
+  firstFiles.set('runtime-values-selection', 'none');
+  while (firstFiles.size < 140) firstFiles.set(`deploy/config/fixture-${firstFiles.size}.yaml`, 'unchanged\n');
+  const supportFiles = new Map(firstFiles);
+  for (const relative of recipes.filter((relative) => relative.startsWith('docker/'))) supportFiles.set(relative, read(relative));
+  const qualifiedFiles = new Map(supportFiles);
+  qualifiedFiles.set(controller, 'qualified TTL collector');
+  qualifiedFiles.set(valuesPath, yaml.dump({ ...values, recordingsExportTtlMigration: { enabled: false, apply: false, image: '', buildId: '' } }));
+  for (const relative of additions) qualifiedFiles.set(relative, read(relative));
+  const executorFiles = new Map(qualifiedFiles);
+  executorFiles.set(controller, 'initial-signing dispatch');
+  const snapshot = (files) => {
+    const entries = [...files].sort(([a], [b]) => a.localeCompare(b)).map(([relative, bytes]) => ({ path: relative, sha256: hash(bytes) }));
+    return { digest: hash(entries.map((entry) => `${entry.path}=${entry.sha256}`).join('\n')), files: entries };
+  };
+  const firstSnapshot = snapshot(firstFiles), supportSnapshot = snapshot(supportFiles), qualifiedSnapshot = snapshot(qualifiedFiles), executorSnapshot = snapshot(executorFiles);
+  const sourceTrees = new Map([[firstSource, firstFiles], [supportSource, supportFiles], [qualifiedSource, qualifiedFiles], [executorSource, executorFiles]]);
+  const firstId = '22222222-2222-3333-4444-555555555555';
+  const mirrorId = '33333333-2222-3333-4444-555555555555';
+  const nativeBuild = (id, configuration, sourceRevision, releaseConfigDigest, keys, noSource = false) => {
+    const substitutions = { ...configuration.substitutions, _REGISTRY: registry, _TAG: 'initial', _MIRROR_TAG: 'initial',
+      _SOURCE_REVISION: sourceRevision, _RELEASE_CONFIG_DIGEST: releaseConfigDigest,
+      _RELEASE_SERVICE_ACCOUNT: 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com' };
+    const expand = (value) => typeof value === 'string' ? value.replaceAll('$$', '\0DOLLAR\0')
+      .replace(/\$\{([A-Z_][A-Z0-9_]*)\}|\$([A-Z_][A-Z0-9_]*)/g, (match, braced, bare) => ({ ...substitutions, PROJECT_ID: 'veyviz-staging', LOCATION: 'asia-south1', BUILD_ID: id })[braced ?? bare] ?? match).replaceAll('\0DOLLAR\0', '$')
+      : Array.isArray(value) ? value.map(expand) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, expand(entry)])) : value;
+    return { id, projectId: 'veyviz-staging', name: `projects/687844045024/locations/asia-south1/builds/${id}`, status: 'SUCCESS',
+      source: noSource ? {} : { connectedRepository: { revision: sourceRevision } },
+      options: { logging: 'CLOUD_LOGGING_ONLY', requestedVerifyOption: 'VERIFIED' },
+      serviceAccount: substitutions._RELEASE_SERVICE_ACCOUNT, substitutions,
+      steps: configuration.steps.map((step) => ({ ...expand(step), status: 'SUCCESS' })),
+      results: { images: keys.map((key) => ({ name: `${registry}/${key}:initial`, digest })) } };
+  };
+  const main = nativeBuild(firstId, yaml.load(read('cloudbuild.images.yaml')), firstSource, firstSnapshot.digest, EXPECTED_IMAGES);
+  const mirrors = nativeBuild(mirrorId, yaml.load(read('cloudbuild.external-images.yaml')), '4'.repeat(40), 'sha256:' + '4'.repeat(64), EXTERNAL_IMAGES, true);
+  const derived = nativeBuild(build.id, config, supportSource, supportSnapshot.digest, [...DERIVED_SUPPORT_BASES.keys()]);
+  const qualification = nativeBuild('e0e71364-032a-4f1f-a7ed-8c6ed7cbf11a', { steps: [{ id: 'whole-five', name: 'node', args: ['--test', 'tools/deploy/recordings-export-ttl-migration.test.mjs'] }] }, qualifiedSource, qualifiedSnapshot.digest, []);
+  const controlQualification = nativeBuild('44444444-2222-3333-4444-555555555555', { steps: [{ id: 'initial-signing-checks', name: 'node', args: ['--test', 'tools/deploy/derived-support-route.test.mjs'] }] }, executorSource, executorSnapshot.digest, []);
+  const supportRun = { schemaVersion: 1, target: { project: 'veyviz-staging', region: 'asia-south1' },
+    source: { clean: true, pushedReachable: true, commit: supportSource }, config: supportSnapshot };
+  const mirrored = structuredClone(baseline);
+  const supportPacket = { schema: 1, rootReviewed: true, project: 'veyviz-staging', region: 'asia-south1', registry,
+    buildId: derived.id, sourceRevision: supportSource, releaseConfigDigest: supportSnapshot.digest,
+    build: pin('derived-native.json', derived), releaseRun: pin('support-run.json', supportRun),
+    config: pin('derived-config.yaml', read('cloudbuild.tailscale-derived.yaml')),
+    externalBuild: pin('mirrors-native.json', mirrors), externalEvidence: pin('mirrors.json', mirrored),
+    images: Object.fromEntries([...DERIVED_SUPPORT_BASES.keys()].map((key) => [key, digest])) };
+  const packet = { schema: 1, kind: 'initial-signing-origins-v1', runId: 'initial-signing-test', project: 'veyviz-staging', region: 'asia-south1', registry,
+    executor: { sourceRevision: executorSource, releaseConfigDigest: executorSnapshot.digest, snapshot: pin('executor-snapshot.json', executorSnapshot) },
+    firstParty: { build: pin('main-native.json', main), snapshot: pin('main-snapshot.json', firstSnapshot) },
+    mirrors: { build: supportPacket.externalBuild, evidence: supportPacket.externalEvidence },
+    derivedSupport: pin('support-packet.json', supportPacket),
+    qualifiedConfig: { sourceRevision: qualifiedSource, snapshot: pin('qualified-snapshot.json', qualifiedSnapshot), build: pin('qualified-native.json', qualification) },
+    controlQualification: { build: pin('control-native.json', controlQualification) } };
+  const native = new Map([main, mirrors, derived, qualification, controlQualification].map((value) => [value.id, value]));
+  const calls = [];
+  const changedPaths = [...additions, controller, valuesPath, ...recipes.filter((relative) => relative.startsWith('docker/')), 'AGENTS.md', 'tools/deploy/merge-derived-support-evidence.mjs'];
+  const git = (args) => {
+    if (args[0] === 'rev-parse') return { status: 0, stdout: args[1].endsWith('^{tree}') ? 'e'.repeat(40) : executorSource };
+    if (args[0] === 'diff') { assert(args.includes('--no-renames') && args.includes('-z')); return { status: 0, stdout: changedPaths.join('\0') + '\0' }; }
+    assert.equal(args[0], 'show');
+    const [revision, relative] = args[1].split(':');
+    if (!sourceTrees.has(revision)) return { status: 1, stdout: '' };
+    const text = sourceTrees.get(revision).get(relative) ?? (() => { try { return read(relative); } catch { return undefined; } })();
+    return { status: text === undefined ? 1 : 0, stdout: text ?? '' };
+  };
+  const gcloud = (args) => {
+    calls.push(args);
+    assert(!args.some((arg) => ['submit', 'create', 'delete', 'update'].includes(arg)), 'read-only native observations');
+    if (args[0] === 'builds') return JSON.stringify(native.get(args[2]));
+    assert.deepEqual(args.slice(0, 4), ['artifacts', 'docker', 'images', 'describe']);
+    return digest;
+  };
+  return { dir, pin, packet, native, supportPacket, supportRun, sourceTrees, changedPaths, executorSource,
+    executorConfig: executorSnapshot.digest, git, gcloud, calls, firstSource, supportSource, qualifiedSource,
+    setExecutorFile(relative, bytes) {
+      executorFiles.set(relative, bytes);
+      const current = snapshot(executorFiles);
+      this.executorConfig = current.digest;
+      packet.executor.releaseConfigDigest = current.digest;
+      packet.executor.snapshot = pin('rebound-executor-snapshot.json', current);
+      controlQualification.substitutions._RELEASE_CONFIG_DIGEST = current.digest;
+      packet.controlQualification.build = pin('rebound-control-native.json', controlQualification);
+      changedPaths.push(relative);
+    },
+    addSourceObservation() {
+      supportRun.runId = 'genuine-foundation-plan';
+      supportRun.target.cluster = 'veyviz-staging-gke-asia-south1';
+      supportRun.target.namespace = 'veyviz-staging';
+      Object.assign(supportRun.source, { pushedReachable: false, branch: 'fixture-branch', remote: 'origin',
+        remoteUrl: 'https://github.com/accumenbridge/veyviz-mobile-app-v2.git' });
+      supportPacket.releaseRun = pin('observed-genuine-run.json', supportRun);
+      packet.derivedSupport = pin('observed-support-packet.json', supportPacket);
+      const collector = 'set -e\n# controlled fixture for the native collector byte binding\npwsh -NoProfile -Command "Get-SourceProvenance -RequirePushed; Get-ReleaseConfigSnapshot"\n';
+      const collectorPin = pin('collector.sh', collector);
+      const observer = nativeBuild('55555555-2222-3333-4444-555555555555', { steps: [
+        { id: 'canonical-foundation-plan', name: 'sdk', args: ['plan'] },
+        { id: 'observe-canonical-source', name: 'mcr.microsoft.com/powershell:7.5-ubuntu-24.04', entrypoint: 'bash',
+          waitFor: ['canonical-foundation-plan'], args: ['-ceu', `printf '%s' '${Buffer.from(collector).toString('base64')}' | base64 --decode | bash`] },
+      ] }, supportSource, supportSnapshot.digest, []);
+      observer.serviceAccount = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com';
+      const observation = { schemaVersion: 1, kind: 'canonical-source-observation-v1', runId: supportRun.runId,
+        project: 'veyviz-staging', region: 'asia-south1', source: { ...supportRun.source, pushedReachable: true },
+        sourceTree: 'e'.repeat(40), configuration: supportSnapshot,
+        executor: { sourceRevision: supportSource, releaseConfigDigest: supportSnapshot.digest, serviceAccount: observer.serviceAccount },
+        nativeBuildId: observer.id, collectorSha256: collectorPin.sha256, releaseRunSha256: supportPacket.releaseRun.sha256 };
+      native.set(observer.id, observer);
+      Object.assign(packet.derivedSupport, { sourceObservation: pin('source-observation.json', observation),
+        observationBuild: pin('observer-native.json', observer), collector: collectorPin });
+      return { observation, observer, collector, repin: () => {
+        packet.derivedSupport.sourceObservation = pin('source-observation.json', observation);
+        packet.derivedSupport.observationBuild = pin('observer-native.json', observer);
+      } };
+    },
+    sameSourceApplication() {
+      this.addSourceObservation();
+      packet.applicationMode = 'same-source';
+      executorFiles.delete('deploy/config/fixture-9.yaml');
+      executorFiles.delete('deploy/config/fixture-10.yaml');
+      this.setExecutorFile('cloudbuild.manifest-preflight.yaml', read('cloudbuild.manifest-preflight.yaml'));
+      this.setExecutorFile('deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', read('deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'));
+      executorFiles.set('services/recordings/src/main.ts', 'new composed application bytes');
+      changedPaths.push('services/recordings/src/main.ts', 'pnpm-lock.yaml');
+      const cases = Array.from({ length: 24 }, (_, index) => 'reviewed current control case ' + (index + 1));
+      const result = { source: executorSource, config: this.executorConfig, testExit: 0,
+        tests: 24, passed: 24, failed: 0, skipped: 0, todo: 0, applicationRebuild: false, runtimeEffects: 0 };
+      const tap = cases.map((name, index) => `ok ${index + 1} - ${name}`).join('\n') + '\n# tests 24\n# pass 24\n# fail 0\n# skipped 0\n# todo 0\n';
+      let manifest, request;
+      const state = { cases, result, tap, main, control: controlQualification,
+        refresh: () => {
+          // Application bytes are not release configuration snapshot entries.
+          const files = new Map([...executorFiles].filter(([relative]) => relative !== 'services/recordings/src/main.ts'));
+          const current = snapshot(files);
+          this.executorConfig = current.digest;
+          packet.executor.releaseConfigDigest = current.digest;
+          packet.executor.snapshot = pin('current-executor-snapshot.json', current);
+          Object.assign(main, nativeBuild(main.id, yaml.load(executorFiles.get('cloudbuild.images.yaml')), executorSource, current.digest, EXPECTED_IMAGES));
+          main.source.connectedRepository.repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
+          packet.firstParty.build = pin('current-main.json', main);
+          packet.firstParty.snapshot = packet.executor.snapshot;
+          controlQualification.substitutions._RELEASE_CONFIG_DIGEST = current.digest;
+          controlQualification.source.connectedRepository.repository = main.source.connectedRepository.repository;
+          controlQualification.timeout = '1800s';
+          packet.controlQualification.build = pin('current-control.json', controlQualification);
+          const recipe = executorFiles.get('cloudbuild.manifest-preflight.yaml');
+          const configuration = yaml.load(recipe);
+          configuration.substitutions._MANIFEST_PREFLIGHT_CONFIG_SHA = hash(recipe).slice(7);
+          manifest = nativeBuild('77777777-2222-3333-4444-555555555555', configuration, executorSource, current.digest, []);
+          manifest.source.connectedRepository.repository = main.source.connectedRepository.repository;
+          native.set(manifest.id, manifest);
+          packet.manifestQualification = { build: pin('current-manifest.json', manifest) };
+          request = { source: structuredClone(controlQualification.source), serviceAccount: controlQualification.serviceAccount,
+            options: structuredClone(controlQualification.options), timeout: controlQualification.timeout,
+            substitutions: structuredClone(controlQualification.substitutions),
+            steps: controlQualification.steps.map(({ status, ...step }) => step) };
+          result.config = current.digest;
+          Object.assign(packet.controlQualification, { request: pin('current-control-request.json', request),
+            result: pin('current-control-result.json', result), tap: pin('current-control.tap', state.tap), expectedTests: 24, caseNames: [...cases] });
+          Object.assign(state, { manifest, request });
+        },
+        repin: () => {
+          packet.firstParty.build = pin('current-main.json', main);
+          packet.controlQualification.build = pin('current-control.json', controlQualification);
+          packet.manifestQualification.build = pin('current-manifest.json', manifest);
+          packet.controlQualification.request = pin('current-control-request.json', request);
+          packet.controlQualification.result = pin('current-control-result.json', result);
+          packet.controlQualification.tap = pin('current-control.tap', state.tap);
+        } };
+      state.refresh();
+      return state;
+    } };
+}
+
+test('initial signing keeps 27/9/2 authentic origins and current read-only native/Registry observations', () => {
+  const fixture = initialSigningFixture();
+  try {
+    fixture.setExecutorFile('cloudbuild.staging-runtime.yaml', 'reviewed control-only SDK bootstrap');
+    const result = validateInitialSigningOrigins(fixture.packet, fixture);
+    assert.equal(result.manifest.records.length, 38);
+    assert.equal(fixture.calls.filter((args) => args[0] === 'builds').length, 5);
+    assert.equal(fixture.calls.filter((args) => args[0] === 'artifacts').length, 38);
+    assert.equal(result.fallbackSourceRevision, fixture.firstSource);
+    assert.equal(result.sourceOrigins.mirroredSupport.source, 'NONE');
+    assert.notEqual(result.sourceOrigins.firstParty.releaseConfigDigest, fixture.executorConfig);
+    for (const record of result.manifest.records) {
+      if (record.classification === 'mirrored-support') assert.equal(record.sourceRevision, undefined);
+      else assert.equal(record.sourceRevision, record.classification === 'first-party' ? fixture.firstSource : fixture.supportSource);
+    }
+    const values = buildHelmImageValues({ build: result.firstPartyBuild, external: result.externalEvidence, registry });
+    assert(values.valid);
+    assertRenderedSigningInventory({ ...result, imageValues: values.values,
+      tailscaleValues: buildTailscaleImageValues(result.externalEvidence, registry).values });
+    const packetPath = fixture.pin('initial-packet.json', fixture.packet).path;
+    const paths = writeInitialSigningOrigins({ packetPath, outDir: path.join(fixture.dir, 'out'), ...fixture });
+    assert.equal(paths.compatibilitySha256, result.compatibilitySha256);
+    const selection = JSON.parse(fs.readFileSync(paths.selection, 'utf8'));
+    assert.equal(validateInitialSigningSelection(selection, fixture).firstPartyBuild.id, result.firstPartyBuild.id);
+    assert.throws(() => writeInitialSigningOrigins({ packetPath, outDir: path.join(fixture.dir, 'out'), ...fixture }), /fresh output/);
+  } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+});
+
+test('initial signing refuses changed native origins, incomplete keys, wrong targets, custody and non-native claims', () => {
+  const mutations = [
+    (f) => { f.packet.project = 'wrong'; },
+    (f) => { f.packet.registry += '/wrong'; },
+    (f) => { f.packet.executor.sourceRevision = '1'.repeat(40); },
+    (f) => { f.packet.firstParty.build.sha256 = '0'.repeat(64); },
+    (f) => { f.native.values().next().value.status = 'FAILURE'; },
+    (f) => { f.native.values().next().value.results.images.pop(); },
+    (f) => { f.native.values().next().value.source.connectedRepository.revision = '1'.repeat(40); },
+    (f) => { f.native.values().next().value.steps[0].status = 'QUEUED'; },
+    (f) => { const n = f.native.values().next().value; n.results.images.push(n.results.images[0]); },
+    (f) => { f.native.values().next().value.serviceAccount = 'wrong'; },
+    (f) => { f.native.values().next().value.availableSecrets = { secretManager: [] }; },
+    (f) => { f.native.get(f.supportPacket.buildId).substitutions._RELEASE_CONFIG_DIGEST = digest; },
+    (f) => { f.gcloud = () => { throw new Error('native unavailable'); }; },
+    (f) => { const observe = f.gcloud; f.gcloud = (args) => args[0] === 'artifacts' ? 'sha256:' + '0'.repeat(64) : observe(args); },
+  ];
+  for (const mutate of mutations) {
+    const fixture = initialSigningFixture();
+    try {
+      mutate(fixture);
+      const packetPath = fixture.pin('invalid-packet.json', fixture.packet).path;
+      const outDir = path.join(fixture.dir, 'refused');
+      assert.throws(() => writeInitialSigningOrigins({ packetPath, outDir, ...fixture }));
+      assert.equal(fs.existsSync(outDir), false, 'refusal precedes output writes');
+    } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+  }
+});
+
+test('initial signing rejects application/global changes, renamed-away inputs and input-manifest drift', () => {
+  for (const relative of ['services/recordings/src/main.ts', 'pnpm-lock.yaml', 'package.json',
+    'services/api-gateway/src/main.ts', 'unclaimed-source/file.ts']) {
+    const fixture = initialSigningFixture();
+    try {
+      fixture.changedPaths.push(relative);
+      assert.throws(() => validateInitialSigningOrigins(fixture.packet, fixture), undefined, relative);
+    } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+  }
+  const fixture = initialSigningFixture();
+  try {
+    fixture.sourceTrees.get(fixture.executorSource).set('tools/deploy/image-input-manifest.json', '{}');
+    assert.throws(() => validateInitialSigningOrigins(fixture.packet, fixture), /manifest parity/);
+  } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+});
+
+test('initial signing requires genuine retained source, exact 140-to-145 config and unchanged TTL qualification', () => {
+  const mutations = [
+    (f) => { f.supportRun.source.clean = false; f.supportPacket.releaseRun = f.pin('bad-run.json', f.supportRun); f.packet.derivedSupport = f.pin('bad-support.json', f.supportPacket); },
+    (f) => { f.supportRun.source.pushedReachable = false; f.supportPacket.releaseRun = f.pin('bad-run.json', f.supportRun); f.packet.derivedSupport = f.pin('bad-support.json', f.supportPacket); },
+    (f) => { const s = JSON.parse(fs.readFileSync(f.packet.qualifiedConfig.snapshot.path)); s.files.pop(); f.packet.qualifiedConfig.snapshot = f.pin('bad-qualified-snapshot.json', s); },
+    (f) => { f.sourceTrees.get(f.executorSource).set('deploy/helm/veyviz-hub/files/recordings/run-export-ttl.mjs', 'changed runner'); },
+    (f) => { f.sourceTrees.get(f.executorSource).set('tools/deploy/recordings-export-ttl-runner.test.mjs', 'weakened tests'); },
+    (f) => { f.packet.qualifiedConfig.sourceRevision = f.firstSource; },
+    (f) => { f.sourceTrees.get(f.firstSource).set('deploy/helm/veyviz-hub/files/reports-seccomp.json', 'changed previously-unbound Reports asset'); },
+    (f) => { f.setExecutorFile('deploy/config/unreviewed-runtime.yaml', 'must refuse'); },
+    (f) => { f.setExecutorFile('deploy/helm/veyviz-hub/values.yaml', 'unreviewed runtime change'); },
+    (f) => { const n = f.native.get('44444444-2222-3333-4444-555555555555'); n.substitutions._RELEASE_CONFIG_DIGEST = digest; f.packet.controlQualification.build = f.pin('bad-control-native.json', n); },
+    (f) => { const observe = f.git; f.git = (args) => args[0] === 'show' && args[1].startsWith(f.firstSource + ':') ? { status: 1, stdout: '' } : observe(args); },
+  ];
+  for (const mutate of mutations) {
+    const fixture = initialSigningFixture();
+    try { mutate(fixture); assert.throws(() => validateInitialSigningOrigins(fixture.packet, fixture)); }
+    finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+  }
+});
+
+test('initial signing selection refuses rewritten origin identities and output custody', () => {
+  const fixture = initialSigningFixture();
+  try {
+    const packetPath = fixture.pin('packet.json', fixture.packet).path;
+    const paths = writeInitialSigningOrigins({ packetPath, outDir: path.join(fixture.dir, 'out'), ...fixture });
+    const selection = JSON.parse(fs.readFileSync(paths.selection, 'utf8'));
+    for (const mutate of [
+      (s) => { s.sourceOrigins.firstParty.sourceRevision = fixture.executorSource; },
+      (s) => { s.fallbackSourceRevision = fixture.supportSource; },
+      (s) => { s.compatibilitySha256 = '0'.repeat(64); },
+      (s) => { s.firstPartyBuild.sha256 = '0'.repeat(64); },
+      (s) => { s.registry += '/wrong'; },
+    ]) {
+      const changed = structuredClone(selection); mutate(changed);
+      assert.throws(() => validateInitialSigningSelection(changed, fixture));
+    }
+  } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+});
+
+test('initial signing CLI refuses missing, duplicated and unknown arguments before native reads/writes', () => {
+  for (const args of [[], ['--out-dir', 'unused'], ['--executor-source', revision, '--executor-source', revision, '--out-dir', 'unused'],
+    ['--executor-source', revision, '--executor-config', configDigest, '--unknown', 'unused']]) {
+    const child = spawnSync(process.execPath, [fileURLToPath(new URL('./merge-derived-support-evidence.mjs', import.meta.url)),
+      '--initial-signing', 'must-not-read-this-file.json', ...args], { encoding: 'utf8', timeout: 10_000 });
+    assert.equal(child.status, 1);
+    assert.match(child.stderr, /initial signing requires|assertion|false == true/i);
+    assert.doesNotMatch(child.stderr, /ENOENT|gcloud/i);
+  }
+});
+
+test('typed initial signing joins a genuine false-flag run to an actual same-job canonical source observation', () => {
+  const fixture = initialSigningFixture();
+  try {
+    fixture.addSourceObservation();
+    const original = fs.readFileSync(fixture.supportPacket.releaseRun.path);
+    const result = validateInitialSigningOrigins(fixture.packet, fixture);
+    assert.equal(result.manifest.records.length, 38);
+    assert.equal(fixture.calls.filter((args) => args[0] === 'builds').length, 6);
+    assert.equal(result.observations.filter((item) => item.kind === 'build').length, 6);
+    assert.equal(JSON.parse(original).source.pushedReachable, false);
+    assert.deepEqual(fs.readFileSync(fixture.supportPacket.releaseRun.path), original);
+    assert.throws(() => validateRetainedDerivedSupport(fixture.supportPacket), 'legacy release-run validator remains strict');
+    const packetPath = fixture.pin('observed-initial-packet.json', fixture.packet).path;
+    const output = writeInitialSigningOrigins({ packetPath, outDir: path.join(fixture.dir, 'observed-output'), ...fixture });
+    const selection = JSON.parse(fs.readFileSync(output.selection));
+    assert.equal(validateInitialSigningSelection(selection, fixture).externalEvidence.images['tailscale-proxy'].sourceRevision, fixture.supportSource);
+  } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+});
+
+test('source observation refuses forged source/config/tree/target/collector/run bindings before writes', () => {
+  for (const mutate of [
+    (o) => { o.kind = 'release-run'; },
+    (o) => { o.source.pushedReachable = false; },
+    (o) => { o.source.clean = false; },
+    (o) => { o.source.commit = '0'.repeat(40); },
+    (o) => { o.source.remoteUrl = 'https://invalid.example/other'; },
+    (o) => { o.sourceTree = '0'.repeat(40); },
+    (o) => { o.configuration = { digest }; },
+    (o) => { o.project = 'wrong'; },
+    (o) => { o.runId = 'another-run'; },
+    (o) => { o.nativeBuildId = '66666666-2222-3333-4444-555555555555'; },
+    (o) => { o.collectorSha256 = '0'.repeat(64); },
+    (o) => { o.releaseRunSha256 = '0'.repeat(64); },
+    (o) => { o.executor.releaseConfigDigest = digest; },
+    (o) => { o.executor.serviceAccount = 'wrong'; },
+  ]) {
+    const fixture = initialSigningFixture();
+    try {
+      const state = fixture.addSourceObservation(); mutate(state.observation); state.repin();
+      const packetPath = fixture.pin('bad-observed-packet.json', fixture.packet).path;
+      const outDir = path.join(fixture.dir, 'refused');
+      assert.throws(() => writeInitialSigningOrigins({ packetPath, outDir, ...fixture }));
+      assert.equal(fs.existsSync(outDir), false);
+    } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+  }
+});
+
+test('canonical source observation requires successful native admin/source/collector bytes and sequential step', () => {
+  for (const mutate of [
+    (b) => { b.status = 'FAILURE'; },
+    (b) => { b.serviceAccount = 'projects/veyviz-staging/serviceAccounts/wrong@veyviz-staging.iam.gserviceaccount.com'; },
+    (b) => { b.source.connectedRepository.revision = '0'.repeat(40); },
+    (b) => { b.substitutions._RELEASE_CONFIG_DIGEST = digest; },
+    (b) => { b.steps[0].status = 'FAILURE'; },
+    (b) => { b.steps[1].status = 'QUEUED'; },
+    (b) => { b.steps[1].name = 'wrong-image'; },
+    (b) => { b.steps[1].entrypoint = 'pwsh'; },
+    (b) => { b.steps[1].args[1] += '\necho unreviewed'; },
+    (b) => { b.steps[1].waitFor = ['-']; },
+    (b) => { b.steps[1].waitFor = ['unrelated-step']; },
+    (b) => { b.steps.push(structuredClone(b.steps[1])); },
+  ]) {
+    const fixture = initialSigningFixture();
+    try {
+      const state = fixture.addSourceObservation(); mutate(state.observer); state.repin();
+      assert.throws(() => validateInitialSigningOrigins(fixture.packet, fixture));
+    } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+  }
+});
+
+test('source observation is never silently downgraded or accepted as a release-shaped run', () => {
+  for (const missing of ['sourceObservation', 'observationBuild', 'collector']) {
+    const fixture = initialSigningFixture();
+    try {
+      fixture.addSourceObservation(); delete fixture.packet.derivedSupport[missing];
+      assert.throws(() => validateInitialSigningOrigins(fixture.packet, fixture));
+    } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+  }
+  const fixture = initialSigningFixture();
+  try {
+    fixture.addSourceObservation();
+    fixture.supportPacket.releaseRun = fixture.packet.derivedSupport.sourceObservation;
+    const changed = fixture.pin('observation-is-not-a-run.json', fixture.supportPacket);
+    Object.assign(fixture.packet.derivedSupport, changed);
+    assert.throws(() => validateInitialSigningOrigins(fixture.packet, fixture));
+    assert.throws(() => validateRetainedDerivedSupport(fixture.supportPacket));
+  } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+});
+
+test('same-source initial signing accepts fresh 145-entry native27 with current manifest/control proof and retained nine/two', () => {
+  const fixture = initialSigningFixture();
+  try {
+    fixture.sameSourceApplication();
+    assert.equal(JSON.parse(fs.readFileSync(fixture.packet.firstParty.snapshot.path)).files.length, 145);
+    const result = validateInitialSigningOrigins(fixture.packet, fixture);
+    assert.equal(result.manifest.records.length, 38);
+    assert.equal(result.compatibility.applicationMode, 'same-source');
+    assert.equal(result.compatibility.currentQualificationBinding.caseNames.length, 24);
+    assert.equal(result.sourceOrigins.firstParty.sourceRevision, fixture.executorSource);
+    assert.equal(result.sourceOrigins.derivedSupport.sourceRevision, fixture.supportSource);
+    assert.equal(fixture.calls.filter((args) => args[0] === 'builds').length, 7);
+    const packetPath = fixture.pin('same-source-packet.json', fixture.packet).path;
+    const files = writeInitialSigningOrigins({ packetPath, outDir: path.join(fixture.dir, 'same-source-output'), ...fixture });
+    assert.equal(validateInitialSigningSelection(JSON.parse(fs.readFileSync(files.selection)), fixture).firstPartyBuild.imageOrigins.web.sourceRevision, fixture.executorSource);
+  } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+});
+
+test('same-source initial signing refuses mode/source/config/snapshot/recipe/inventory/current-proof/TTL drift before effects', () => {
+  const mutations = [
+    (f) => { f.packet.applicationMode = 'unknown'; },
+    (f) => { delete f.packet.applicationMode; },
+    (f, s) => { s.main.substitutions._SOURCE_REVISION = f.firstSource; s.main.source.connectedRepository.revision = f.firstSource; },
+    (f, s) => { s.main.substitutions._RELEASE_CONFIG_DIGEST = digest; },
+    (f) => { const snapshot = JSON.parse(fs.readFileSync(f.packet.firstParty.snapshot.path)); snapshot.files.pop(); f.packet.firstParty.snapshot = f.pin('wrong-current-snapshot.json', snapshot); },
+    (f, s) => { s.main.steps[0].args.push('unreviewed'); },
+    (f, s) => { s.main.results.images.pop(); },
+    (f, s) => { s.manifest.substitutions._SOURCE_REVISION = f.firstSource; s.manifest.source.connectedRepository.revision = f.firstSource; },
+    (f, s) => { s.manifest.substitutions._RELEASE_CONFIG_DIGEST = digest; },
+    (f, s) => { s.manifest.substitutions._MANIFEST_PREFLIGHT_CONFIG_SHA = '0'.repeat(64); },
+    (f, s) => { s.manifest.steps[3].status = 'SKIPPED'; },
+    (f, s) => { s.manifest.steps.pop(); },
+    (f, s) => { s.manifest.steps[3].args.push('--skip'); },
+    (f, s) => { const p = 'cloudbuild.manifest-preflight.yaml'; const v = yaml.load(f.sourceTrees.get(f.executorSource).get(p)); v.steps.pop(); f.setExecutorFile(p, yaml.dump(v)); s.refresh(); },
+    (f, s) => { s.control.substitutions._SOURCE_REVISION = f.firstSource; s.control.source.connectedRepository.revision = f.firstSource; },
+    (f, s) => { s.request.steps[0].args.push('--test-name-pattern=one'); },
+    (f, s) => { s.request.options.logging = 'NONE'; },
+    (f, s) => { s.result.source = f.firstSource; },
+    (f, s) => { s.result.config = digest; },
+    (f, s) => { s.result.skipped = 1; },
+    (f, s) => { s.result.passed = 23; },
+    (f, s) => { s.tap = s.tap.replace('# skipped 0', '# skipped 1'); },
+    (f) => { f.packet.controlQualification.caseNames[0] = 'unexecuted control'; },
+    (f, s) => { f.setExecutorFile('deploy/helm/veyviz-hub/files/recordings/run-export-ttl.mjs', 'changed migration'); s.refresh(); },
+    (f, s) => { const p = 'deploy/helm/veyviz-hub/values.yaml'; const v = yaml.load(f.sourceTrees.get(f.executorSource).get(p)); v.recordingsExportTtlMigration.enabled = true; f.setExecutorFile(p, yaml.dump(v)); s.refresh(); },
+    (f, s) => { const p = 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml'; const v = yaml.load(f.sourceTrees.get(f.executorSource).get(p)); v.recordingsExportTtlMigration = { enabled: true }; f.setExecutorFile(p, yaml.dump(v)); s.refresh(); },
+  ];
+  for (const [index, mutate] of mutations.entries()) {
+    const fixture = initialSigningFixture();
+    try {
+      const state = fixture.sameSourceApplication(); mutate(fixture, state); state.repin();
+      const packetPath = fixture.pin('invalid-same-source-packet.json', fixture.packet).path;
+      const outDir = path.join(fixture.dir, 'refused');
+      assert.throws(() => writeInitialSigningOrigins({ packetPath, outDir, ...fixture }), undefined, 'same-source mutation ' + index);
+      assert.equal(fs.existsSync(outDir), false);
+      assert(!fixture.calls.some((args) => args.includes('submit')));
+    } finally { fs.rmSync(fixture.dir, { recursive: true, force: true }); }
+  }
+});
 
 test('exact two derived outputs retain nine original entries and 38 unique signing records', () => {
   const effective = merge(build);
