@@ -280,7 +280,7 @@ function initialSigningFixture() {
           request = { source: structuredClone(controlQualification.source), serviceAccount: controlQualification.serviceAccount,
             options: structuredClone(controlQualification.options), timeout: controlQualification.timeout,
             substitutions: structuredClone(controlQualification.substitutions),
-            steps: controlQualification.steps.map(({ status, ...step }) => step) };
+            steps: controlQualification.steps.map(({ status, ...step }) => structuredClone(step)) };
           result.config = current.digest;
           Object.assign(packet.controlQualification, { request: pin('current-control-request.json', request),
             result: pin('current-control-result.json', result), tap: pin('current-control.tap', state.tap), expectedTests: 24, caseNames: [...cases] });

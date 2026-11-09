@@ -80,6 +80,86 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
   }
 });
 
+test('generic I3 gates render only Alerts config and rollout checksum in both canonical profiles', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-generic-i3-scope-'));
+  try {
+    const chart = path.join(directory, 'chart');
+    fs.cpSync('deploy/helm/veyviz-hub', chart, { recursive: true });
+    // Keep certificate randomness out of resource diffs; this does not qualify TLS.
+    const pkiPath = path.join(chart, 'templates/internal-http-pki.yaml');
+    let fixture = fs.readFileSync(pkiPath, 'utf8');
+    for (const [original, deterministic] of [
+      ['genCA (printf "%s-internal-http-ca" .Release.Name) $days', '(dict "Cert" "SOURCE-DIFF-CA-CERT" "Key" "SOURCE-DIFF-CA-KEY")'],
+      ['genSignedCert $service nil $dns $days $ca', '(dict "Cert" "SOURCE-DIFF-SERVICE-CERT" "Key" "SOURCE-DIFF-SERVICE-KEY")'],
+    ]) {
+      assert.equal(fixture.split(original).length - 1, 1);
+      fixture = fixture.replace(original, deterministic);
+    }
+    fs.writeFileSync(pkiPath, fixture);
+    const gates = {
+      'i3-generic-point-path-qualified': 'I3_GENERIC_POINT_PATH_QUALIFIED',
+      'i3-generic-initial-effect-path-qualified': 'I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED',
+    };
+    const override = path.join(directory, 'flags.json');
+    function render(profile, values = {}) {
+      fs.writeFileSync(override, JSON.stringify({ runtimeBundle: { enabled: true, profile }, ...values }));
+      return spawnSync('helm', ['template', 'generic-i3-scope', chart, '--namespace', 'veyviz-staging', '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', '-f', override], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
+    }
+    function documents(profile, values) {
+      const result = render(profile, values);
+      assert.equal(result.status, 0, result.stderr);
+      return yaml.loadAll(result.stdout).filter(Boolean);
+    }
+    for (const [profile, source, file] of [
+      ['default', 'deploy/k8s/overlays/env/prod', 'runtime-bundle.yaml'],
+      ['cost-cell', 'deploy/k8s/overlays/env/cost-cell', 'runtime-bundle-cost-cell.yaml'],
+    ]) {
+      const canonical = spawnSync('kubectl', ['kustomize', source], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
+      assert.equal(canonical.status, 0, canonical.stderr);
+      fs.writeFileSync(path.join(chart, 'templates', file), renderBundle(filterRuntimeDocuments(yaml.loadAll(canonical.stdout).filter(Boolean)), { source, profile, strictI5: true }));
+      const held = documents(profile);
+      const alertsConfig = held.find(d => d.kind === 'ConfigMap' && d.metadata.name === 'alerts-service-config');
+      assert.ok(alertsConfig);
+      for (const key of Object.values(gates)) assert.equal(alertsConfig.data[key], 'false');
+      assert.deepEqual(documents(profile, { connectedRelease: Object.fromEntries(Object.keys(gates).map(key => [key, 'false'])) }), held);
+      for (const enabled of [[Object.keys(gates)[0]], [Object.keys(gates)[1]], Object.keys(gates)]) {
+        const actual = documents(profile, { connectedRelease: Object.fromEntries(enabled.map(key => [key, 'true'])) });
+        const expected = structuredClone(held);
+        const touched = [];
+        for (const body of expected) {
+          if (body.kind === 'ConfigMap' && body.metadata.name === 'alerts-service-config') {
+            for (const key of enabled) body.data[gates[key]] = 'true';
+            touched.push('ConfigMap/alerts-service-config');
+          }
+          if (body.kind === 'Deployment' && body.metadata.name === 'alerts-service') {
+            const checksumKey = 'checksum.veyviz.com/connected-release';
+            const checksum = actual.find(d => d.kind === 'Deployment' && d.metadata.name === 'alerts-service').spec.template.metadata.annotations[checksumKey];
+            assert.match(checksum, /^[a-f0-9]{64}$/);
+            assert.notEqual(checksum, body.spec.template.metadata.annotations[checksumKey], profile + ': each consumed gate must roll Alerts');
+            body.spec.template.metadata.annotations[checksumKey] = checksum;
+            touched.push('Deployment/alerts-service');
+          }
+        }
+        assert.deepEqual(touched.sort(), ['ConfigMap/alerts-service-config', 'Deployment/alerts-service']);
+        assert.deepEqual(actual, expected, profile + ': generic I3 gates changed unrelated resources');
+      }
+      for (const gate of Object.keys(gates)) {
+        for (const value of [true, false, 1, 'TRUE', '']) {
+          const rejected = render(profile, { connectedRelease: { [gate]: value } });
+          assert.notEqual(rejected.status, 0, profile + ': reject ' + gate + '=' + JSON.stringify(value));
+          assert.match(rejected.stderr, /connectedRelease accepts only reviewed string fields|Visit qualification gates must be true\/false strings/);
+        }
+        const rejected = render(profile, { runtimePlaceholders: { [gate]: 'true' } });
+        assert.notEqual(rejected.status, 0, profile + ': reject placeholder gate ' + gate);
+        assert.match(rejected.stderr, /connectedRelease fields must not be supplied through runtimePlaceholders/);
+      }
+    }
+  } finally {
+    assert(path.dirname(directory) === fs.realpathSync(os.tmpdir()) && path.basename(directory).startsWith('veyviz-generic-i3-scope-') && !fs.lstatSync(directory).isSymbolicLink());
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('full generator requires I5 markers while partial fixtures may omit them', () => {
   assert.doesNotThrow(() => renderBundle([]));
   assert.throws(() => renderBundle([], { strictI5: true }), /I5 Alerts TLS source inventory changed/);
