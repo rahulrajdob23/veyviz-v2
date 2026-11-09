@@ -18,13 +18,13 @@ database="recordings_recovery_${BUILD_ID//-/}"
 image=docker.io/library/mongo@sha256:62a4bb399b36c7eb8477d855ca59d0424957dbffb446644fbec16862fce04243
 expected="$BUILD_ID|$kind|$volume"
 new_output() { [[ ! -e "$private/$1" && ! -L "$private/$1" ]] || exit 66; }
-status() { [[ ! -L "$public/$kind-$mode.status" ]]; printf '%s' "$1" > "$public/$kind-$mode.status"; }
+status() { [[ ! -L "$public/$kind-$mode.status" && ( ! -e "$public/$kind-$mode.status" || -f "$public/$kind-$mode.status" ) ]] || return 65; printf '%s' "$1" > "$public/$kind-$mode.status"; }
 if [[ "$mode" != cleanup ]]; then
   [[ ! -e "$private/$kind-$mode.log" && ! -L "$private/$kind-$mode.log" ]] || exit 66
   (set -o noclobber; : > "$private/$kind-$mode.log")
   exec >> "$private/$kind-$mode.log" 2>&1
 fi
-trap 'rc=$?; set +e; status "$rc"; exit "$rc"' EXIT
+trap 'rc=$?; set +e; status "$rc"; status_rc=$?; if [[ "$status_rc" != 0 ]]; then printf "STATUS_WRITE_REFUSED\n" >&2; exit "$status_rc"; fi; exit "$rc"' EXIT
 trap 'exit 124' TERM
 trap 'exit 130' INT
 volume_guard() {

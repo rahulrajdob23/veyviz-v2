@@ -7,8 +7,8 @@
   "stagingEffects": false,
   "providerEffects": false,
   "files": {
-    "tools/quality/recordings-recovery-mongo.sh": "d450e451132deabf191acf961e3c4c5ab0ee968dea41faa417292d412ad74732",
-    "tools/quality/recordings-recovery-postgres.sh": "78043dfd8936fab44e9bcf28d400946a7762492834f514343de3891d34ac4b94",
+    "tools/quality/recordings-recovery-mongo.sh": "be49a24c7e6a7bf4ba098576844380d50a99561d3ac287c2b5ff264bc1bdb897",
+    "tools/quality/recordings-recovery-postgres.sh": "b1d8c9bcbb01d1f4b0542536798d36fcde1b4d8efe9fd2c22bb675fc3f771ccc",
     "services/recordings/src/recovery/recordings-database-recovery.mongo.spec.ts": "ed5c313d97f1d9809fbad255ec844d0a25e61ab2abb07ceb56eda029380661ea",
     "services/forensics/src/persistence/forensics-database-recovery.postgres.spec.ts": "083ca09d9cc85e5d69291bb9d1f5e0ebc1dd2229ddb3f32126069568cd85735f"
   },
@@ -117,5 +117,6 @@
   "cleanup": "Only after existing public private-seal.status=0 and pre-retention.status=0; cleanup emits no private output, only bounded public status/JSON; all other private outputs must be sealed and generation-verified before owned container/volume removal.",
   "bashSyntax": "PASS (grammar only, no execution)",
   "staticSafetyChecks": "PASS (source-only guard, volume, phase, custody and no-skip structure checks; not runtime proof)",
-  "hashScope": "Raw committed Git blob bytes; shell LF normalization is explicit and identical to the Cloud checkout."
+  "hashScope": "Raw committed Git blob bytes; shell LF normalization is explicit and identical to the Cloud checkout.",
+  "statusWriteGuard": "Explicit symlink/non-file refusal returns 65; EXIT trap propagates status-write failure instead of success."
 }
