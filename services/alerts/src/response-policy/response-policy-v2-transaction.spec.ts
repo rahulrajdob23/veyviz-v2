@@ -14,7 +14,7 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
   const createStore=(p:ResponsePolicyV2)=>{
     let records=new Map<string,unknown>([['head:head',{revision:1,publishedRevision:1,enabled:true}],['revision:1',p],['case:case-a',initial(p)]]);
     const store={transaction:async(_tenant:string,_policy:string,work:(tx:any)=>Promise<unknown>)=>{const copy=structuredClone(records),tx={session:{client:token,inTransaction:()=>true},get:async(kind:string,key:string)=>structuredClone(copy.get(`${kind}:${key}`)??null),put:async(kind:string,key:string,value:unknown)=>{copy.set(`${kind}:${key}`,structuredClone(value));},append:async(kind:string,key:string,value:unknown)=>{const k=`${kind}:${key}`,prior=copy.get(k);if(prior!==undefined&&policyHash(prior)!==policyHash(value))throw Error('immutable conflict');copy.set(k,structuredClone(value));}};const out=await work(tx);records=copy;return out;}};
-    return {store,read:(kind:string,key:string)=>structuredClone(records.get(`${kind}:${key}`)),write:(kind:string,key:string,value:unknown)=>records.set(`${kind}:${key}`,structuredClone(value))};
+    return {store,read:(kind:string,key:string)=>structuredClone(records.get(`${kind}:${key}`)),write:(kind:string,key:string,value:unknown)=>records.set(`${kind}:${key}`,structuredClone(value)),remove:(kind:string,key:string)=>records.delete(`${kind}:${key}`)};
   };
   const cutFor=(p:ResponsePolicyV2):ResponsePolicyV2EvidenceCut=>{
     const payloadHash=policyHash(['fact','a1']),fact={id:'a1',payloadHash,selectorId:'a',occurrenceId:'a1',tenantId:p.tenantId,registryId:'camera-a',locationHash:locationKey(p.location),sourceId:'custom-a',sourceKind:'alert_type' as const,sourceRevision:'a'.repeat(64),domainClass:'operational' as const,onset:{lower:t,upper:t},kind:'point' as const};
@@ -55,7 +55,7 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
   it('fails closed if an accepted event has lost its duplicate receipt',async()=>{
     const p=selected(),db=createStore(p),currentEvent=jest.fn(async()=>true),subject=service(db.store,ownerFor(()=>cutFor(p),currentEvent));
     await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0});
-    const before=db.read('case','case-a');db.write('v2.event-receipt',policyHash(['a1']),null);
+    const before=db.read('case','case-a');db.remove('v2.event-receipt',policyHash(['a1']));
     await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:1})).rejects.toThrow('response_policy_v2_authority_changed');
     expect(db.read('case','case-a')).toEqual(before);expect(currentEvent).toHaveBeenCalledTimes(1);
   });
