@@ -640,11 +640,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await runtime.process(captured.trigger);expect(await jobs.countDocuments({tenantId})).toBe(1);
     assessment.mockResolvedValue('unavailable');
     const send=jest.fn(async()=>({providerMessageId:'fixture-only'}));
-    outbox.registerAdapter({channel:'email',provider:'smtp',send});await outbox.processDueJobs();
+    Reflect.set(outbox,'requestDrain',()=>undefined); // Drive both owner passes explicitly in this fixture.
+    outbox.registerAdapter({channel:'email',provider:'smtp',send});expect(await outbox.processDueJobs()).toEqual({processed:1});
     expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({tenantId})).toBe(0);
     expect(await jobs.findOne({tenantId}).lean()).toMatchObject({providerAcceptanceState:'not_started',failureReason:'notification_current_authority_unavailable',status:'retry_scheduled'});
     await jobs.updateOne({tenantId},{$set:{retryAfter:new Date(0)}}); // owned fixture clock advancement, no provider execution
-    assessment.mockResolvedValue('denied');await outbox.processDueJobs();
+    assessment.mockResolvedValue('denied');expect(await outbox.processDueJobs()).toEqual({processed:1});
     expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({tenantId})).toBe(0);
     expect(await jobs.countDocuments({tenantId})).toBe(1);
     expect(await jobs.findOne({tenantId}).lean()).toMatchObject({providerAcceptanceState:'not_started',failureReason:'notification_current_authority_denied',status:'retry_dead'});
