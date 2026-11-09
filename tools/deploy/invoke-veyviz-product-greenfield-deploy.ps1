@@ -1063,9 +1063,13 @@ function Get-ReleaseConfigSnapshot {
   foreach ($relative in @('cloudbuild.web-preflight.yaml','cloudbuild.manifest-preflight.yaml','cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
     $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
   }
+  # Linux hides these consumed lockfiles from the ordinary recursive listing.
+  foreach ($relative in @('deploy/terraform/bootstrap-project/.terraform.lock.hcl', 'deploy/terraform/bootstrap-state/.terraform.lock.hcl', 'deploy/terraform/envs/prod/.terraform.lock.hcl')) {
+    $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
+  }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, (Join-Path $repoRoot 'deploy\helm\veyviz-hub'), $tailscaleChartPath)) {
     foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
-        $_.Extension -in @('.tf', '.hcl', '.yaml', '.yml')
+        $_.Extension -in @('.tf', '.hcl', '.yaml', '.yml') -and $_.FullName -notmatch '[/\\]\.terraform[/\\]'
       }) {
       $paths.Add($file.FullName)
     }
@@ -1075,7 +1079,8 @@ function Get-ReleaseConfigSnapshot {
   if (Test-Path -LiteralPath $chartFilesRoot -PathType Container) {
     foreach ($file in Get-ChildItem -LiteralPath $chartFilesRoot -Recurse -File) { $paths.Add($file.FullName) }
   }
-  $entries = @($paths | Sort-Object -Unique | ForEach-Object {
+  $seenPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+  $entries = @($paths | Where-Object { $seenPaths.Add($_) } | ForEach-Object {
       [pscustomobject]@{
         path = if ($_.StartsWith($repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
           $_.Substring($repoRoot.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, '/')
@@ -1097,6 +1102,10 @@ function Get-ReleaseConfigSnapshot {
     if ($RuntimeRetainedClosurePath) { $entries += [pscustomobject]@{ path = 'reviewed-runtime-retained38-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-retained-runtime38.mjs') } }
     $entries += [pscustomobject]@{ path = 'preserve-admin-runtime'; sha256 = Get-TextSha256Digest ([string]$PreserveAdminRuntime.IsPresent) }
   }
+  # Sort physical and synthetic logical entries together, independent of host culture.
+  $ordered = [System.Collections.Generic.SortedDictionary[string, object]]::new([StringComparer]::Ordinal)
+  foreach ($entry in $entries) { $ordered.Add($entry.path, $entry) }
+  $entries = @($ordered.Values)
   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
   return [pscustomobject]@{ digest = Get-TextSha256Digest -Value $canonical; files = $entries }
 }

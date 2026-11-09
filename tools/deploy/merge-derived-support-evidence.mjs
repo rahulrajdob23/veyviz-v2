@@ -282,6 +282,53 @@ const readInitialBytes = (pin) => {
 };
 const readInitialPin = (pin) => JSON.parse(readInitialBytes(pin));
 
+export function validateD03HistoricalConfiguration({ declaredSnapshot, retainedPacket, derivedBuild,
+  originalRun, observation, observationBuild, sourceFile }) {
+  const source = 'd03cbdadf4f4d116e0fb64c802b35e149f84aa05';
+  const declaredDigest = 'sha256:6693ebfb2746b4f312275d6464ab365628346ae7175efd462056d4dd8de0abb1';
+  const observedDigest = 'sha256:2176b1131cfa3da5a5965a1bff3e390d1df78d09ba6f0251c4b103a10916fb52';
+  const buildId = '6ad34b55-f723-4ecd-a593-e7de5d135d76';
+  const locks = ['deploy/terraform/bootstrap-project/.terraform.lock.hcl',
+    'deploy/terraform/bootstrap-state/.terraform.lock.hcl', 'deploy/terraform/envs/prod/.terraform.lock.hcl'];
+  assert.equal(retainedPacket.sourceRevision, source, 'D03 representation source');
+  assert.equal(retainedPacket.releaseConfigDigest, declaredDigest, 'D03 original image configuration');
+  assert.equal(retainedPacket.buildId, buildId);
+  assert.equal(derivedBuild.id, buildId);
+  assert.equal(derivedBuild.substitutions._SOURCE_REVISION, source);
+  assert.equal(derivedBuild.substitutions._RELEASE_CONFIG_DIGEST, declaredDigest);
+  assert.equal(originalRun.source.commit, source);
+  assert.equal(observation.source.commit, source);
+  assert.equal(observationBuild.substitutions._SOURCE_REVISION, source);
+  assert.equal(observationBuild.substitutions._RELEASE_CONFIG_DIGEST, observedDigest);
+  assert.equal(observation.executor.sourceRevision, source);
+  assert.equal(observation.executor.releaseConfigDigest, observedDigest);
+  assert.deepEqual(observation.configuration, originalRun.config, 'D03 genuine observed configuration');
+  const entries = (snapshot, digest, count) => {
+    assert.equal(snapshot.digest, digest, 'D03 original ordered configuration identity');
+    assert.equal(snapshot.files.length, count);
+    const result = new Map();
+    for (const entry of snapshot.files) {
+      assert.equal(typeof entry.path, 'string');
+      assert.match(entry.sha256, /^sha256:[a-f0-9]{64}$/);
+      assert(!result.has(entry.path), 'duplicate D03 configuration path');
+      result.set(entry.path, entry.sha256);
+    }
+    assert.equal('sha256:' + sha256(snapshot.files.map(entry => `${entry.path}=${entry.sha256}`).join('\n')), digest,
+      'D03 historical order must not be rewritten');
+    return result;
+  };
+  const declared = entries(declaredSnapshot, declaredDigest, 140);
+  const observed = entries(originalRun.config, observedDigest, 137);
+  assert.deepEqual([...declared.keys()].filter(key => !observed.has(key)).sort(), [...locks].sort(),
+    'only the three exact D03 hidden Terraform locks may be omitted');
+  for (const [key, digest] of observed) assert.equal(declared.get(key), digest, 'D03 common configuration bytes:' + key);
+  for (const relative of locks) assert.equal(declared.get(relative), 'sha256:' + sha256(sourceFile(source, relative)),
+    'D03 omitted lock must match original Git bytes:' + relative);
+  return { kind: 'd03-linux-hidden-lockfiles-v1', sourceRevision: source, originBuildId: buildId,
+    imageDeclaredConfigDigest: declaredDigest, observedRunConfigDigest: observedDigest,
+    omittedLockfiles: locks.map(relative => ({ path: relative, sha256: declared.get(relative) })) };
+}
+
 function initialGcloud(args) {
   const invocation = shellInvocation(process.platform === 'win32' ? 'gcloud.cmd' : 'gcloud', args);
   const result = spawnSync(invocation.command, invocation.args, {
@@ -370,8 +417,12 @@ export function validateInitialSigningOrigins(packet, {
   const retainedPacket = readInitialPin(packet.derivedSupport);
   assert.equal(retainedPacket.registry, packet.registry);
   const derivedBuild = freshBuild(retainedPacket.build);
-  let retained, sourceObservationBinding = null;
+  let retained, sourceObservationBinding = null, supportSnapshotPin = retainedPacket.releaseRun;
   const supportEnvelope = packet.derivedSupport;
+  if (supportEnvelope.d03HistoricalConfigSnapshot) {
+    assert(supportEnvelope.sourceObservation && supportEnvelope.observationBuild && supportEnvelope.collector,
+      'D03 representation requires a complete genuine source observation');
+  }
   if (supportEnvelope.sourceObservation || supportEnvelope.observationBuild || supportEnvelope.collector) {
     const observation = readInitialPin(supportEnvelope.sourceObservation);
     const collector = readInitialBytes(supportEnvelope.collector);
@@ -401,15 +452,23 @@ export function validateInitialSigningOrigins(packet, {
     assert.match(observation.sourceTree, /^[a-f0-9]{40}$/);
     assert.equal(observation.sourceTree, runGit(['rev-parse', `${originalRun.source.commit}^{tree}`]).trim(), 'observed canonical source tree');
     assert.deepEqual(observation.configuration, originalRun.config, 'observed configuration equals genuine run');
-    assert.equal(observation.configuration.digest, retainedPacket.releaseConfigDigest);
+    let historicalConfigurationJoin = null;
+    if (supportEnvelope.d03HistoricalConfigSnapshot) {
+      historicalConfigurationJoin = validateD03HistoricalConfiguration({
+        declaredSnapshot: readInitialPin(supportEnvelope.d03HistoricalConfigSnapshot), retainedPacket,
+        derivedBuild, originalRun, observation, observationBuild, sourceFile,
+      });
+      supportSnapshotPin = supportEnvelope.d03HistoricalConfigSnapshot;
+    } else assert.equal(observation.configuration.digest, retainedPacket.releaseConfigDigest);
+    const observedConfig = observation.configuration.digest;
     assert.equal(observation.nativeBuildId, observationBuild.id);
     assert.equal(observationBuild.substitutions._SOURCE_REVISION, retainedPacket.sourceRevision);
-    assert.equal(observationBuild.substitutions._RELEASE_CONFIG_DIGEST, retainedPacket.releaseConfigDigest);
+    assert.equal(observationBuild.substitutions._RELEASE_CONFIG_DIGEST, observedConfig);
     const observerAccount = 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com';
     assert.equal(observationBuild.serviceAccount, observerAccount);
     assert.equal(observationBuild.options?.logging, 'CLOUD_LOGGING_ONLY');
     assert.deepEqual(observation.executor, { sourceRevision: retainedPacket.sourceRevision,
-      releaseConfigDigest: retainedPacket.releaseConfigDigest, serviceAccount: observerAccount });
+      releaseConfigDigest: observedConfig, serviceAccount: observerAccount });
     assert.equal(observation.collectorSha256, supportEnvelope.collector.sha256);
     assert.equal(observation.releaseRunSha256, retainedPacket.releaseRun.sha256);
     const collectorSteps = observationBuild.steps.filter((step) => step.id === 'observe-canonical-source');
@@ -438,7 +497,9 @@ export function validateInitialSigningOrigins(packet, {
       releaseConfigDigest: retainedPacket.releaseConfigDigest, project: packet.project, region: packet.region };
     assert.deepEqual(Object.keys(retainedPacket.images).sort(), [...DERIVED_SUPPORT_BASES.keys()].sort());
     sourceObservationBinding = { nativeBuildId: observation.nativeBuildId, sourceTree: observation.sourceTree,
-      collectorSha256: observation.collectorSha256, releaseRunSha256: observation.releaseRunSha256 };
+      collectorSha256: observation.collectorSha256, releaseRunSha256: observation.releaseRunSha256,
+      ...(historicalConfigurationJoin ? { historicalConfigurationJoin: { ...historicalConfigurationJoin,
+        declaredSnapshotSha256: supportEnvelope.d03HistoricalConfigSnapshot.sha256 } } : {}) };
   } else retained = validateRetainedDerivedSupport(retainedPacket);
   assert.deepEqual(derivedBuild, retained.derivedBuild);
   assert.deepEqual(externalBuild, readInitialPin(retainedPacket.externalBuild));
@@ -454,7 +515,7 @@ export function validateInitialSigningOrigins(packet, {
   const firstConfig = snapshots(packet.firstParty.snapshot, firstSource, nativeFirstParty.substitutions._RELEASE_CONFIG_DIGEST, sameSource ? undefined : 140);
   const qualifiedConfig = snapshots(packet.qualifiedConfig.snapshot, packet.qualifiedConfig.sourceRevision, qualified.substitutions._RELEASE_CONFIG_DIGEST, 145);
   const run = readInitialPin(retainedPacket.releaseRun);
-  const supportFiles = snapshots(retainedPacket.releaseRun, retainedPacket.sourceRevision, retainedPacket.releaseConfigDigest, 140);
+  const supportFiles = snapshots(supportSnapshotPin, retainedPacket.sourceRevision, retainedPacket.releaseConfigDigest, 140);
   assert.equal(run.source.commit, retainedPacket.sourceRevision);
   const executorFiles = snapshots(packet.executor.snapshot, executorSource, executorConfig);
   const executorDelta = delta(qualifiedConfig, executorFiles);
@@ -555,20 +616,20 @@ export function validateInitialSigningOrigins(packet, {
     validateRecipe(controlQualification, controlRequest);
     const result = readInitialPin(packet.controlQualification.result);
     const tap = readInitialBytes(packet.controlQualification.tap).toString('utf8');
-    assert.equal(packet.controlQualification.expectedTests, 24);
+    assert.equal(packet.controlQualification.expectedTests, 26);
     assert.equal(result.source, executorSource);
     assert.equal(result.config, executorConfig);
     assert.equal(result.testExit, 0);
     assert.equal(result.runtimeEffects, 0);
     assert.equal(result.applicationRebuild, false);
-    for (const [key, summary, expected] of [['tests', 'tests', 24], ['passed', 'pass', 24], ['failed', 'fail', 0], ['skipped', 'skipped', 0], ['todo', 'todo', 0]]) {
+    for (const [key, summary, expected] of [['tests', 'tests', 26], ['passed', 'pass', 26], ['failed', 'fail', 0], ['skipped', 'skipped', 0], ['todo', 'todo', 0]]) {
       assert.equal(result[key], expected);
       const summaries = [...tap.matchAll(new RegExp(`^# ${summary} ([0-9]+)\\r?$`, 'gm'))];
       assert.equal(summaries.length, 1, 'one current control TAP summary:' + summary);
       assert.equal(Number(summaries[0][1]), expected);
     }
     const names = packet.controlQualification.caseNames;
-    assert(Array.isArray(names) && names.length === 24 && new Set(names).size === 24 && names.every((name) => typeof name === 'string' && name && !/[\r\n]/.test(name)));
+    assert(Array.isArray(names) && names.length === 26 && new Set(names).size === 26 && names.every((name) => typeof name === 'string' && name && !/[\r\n]/.test(name)));
     const passedNames = [...tap.matchAll(/^ok [0-9]+ - (.+)\r?$/gm)].map((match) => match[1].replace(/\r$/, ''));
     assert.deepEqual(passedNames.sort(), [...names].sort(), 'exact current control case identities');
     assert(!/^not ok /m.test(tap) && !/^\s*(?:ok|not ok)\b.*#\s*(?:SKIP|TODO)\b/im.test(tap));
