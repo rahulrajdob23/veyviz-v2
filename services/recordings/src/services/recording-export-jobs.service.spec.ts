@@ -414,10 +414,10 @@ describe('RecordingExportJobsService', () => {
   it.each(['not_started', 'confirmed', 'unknown'] as const)('projects expiry without mutating the job or provider for native writer state %s', async nativeWriteState => {
     const f = makeService(), due = baseJob({ status: 'completed', nativeWriteState, expiresAt: new Date(now.getTime() - 1),
       output: { bucket: 'approved-recordings', objectKey: 'tenants/tenant-a/recordings/exports/job-1/rec-1.mp4', contentType: 'video/mp4', sizeBytes: 1234, createdAt: now } });
-    const before = structuredClone(due); f.findOneExec.mockResolvedValue(due);
+    const before = JSON.stringify(due); f.findOneExec.mockResolvedValue(due);
     const result = await f.service.read({ tenantId: 'tenant-a', principalId: 'principal-1', jobId: 'job-1', allowedCameraIds: ['cam-1'] }, now);
     expect(result.status).toBe('expired'); expect(result).not.toHaveProperty('output');
-    expect(due).toEqual(before); expect(f.findOneExec).toHaveBeenCalledTimes(1); expectNoQueryEffects(f);
+    expect(JSON.stringify(due)).toBe(before); expect(f.findOneExec).toHaveBeenCalledTimes(1); expectNoQueryEffects(f);
   });
 
   it.each([['current camera', ['cam-1']], ['revoked camera', ['cam-2']]] as const)('denies a due download for %s without cleanup or any provider access', async (_case, allowedCameraIds) => {
