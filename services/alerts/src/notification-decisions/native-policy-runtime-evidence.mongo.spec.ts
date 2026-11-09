@@ -113,6 +113,13 @@ import {LedgerDeadlineEvaluationDispatcher} from './ledger-deadline-evaluation-d
 import {AlertsLedgerFactsService,LedgerFactSchema} from '../services/alerts-ledger-facts.service';
 import {AlertsTriageService} from '../services/alerts-triage.service';
 import {OperationsLedgerDomainService} from '../../../operations-ledger/src/domain/operations-ledger-domain.service';
+import * as ledgerTcp from '../../../operations-ledger/src/common/internal-tcp-client';
+import {OperationsIngestionCheckpointEntity,OperationsIngestionCheckpointSchema} from '../../../operations-ledger/src/models/operations-ingestion-checkpoint.model';
+import {OperationsDeadLetterEntity,OperationsDeadLetterSchema} from '../../../operations-ledger/src/models/operations-dead-letter.model';
+import {OperationsObservationEntity,OperationsObservationSchema} from '../../../operations-ledger/src/models/operations-observation.model';
+import {OperationsAreaEntity,OperationsAreaSchema} from '../../../operations-ledger/src/models/operations-area.model';
+import {OperationsRuleEntity,OperationsRuleSchema} from '../../../operations-ledger/src/models/operations-rule.model';
+import {OperationsContextEntity,OperationsContextSchema} from '../../../operations-ledger/src/models/operations-context.model';
 import {LedgerFactDispatcher} from '../../../operations-ledger/src/services/ledger-fact-dispatcher';
 import {AlertsTriageProjectionService} from '../../../operations-ledger/src/alerts-triage-projection.service';
 import {OperationsLedgerService} from '../../../operations-ledger/src/operations-ledger.service';
@@ -1227,14 +1234,22 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await native.fresh(6020,12);expect(Date.now()).toBeGreaterThan(oldExpiry);expect(Date.now()).toBeLessThan(Date.parse(native.fence.expiresAt));
     const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
       triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
-    const cutPhases:{phase:string;outcome:string}[]=[];
+    const cutPhases:{phase:string;outcome:string}[]=[],phaseRestores:Array<()=>void>=[];
+    for(const [target,method] of [[owner,'original'],[owner,'nativeSets'],[owner,'v2Descriptors'],[owner,'reconstruct'],[prepared,'prepareRetainedNativeEvidence'],[operations,'enrollCut']] as const){
+      const original=Reflect.get(target,method),descriptor=Object.getOwnPropertyDescriptor(target,method);
+      if(typeof original!=='function'){cutPhases.push({phase:method,outcome:'probe_unavailable'});continue;}
+      Reflect.set(target,method,async(...args:unknown[])=>{try{const value=await Reflect.apply(original,target,args);cutPhases.push({phase:method,outcome:'returned'});return value;}
+        catch(error){const allowed=['configured_policy_cut_unavailable','native_policy_runtime_evidence_unavailable','native_policy_evidence_unavailable'];
+          cutPhases.push({phase:method,outcome:error instanceof Error&&allowed.includes(error.message)?error.message:'other_error'});throw error;}});
+      phaseRestores.push(()=>{if(descriptor)Object.defineProperty(target,method,descriptor);else Reflect.deleteProperty(target,method);});
+    }
     const originalPrepare=owner.prepare,originalConsume=owner.consume;
     Reflect.set(owner,'prepare',async(...args:unknown[])=>{try{const value=await Reflect.apply(originalPrepare,owner,args);cutPhases.push({phase:'prepare',outcome:'returned'});return value;}
       catch(error){cutPhases.push({phase:'prepare',outcome:error instanceof Error?'error':'non_error'});throw error;}});
     Reflect.set(owner,'consume',async(...args:unknown[])=>{try{const value=await Reflect.apply(originalConsume,owner,args);cutPhases.push({phase:'consume',outcome:'returned'});return value;}
       catch(error){cutPhases.push({phase:'consume',outcome:error instanceof Error?'error':'non_error'});throw error;}});
     let resolved:Awaited<ReturnType<typeof notifications.resolve>>;
-    try{resolved=await notifications.resolve(actual);}finally{Reflect.set(owner,'prepare',originalPrepare);Reflect.set(owner,'consume',originalConsume);}
+    try{resolved=await notifications.resolve(actual);}finally{Reflect.set(owner,'prepare',originalPrepare);Reflect.set(owner,'consume',originalConsume);for(const restore of phaseRestores.reverse())restore();}
     if(resolved.status==='held'){const reason='reason' in resolved&&typeof resolved.reason==='string'&&/^notification_[a-z_]+$/.test(resolved.reason)?resolved.reason:'other';
       console.error('NATIVE_HELD_DIAGNOSTIC',JSON.stringify({reason,cutPhases}));}
     expect(resolved.status).toBe('resolved');
@@ -1863,8 +1878,14 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       audits=l.model<any>(OperationsAuditLogEntity.name),escalations=l.model<any>(OperationsEscalationEntity.name),workflows=l.model<any>(OperationsTaskWorkflowEntity.name),
       fences=l.model<any>(OperationsAlertTriageTenantFenceEntity.name),projections=l.model<any>(OperationsAlertTriageTransitionEntity.name);
     await settings.create({tenantId,enabled:true,enabledSiteIds:[],rulePacks:[],updatedBy:'fixture'});
-    const domain=Object.assign(Object.create(OperationsLedgerDomainService.prototype),{eventModel:events,auditModel:audits,outboxModel:outbox,settingsModel:settings,
-      escalationModel:escalations,workflows,escalationRoleActive:jest.fn().mockResolvedValue(true),staffAssigneesEligible:jest.fn().mockResolvedValue(true)}) as OperationsLedgerDomainService;
+    const checkpoints=l.model(OperationsIngestionCheckpointEntity.name,OperationsIngestionCheckpointSchema),deadLetters=l.model(OperationsDeadLetterEntity.name,OperationsDeadLetterSchema),
+      observations=l.model(OperationsObservationEntity.name,OperationsObservationSchema),areas=l.model(OperationsAreaEntity.name,OperationsAreaSchema),
+      rules=l.model(OperationsRuleEntity.name,OperationsRuleSchema),contexts=l.model(OperationsContextEntity.name,OperationsContextSchema);
+    await Promise.all([checkpoints.createIndexes(),deadLetters.createIndexes(),observations.createIndexes(),areas.createIndexes(),rules.createIndexes(),contexts.createIndexes()]);
+    const unsupported=new Proxy({},{get(){throw new Error('fixture_unused_ledger_model');}}) as never;
+    const domain=new OperationsLedgerDomainService(settings as never,checkpoints as never,deadLetters as never,outbox as never,unsupported,observations as never,areas as never,
+      unsupported,rules as never,unsupported,contexts as never,unsupported,unsupported,events as never,escalations as never,unsupported,unsupported,unsupported,audits as never,unsupported,workflows as never);
+    Reflect.set(domain,'escalationRoleActive',jest.fn().mockResolvedValue(true));Reflect.set(domain,'staffAssigneesEligible',jest.fn().mockResolvedValue(true));
     const actions=['assign','accept','attend','resolve','verify','reopen'],taskPolicy={revision:'r1',attendanceDueMs:60000,escalationRoleId:'supervisor',
       transitionRoles:Object.fromEntries(actions.map(action=>[action,['supervisor']])),evidenceKinds:Object.fromEntries(actions.map(action=>[action,['recordingId']]))};
     await domain.writeTaskPolicy({tenantId,actorId:'fixture-admin',actorRole:'supervisor',commandId:'staff-policy',expectedRevision:null,workflowId:'north',name:'North',cameraIds:twoSources?[registryId,'resource-b']:[registryId],allowedCameraIds:twoSources?[registryId,'resource-b']:[registryId],policy:taskPolicy});
@@ -1880,15 +1901,16 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     const probing=twoSources&&process.env.I3_PREDICATE_PRIVATE_DIAGNOSTIC==='true',witness:{receiver:string[];closure:Array<{outcome:string;matchingAttempts:number|null}>;verification:string[];capture:string[];probeUnavailable:boolean}={receiver:[],closure:[],verification:[],capture:[],probeUnavailable:false};
     const diagnosticCode=(error:unknown)=>{try{const d=error&&typeof error==='object'?Object.getOwnPropertyDescriptor(error,'message'):undefined,value=d&&'value'in d?d.value:undefined;
       return typeof value==='string'&&['INVALID_LEDGER_FACT','LEDGER_FACT_CAMERA_CONFLICT','LEDGER_FACT_OPENING_CONFLICT','LEDGER_FACT_JOURNAL_CONFLICT','LEDGER_TASK_TRANSITION_CONFLICT','response_policy_task_assignment_pending','response_policy_resolution_unavailable','prepared_policy_progress_unavailable','response_policy_result_unavailable','response_policy_task_receipt_unavailable'].includes(value)?value:'other';}catch{return 'other';}};
-    const captureLedger=PolicyResolutionCapture.prototype.captureLedger;let captureSpy:jest.SpyInstance|undefined;
+    const captureLedger=PolicyResolutionCapture.prototype.captureLedger;let captureSpy:jest.SpyInstance|undefined,openingTcpSpy:jest.SpyInstance|undefined;
+    const previousAlertsTls=process.env.ALERTS_SERVICE_TLS_ENABLED;
     if(probing)try{captureSpy=jest.spyOn(PolicyResolutionCapture.prototype,'captureLedger').mockImplementation(async function(this:PolicyResolutionCapture,...args:Parameters<PolicyResolutionCapture['captureLedger']>){
       try{const result=await captureLedger.apply(this,args);witness.capture.push('returned');return result;}catch(error){witness.capture.push('threw:'+diagnosticCode(error));throw error;}});}catch{witness.probeUnavailable=true;}
     try{
       staffResolutionMode=true;await (twoSources?setup('named_location','occurrence','cross_camera',false,true):setup('named_location','duration','resolution'));
       if(!resolutionCapability)throw new Error('fixture_resolution_capability_missing');
-      let twoSourceStage:ReturnType<typeof ActionableFactSchema.parse>|undefined,staffRegistry=registryId,staffSourceEvent=opening.open.sourceEventId,staffOpeningAlertId=ruleEpisodeEventId(opening.open,'open'),staffSourceCauses:string[]=[];
+      let twoSourceStage:ReturnType<typeof ActionableFactSchema.parse>|undefined,staffNativeOpening=opening,staffRegistry=registryId,staffSourceEvent=opening.open.sourceEventId,staffOpeningAlertId=ruleEpisodeEventId(opening.open,'open'),staffSourceCauses:string[]=[];
       if(twoSources){const first=await state(),firstSource=sourceOrigin.causalActionId,second=await nextOriginal(1020,'resource-b'),joined=await state();
-        expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);expect(second.origin.causalActionId).not.toBe(firstSource);staffRegistry='resource-b';staffSourceEvent=second.opening.open.sourceEventId;staffOpeningAlertId=second.eventId;staffSourceCauses=[firstSource,second.origin.causalActionId];
+        expect(joined.id).toBe(first.id);expect(joined.facts).toHaveLength(2);expect(second.origin.causalActionId).not.toBe(firstSource);staffNativeOpening=second.opening;staffRegistry='resource-b';staffSourceEvent=second.opening.open.sourceEventId;staffOpeningAlertId=second.eventId;staffSourceCauses=[firstSource,second.origin.causalActionId];
         twoSourceStage=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'stage'}).lean().exec())?.data);}
       const incident=(await state()).facts.find(f=>f.kind==='rule'&&f.registryId===staffRegistry)?.incidentId;if(!incident)throw new Error('fixture_native_parent_missing');
       const workspace=new AlertsWorkspaceStore(connection.model(AlertTriageGenerationEntity.name) as never,connection.model(AlertIncidentEntity.name) as never,
@@ -1896,11 +1918,25 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       const triage=new AlertsTriageService(connection.model(AlertIncidentEntity.name) as never,connection.model(AlertTriageReceiptEntity.name) as never,connection.model(AlertTriageGenerationEntity.name) as never,
         connection.model(ALERTS_OUTBOX_MODEL) as never,workspace,materializer);
       await triage.transition({tenantId,incidentId:incident,actorId:'fixture-operator',allowedCameraIds:[staffRegistry],targetStatus:'acknowledged',expectedVersion:0,idempotencyKey:'staff-triage'});
+      tokenDir=mkdtempSync(join(tmpdir(),'i3-ledger-token-'));writeFileSync(join(tokenDir,'token'),'fixture-ledger-token');process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=join(tokenDir,'token');process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';process.env.ALERTS_SERVICE_TLS_ENABLED='true';
+      const openingAuthority=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace);
+      openingTcpSpy=jest.spyOn(ledgerTcp,'createInternalTcpClient').mockImplementation(()=>({send:(pattern:{cmd:string},payload:{tenantId:string;internalToken:string;body:{incidentId:string;allowedCameraIds:string[]}})=>{
+        if(pattern.cmd!=='alerts.ledger.incident-task.opening.resolve.v1'||payload.tenantId!==tenantId)throw new Error('fixture_opening_command_unavailable');
+        openingAuthority.authorizeLedgerFact(payload.internalToken);return from(triage.resolveForLedger({tenantId:payload.tenantId,...payload.body}));},close:async()=>undefined}) as never);
       const receipt=await connection.model<AlertTriageReceiptEntity>(AlertTriageReceiptEntity.name).findOne({tenantId,idempotencyKey:'staff-triage'}).lean().exec();
       const triageEvent=AlertTriageEventSchema.parse(receipt?.event);await new AlertsTriageProjectionService(projections as never,fences as never,new OperationsLedgerService({} as never)).project({tenantId,internalToken:'fixture-token',body:triageEvent});
-      await events.collection.insertOne({id:'staff-ledger-event',idempotencyKey:'seed-staff-ledger-event',tenantId,siteId:'site-a',areaId:'area',registryId:staffRegistry,cameraId:staffRegistry,
-        sourceEventIds:[staffSourceEvent],ruleId:'native-rule',rulePackId:'pack',title:'Synthetic upstream event',plainLanguageIssue:'fixture',limitation:'fixture',status:'open',occurredAt:new Date(),
-        evidenceHealth:{},evidenceRefs:{recordingId:'recording'},financialBasisStatus:'unknown',priority:'medium',version:1,incidentLocked:false} as any);
+      const checkpoint=staffNativeOpening.milestone.checkpoint,geometry=checkpoint.geometry,observed=checkpoint.predicates.find(value=>typeof value.value==='number')?.value;
+      if(!checkpoint.sources.some(value=>value.eventId===staffSourceEvent)||typeof observed!=='number'||observed<=0)throw new Error('fixture_native_ledger_source_unavailable');
+      await areas.create({id:'staff-area',tenantId,siteId:checkpoint.siteId,name:'Fixture area',areaType:'restricted',cameraIds:[staffRegistry],
+        drawingRefs:[{registryId:staffRegistry,calibrationVersion:geometry.calibrationVersion,polygonIds:[geometry.id]}],enabledRulePackIds:['restricted_area_presence'],enabled:true});
+      await rules.create({id:'staff-ledger-rule',tenantId,siteId:checkpoint.siteId,areaId:'staff-area',rulePackId:'restricted_area_presence',name:'Fixture rule',
+        enabled:true,deployabilityStatus:'ready',financialBasisStatus:'unknown',parameters:{polygonId:geometry.id,cameraId:staffRegistry}});
+      const ingested=await domain.publishAnalyticsEvents(tenantId,[{tenantId,eventId:staffSourceEvent,sourceEventId:staffSourceEvent,sourceService:'analytics-service',
+        cameraId:staffRegistry,registryId:staffRegistry,siteId:checkpoint.siteId,calibrationVersion:geometry.calibrationVersion,topologyCursor:String(geometry.projectionSeq),
+        polygonId:geometry.id,occupancy:observed,ts:Date.parse(checkpoint.occurredAt),evidenceRefs:{recordingId:'recording'}}]);
+      expect(ingested).toMatchObject({published:1,failed:0,deadLettered:0});
+      const materialized=await events.find({tenantId,'i5Materialization.sourceEventId':staffSourceEvent}).limit(2).lean().exec();
+      expect(materialized).toHaveLength(1);const staffLedgerEventId=materialized[0].id;if(typeof staffLedgerEventId!=='string'||!staffLedgerEventId)throw new Error('fixture_ledger_materialization_missing');
       const stage=twoSourceStage??await duration(true);await new Promise(resolve=>setTimeout(resolve,Math.max(0,now-new Date().getTime()+5)));
       const runtime=new ResponsePolicyRuntimeAdmission(connection,true,undefined,true,undefined,resolutionCapability,()=>!!fixturePredicateRuntime&&hasMountedPredicateOwner(fixturePredicateRuntime)),alertsOutbox=new AlertsOutboxStore(connection.model(ALERTS_OUTBOX_MODEL) as never);
       const staffRows=connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL),staffNotice=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
@@ -1927,10 +1963,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'staff-follow-up-attempt'})).toBe(0);
       }
       let firstAssignment:Awaited<ReturnType<OperationsLedgerDomainService['assignStaffTask']>>|undefined,assignmentCalls=0;
-      const firstDispatchCalls:Array<{command:string;outcome:string}>=[];
+      const firstDispatchCalls:Array<{command:string;outcome:string}>=[],assignmentReads:Array<Awaited<ReturnType<OperationsLedgerDomainService['readStaffAssignment']>>>=[];
       Reflect.set(Reflect.get(staff,'dispatcher'),'send',async(_owner:unknown,_command:unknown,tenant:string,body:any)=>{
-        assignmentCalls++;const entry={command:_command==='operations.ledger.staff-task.assignment.read.v1'?'assignment_read':_command==='operations.ledger.staff-task.assign.v2'?'assign_v2':'other',outcome:'pending'};firstDispatchCalls.push(entry);
-        try{const result=await domain.assignStaffTask(tenant,body);if(firstAssignment)expect(result).toEqual(firstAssignment);else firstAssignment=structuredClone(result);entry.outcome='returned';return result;}
+        const entry={command:_command==='operations.ledger.staff-task.assignment.read.v1'?'assignment_read':_command==='operations.ledger.staff-task.assign.v2'?'assign_v2':'other',outcome:'pending'};firstDispatchCalls.push(entry);
+        try{if(_owner!=='ledger'||tenant!==tenantId)throw new Error('fixture_ledger_command_unavailable');
+          if(_command==='operations.ledger.staff-task.assignment.read.v1'){const value=await domain.readStaffAssignment(tenant,body);assignmentReads.push(structuredClone(value));entry.outcome='returned';return value;}
+          if(_command!=='operations.ledger.staff-task.assign.v2')throw new Error('fixture_ledger_command_unavailable');
+          assignmentCalls++;const result=await domain.assignStaffTaskV2(tenant,body);if(firstAssignment)expect(result).toEqual(firstAssignment);else firstAssignment=structuredClone(result);entry.outcome='returned';return result;}
         catch(error){entry.outcome=error instanceof Error&&error.name==='ZodError'?'zod_error':'other_error';throw error;}});
       const firstDispatchDiagnostic=(result:{claimedCount:number;publishedCount:number;failedCount:number})=>console.error('NATIVE_STAFF_FIRST_DIAGNOSTIC',JSON.stringify({claimedCount:result.claimedCount,publishedCount:result.publishedCount,failedCount:result.failedCount,assignmentCalls,calls:firstDispatchCalls}));
       if(twoSources){
@@ -1959,25 +1998,27 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
         try{const failed=await staff.dispatchDue();firstDispatchDiagnostic(failed);expect(failed).toMatchObject({publishedCount:0,failedCount:1});}finally{changeSpy.mockRestore();fenceSpy.mockRestore();}
         expect(faultApplied).toBe(true);expect(firstActuallyWritten).toBe(true);if(!preReceipt)throw new Error('fixture_receipt_snapshot_missing');
         expect(preReceipt.receipt).toBe(0);expect(preReceipt.views).toHaveLength(2);expect(preReceipt.views.every(row=>!row.data.view.task)).toBe(true);
-        expect(await snapshot()).toEqual(preReceipt);expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
+        expect(await snapshot()).toEqual(preReceipt);expect(await audits.countDocuments({tenantId,entityId:staffLedgerEventId,action:'task.assign'})).toBe(1);
         const retry=await staffRows.findOne({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id}).lean().exec();
         if(!retry?.nextAttemptAt)throw new Error('fixture_staff_retry_missing');expect((await staff.dispatchDue(retry.nextAttemptAt)).publishedCount).toBe(1);
       }else {const first=await staff.dispatchDue();firstDispatchDiagnostic(first);expect(first.publishedCount).toBe(1);}
-      expect((await staff.dispatchDue()).publishedCount).toBe(0);if(twoSources)expect(assignmentCalls).toBe(2);expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
+      expect((await staff.dispatchDue()).publishedCount).toBe(0);if(twoSources){expect(assignmentCalls).toBe(1);expect(assignmentReads).toHaveLength(2);
+        const [absent,committed]=assignmentReads;expect(absent.status).toBe('absent');expect(committed.status).toBe('committed');
+        expect(absent).toMatchObject({tenantId,assignmentVersion:2});expect(committed).toMatchObject({tenantId,decisionId:absent.decisionId,assignmentVersion:2,commandId:absent.commandId,digest:absent.digest,outcome:firstAssignment});}
+      expect(await staffRows.countDocuments({tenantId,eventType:'alerts.response-policy.staff-follow-up.v1',aggregateId:stage.id})).toBe(1);
       const assigned=await rows().findOne({tenantId,policyId:selected.policyId,kind:'staff-follow-up-receipt',key:stage.id}).lean().exec();
-      if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:'staff-ledger-event',state:'assigned'});expect(assigned.data).toEqual(firstAssignment);
-      const assignedEvent=await l.model<OperationsLedgerEventEntity>(OperationsLedgerEventEntity.name).findOne({tenantId,id:'staff-ledger-event'}).lean().exec();
+      if(!assigned)throw new Error('fixture_staff_assignment_receipt_missing');expect(assigned.data).toMatchObject({eventId:staffLedgerEventId,state:'assigned'});expect(assigned.data).toEqual(firstAssignment);
+      const assignedEvent=await l.model<OperationsLedgerEventEntity>(OperationsLedgerEventEntity.name).findOne({tenantId,id:staffLedgerEventId}).lean().exec();
       if(!assignedEvent||Array.isArray(assignedEvent)||!(assignedEvent.task?.dueAt instanceof Date)||!(assignedEvent.lastUpdatedAt instanceof Date))throw new Error('fixture_staff_deadline_missing');
       expect(assignedEvent.task.dueAt.getTime()-assignedEvent.lastUpdatedAt.getTime()).toBe(60000);
-      expect(await audits.countDocuments({tenantId,entityId:'staff-ledger-event',action:'task.assign'})).toBe(1);
+      expect(await audits.countDocuments({tenantId,entityId:staffLedgerEventId,action:'task.assign'})).toBe(1);
       let closureNoticeBaseline=0;
       if(twoSources){
         const copies=await rows().find({tenantId,policyId:selected.policyId,kind:'incident-response',key:{$in:stage.incidentIds.map(id=>policyHash([id,stage.caseId,stage.stageId]))}}).lean().exec();
-        expect(copies).toHaveLength(2);expect(copies.map(row=>row.data.view.task)).toEqual([expect.objectContaining({id:'staff-ledger-event',state:'assigned'}),expect.objectContaining({id:'staff-ledger-event',state:'assigned'})]);
+        expect(copies).toHaveLength(2);expect(copies.map(row=>row.data.view.task)).toEqual([expect.objectContaining({id:staffLedgerEventId,state:'assigned'}),expect.objectContaining({id:staffLedgerEventId,state:'assigned'})]);
         expect(copies[0].data.view.task).toEqual(copies[1].data.view.task);
         closureNoticeBaseline=await staffRows.countDocuments({tenantId,eventType:'alerts.incident-response.changed.v1'});
       }
-      tokenDir=mkdtempSync(join(tmpdir(),'i3-ledger-token-'));writeFileSync(join(tokenDir,'token'),'fixture-ledger-token');process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=join(tokenDir,'token');process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
       const closure=new ResponsePolicyTaskClosureOwner(connection,resolutionCapability),receiver=new AlertsLedgerFactsService(materializer,new AlertsIncidentJournalService(connection.model(AlertsIncidentJournalEntity.name) as never,connection.model(AlertsIncidentJournalCursorEntity.name) as never),workspace,closure);
       const receiverOriginal=receiver.accept.bind(receiver),closureOriginal=closure.acceptInSession.bind(closure),verification=Reflect.get(closure,'verify') as import('../response-policy/response-policy-task-verification.owner').ResponsePolicyTaskVerificationOwner,verificationOriginal=verification.currentInSession.bind(verification);
       const observerSpies:jest.SpyInstance[]=[];
@@ -1991,7 +2032,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       }
       const sender=new LedgerFactDispatcher(outbox as never,projections as never);Reflect.set(sender,'client',{send:(_pattern:unknown,request:any)=>from((async()=>{receiver.authorizeLedgerFact(request.internalToken);return receiver.accept(request.body);})()),close:()=>undefined});
       try{for(const [index,action] of (['accept','attend','resolve','verify'] as const).entries()){
-        await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:`staff-${action}`,expectedVersion:2+index,action,actorId:action==='verify'?'fixture-verifier':'fixture-staff',actorRole:'supervisor',allowedCameraIds:[staffRegistry],
+        await domain.taskAction({tenantId,eventId:staffLedgerEventId,commandId:`staff-${action}`,expectedVersion:2+index,action,actorId:action==='verify'?'fixture-verifier':'fixture-staff',actorRole:'supervisor',allowedCameraIds:[staffRegistry],
           ...(['resolve','verify'].includes(action)?{evidenceRefs:{recordingId:'recording'}}:{})});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));
         if(action!=='verify')expect((await state()).status).toBe('active');
@@ -2080,13 +2121,13 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
       finally{for(const restore of pinRestores.reverse())restore();}
       if(pinProbing&&resolved.status!=='resolved')try{capturePrivateFixtureDiagnostic(twoSources?'staff-pin-two':'staff-pin-single',{kind:'staff-pin-witness-v1',...pinWitness});}catch{/* Preserve original assertion. */}
       expect(resolved.status).toBe('resolved');await notifications.dispatch(actual);
-      if(variant==='reopen_before_begin'){await domain.taskAction({tenantId,eventId:'staff-ledger-event',commandId:'staff-reopen',expectedVersion:6,action:'reopen',actorId:'fixture-staff',actorRole:'supervisor',allowedCameraIds:[registryId]});
+      if(variant==='reopen_before_begin'){await domain.taskAction({tenantId,eventId:staffLedgerEventId,commandId:'staff-reopen',expectedVersion:6,action:'reopen',actorId:'fixture-staff',actorRole:'supervisor',allowedCameraIds:[registryId]});
         now=Math.max(now,new Date().getTime());for(let n=0;n<4;n++)await sender.dispatchOne(new Date(now+1000));}
       const send=jest.fn(async()=>({providerMessageId:'fixture-only-provider-id'}));nativeOutbox.registerAdapter({channel:'email',provider:'smtp',send},{supportsProviderIdempotency:false});
       await nativeOutbox.processDueJobs(new Date(now));expect(send).toHaveBeenCalledTimes(variant==='reopen_before_begin'?0:1);
       expect(await rows().countDocuments({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'resolution'})).toBe(1);
       await sender.onModuleDestroy();staff.onModuleDestroy();
-    }finally{captureSpy?.mockRestore();validateSpy.mockRestore();configSpy.mockRestore();}
+    }finally{openingTcpSpy?.mockRestore();if(previousAlertsTls===undefined)delete process.env.ALERTS_SERVICE_TLS_ENABLED;else process.env.ALERTS_SERVICE_TLS_ENABLED=previousAlertsTls;captureSpy?.mockRestore();validateSpy.mockRestore();configSpy.mockRestore();}
   },300000);
   it('wakes the original native duration case at its opening-bound deadline and retains one stage',async()=>{
     await setup('named_location','duration');const original=await state(),fact=original.facts[0],due=original.dueAt;
@@ -2292,7 +2333,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
 
   it('retains the immutable Ledger point and its private lineage through a genuine native timer',async()=>{
     const {stage,evaluation}=await ledgerStage(true);const due=(await state()).dueAt;if(!due)throw new Error('fixture_mixed_ledger_due_missing');
-    const priorWall=Date.now();await native.fresh(3020);const wallMovedBackwards=Date.now()<priorWall;now=Math.max(now,due+1);
+    const priorWall=Date.now();await native.fresh(3020);const wallMovedBackwards=Date.now()<priorWall;now=Math.max(priorWall,now,due+1);expect(Date.now()).toBeGreaterThanOrEqual(priorWall);
     const nativeRead=native.read.bind(native),heads:unknown[]=[],pages:unknown[]=[];
     const readSpy=jest.spyOn(native,'read').mockImplementation(async(cmd,input)=>{const value=await nativeRead(cmd,input);
       if(cmd==='analytics.rule-readback.checkpoint.v1')heads.push(value);if(cmd==='analytics.rule-readback.evidence.v1')pages.push(value);return value;});
