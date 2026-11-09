@@ -7,8 +7,8 @@
   "stagingEffects": false,
   "providerEffects": false,
   "files": {
-    "tools/quality/recordings-recovery-mongo.sh": "9ee0285e1310908571d7b2fe575b208688ed2e753b272ab99e4c515d521e2e09",
-    "tools/quality/recordings-recovery-postgres.sh": "91525b96d061323de373a54980640d6777ec58a31041c8e2034de01f03b26484",
+    "tools/quality/recordings-recovery-mongo.sh": "d450e451132deabf191acf961e3c4c5ab0ee968dea41faa417292d412ad74732",
+    "tools/quality/recordings-recovery-postgres.sh": "78043dfd8936fab44e9bcf28d400946a7762492834f514343de3891d34ac4b94",
     "services/recordings/src/recovery/recordings-database-recovery.mongo.spec.ts": "ed5c313d97f1d9809fbad255ec844d0a25e61ab2abb07ceb56eda029380661ea",
     "services/forensics/src/persistence/forensics-database-recovery.postgres.spec.ts": "083ca09d9cc85e5d69291bb9d1f5e0ebc1dd2229ddb3f32126069568cd85735f"
   },
@@ -116,5 +116,6 @@
   "scope": "graceful full DB process restart and SIGKILL/container recreation on the same retained build-owned local disk; no host/disk-loss, backup, replica failover or provider durability claim",
   "cleanup": "Only after existing public private-seal.status=0 and pre-retention.status=0; cleanup emits no private output, only bounded public status/JSON; all other private outputs must be sealed and generation-verified before owned container/volume removal.",
   "bashSyntax": "PASS (grammar only, no execution)",
-  "staticSafetyChecks": "PASS (source-only guard, volume, phase, custody and no-skip structure checks; not runtime proof)"
+  "staticSafetyChecks": "PASS (source-only guard, volume, phase, custody and no-skip structure checks; not runtime proof)",
+  "hashScope": "Raw committed Git blob bytes; shell LF normalization is explicit and identical to the Cloud checkout."
 }
