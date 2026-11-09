@@ -11,7 +11,7 @@ substitutions:
   _HARD_DEADLINE_UTC: REQUIRED_EXPLICIT_AUTHORIZED_DEADLINE
 steps:
   - id: stage-native-cloud-sdk
-    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    name: gcr.io/cloud-builders/kubectl@sha256:60e9acb1c08811b1a341ccc045a51c491a252d1e05a7be081e3b007a42463bae
     entrypoint: bash
     args:
       - -ceu
@@ -19,15 +19,15 @@ steps:
         umask 077
         mkdir -p /tools/cloud-sdk /cloud-private
         chmod 700 /tools /cloud-private
-        # Stable carries the signing key; its runtime filesystem omits the SDK apt source.
-        test -s /etc/apt/keyrings/google-cloud-cli.gpg
-        printf '%s\n' 'deb [signed-by=/etc/apt/keyrings/google-cloud-cli.gpg] https://packages.cloud.google.com/apt cloud-sdk main' > /etc/apt/sources.list.d/google-cloud-sdk.list
-        apt-get update -qq
-        apt-get install -y -qq kubectl google-cloud-cli-gke-gcloud-auth-plugin
+        # The pinned builder supplies the SDK and auth plugin; no APT key layout is assumed.
+        test "$$(gcloud info --format='value(installation.sdk_root)')" = /builder/google-cloud-sdk
         mkdir -p /tools/bin
         cp "$$(command -v kubectl)" /tools/bin/kubectl
         cp "$$(command -v gke-gcloud-auth-plugin)" /tools/bin/gke-gcloud-auth-plugin
-        cp -a /usr/lib/google-cloud-sdk/. /tools/cloud-sdk/
+        cp -a /builder/google-cloud-sdk/. /tools/cloud-sdk/
+        /tools/cloud-sdk/bin/gcloud --version
+        /tools/bin/kubectl version --client=true
+        /tools/bin/gke-gcloud-auth-plugin --version
         gcloud storage cp '${_INPUT_MANIFEST_URI}' /cloud-private/input.actual.json --quiet
         printf '%s  %s\n' '${_INPUT_MANIFEST_SHA256}' /cloud-private/input.actual.json | sha256sum --check --strict
         gcloud storage cp '${_SOURCE_BUNDLE_URI}' /cloud-private/source.bundle --quiet

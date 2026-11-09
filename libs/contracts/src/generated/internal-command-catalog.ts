@@ -23,6 +23,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.acknowledge',
   'alerts.create',
   'alerts.detail',
+  'alerts.generic-camera-authority.block.v1',
+  'alerts.generic-camera-authority.confirm.v1',
+  'alerts.generic-camera-authority.purge-state.v1',
   'alerts.health.coverage.create.v1',
   'alerts.health.coverage.evidence.accept.v1',
   'alerts.health.coverage.transition.accept.v1',
@@ -39,6 +42,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.ingest',
   'alerts.ingest.camera.preflight.v1',
   'alerts.ledger.fact.accept.v1',
+  'alerts.ledger.generic-fact.accept.v1',
+  'alerts.ledger.generic-task.opening.resolve.v1',
+  'alerts.ledger.incident-task.opening.resolve.v1',
   'alerts.list',
   'alerts.measurement-count.reader-release.v1',
   'alerts.measurement-plan.fence.install.v1',
@@ -383,6 +389,7 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.exceptions.decision',
   'operations.ledger.exceptions.decision.v2',
   'operations.ledger.exceptions.get',
+  'operations.ledger.incidents.task-context.v1',
   'operations.ledger.lpr_visit_decision.record',
   'operations.ledger.outbox.replay',
   'operations.ledger.report_data',
@@ -395,6 +402,9 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.rule_templates',
   'operations.ledger.rules',
   'operations.ledger.staff-task.assign.v1',
+  'operations.ledger.staff-task.assign.v2',
+  'operations.ledger.staff-task.assignment.read.v1',
+  'operations.ledger.staff-task.current.read.v1',
   'operations.ledger.staff-workflow.read.v1',
   'operations.ledger.task-policy.list.v1',
   'operations.ledger.task-policy.read.v1',
@@ -453,6 +463,7 @@ export const INTERNAL_COMMANDS = [
   'recordings.tenant.purge',
   'recordings.thumbnail_metadata',
   'redis-publisher-access.acl-fragment',
+  'redis-publisher-access.alert-mapping.attach.v1',
   'redis-publisher-access.ca-certificate',
   'redis-publisher-access.canary',
   'redis-publisher-access.create',
@@ -528,6 +539,8 @@ export const INTERNAL_COMMANDS = [
   'topology.ai-sync.report',
   'topology.floors.create.v1',
   'topology.floors.read.v1',
+  'topology.generic-camera-authority.enroll.v1',
+  'topology.generic-camera-authority.read.v1',
   'topology.iam-camera-references.list',
   'topology.operator_facts.configuration',
   'topology.operator_facts.configuration.admin.get',
@@ -681,6 +694,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
   },
   {
+    command: 'alerts.generic-camera-authority.block.v1',
+    handlers: ['services/alerts/src/response-policy/generic-camera-authority.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.generic-camera-authority.confirm.v1',
+    handlers: ['services/alerts/src/response-policy/generic-camera-authority.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.generic-camera-authority.purge-state.v1',
+    handlers: ['services/alerts/src/response-policy/generic-camera-authority.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'alerts.health.coverage.create.v1',
     handlers: ['services/alerts/src/notification-decisions/health-coverage-create.controller.ts'],
     gatewaySenders: [],
@@ -759,6 +787,21 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'alerts.ledger.fact.accept.v1',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ledger.generic-fact.accept.v1',
+    handlers: ['services/alerts/src/response-policy/generic-ledger-opening.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ledger.generic-task.opening.resolve.v1',
+    handlers: ['services/alerts/src/response-policy/generic-ledger-opening.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ledger.incident-task.opening.resolve.v1',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
@@ -2529,6 +2572,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'operations.ledger.incidents.task-context.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'operations.ledger.lpr_visit_decision.record',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
@@ -2585,6 +2633,21 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'operations.ledger.staff-task.assign.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.staff-task.assign.v2',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.staff-task.assignment.read.v1',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.staff-task.current.read.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
@@ -2875,6 +2938,13 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'redis-publisher-access.acl-fragment',
+    handlers: [
+      'services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts',
+    ],
+    gatewaySenders: [],
+  },
+  {
+    command: 'redis-publisher-access.alert-mapping.attach.v1',
     handlers: [
       'services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts',
     ],
@@ -3289,6 +3359,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'topology.floors.read.v1',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/sites/sites.service.ts'],
+  },
+  {
+    command: 'topology.generic-camera-authority.enroll.v1',
+    handlers: ['services/topology/src/domains/topology/generic-camera-authority.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'topology.generic-camera-authority.read.v1',
+    handlers: ['services/topology/src/domains/topology/generic-camera-authority.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'topology.iam-camera-references.list',
