@@ -205,7 +205,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
     const capture={classifyReplay:jest.fn().mockResolvedValue({status:'unavailable'}),process:jest.fn()};
     (f.service as any).notificationSourceCapture=capture;
     const media=jest.spyOn(f.service as any,'fillMissingAlertMedia');
-    const input={...(dto() as any),type:'custom',alertTypeKey:'custom'};
+    const input={...(dto() as any),...ownerMedia,type:'custom',alertTypeKey:'custom'};
     const preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64));
     await expect(f.service.create(input,'tenant-a',undefined,'external',undefined,{...preflight,principalType:'client',principalId:'client-a'}))
       .rejects.toThrow('generic_event_admission_replay_unavailable');

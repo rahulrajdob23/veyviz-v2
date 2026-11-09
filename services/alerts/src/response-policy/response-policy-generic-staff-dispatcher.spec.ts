@@ -1,4 +1,4 @@
-import {ResponsePolicyStaffOutboxDispatcher} from './response-policy-staff-outbox-dispatcher';
+import {ResponsePolicyStaffOutboxDispatcher,RESPONSE_POLICY_STAFF_EVENT} from './response-policy-staff-outbox-dispatcher';
 import * as generic from './response-policy-generic-staff-dispatch';
 import {createHash} from 'node:crypto';
 
@@ -12,7 +12,8 @@ it('does not assign a second task when a different SOURCE triggers a later stage
   const committed={...pending,state:'committed' as const,outcome};
   const b={version:2,tenantId:'tenant',policyId:'policy',policyRevision:1,caseId:'case',decisionId:'decision-b',factId:'source-b',incidentId:'incident-b',registryId:'camera',sourceFactHash:'a'.repeat(64)};
   const c={...b,decisionId:'decision-c',factId:'source-c',incidentId:'incident-c',sourceFactHash:'e'.repeat(64)};
-  const outbox={recoverStaleClaimsByEventType:jest.fn(),claimDueByEventType:jest.fn().mockResolvedValueOnce([{tenantId:'tenant',aggregateId:b.decisionId,payload:b}]).mockResolvedValueOnce([{tenantId:'tenant',aggregateId:c.decisionId,payload:c}]).mockResolvedValueOnce([{tenantId:'tenant',aggregateId:c.decisionId,payload:c}]),
+  const pendingRows=[[{tenantId:'tenant',aggregateId:b.decisionId,payload:b}],[{tenantId:'tenant',aggregateId:c.decisionId,payload:c}],[{tenantId:'tenant',aggregateId:c.decisionId,payload:c}]];
+  const outbox={recoverStaleClaimsByEventType:jest.fn(),claimDueByEventType:jest.fn(async(type:string)=>type===RESPONSE_POLICY_STAFF_EVENT?pendingRows.shift()??[]:[]),
     markPublished:jest.fn().mockResolvedValue({modifiedCount:1}),markFailed:jest.fn()};
   const owner=new ResponsePolicyStaffOutboxDispatcher(outbox as never,{} as never,{model:()=>({})} as never,{} as never,undefined,{} as never);
   const read=jest.spyOn(generic,'readGenericStaffCase').mockResolvedValueOnce(null).mockResolvedValueOnce(committed).mockResolvedValueOnce(committed);

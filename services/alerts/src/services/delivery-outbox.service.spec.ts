@@ -14,8 +14,9 @@ function createHarness() {
   const createdJobs: ModelRecord[] = [];
   const createdAttempts: ModelRecord[] = [];
   const jobModel = {
-    db: { startSession: jest.fn() },
-    create: jest.fn(async (row: ModelRecord) => {
+    db: { startSession: jest.fn().mockImplementation(async()=>({withTransaction:async(work:()=>Promise<unknown>)=>work(),inTransaction:()=>true,endSession:async()=>undefined})) },
+    create: jest.fn(async (value: ModelRecord | ModelRecord[]) => {
+      const row=Array.isArray(value)?value[0]:value;
       const record = {
         _id: `job-${createdJobs.length + 1}`,
         ...row,
@@ -24,7 +25,7 @@ function createHarness() {
         },
       };
       createdJobs.push(record);
-      return record;
+      return Array.isArray(value)?[record]:record;
     }),
     findOne: jest.fn(() => execResult<ModelRecord | null>(null)),
     find: jest.fn(() => execResult<ModelRecord[]>([])),
@@ -46,21 +47,22 @@ function createHarness() {
     }),
   };
   const attemptModel = {
-    create: jest.fn(async (row: ModelRecord) => {
+    create: jest.fn(async (value: ModelRecord | ModelRecord[]) => {
+      const row=Array.isArray(value)?value[0]:value;
       createdAttempts.push(row);
-      return row;
+      return Array.isArray(value)?[row]:row;
     }),
     updateOne: jest.fn(() => execResult({ matchedCount: 1, modifiedCount: 1 })),
   };
+  const service=new DeliveryOutboxService(jobModel as never,attemptModel as never);
+  // Authorization is an explicit fixture port; the real cutover gate is covered by Mongo suites.
+  service.registerLegacyCutoverGate({legacyAdmissionInSession:jest.fn(async()=>true)});
   return {
     attemptModel,
     createdAttempts,
     createdJobs,
     jobModel,
-    service: new DeliveryOutboxService(
-      jobModel as never,
-      attemptModel as never,
-    ),
+    service,
   };
 }
 
@@ -536,7 +538,7 @@ describe('DeliveryOutboxService durable worker', () => {
       expiresAt: new Date('2026-12-31T08:00:00.000Z'),
     });
     expect(adapter.send).not.toHaveBeenCalled();
-    const persisted = jobModel.create.mock.calls[0][0];
+    const created=jobModel.create.mock.calls[0][0];const persisted=Array.isArray(created)?created[0]:created;
     expect(persisted.idempotencyKey).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(persisted.idempotencyKey).not.toContain('ops@example.com');
     expect(persisted.providerRequestKey).toMatch(/^veyviz-[a-f0-9]{64}$/);

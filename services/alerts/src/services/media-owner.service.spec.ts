@@ -35,7 +35,8 @@ describe('AlertsMediaOwnerService', () => {
       {snapshotObjectKey:'tenants/tenant/alerts/event/%2e%2e/other.jpg'},
       {snapshotObjectKey:'tenants/tenant/alerts/event/'+ 'x'.repeat(241)}])
       expect(service.retainedSnapshotObjectKey({...alert,...change},scope)).toBeUndefined();
-    expect(service.retainedSnapshotObjectKey({...alert,snapshotObjectKey:undefined,snapshotUrl:'https://media.example/image.jpg'} as typeof alert,scope)).toBeUndefined();
+    const noKey={...alert,snapshotObjectKey:undefined,snapshotUrl:'https://media.example/image.jpg'};
+    expect(service.retainedSnapshotObjectKey(noKey,scope)).toBeUndefined();
     expect(uploads.issue).not.toHaveBeenCalled();
   });
 });

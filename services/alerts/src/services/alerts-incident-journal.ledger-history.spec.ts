@@ -9,5 +9,5 @@ it('reads committed acceptance and attendance overdue history in the requested t
   expect(find).toHaveBeenCalledWith(expect.objectContaining({tenantId:'tenant',incidentId:'incident',cameraId:'camera',
     type:{$in:expect.arrayContaining(['operations.ledger.task.acceptance-overdue.v1','operations.ledger.action.overdue.v1'])}}));
   expect(result.map(row=>row.id)).toEqual(['attendance','acceptance']);
-  expect(result.map(row=>row.deadlineKind)).toEqual(['attendance','acceptance']);
+  expect(result.map(row=>'deadlineKind' in row?row.deadlineKind:undefined)).toEqual(['attendance','acceptance']);
 });

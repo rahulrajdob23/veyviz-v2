@@ -41,7 +41,7 @@ describe('Ledger fact projection lookup', () => {
     f.row.eventType=kind==='acceptance'?'operations.ledger.task.acceptance-overdue.v1':'operations.ledger.action.overdue.v1';
     Object.assign(f.row.envelope,{eventType:f.row.eventType,sourceKind:'generic_alert',registryId:'camera-a',taskCycleId:'cycle',taskPolicyRevision:'r1',
       ...(kind==='acceptance'?{acceptanceDueAt:new Date(5)}:{dueAt:new Date(5)})});
-    Reflect.set(f.outbox,'updateOne',jest.fn((_:unknown,update:any)=>update.$set?.ledgerFactDelivery?{exec:async()=>({modifiedCount:1})}:Promise.resolve({modifiedCount:1})));
+    Reflect.set(f.outbox,'updateOne',jest.fn(async()=>({modifiedCount:1})));
     const send=jest.fn((_pattern:unknown,payload:any)=>{const body=payload.body,{clockProof:unused,...deadline}=body.deadline;void unused;
       return of({version:1,accepted:true,tenantId:body.tenantId,factId:body.factId,incidentId:body.incidentId,eventId:body.eventId,bodyHash:ruleEpisodeHash(body),journalRevision:1,deadline});});
     Reflect.set(f.service.client,'send',send);

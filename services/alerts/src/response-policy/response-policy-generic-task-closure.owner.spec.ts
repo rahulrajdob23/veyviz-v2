@@ -26,7 +26,7 @@ function fixture(){
   const puts=jest.fn(),append=jest.fn(),tx={session,get:async(kind:string)=>values[kind],put:puts,append};
   const anchors=[{policyId:configured.policyId,data:{caseId:'case'}}];
   const rows={find:()=>({limit:()=>({session:()=>({lean:()=>({exec:async()=>anchors})})})}),
-    updateOne:()=>({exec:async()=>({matchedCount:1})})};
+    updateOne:async()=>({matchedCount:1})};
   const generations={findOneAndUpdate:()=>({lean:()=>({exec:async()=>({})})})};
   const connection={getClient:()=>client,models:{[AlertTriageGenerationEntity.name]:{}},model:(name:string)=>name===AlertTriageGenerationEntity.name?generations:rows};
   const owner=Object.create(ResponsePolicyGenericTaskClosureOwner.prototype) as ResponsePolicyGenericTaskClosureOwner,project=jest.fn();
