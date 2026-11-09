@@ -149,7 +149,7 @@ describe('generic Initial effects through real owners',()=>{
     process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE=tokenPath;process.env.IAM_INTERNAL_SERVICE_TOKEN='fixture-iam-token';process.env.IAM_SERVICE_TLS_ENABLED='true';
     process.env.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED='true';process.env.ALERTS_SERVICE_TLS_ENABLED='true';process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED='true';process.env.LEDGER_FACT_RESERVATIONS_ENABLED='true';
     process.env.GCS_ALERTS_BUCKET='fixture-alerts-bucket';
-    const tenantId='tenant-a',siteId='site-a',agentId='agent-a',registryId='camera-a';let closeOwners:()=>Promise<void>=async()=>undefined;
+    const tenantId='tenant-a',siteId='site-a',agentId='agent-a',registryId='camera-a';let closeOwners:()=>Promise<void>=async()=>undefined,restoreCorrelation:()=>void=()=>undefined;
     try{
       await topology.model(SiteEntity.name).collection.insertOne({tenantId,id:siteId});
       await topology.model(TopologyAgent.name).collection.insertOne({tenantId,id:agentId,siteId});
@@ -286,12 +286,34 @@ describe('generic Initial effects through real owners',()=>{
         return result;
       });
       const prepareBranches:Array<{source:number;actionable:number;branch:string}>=[];
-      const actualDelivery=Reflect.get(Reflect.get(runtime,'decisions'),'delivery'),originalPrepare=Reflect.get(actualDelivery,'prepareIntent');
-      if(typeof originalPrepare==='function')Reflect.set(actualDelivery,'prepareIntent',async(request:Parameters<RuntimeConfiguredOutbox['prepareIntent']>[0])=>{
+      const actualDelivery=Reflect.get(Reflect.get(runtime,'decisions'),'delivery'),current=Reflect.get(actualDelivery,'current');
+      const originalPrepare=Reflect.get(actualDelivery,'prepareIntent'),originalEnqueue=Reflect.get(actualDelivery,'enqueueIntentInSession');
+      const originalConsume=Reflect.get(current,'consumeAdmission'),originalGuardedEnqueue=Reflect.get(delivery,'enqueueI4IntentInSession');
+      expect(typeof originalPrepare).toBe('function');expect(typeof originalEnqueue).toBe('function');expect(typeof originalConsume).toBe('function');expect(typeof originalGuardedEnqueue).toBe('function');
+      type Correlation={key:string;native:object;entered:boolean;returned:boolean;threw:boolean;consumeEntered:boolean;consumeReturned:boolean;consumeThrew:boolean;guardEntered:boolean;guardReturned:boolean;guardThrew:boolean;jobId?:string};
+      const preparedEntries=new WeakMap<object,Correlation>(),nativeEntries=new WeakMap<object,Correlation>(),entries:Correlation[]=[];
+      const prepareHook=async(request:Parameters<RuntimeConfiguredOutbox['prepareIntent']>[0])=>{
         const selected=eligibleReasons(request.cut,request.decision.recipient,Date.now()),entry={source:selected.filter(reason=>'sourceActionable' in reason).length,
           actionable:selected.filter(reason=>'actionable' in reason).length,branch:'threw'};prepareBranches.push(entry);
         const value=await Reflect.apply(originalPrepare,actualDelivery,[request]);const prepared=Reflect.get(actualDelivery,'configured')?.get(value);
-        entry.branch=prepared?(prepared.source?'source':prepared.input?'policy':'unknown'):'base';return value;});
+        entry.branch=prepared?(prepared.source?'source':prepared.input?'policy':'unknown'):'base';
+        if(prepared?.input&&value&&typeof value==='object'&&prepared.native&&typeof prepared.native==='object'){
+          const row:Correlation={key:request.decision.key,native:prepared.native,entered:false,returned:false,threw:false,consumeEntered:false,consumeReturned:false,consumeThrew:false,guardEntered:false,guardReturned:false,guardThrew:false};
+          entries.push(row);preparedEntries.set(value,row);nativeEntries.set(prepared.native,row);
+        }return value;
+      };
+      const enqueueHook=async(...args:unknown[])=>{const request=args[0],token=request&&typeof request==='object'?Reflect.get(request,'prepared'):undefined;
+        const row=token&&typeof token==='object'?preparedEntries.get(token):undefined,decision=request&&typeof request==='object'?Reflect.get(request,'decision'):undefined;
+        const same=!!row&&!!decision&&Reflect.get(decision,'key')===row.key;if(same)row.entered=true;
+        try{const result=await Reflect.apply(originalEnqueue,actualDelivery,args);if(same)row.returned=true;return result;}catch(error){if(same)row.threw=true;throw error;}};
+      const consumeHook=async(...args:unknown[])=>{const token=args[0],row=token&&typeof token==='object'?nativeEntries.get(token):undefined,same=!!row&&args[2]===row.key;
+        if(same)row.consumeEntered=true;try{const result=await Reflect.apply(originalConsume,current,args);if(same)row.consumeReturned=true;return result;}catch(error){if(same)row.consumeThrew=true;throw error;}};
+      const guardedHook=async(...args:unknown[])=>{const input=args[0],key=input&&typeof input==='object'?Reflect.get(input,'sourceId'):undefined,matches=entries.filter(item=>item.key===key),row=matches.length===1?matches[0]:undefined;
+        if(row)row.guardEntered=true;try{const result=await Reflect.apply(originalGuardedEnqueue,delivery,args);if(row){row.guardReturned=true;if(result&&typeof result==='object')row.jobId=String(Reflect.get(result,'_id'));}return result;}catch(error){if(row)row.guardThrew=true;throw error;}};
+      Reflect.set(actualDelivery,'prepareIntent',prepareHook);Reflect.set(actualDelivery,'enqueueIntentInSession',enqueueHook);Reflect.set(current,'consumeAdmission',consumeHook);Reflect.set(delivery,'enqueueI4IntentInSession',guardedHook);
+      restoreCorrelation=()=>{Reflect.set(actualDelivery,'prepareIntent',originalPrepare);Reflect.set(actualDelivery,'enqueueIntentInSession',originalEnqueue);Reflect.set(current,'consumeAdmission',originalConsume);Reflect.set(delivery,'enqueueI4IntentInSession',originalGuardedEnqueue);};
+      expect(Reflect.get(actualDelivery,'prepareIntent')).toBe(prepareHook);expect(Reflect.get(actualDelivery,'enqueueIntentInSession')).toBe(enqueueHook);
+      expect(Reflect.get(current,'consumeAdmission')).toBe(consumeHook);expect(Reflect.get(delivery,'enqueueI4IntentInSession')).toBe(guardedHook);
       const runtimeOutcomes:Array<{status:string;reason:string}>=[];
       const safeDiagnostic=(value:unknown)=>typeof value==='string'&&/^(?:notification_[a-z_]+|resolved|held|queued|sending|submitted|delivered|read|retrying|test_only|failed|unknown|suppressed|pending|complete|accepted|returned|executing)$/.test(value)?value:'other';
       for(const [index,type] of ['custom-a','custom-b'].entries()){
@@ -351,7 +373,7 @@ describe('generic Initial effects through real owners',()=>{
           return {decisionFound:!!data,attemptLinked:attemptRows.some(attempt=>attempt.deliveryJobId===String(job._id)),
             marker:Reflect.get(Reflect.get(job.payload??{},'notificationDecision')??{},'policyExecutionVersion')===2?'v2':'other',
             source:selected.filter(reason=>'sourceActionable' in reason).length,actionable:selected.filter(reason=>'actionable' in reason).length};}));
-        console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({runtimeOutcomes,prepareBranches,linked,overflow:jobRows.length>20||attemptRows.length>20}));
+        console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({runtimeOutcomes,prepareBranches,linked,correlations:entries.map(row=>({entered:row.entered,returned:row.returned,threw:row.threw,consumeEntered:row.consumeEntered,consumeReturned:row.consumeReturned,consumeThrew:row.consumeThrew,guardEntered:row.guardEntered,guardReturned:row.guardReturned,guardThrew:row.guardThrew,attemptedJobMatched:!!row.jobId&&attemptRows.some(attempt=>attempt.deliveryJobId===row.jobId)})),overflow:jobRows.length>20||attemptRows.length>20}));
       }catch{console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
       expect(selectedPolicyJob).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
       expect(await attempts.countDocuments({tenantId,provider:'smtp'})).toBe(1);
@@ -408,7 +430,7 @@ describe('generic Initial effects through real owners',()=>{
         expect(ack?.members).toEqual([expect.objectContaining({registryId,state:'blocked'})]);
       }finally{await blockSession.endSession();}
     }finally{
-      await closeOwners();
+      restoreCorrelation();await closeOwners();
       for(const key of envKeys)if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];
       if(!tokenDir.startsWith(join(tmpdir(),'veyviz-coupled-token-'))||lstatSync(tokenDir).isSymbolicLink()||!lstatSync(tokenPath).isFile()||lstatSync(tokenPath).isSymbolicLink())throw new Error('fixture_token_cleanup_refused');
       unlinkSync(tokenPath);rmdirSync(tokenDir);

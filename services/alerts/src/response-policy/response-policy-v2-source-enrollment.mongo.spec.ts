@@ -334,9 +334,9 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     const indeterminate=firstKey==='custom-a'&&!reverse&&!reverseDelivery;
     if(indeterminate)send.mockRejectedValueOnce(new DeliveryProviderError('fixture acknowledgement lost',{acceptanceIndeterminate:true}));
     const guardOutcomes:string[]=[],originalGuard=Reflect.get(runtimeOutbox,'i4AttemptGuard');
-    if(typeof originalGuard==='function')Reflect.set(runtimeOutbox,'i4AttemptGuard',async(...args:unknown[])=>{const result=await Reflect.apply(originalGuard,runtimeOutbox,args);guardOutcomes.push(['eligible','denied','unavailable'].includes(result)?result:'other');return result;});
+    if(typeof originalGuard==='function')Reflect.set(runtimeOutbox,'i4AttemptGuard',async(...args:unknown[])=>{const result=await Reflect.apply(originalGuard,runtimeOutbox,args);guardOutcomes.push(typeof result==='string'&&['eligible','denied','unavailable'].includes(result)?result:'other');return result;});
     const providerOwner=Reflect.get(runtimeOutbox,'i4ProviderExecutionOwner'),originalExecute=providerOwner&&Reflect.get(providerOwner,'execute'),executionOutcomes:string[]=[];
-    if(typeof originalExecute==='function')Reflect.set(providerOwner,'execute',async(...args:unknown[])=>{const result=await Reflect.apply(originalExecute,providerOwner,args);executionOutcomes.push(['invoked','held','reconcile'].includes(result)?result:'other');return result;});
+    if(typeof originalExecute==='function')Reflect.set(providerOwner,'execute',async(...args:unknown[])=>{const result=await Reflect.apply(originalExecute,providerOwner,args);executionOutcomes.push(typeof result==='string'&&['invoked','held','reconcile'].includes(result)?result:'other');return result;});
     let retryResult:{processed:number};try{retryResult=await runtimeOutbox.processDueJobs(delayed.retryAfter);}finally{
       if(typeof originalGuard==='function')Reflect.set(runtimeOutbox,'i4AttemptGuard',originalGuard);if(typeof originalExecute==='function')Reflect.set(providerOwner,'execute',originalExecute);}
     if(send.mock.calls.length!==2){try{const job=await jobs.findById(delayed._id).lean().exec(),attemptRows=await cAttempts.find({tenantId,deliveryJobId:String(delayed._id)}).limit(21).lean().exec();
