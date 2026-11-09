@@ -20,7 +20,7 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
     const payloadHash=policyHash(['fact','a1']),fact={id:'a1',payloadHash,selectorId:'a',occurrenceId:'a1',tenantId:p.tenantId,registryId:'camera-a',locationHash:locationKey(p.location),sourceId:'custom-a',sourceKind:'alert_type' as const,sourceRevision:'a'.repeat(64),domainClass:'operational' as const,onset:{lower:t,upper:t},kind:'point' as const};
     return {validUntil:t+1_000_000,context:{tenantId:p.tenantId,policyId:p.policyId,policyRevision:p.revision,policyHash:policyHash(p),locationHash:locationKey(p.location),sourceRevisions:{a:'a'.repeat(64),b:'a'.repeat(64)},facts:[fact],completeness:[],orderProofs:[],retainedFactHashes:new Set([payloadHash])},facts:[{factId:'a1',payloadHash,incidentId:'incident-a',registryId:'camera-a'}]};
   };
-  const ownerFor=(reader:()=>ResponsePolicyV2EvidenceCut|null)=>new ResponsePolicyV2EvidenceOwner({getClient:()=>token} as never,async()=>reader(),()=>clock);
+  const ownerFor=(reader:()=>ResponsePolicyV2EvidenceCut|null,currentEvent=jest.fn(async()=>true))=>new ResponsePolicyV2EvidenceOwner({getClient:()=>token} as never,async()=>reader(),()=>clock,currentEvent);
   const service=(store:unknown,owner?:ResponsePolicyV2EvidenceOwner,capture?:jest.Mock,project?:jest.Mock)=>new ResponsePolicyService(store as never,{} as never,undefined,undefined,()=>clock,undefined,undefined,undefined,undefined,undefined,owner,capture,project);
   beforeEach(()=>{clock=t+1;});
   it('joins an existing scoped transaction and rolls back when its caller aborts',async()=>{
@@ -33,10 +33,10 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
     expect(db.read('case','case-a')).toEqual(before);expect(db.read('v2.event-receipt',policyHash(['a1']))).toBeUndefined();
   });
   it('retains A and its deadline, revalidates duplicate event, and consumes a later timer only with callbacks',async()=>{
-    const p=selected(),db=createStore(p);let cut=cutFor(p);const owner=ownerFor(()=>cut),capture=jest.fn(async()=>undefined),project=jest.fn(async()=>undefined),subject=service(db.store,owner,capture,project);
+    const p=selected(),db=createStore(p);let cut=cutFor(p);const currentEvent=jest.fn(async()=>true),owner=ownerFor(()=>cut,currentEvent),capture=jest.fn(async()=>undefined),project=jest.fn(async()=>undefined),subject=service(db.store,owner,capture,project);
     expect(await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).toMatchObject({status:'applied',version:1});
     const pending=db.read('case','case-a') as CaseState;expect(pending.dueAt).toBe(t+3000);expect(pending.v2?.acceptedFacts).toHaveLength(1);
-    expect(await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).toMatchObject({status:'duplicate',version:1});
+    expect(await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).toMatchObject({status:'duplicate',version:1});expect(currentEvent).toHaveBeenCalledTimes(1);
     const originalCut=cut;cut={...cut,context:{...cut.context,facts:[{...cut.context.facts[0],onset:{lower:t+1,upper:t+1}}]}};
     await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).rejects.toThrow('response_policy_v2_evidence_unavailable');
     expect(db.read('case','case-a')).toEqual(pending);cut=originalCut;
@@ -51,6 +51,13 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
     const resumed=service(db.store,owner,capture,project);expect(await resumed.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'timer',expectedCaseVersion:1,timerGeneration:1,dueAt:t+3000})).toMatchObject({status:'applied',version:2});
     expect(capture).toHaveBeenCalledTimes(1);expect(project).toHaveBeenCalledTimes(1);expect((db.read('case','case-a') as CaseState).v2?.committedStages.medium).toBeDefined();
     await expect(resumed.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'timer',expectedCaseVersion:1,timerGeneration:1,dueAt:t+3000})).rejects.toThrow('response_policy_v2_stale_timer');
+  });
+  it('fails closed if an accepted event has lost its duplicate receipt',async()=>{
+    const p=selected(),db=createStore(p),currentEvent=jest.fn(async()=>true),subject=service(db.store,ownerFor(()=>cutFor(p),currentEvent));
+    await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0});
+    const before=db.read('case','case-a');db.write('v2.event-receipt',policyHash(['a1']),null);
+    await expect(subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:1})).rejects.toThrow('response_policy_v2_authority_changed');
+    expect(db.read('case','case-a')).toEqual(before);expect(currentEvent).toHaveBeenCalledTimes(1);
   });
   it('does not consume a decision without both downstream owner callbacks',async()=>{
     const p=selected(),db=createStore(p);let cut=cutFor(p);const owner=ownerFor(()=>cut),subject=service(db.store,owner);

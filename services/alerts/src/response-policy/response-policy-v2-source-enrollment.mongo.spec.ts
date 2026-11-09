@@ -164,7 +164,25 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
       opening:{sourceKind:'generic_alert',incidentId:exact.incidentId,registryId:cameraId,openingAlertId:exact.eventId,sourceEventId:exact.eventId,sourceActionableId:exact.id},
       display:{typeKey:firstKey,timeAssurance:'unverified'}});
     await expect(openingOwner.resolve({tenantId,incidentId:exact.incidentId,sourceActionableId:exact.id,allowedCameraIds:['foreign']})).rejects.toThrow('generic_incident_opening_unavailable');
-    const order=reverse?[1,0]:[0,1];await liveEnrollment.recoverPending(tenantId,keys[order[0]]);
+    const order=reverse?[1,0]:[0,1];
+    if(firstKey==='custom-a'&&!reverse&&!reverseDelivery){
+      // Revoke the exact SOURCE control after the intended case write, in the same transaction.
+      const control={tenantId,policyId:sourceControlPolicyId(tenantId),kind:SOURCE_CONTROL_KIND,key:'head'};
+      const originalControl=await records().findOne(control).lean().exec(),beforeCases=await records().countDocuments({tenantId,policyId:policy.policyId,kind:'case'});
+      const originalRead=liveOwner.readCurrentInSession.bind(liveOwner);let revoked=false;
+      const spy=jest.spyOn(liveOwner,'readCurrentInSession').mockImplementation(async(session,reference)=>{
+        const advanced=await records().findOne({tenantId,policyId:policy.policyId,kind:'case','data.version':1}).session(session).lean().exec();
+        if(advanced&&!revoked&&reference.id===exact.id){const changed=await records().updateOne(control,{$set:{'data.status':'blocked'}},{session}).exec();if(changed.matchedCount!==1)throw new Error('fixture control missing');revoked=true;}
+        return originalRead(session,reference);
+      });
+      try{await expect(liveEnrollment.recoverPending(tenantId,keys[order[0]])).rejects.toThrow('response_policy_v2_authority_changed');}
+      finally{spy.mockRestore();}
+      expect(revoked).toBe(true);expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'case'})).toBe(beforeCases);
+      expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'v2.event-receipt'})).toBe(0);
+      expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'actionable'})).toBe(0);
+      expect((await records().findOne(control).lean().exec())?.data).toEqual(originalControl?.data);
+    }
+    await liveEnrollment.recoverPending(tenantId,keys[order[0]]);
     expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'actionable'})).toBe(0);
     const cut=new MongoSourceOnlyCut(connection,new MongoNotificationDecisionStore(connection),liveOwner,
       async(session,tenant,pid,id)=>!!await policyStore.inSession(tenant,pid,session,tx=>evaluator.currentActionableInSession(tx,tenant,pid,id)),
@@ -259,6 +277,15 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     if(firstKey==='vehicle'&&reverse&&reverseDelivery){
       const version=await routing.readVersioned(tenantId);if(!version)throw new Error('fixture routing unavailable');
       await routing.setI4Binding(tenantId,{recipientId:'recipient',principalId:'principal',consent:'opted_out',expectedRevision:version.routingRevision,commandId:'fixture-revoke'},'fixture-admin');
+      // Replaying retained A after routing changes must not promote it to a new SOURCE.
+      const savedCase=await records().findOne({tenantId,policyId:policy.policyId,kind:'case'}).lean().exec();
+      const savedReceipt=await records().findOne({tenantId,policyId:policy.policyId,kind:'v2.event-receipt',key:policyHash([exact.id])}).lean().exec();
+      if(!savedCase?.data?.id||!Number.isSafeInteger(savedReceipt?.data?.beforeVersion))throw new Error('fixture duplicate receipt unavailable');
+      const currentSpy=jest.spyOn(liveOwner,'readCurrentInSession'),retainedSpy=jest.spyOn(liveOwner,'readRetainedGenericInSession');
+      try{await expect(evaluator.advanceV2Case(tenantId,policy.policyId,savedCase.data.id,{kind:'event',eventRef:exact.id,expectedCaseVersion:savedReceipt!.data.beforeVersion})).resolves.toMatchObject({status:'duplicate'});
+        expect(currentSpy).not.toHaveBeenCalled();expect(retainedSpy).toHaveBeenCalled();}
+      finally{currentSpy.mockRestore();retainedSpy.mockRestore();}
+      expect((await records().findOne({_id:savedCase._id}).lean().exec())?.data).toEqual(savedCase.data);
       await runtimeOutbox.processDueJobs(new Date());expect(send).toHaveBeenCalledTimes(1);
       expect(await jobs.countDocuments({tenantId,status:'sent'})).toBe(1);
       runtime.onModuleDestroy();runtimeOutbox.onModuleDestroy();operations.onModuleDestroy();runtimeIam.onModuleDestroy();iam.onModuleDestroy();return;

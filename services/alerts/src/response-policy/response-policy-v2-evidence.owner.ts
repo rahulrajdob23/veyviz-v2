@@ -27,6 +27,7 @@ const requestSchema=z.union([
 const cutSchema=z.object({context:contextSchema,facts:z.array(z.object({factId:ref,payloadHash:hash,incidentId:ref,registryId:ref}).strict()).max(256),validUntil:time}).strict();
 export type ResponsePolicyV2EvidenceRequest={policy:ResponsePolicyV2;caseId:string;caseVersion:number;caseHash:string;operation:'event'|'timer';eventRef?:string;timerGeneration?:number;dueAt?:number};
 export type ResponsePolicyV2EvidenceCut={context:ResponseV2OwnerContext;facts:Array<{factId:string;payloadHash:string;incidentId:string;registryId:string}>;validUntil:number};
+type CurrentEventCheck=(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest,fact:ResponsePolicyV2EvidenceCut['facts'][number])=>Promise<boolean>;
 type Issued={tx:PolicyTransaction;request:ResponsePolicyV2EvidenceRequest;requestHash:string;before:CaseState;cut:ResponsePolicyV2EvidenceCut;cutHash:string};
 const cutHash=(cut:ResponsePolicyV2EvidenceCut)=>policyHash({...cut,context:{...cut.context,retainedFactHashes:[...cut.context.retainedFactHashes].sort()}});
 
@@ -35,7 +36,7 @@ export class ResponsePolicyV2EvidenceOwner{
   private readonly issued=new WeakMap<object,Issued>();
   constructor(private readonly connection:Connection,
     private readonly readCurrent:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<unknown>,
-    private readonly clock:()=>number=Date.now){}
+    private readonly clock:()=>number=Date.now,private readonly currentEvent?:CurrentEventCheck){}
   private active(tx:PolicyTransaction){return !!tx.session?.inTransaction()&&Reflect.get(tx.session,'client')===this.connection.getClient();}
   private validate(request:ResponsePolicyV2EvidenceRequest,raw:unknown):ResponsePolicyV2EvidenceCut|null{
     const parsed=cutSchema.safeParse(raw);if(!parsed.success)return null;
@@ -87,12 +88,22 @@ export class ResponsePolicyV2EvidenceOwner{
       !Number.isSafeInteger(after.version)||after.version!==before.version+1||!Number.isSafeInteger(after.timerGeneration)||after.timerGeneration!==before.timerGeneration+1||
       !Number.isSafeInteger(after.updatedAt)||after.updatedAt<before.updatedAt||after.dueAt!==undefined&&(!Number.isSafeInteger(after.dueAt)||after.dueAt<0)||
       !Array.isArray(after.registryIds)||after.registryIds.some(id=>!ref.safeParse(id).success)||new Set(after.registryIds).size!==after.registryIds.length||!validateV2CaseProgress(after))return null;
-    const persisted=await tx.get<CaseState>('case',request.caseId),head=await tx.get<Head>('head','head'),revision=await tx.get<unknown>('revision',String(policy.revision));
-    const parsed=ResponsePolicyV2Schema.safeParse(revision);
-    if(!persisted||policyHash(persisted)!==policyHash(after)||!head?.enabled||!Number.isSafeInteger(head.revision)||head.revision<policy.revision||
-      policy.revision<=policyWithdrawalCutoff(head)||!parsed.success||policyHash(parsed.data)!==policyHash(policy))return null;
+    const stillCurrent=async()=>{
+      if(!this.active(tx)||issued.cut.validUntil<=this.clock())return false;
+      const persisted=await tx.get<CaseState>('case',request.caseId),head=await tx.get<Head>('head','head'),revision=await tx.get<unknown>('revision',String(policy.revision));
+      const parsed=ResponsePolicyV2Schema.safeParse(revision);
+      return !!persisted&&policyHash(persisted)===policyHash(after)&&!!head?.enabled&&Number.isSafeInteger(head.revision)&&head.revision>=policy.revision&&
+        policy.revision>policyWithdrawalCutoff(head)&&parsed.success&&policyHash(parsed.data)===policyHash(policy)&&this.active(tx)&&issued.cut.validUntil>this.clock();
+    };
+    if(!await stillCurrent())return null;
     const afterRequest={...structuredClone(issued.request),caseVersion:after.version,caseHash:policyHash(after)};
     const current=this.validate(afterRequest,await this.readCurrent(tx,structuredClone(afterRequest)));
-    return current&&this.active(tx)&&issued.cut.validUntil>this.clock()&&cutHash(current)===issued.cutHash?structuredClone(current):null;
+    if(!current||!this.active(tx)||issued.cut.validUntil<=this.clock()||cutHash(current)!==issued.cutHash)return null;
+    if(issued.request.operation==='event'&&policy.selectors.some(selector=>selector.kind==='alert_type')){
+      const eventRef=issued.request.eventRef,metadata=issued.cut.facts.filter(fact=>fact.factId===eventRef);
+      if(!eventRef||before.v2?.acceptedFacts.some(fact=>fact.id===eventRef)||metadata.length!==1||!this.currentEvent)return null;
+      try{if(!await this.currentEvent(tx,structuredClone(issued.request),structuredClone(metadata[0])))return null;}catch{return null;}
+    }
+    return await stillCurrent()?structuredClone(current):null;
   }
 }

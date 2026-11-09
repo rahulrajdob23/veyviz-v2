@@ -8,7 +8,7 @@ import type {SourceActionableReference} from '../notification-decisions/notifica
 import {CaseState,locationKey,policyHash,type PolicyTransaction} from './response-policy.contract';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
 import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema,GenericHttpAdmissionSchema,validateGenericHttpAdmission} from './response-policy-v2-generic-admission';
-import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
+import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceRequest,type ResponsePolicyV2EvidenceCut} from './response-policy-v2-evidence.owner';
 import type {ResponseV2OwnerFact} from './response-policy-evaluator';
 import {selectUniqueCatalogType} from './alert-type-catalog-selection';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
@@ -41,10 +41,22 @@ export class ResponsePolicyV2GenericEvidence {
     private readonly leaseMs:number,private readonly clock:()=>number=Date.now){
     this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);
     this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
-    this.owner=new ResponsePolicyV2EvidenceOwner(connection,(tx,request)=>this.read(tx,request),clock);
+    this.owner=new ResponsePolicyV2EvidenceOwner(connection,(tx,request)=>this.read(tx,request),clock,(tx,request,fact)=>this.currentEvent(tx,request,fact));
   }
   usesConnection(connection:Connection){return this.connection===connection&&this.cameraAuthority instanceof GenericCameraAuthority&&this.cameraAuthority.usesConnection(connection);}
   usesCamera(camera:GenericCameraAuthority){return this.cameraAuthority===camera;}
+
+  private async currentEvent(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest,metadata:ResponsePolicyV2EvidenceCut['facts'][number]){
+    const session=tx.session,eventRef=request.eventRef,policy=request.policy;
+    if(request.operation!=='event'||!eventRef||!session?.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient()||metadata.factId!==eventRef)return false;
+    const row=await this.rows.findOne({tenantId:policy.tenantId,policyId:sourceControlPolicyId(policy.tenantId),kind:GENERIC_EVENT_ADMISSION_KIND,key:eventRef}).session(session).lean().exec();
+    const parsed=GenericEventAdmissionReceiptSchema.safeParse(row?.data);if(!parsed.success)return false;
+    const {reference,admission,incidentId}=parsed.data;
+    if(reference.kind!=='source_actionable'||reference.id!==eventRef||reference.tenantId!==policy.tenantId||reference.registryId!==metadata.registryId||
+      reference.hash!==metadata.payloadHash||incidentId!==metadata.incidentId||admission.tenantId!==policy.tenantId||admission.registryId!==metadata.registryId)return false;
+    const fact=await this.source.readCurrentInSession(session,reference as SourceActionableReference);
+    return !!fact&&fact.edge==='exact_type'&&!fact.origin&&fact.id===eventRef&&fact.eventId===admission.eventId&&fact.tenantId===policy.tenantId&&fact.registryId===metadata.registryId&&fact.incidentId===metadata.incidentId;
+  }
 
   private async read(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest){
     const session=tx.session,policy=request.policy,now=this.clock();

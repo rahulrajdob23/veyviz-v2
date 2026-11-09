@@ -25,8 +25,8 @@ function fixture(){
   const tx={session,get:async(kind:string,key:string)=>structuredClone(rows.get(`${kind}:${key}`)??null)} as unknown as PolicyTransaction;
   const connection={getClient:()=>client} as unknown as Connection;
   const read=jest.fn(async(_tx:PolicyTransaction,_request:ResponsePolicyV2EvidenceRequest):Promise<ResponsePolicyV2EvidenceCut|null>=>({...structuredClone(cut),context:{...structuredClone(cut.context),retainedFactHashes:new Set(cut.context.retainedFactHashes)}}));
-  const owner=new ResponsePolicyV2EvidenceOwner(connection,read,()=>now);
-  return {owner,tx,session,request,cut,read,rows,before,after,expire:()=>{now=2000;}};
+  const currentEvent=jest.fn(async(_tx:PolicyTransaction,_request:ResponsePolicyV2EvidenceRequest,_fact:ResponsePolicyV2EvidenceCut['facts'][number])=>true),owner=new ResponsePolicyV2EvidenceOwner(connection,read,()=>now,currentEvent);
+  return {owner,connection,tx,session,request,cut,read,currentEvent,rows,before,after,expire:()=>{now=2000;}};
 }
 describe('V2 transaction-bound owner evidence',()=>{
   it('issues only from an active same-owner transaction and rejects fabricated capabilities',async()=>{
@@ -59,6 +59,7 @@ describe('V2 transaction-bound owner evidence',()=>{
   it('revalidates only the exact persisted next case against the original transaction and cut',async()=>{
     const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;f.rows.set('case:case',structuredClone(f.after));
     expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).not.toBeNull();
+    expect(f.currentEvent).toHaveBeenCalledWith(f.tx,f.request,f.cut.facts[0]);
     expect(f.read).toHaveBeenLastCalledWith(f.tx,{...f.request,caseVersion:2,caseHash:policyHash(f.after)});
     expect(await f.owner.currentAfterTransitionInSession({...f.tx},cap,f.request,f.after)).toBeNull();
     expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,{...f.request,caseVersion:2},f.after)).toBeNull();
@@ -84,11 +85,27 @@ describe('V2 transaction-bound owner evidence',()=>{
     f.rows.set('revision:1',f.request.policy);f.cut.facts[0].incidentId='other';expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
     f.expire();expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
   });
+  it('requires the genuine generic current-event check and isolates its inputs',async()=>{
+    const f=fixture(),withoutCheck=new ResponsePolicyV2EvidenceOwner(f.connection,f.read,()=>1000),missing=(await withoutCheck.prepareInSession(f.tx,f.request))!;
+    const cap=(await f.owner.prepareInSession(f.tx,f.request))!;f.rows.set('case:case',structuredClone(f.after));
+    expect(await withoutCheck.currentAfterTransitionInSession(f.tx,missing,f.request,f.after)).toBeNull();
+    f.currentEvent.mockImplementationOnce(async(_tx,request,fact)=>{request.policy.tenantId='foreign';fact.registryId='foreign';return true;});
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).not.toBeNull();
+    expect(f.request.policy.tenantId).toBe(f.before.tenantId);expect(f.cut.facts[0].registryId).toBe('camera-a');
+  });
+  it('fails closed when current SOURCE is revoked or the callback changes the case or head',async()=>{
+    const f=fixture(),cap=(await f.owner.prepareInSession(f.tx,f.request))!;f.rows.set('case:case',structuredClone(f.after));
+    f.currentEvent.mockResolvedValueOnce(false);expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+    f.currentEvent.mockImplementationOnce(async()=>{f.rows.set('case:case',{...f.after,acknowledged:true});return true;});
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+    f.rows.set('case:case',structuredClone(f.after));f.currentEvent.mockImplementationOnce(async()=>{f.rows.set('head:head',{revision:1,enabled:false});return true;});
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,f.request,f.after)).toBeNull();
+  });
   it('uses the original timer request while checking the exact next timer generation',async()=>{
     const f=fixture(),{eventRef:unused,...base}=f.request;void unused;
     const timer={...base,operation:'timer' as const,timerGeneration:f.before.timerGeneration,dueAt:1000};
     const cap=(await f.owner.prepareInSession(f.tx,timer))!;f.rows.set('case:case',structuredClone(f.after));
-    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,timer,f.after)).not.toBeNull();
+    expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,timer,f.after)).not.toBeNull();expect(f.currentEvent).not.toHaveBeenCalled();
     expect(await f.owner.currentAfterTransitionInSession(f.tx,cap,{...timer,timerGeneration:4},f.after)).toBeNull();
   });
   it('includes retained evidence membership in the immutable cut digest',async()=>{
