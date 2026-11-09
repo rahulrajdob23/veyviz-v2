@@ -6,9 +6,11 @@ import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext
 import { I18nextProvider } from 'react-i18next';
 import { AppState } from 'react-native';
 import { changeAppLanguage, i18n } from '../../../src/redesign-v2/i18n/instance';
+import { SecondaryButton } from '../../../src/redesign-v2/design-system/components/SecondaryButton';
 
 const mockStartPlayback = jest.fn();
 const mockClear = jest.fn();
+const mockHistorySources = jest.fn();
 let mockSiteScope: { kind: 'all-sites' } | { kind: 'site'; siteId: string; siteName: string } = { kind: 'all-sites' };
 jest.mock('../../../src/redesign-v2/state/ScopeContext', () => ({ useScope: () => ({ scope: mockSiteScope }) }));
 jest.mock('../../../src/services/mobileRecordingPlaybackRuntime', () => ({
@@ -38,11 +40,11 @@ const ready = (input: { session: typeof session; recordingId: string }, onSource
 };
 
 function node(getRecordingDetail: jest.Mock, recordingId = 'recording-1', currentSession = session, canRead = true, navigation: unknown = { goBack: jest.fn() }, deletion: { allowed?: boolean; admin?: boolean; cameraIds?: string[]; me?: jest.Mock; deleteRecording?: jest.Mock } = {}) {
-  return <ThemeProvider scheme="dark"><ServicesProvider value={{ session: currentSession, access: { granted: canRead ? ['recordings'] : [], roles: deletion.admin === true || deletion.allowed === true && deletion.admin !== false ? ['admin'] : ['viewer'], can: (permission: string, cameraId?: string) => permission === 'recording.files.delete' && deletion.allowed === true && (cameraId === undefined || (deletion.cameraIds ?? ['camera-1']).includes(cameraId)) }, api: { getRecordingDetail, me: deletion.me, deleteRecording: deletion.deleteRecording }, names: { camera: new Map(), site: new Map(), zone: new Map() }, sites: [] } as never}>
+  return <ThemeProvider scheme="dark"><ServicesProvider value={{ session: currentSession, access: { granted: canRead ? ['recordings'] : [], roles: deletion.admin === true || deletion.allowed === true && deletion.admin !== false ? ['admin'] : ['viewer'], can: (permission: string, cameraId?: string) => permission === 'recording.files.delete' && deletion.allowed === true && (cameraId === undefined || (deletion.cameraIds ?? ['camera-1']).includes(cameraId)) }, api: { getRecordingDetail, me: deletion.me, deleteRecording: deletion.deleteRecording, getHistoricalRecordingSources: mockHistorySources }, names: { camera: new Map(), site: new Map(), zone: new Map() }, sites: [] } as never}>
     <RecordingPlayerScreen navigation={navigation as never} route={{ params: { recordingId } }} />
   </ServicesProvider></ThemeProvider>;
 }
-beforeEach(() => { mockStartPlayback.mockReset(); mockClear.mockReset(); mockSiteScope = { kind: 'all-sites' }; });
+beforeEach(() => { mockStartPlayback.mockReset(); mockClear.mockReset(); mockHistorySources.mockReset().mockResolvedValue({ ok: true, data: { sources: [] }, meta: {} }); mockSiteScope = { kind: 'all-sites' }; });
 const freshDeleteAccess = { ok: true, data: { roles: ['admin'], permissions: ['recording.files.delete'], permissionCameraIds: { 'recording.files.delete': ['camera-1'] } } };
 
 test('confirmed deletion checks fresh explicit authority twice and returns only after completed owner receipt', async () => {
@@ -353,4 +355,61 @@ test('a retired runtime source callback cannot attach private media to the curre
   await view.findByText('Play recording');
   await act(async () => { staleSource(source); finish({ ok: true, data: { status: 'ready', recordingId: 'recording-1' }, meta: {} }); });
   expect(mockClear).toHaveBeenCalled(); expect(view.queryByTestId('recording-test-surface')).toBeNull(); expect(view.queryByText(/private-token/)).toBeNull();
+});
+
+test('Recorder history hides retained deletion and rejects retired handlers while a fresh Saved clip action still completes', async () => {
+  const me = jest.fn().mockResolvedValue(freshDeleteAccess);
+  const deleteRecording = jest.fn().mockResolvedValue({ ok: true, data: { deleted: true, status: 'completed', operationId: 'operation-saved' } });
+  const navigation = { goBack: jest.fn() };
+  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, navigation, { allowed: true, me, deleteRecording }));
+  await view.findByRole('button', { name: 'Delete recording' });
+  const oldDelete = view.UNSAFE_getAllByType(SecondaryButton).find(button => button.props.label === 'Delete recording')!.props.onPress;
+  const oldPlay = view.UNSAFE_getAllByType(SecondaryButton).find(button => button.props.label === 'Play recording')!.props.onPress;
+  fireEvent.press(view.getByRole('button', { name: 'Recorder history' }));
+  await waitFor(() => expect(mockHistorySources).toHaveBeenCalledTimes(1));
+  expect(view.queryByRole('button', { name: 'Delete recording' })).toBeNull();
+  await act(async () => { oldDelete(); oldPlay(); });
+  expect(me).not.toHaveBeenCalled(); expect(deleteRecording).not.toHaveBeenCalled(); expect(mockStartPlayback).not.toHaveBeenCalled();
+  fireEvent.press(view.getByRole('button', { name: 'Saved clip' }));
+  fireEvent.press(await view.findByRole('button', { name: 'Delete recording' }));
+  fireEvent.press(await view.findByRole('button', { name: 'Delete permanently' }));
+  await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+  expect(me).toHaveBeenCalledTimes(2);
+  expect(deleteRecording).toHaveBeenCalledWith(session, 'recording-1', expect.stringMatching(/^recording-delete-/));
+});
+
+test('a source-mode round trip invalidates a late fresh-permission confirmation and its old action callback', async () => {
+  let finish!: (value: typeof freshDeleteAccess) => void;
+  const permission = new Promise<typeof freshDeleteAccess>(resolve => { finish = resolve; });
+  const me = jest.fn().mockReturnValue(permission), deleteRecording = jest.fn();
+  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, undefined, { allowed: true, me, deleteRecording }));
+  await view.findByRole('button', { name: 'Delete recording' });
+  const oldDelete = view.UNSAFE_getAllByType(SecondaryButton).find(button => button.props.label === 'Delete recording')!.props.onPress;
+  fireEvent.press(view.getByRole('button', { name: 'Delete recording' }));
+  await waitFor(() => expect(me).toHaveBeenCalledTimes(1));
+  fireEvent.press(view.getByRole('button', { name: 'Recorder history' }));
+  fireEvent.press(view.getByRole('button', { name: 'Saved clip' }));
+  await act(async () => { finish(freshDeleteAccess); await permission; oldDelete(); });
+  expect(view.queryByRole('button', { name: 'Delete permanently' })).toBeNull();
+  expect(view.getByRole('button', { name: 'Delete recording' })).toBeTruthy();
+  expect(me).toHaveBeenCalledTimes(1); expect(deleteRecording).not.toHaveBeenCalled();
+});
+
+test('source changes retire a confirmed delete callback and its late completion without navigating or deleting again', async () => {
+  let finish!: (value: unknown) => void;
+  const me = jest.fn().mockResolvedValue(freshDeleteAccess), deleteRecording = jest.fn().mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  const navigation = { goBack: jest.fn() };
+  const view = render(node(jest.fn().mockResolvedValue(detail()), 'recording-1', session, true, navigation, { allowed: true, me, deleteRecording }));
+  fireEvent.press(await view.findByRole('button', { name: 'Delete recording' }));
+  await view.findByRole('button', { name: 'Delete permanently' });
+  const oldConfirm = view.UNSAFE_getAllByType(SecondaryButton).find(button => button.props.label === 'Delete permanently')!.props.onPress;
+  fireEvent.press(view.getByRole('button', { name: 'Delete permanently' }));
+  await waitFor(() => expect(deleteRecording).toHaveBeenCalledTimes(1));
+  fireEvent.press(view.getByRole('button', { name: 'Recorder history' }));
+  await act(async () => oldConfirm());
+  expect(view.queryByRole('button', { name: 'Delete recording' })).toBeNull();
+  fireEvent.press(view.getByRole('button', { name: 'Saved clip' }));
+  await act(async () => { oldConfirm(); finish({ ok: true, data: { deleted: true, status: 'completed', operationId: 'operation-retired' } }); });
+  expect(me).toHaveBeenCalledTimes(2); expect(deleteRecording).toHaveBeenCalledTimes(1); expect(navigation.goBack).not.toHaveBeenCalled();
+  expect(view.queryByRole('button', { name: 'Delete permanently' })).toBeNull(); expect(view.getByRole('button', { name: 'Delete recording' })).toBeTruthy();
 });

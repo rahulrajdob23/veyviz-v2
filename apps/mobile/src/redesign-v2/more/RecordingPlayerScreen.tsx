@@ -85,7 +85,10 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   const [opening, setOpening] = useState(false);
   const [deleteState, setDeleteState] = useState<'idle' | 'checking' | 'confirm' | 'deleting' | 'failed' | 'denied'>('idle');
   const [playbackSource, setPlaybackSource] = useState<'clip' | 'historical'>('clip');
+  const playbackContext = useRef<{ source: 'clip' | 'historical'; generation: number }>({ source: 'clip', generation: 0 });
+  const sourceGeneration = playbackContext.current.generation;
   const deleteAttempt = useRef(0);
+  const deleteConfirmation = useRef<number | null>(null);
   const deleteBusy = useRef(false);
   const [playbackOwner, setPlaybackOwner] = useState<{ session: typeof services.session; recordingId: string } | null>(null);
   const playbackAttempt = useRef(0);
@@ -108,7 +111,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   }, [runtime]);
 
   const startPlayback = useCallback(() => {
-    if (!canRead || metadataState !== 'ready' || !hasClip || ['checking', 'confirm', 'deleting'].includes(deleteState)) return;
+    if (!mounted.current || playbackContext.current.source !== 'clip' || playbackContext.current.generation !== sourceGeneration || !canRead || metadataState !== 'ready' || !hasClip || ['checking', 'confirm', 'deleting'].includes(deleteState)) return;
     const attempt = ++playbackAttempt.current;
     setErrorMessage(null);
     setPlaybackOwner(null);
@@ -121,7 +124,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
     }).catch(() => {
       if (attempt === playbackAttempt.current) { setOpening(false); setErrorMessage('openFailedBody'); }
     });
-  }, [runtime, services.session, recordingId, canRead, metadataState, hasClip, deleteState]);
+  }, [runtime, services.session, recordingId, canRead, metadataState, hasClip, deleteState, sourceGeneration]);
 
   useEffect(() => {
     mounted.current = true;
@@ -133,32 +136,40 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
     };
   }, [runtime]);
 
-  const cancelDelete = useCallback(() => { ++deleteAttempt.current; deleteBusy.current = false; setDeleteState('idle'); }, []);
+  const cancelDelete = useCallback(() => { ++deleteAttempt.current; deleteConfirmation.current = null; deleteBusy.current = false; setDeleteState('idle'); }, []);
+  const changePlaybackSource = useCallback((next: 'clip' | 'historical') => {
+    if (playbackContext.current.source === next) return;
+    playbackContext.current = { source: next, generation: playbackContext.current.generation + 1 };
+    cancelDelete();
+    stopPlayback();
+    setPlaybackSource(next);
+    setErrorMessage(null);
+  }, [cancelDelete, stopPlayback]);
 
   async function deleteRecording(confirmed: boolean) {
-    if (!canRead || !canDeleteCamera || !historicalCamera || metadataState !== 'ready' || deleteBusy.current || (confirmed && deleteState !== 'confirm')) return;
+    if (!mounted.current || playbackContext.current.source !== 'clip' || playbackContext.current.generation !== sourceGeneration || !canRead || !canDeleteCamera || !historicalCamera || metadataState !== 'ready' || deleteBusy.current || (confirmed && (deleteState !== 'confirm' || deleteConfirmation.current !== deleteAttempt.current))) return;
+    deleteConfirmation.current = null;
     stopPlayback();
-    setPlaybackSource('clip');
     const attempt = ++deleteAttempt.current;
     deleteBusy.current = true;
     setDeleteState(confirmed ? 'deleting' : 'checking');
     try {
       // Never spend a permission cached in the tab bootstrap at this boundary.
       const access = await services.api.me(services.session);
-      if (attempt !== deleteAttempt.current) return;
+      if (attempt !== deleteAttempt.current || !mounted.current || playbackContext.current.source !== 'clip' || playbackContext.current.generation !== sourceGeneration) return;
       const fresh = access.ok ? resolveAccess(access.data) : null;
       if (!fresh || fresh.roles?.includes('admin') !== true || fresh.can?.('recording.files.delete', historicalCamera) !== true) { setDeleteState('denied'); return; }
-      if (!confirmed) { setDeleteState('confirm'); return; }
+      if (!confirmed) { deleteConfirmation.current = attempt; setDeleteState('confirm'); return; }
       const key = `recording-delete-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const result = await services.api.deleteRecording(services.session, recordingId, key);
-      if (attempt !== deleteAttempt.current) return;
+      if (attempt !== deleteAttempt.current || !mounted.current || playbackContext.current.source !== 'clip' || playbackContext.current.generation !== sourceGeneration) return;
       if (result.ok && result.data.deleted === true && result.data.status === 'completed' && result.data.operationId?.trim()) navigation.goBack();
       else setDeleteState('failed');
     } catch { if (attempt === deleteAttempt.current) setDeleteState('failed'); }
     finally { if (attempt === deleteAttempt.current) deleteBusy.current = false; }
   }
 
-  const deletion = canDeleteCamera && canRead && metadataState === 'ready' ? <View style={{ gap: theme.spacing.sm }}>
+  const deletion = playbackSource === 'clip' && canDeleteCamera && canRead && metadataState === 'ready' ? <View style={{ gap: theme.spacing.sm }}>
     {deleteState === 'confirm' ? <>
       <Text accessibilityRole="alert" style={{ color: theme.color.text }}>{t('deleteConfirmation')}</Text>
       <SecondaryButton label={t('deletePermanently')} onPress={() => { void deleteRecording(true); }} />
@@ -234,7 +245,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
               onRetry={startPlayback}
               title={t('openFailed')}
             />{historicalCamera && Number.isFinite(historicalFrom) && Number.isFinite(historicalTo) && historicalTo > historicalFrom
-              ? <SecondaryButton label={t('recorderHistory')} onPress={() => { stopPlayback(); setErrorMessage(null); setPlaybackSource('historical'); }} /> : null}</>
+              ? <SecondaryButton label={t('recorderHistory')} onPress={() => changePlaybackSource('historical')} /> : null}</>
           ) : opening ? <LoadingSkeleton /> : (
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
               {recordingContext?.cameraName ? <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold, fontSize: theme.fontSize.body }}>{recordingContext.cameraName}</Text> : null}
@@ -244,8 +255,8 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
                 style={{ width: '100%', aspectRatio: 16 / 9, maxHeight: height * 0.45, borderRadius: theme.radius.md }} resizeMode="contain" onError={() => setStillMissing(true)} />
                 : <Text style={{ color: theme.color.text2 }}>{t('previewUnavailable')}</Text>}
               <View style={{ gap: theme.spacing.sm }}>
-                <SecondaryButton label={t('savedClip')} onPress={() => { stopPlayback(); setPlaybackSource('clip'); }} disabled={playbackSource === 'clip'} />
-                <SecondaryButton label={t('recorderHistory')} onPress={() => { stopPlayback(); setPlaybackSource('historical'); }} disabled={playbackSource === 'historical'} />
+                <SecondaryButton label={t('savedClip')} onPress={() => changePlaybackSource('clip')} disabled={playbackSource === 'clip'} />
+                <SecondaryButton label={t('recorderHistory')} onPress={() => changePlaybackSource('historical')} disabled={playbackSource === 'historical'} />
               </View>
               {playbackSource === 'clip' ? <>
                 <Text style={{ color: theme.color.text2 }}>{t('pressPlay')}</Text>
@@ -263,5 +274,5 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   }
 
   const Surface = loadNativeRecordingVideoSurface();
-  return <View style={{ flex: 1 }}><Surface embedded hideCloseButton cameraName={recordingContext?.cameraName} momentLabel={recordingContext?.momentLabel} contextUnavailable={contextUnavailable} onClose={goBack} onPlaybackError={handlePlaybackError} source={source} /><SecondaryButton label={t('recorderHistory')} onPress={() => { stopPlayback(); setPlaybackSource('historical'); setErrorMessage(null); }} />{deletion}</View>;
+  return <View style={{ flex: 1 }}><Surface embedded hideCloseButton cameraName={recordingContext?.cameraName} momentLabel={recordingContext?.momentLabel} contextUnavailable={contextUnavailable} onClose={goBack} onPlaybackError={handlePlaybackError} source={source} /><SecondaryButton label={t('recorderHistory')} onPress={() => changePlaybackSource('historical')} />{deletion}</View>;
 }
