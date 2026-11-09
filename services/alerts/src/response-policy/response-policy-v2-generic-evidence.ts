@@ -73,7 +73,7 @@ export class ResponsePolicyV2GenericEvidence {
     if(ids.size>256)return null;
     const facts:ResponseV2OwnerFact[]=[],metadata:Array<{factId:string;payloadHash:string;incidentId:string;registryId:string}>=[];
     const scope={tenantId:policy.tenantId,policyId:sourceControlPolicyId(policy.tenantId)};
-    for(const id of ids){
+    for(const id of [...ids].sort((a,b)=>a.localeCompare(b))){
       const enrollment=await tx.get<{caseId:string;revision:number;incidentId:string;registryId:string;factId:string;factHash:string;catalogBindingHash:string}>('v2.source-enrollment',id);
       const row=await this.rows.findOne({...scope,kind:GENERIC_EVENT_ADMISSION_KIND,key:id}).session(session).lean().exec();
       const parsed=GenericEventAdmissionReceiptSchema.safeParse(row?.data);if(!enrollment||!parsed.success)return null;

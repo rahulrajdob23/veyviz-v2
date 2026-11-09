@@ -273,12 +273,13 @@ describe('generic Initial effects through real owners',()=>{
       if(hasCurrentEvent)Reflect.set(evidenceOwner,'currentEvent',async(...args:unknown[])=>{const result=await Reflect.apply(originalEvent,evidenceOwner,args);observedEvents.push(result===true);return result;});
       const originalAfter=evidenceOwner.currentAfterTransitionInSession.bind(evidenceOwner);
       Reflect.set(evidenceOwner,'currentAfterTransitionInSession',async(tx:PolicyTransaction,capability:Readonly<object>,request:ResponsePolicyV2EvidenceRequest,after:CaseState)=>{
+        const readStart=observedReads.length,eventStart=observedEvents.length;
         const result=await originalAfter(tx,capability,request,after);
         if(!result){try{const issued=Reflect.get(evidenceOwner,'issued').get(capability),persisted=await tx.get('case',request.caseId),head=await tx.get('head','head'),revision=await tx.get('revision',String(request.policy.revision));
           console.error('C1_OWNER_DIAGNOSTIC',JSON.stringify({persistedMatches:!!persisted&&policyHash(persisted)===policyHash(after),headEnabled:Reflect.get(head??{},'enabled')===true,
             revisionMatches:!!revision&&policyHash(revision)===policyHash(request.policy),leaseCurrent:!!issued&&issued.cut.validUntil>Date.now(),
-            readCount:observedReads.length,latestReadPresent:!!observedReads.at(-1),readsEqual:observedReads.length>=2&&isDeepStrictEqual(observedReads.at(-2),observedReads.at(-1)),
-            hasCurrentEvent,eventCalled:observedEvents.length>0,eventPassed:observedEvents.at(-1)===true}));
+            readCount:observedReads.length-readStart,latestReadPresent:observedReads.length>readStart&&!!observedReads.at(-1),readsEqual:readStart>0&&observedReads.length>readStart&&isDeepStrictEqual(observedReads[readStart-1],observedReads.at(-1)),
+            hasCurrentEvent,eventCalled:observedEvents.length>eventStart,eventPassed:observedEvents.length>eventStart&&observedEvents.at(-1)===true}));
           }catch{console.error('C1_OWNER_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
         return result;
       });
@@ -293,7 +294,9 @@ describe('generic Initial effects through real owners',()=>{
         captured.push({id:input.id,input,objectKey:grant.objectKey});
         const eventId=input.id;
         const causalActionId=sourceCausalActionId(tenantId,registryId,eventId),row=await records.findOne({tenantId,kind:SOURCE_FACT_KIND,'data.fact.causalActionId':causalActionId,'data.fact.edge':'exact_type'}).lean().exec();
-        if(!row?.data?.fact?.id)throw new Error('fixture_committed_source_unavailable');await source.recoverPending(tenantId,ruleEpisodeHash([row.data.fact.id,configured.policyId]));
+        if(!row?.data?.fact?.id)throw new Error('fixture_committed_source_unavailable');const eventsBefore=observedEvents.length;
+        await source.recoverPending(tenantId,ruleEpisodeHash([row.data.fact.id,configured.policyId]));
+        expect(observedEvents.length).toBe(eventsBefore+1);expect(observedEvents.at(-1)).toBe(true);
         await runtime.process({version:1,tenantId,causalActionId,kind:'source_event',triggerEventId:eventId,registryIds:[registryId]});
         if(index===0){await staff.dispatchDue();await delivery.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();
           expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(0);}

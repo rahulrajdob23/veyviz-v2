@@ -15,7 +15,7 @@ import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {MongoNotificationDecisionStore} from '../notification-decisions/notification-decisions.store';
 import {NotificationDecisionsService} from '../notification-decisions/notification-decisions.service';
 import {NotificationActionableAuthority} from '../notification-decisions/notification-actionable-authority';
-import {actionableReference,occurrenceId} from '../notification-decisions/notification-decisions.contract';
+import {actionableReference,occurrenceId,occurrencePolicyId} from '../notification-decisions/notification-decisions.contract';
 import {MongoNotificationSourceOwner} from '../notification-decisions/source-owner/notification-source-owner';
 import {snapshotPolicyCandidatesInSession} from '../notification-decisions/source-owner/notification-policy-manifest';
 import {sourceControlPolicyId,SOURCE_CONTROL_KIND} from '../notification-decisions/source-owner/notification-source-owner.contract';
@@ -185,7 +185,8 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     await liveEnrollment.recoverPending(tenantId,keys[order[0]]);
     expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'actionable'})).toBe(0);
     let genericEventCalled=false,genericEventPassed=false;
-    const cut=new MongoSourceOnlyCut(connection,new MongoNotificationDecisionStore(connection),liveOwner,
+    const cutStore=new MongoNotificationDecisionStore(connection);
+    const cut=new MongoSourceOnlyCut(connection,cutStore,liveOwner,
       async(session,tenant,pid,id)=>!!await policyStore.inSession(tenant,pid,session,tx=>evaluator.currentActionableInSession(tx,tenant,pid,id)),
       async(session,tenant,pid,caseId,id,hash)=>{genericEventCalled=true;const result=await policyStore.inSession(tenant,pid,session,tx=>evaluator.currentGenericEventInSession(tx,tenant,pid,caseId,id,hash));genericEventPassed=result===true;return result;});
     const initialCut=await cut.current(captured[order[0]].trigger,captured[order[0]].facts.map(actionableReference),Date.now());
@@ -195,6 +196,19 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
       console.error('C1_PENDING_CUT_DIAGNOSTIC',JSON.stringify({exactSource:!!exactRef,eventReceipt:!!eventReceipt,writeSet:!!writeSet,genericEventCalled,genericEventPassed}));
       }catch{console.error('C1_PENDING_CUT_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
     expect(initialCut).not.toBeNull();
+    const assertOwnerSeal=async(value:NonNullable<typeof initialCut>)=>{
+      const occurrence=occurrenceId(value.trigger),scope={tenantId,policyId:occurrencePolicyId(occurrence),kind:'i4.generic-source-cut',key:'original'};
+      const seal=await records().findOne(scope).lean().exec();if(!seal)throw new Error('fixture_generic_seal_unavailable');
+      const check=()=>cutStore.transaction(tenantId,occurrence,tx=>cut.assertCutInSession(tx,value));
+      expect(await check()).toBe(true);
+      try{await records().updateOne({_id:seal._id},{$set:{'data.fixtureTamper':true}});expect(await check()).toBe(false);}
+      finally{await records().updateOne({_id:seal._id},{$set:{data:seal.data}});}
+      try{await records().updateOne({_id:seal._id},{$set:{kind:'i3.generic-source-cut'}});expect(await check()).toBe(false);}
+      finally{await records().updateOne({_id:seal._id},{$set:{kind:'i4.generic-source-cut'}});}
+      expect(await check()).toBe(true);
+    };
+    const inspectOwnerSeal=firstKey==='custom-a'&&!reverse&&!reverseDelivery;
+    if(inspectOwnerSeal&&initialCut)await assertOwnerSeal(initialCut);
     const beforeC=await records().findOne({tenantId,policyId:policy.policyId,kind:'case'}).lean();if(!beforeC)throw new Error('fixture A case unavailable');
     const selectionC=await serviceTypes.resolveCatalogSelection(tenantId,'custom-unrelated',{cameraId,siteId:'site'});if(!selectionC)throw new Error('fixture C selection unavailable');
     const unrelated=await transact(async session=>{const eventId='generic-c',incidentId='generic-incident-c',occurredAt=base+200;
@@ -206,6 +220,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
         {tenantId,registryId:cameraId,eventId,principalType:'client',principalId:'producer',inputHash:'c'.repeat(64),cameraIdentityHash:'d'.repeat(64),occurredAtMs:occurredAt,receivedAtMs:base+1000});});
     if(unrelated.status!=='captured')throw new Error('fixture C SOURCE unavailable');
     const cRefs=unrelated.facts.map(actionableReference),cCut=await cut.current(unrelated.trigger,cRefs,Date.now());expect(cCut).not.toBeNull();
+    if(inspectOwnerSeal&&cCut)await assertOwnerSeal(cCut);
     const policyHead=await records().findOne({tenantId,policyId:policy.policyId,kind:'head',key:'head'}).lean();if(!policyHead)throw new Error('fixture policy head unavailable');
     await records().updateOne({_id:policyHead._id},{$set:{'data.enabled':false}});
     expect(await cut.current(unrelated.trigger,cRefs,Date.now())).toBeNull();await records().updateOne({_id:policyHead._id},{$set:{data:policyHead.data}});
@@ -237,7 +252,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     const restarted=new ResponsePolicyV2SourceEnrollment(connection,liveOwner,Date.now,evaluator,camera);
     await expect(restarted.recoverPending(tenantId,keys[order[1]])).rejects.toThrow();
     expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'actionable'})).toBe(0);
-    await records().updateOne({_id:link._id},{$set:{data:link.data}});await restarted.recoverPending(tenantId,keys[order[1]]);
+    await records().updateOne({_id:link._id},{$set:{data:link.data}});
+    const firstExact=captured[order[0]].facts.find(fact=>fact.edge==='exact_type'),secondExact=captured[order[1]].facts.find(fact=>fact.edge==='exact_type');
+    if(!firstExact||!secondExact)throw new Error('fixture_exact_source_unavailable');expect(firstExact.id).not.toBe(secondExact.id);
+    let secondCurrent=false;const currentEvent=Reflect.get(evidence.owner,'currentEvent');if(typeof currentEvent!=='function')throw new Error('fixture_current_event_unavailable');
+    Reflect.set(evidence.owner,'currentEvent',async(...args:unknown[])=>{if(Reflect.get(args[1] as object,'eventRef')===secondExact.id)secondCurrent=true;return Reflect.apply(currentEvent,evidence.owner,args);});
+    await restarted.recoverPending(tenantId,keys[order[1]]);expect(secondCurrent).toBe(true);
     expect(await restarted.recoverPending(tenantId,keys[order[1]])).toMatchObject({status:'complete'});
     expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'case'})).toBe(1);
     expect(await records().countDocuments({tenantId,kind:'i3.generic-case-write-set'})).toBe(2);
@@ -250,6 +270,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     let lastCut:Awaited<ReturnType<typeof cut.current>>=null;
     for(const [trigger,refs] of deliveries){const closed=await cut.current(trigger,refs,Date.now());expect(closed).not.toBeNull();if(trigger.causalActionId===last.trigger.causalActionId)lastCut=closed;}
     if(!lastCut)throw new Error('fixture cut unavailable');
+    if(inspectOwnerSeal)await assertOwnerSeal(lastCut);
     const iam=new NotificationRecipientAuthority(routing);Reflect.set(iam,'client',{send:()=>of({data:[cameraId]}),close:()=>undefined});
     const sourceRecipients=new RuntimeSourceRecipients(routing,iam,liveOwner),routes=new PolicyNotificationRoutes(connection,routing,iam,liveOwner,sourceRecipients);
     if(delayedC){

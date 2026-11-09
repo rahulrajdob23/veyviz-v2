@@ -19,6 +19,8 @@ import {GenericCameraScopeProjection} from '../../response-policy/response-polic
 import {z} from 'zod';
 import {GenericCaseWriteSetSchema} from '../../response-policy/response-policy-v2-generic-write-set';
 
+const GENERIC_SOURCE_CUT_KIND='i4.generic-source-cut';
+
 /** The only closable branch here is an owner-fenced empty policy/case set. I3 candidates always hold. */
 export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificationAuthorityFence{
   private readonly records:Model<ResponsePolicyRecord>;
@@ -135,7 +137,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
     reasons.push({id:action.id,actionable:action});
     const identity={version:1,tenantId:trigger.tenantId,causalActionId:trigger.causalActionId,snapshotHash:ruleEpisodeHash(retained.data),
       receiptHash:ruleEpisodeHash(completion.data),eventReceiptHash:policyHash(event),actionableHash:actionRef.hash,reasonDigest:reasonDigest(reasons)};
-    if(seal)await tx.append('i3.generic-source-cut','original',identity);else if(ruleEpisodeHash(await tx.get('i3.generic-source-cut','original'))!==ruleEpisodeHash(identity))return null;
+    if(seal)await tx.append(GENERIC_SOURCE_CUT_KIND,'original',identity);else if(ruleEpisodeHash(await tx.get(GENERIC_SOURCE_CUT_KIND,'original'))!==ruleEpisodeHash(identity))return null;
     const ownerRef=`i3-generic-source-cut:${ruleEpisodeHash(identity)}`;
     return ClosedOccurrenceSchema.parse({version:1,trigger,authorityRef:ownerRef,validUntil:now+5000,
       reasonCut:{ownerRef,version:1,through:completion.data.sourceRevision,expectedCount:reasons.length,reasonDigest:identity.reasonDigest},reasons});
@@ -168,7 +170,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
     const reasons=sources.map(({fact})=>({id:fact.id,sourceActionable:fact}));
     const identity={version:1,tenantId:trigger.tenantId,causalActionId:trigger.causalActionId,snapshotHash:ruleEpisodeHash(retained),
       receiptHash:ruleEpisodeHash(completion.data),eventReceiptHash:policyHash(receipt),reasonDigest:reasonDigest(reasons)};
-    if(seal)await tx.append('i3.generic-source-cut','original',identity);else if(ruleEpisodeHash(await tx.get('i3.generic-source-cut','original'))!==ruleEpisodeHash(identity))return null;
+    if(seal)await tx.append(GENERIC_SOURCE_CUT_KIND,'original',identity);else if(ruleEpisodeHash(await tx.get(GENERIC_SOURCE_CUT_KIND,'original'))!==ruleEpisodeHash(identity))return null;
     const ownerRef=`i3-generic-source-cut:${ruleEpisodeHash(identity)}`;
     return ClosedOccurrenceSchema.parse({version:1,trigger,authorityRef:ownerRef,validUntil:now+5000,
       reasonCut:{ownerRef,version:1,through:completion.data.sourceRevision,expectedCount:reasons.length,reasonDigest:identity.reasonDigest},reasons});
@@ -208,7 +210,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
     const reasons=sources.map(({fact})=>({id:fact.id,sourceActionable:fact}));
     const identity={version:1,tenantId:trigger.tenantId,causalActionId:trigger.causalActionId,snapshotHash:policyHash(retained),receiptHash:policyHash(completion),
       dispositionHash:digest,reasonDigest:reasonDigest(reasons)};
-    if(seal)await tx.append('i3.generic-source-cut','original',identity);else if(policyHash(await tx.get('i3.generic-source-cut','original'))!==policyHash(identity))return null;
+    if(seal)await tx.append(GENERIC_SOURCE_CUT_KIND,'original',identity);else if(policyHash(await tx.get(GENERIC_SOURCE_CUT_KIND,'original'))!==policyHash(identity))return null;
     const ownerRef=`i3-generic-source-cut:${policyHash(identity)}`;
     return ClosedOccurrenceSchema.parse({version:1,trigger,authorityRef:ownerRef,validUntil:now+5000,
       reasonCut:{ownerRef,version:1,through:completion.sourceRevision,expectedCount:reasons.length,reasonDigest:identity.reasonDigest},reasons});
