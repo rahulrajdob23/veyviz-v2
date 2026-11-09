@@ -18,6 +18,8 @@ try {
   await client.connect();
   const result=await removeUnsafeRecordingExportTtl(client.db(binding.dbName),mode==='true');
   process.stdout.write(JSON.stringify(result)+'\n');
+  // Inspection must block the new worker until the reviewed old TTL is absent.
+  if(result.status==='would_drop') process.exitCode=2;
 } catch (error) {
   // Driver errors can include owner credentials; retain only the bounded numeric code.
   process.stderr.write(JSON.stringify({status:'failed',code:typeof error?.code==='number'?error.code:null})+'\n');

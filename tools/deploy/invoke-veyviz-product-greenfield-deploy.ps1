@@ -1053,6 +1053,11 @@ function Get-ReleaseConfigSnapshot {
       $paths.Add($file.FullName)
     }
   }
+  # Helm .Files assets are consumed configuration even when their extension is not YAML.
+  $chartFilesRoot = Join-Path $repoRoot 'deploy\helm\veyviz-hub\files'
+  if (Test-Path -LiteralPath $chartFilesRoot -PathType Container) {
+    foreach ($file in Get-ChildItem -LiteralPath $chartFilesRoot -Recurse -File) { $paths.Add($file.FullName) }
+  }
   $entries = @($paths | Sort-Object -Unique | ForEach-Object {
       [pscustomobject]@{
         path = if ($_.StartsWith($repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
