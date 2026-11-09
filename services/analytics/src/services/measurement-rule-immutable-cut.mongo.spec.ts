@@ -1,3 +1,4 @@
+/// <reference path="../../../alerts/src/nodemailer.d.ts" />
 // Cloud replica only. Native writer/readback/capture/pin/purge owners are real; issuer/kernel and Alerts SOURCE/status transport are fixtures.
 import {createHash,randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
