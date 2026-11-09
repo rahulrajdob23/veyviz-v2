@@ -290,7 +290,7 @@ describe('generic Initial effects through real owners',()=>{
       const originalPrepare=Reflect.get(actualDelivery,'prepareIntent'),originalEnqueue=Reflect.get(actualDelivery,'enqueueIntentInSession');
       const originalConsume=Reflect.get(current,'consumeAdmission'),originalGuardedEnqueue=Reflect.get(delivery,'enqueueI4IntentInSession');
       expect(typeof originalPrepare).toBe('function');expect(typeof originalEnqueue).toBe('function');expect(typeof originalConsume).toBe('function');expect(typeof originalGuardedEnqueue).toBe('function');
-      type Correlation={key:string;native:object;entered:boolean;returned:boolean;threw:boolean;consumeEntered:boolean;consumeReturned:boolean;consumeThrew:boolean;guardEntered:boolean;guardReturned:boolean;guardThrew:boolean;jobId?:string};
+      type Correlation={key:string;native:object;entered:boolean;returned:boolean;threw:boolean;consumeEntered:boolean;consumeReturned:boolean;consumeThrew:boolean;guardEntered:boolean;guardReturned:boolean;guardThrew:boolean;inputVersion2:boolean;jobId?:string};
       const preparedEntries=new WeakMap<object,Correlation>(),nativeEntries=new WeakMap<object,Correlation>(),entries:Correlation[]=[];
       const prepareHook=async(request:Parameters<RuntimeConfiguredOutbox['prepareIntent']>[0])=>{
         const selected=eligibleReasons(request.cut,request.decision.recipient,Date.now()),entry={source:selected.filter(reason=>'sourceActionable' in reason).length,
@@ -298,7 +298,7 @@ describe('generic Initial effects through real owners',()=>{
         const value=await Reflect.apply(originalPrepare,actualDelivery,[request]);const prepared=Reflect.get(actualDelivery,'configured')?.get(value);
         entry.branch=prepared?(prepared.source?'source':prepared.input?'policy':'unknown'):'base';
         if(prepared?.input&&value&&typeof value==='object'&&prepared.native&&typeof prepared.native==='object'){
-          const row:Correlation={key:request.decision.key,native:prepared.native,entered:false,returned:false,threw:false,consumeEntered:false,consumeReturned:false,consumeThrew:false,guardEntered:false,guardReturned:false,guardThrew:false};
+          const row:Correlation={key:request.decision.key,native:prepared.native,entered:false,returned:false,threw:false,consumeEntered:false,consumeReturned:false,consumeThrew:false,guardEntered:false,guardReturned:false,guardThrew:false,inputVersion2:false};
           entries.push(row);preparedEntries.set(value,row);nativeEntries.set(prepared.native,row);
         }return value;
       };
@@ -309,7 +309,7 @@ describe('generic Initial effects through real owners',()=>{
       const consumeHook=async(...args:unknown[])=>{const token=args[0],row=token&&typeof token==='object'?nativeEntries.get(token):undefined,same=!!row&&args[2]===row.key;
         if(same)row.consumeEntered=true;try{const result=await Reflect.apply(originalConsume,current,args);if(same)row.consumeReturned=true;return result;}catch(error){if(same)row.consumeThrew=true;throw error;}};
       const guardedHook=async(...args:unknown[])=>{const input=args[0],key=input&&typeof input==='object'?Reflect.get(input,'sourceId'):undefined,matches=entries.filter(item=>item.key===key),row=matches.length===1?matches[0]:undefined;
-        if(row)row.guardEntered=true;try{const result=await Reflect.apply(originalGuardedEnqueue,delivery,args);if(row){row.guardReturned=true;if(result&&typeof result==='object')row.jobId=String(Reflect.get(result,'_id'));}return result;}catch(error){if(row)row.guardThrew=true;throw error;}};
+        if(row){row.guardEntered=true;const payload=input&&typeof input==='object'?Reflect.get(input,'payload'):undefined,decision=payload&&typeof payload==='object'?Reflect.get(payload,'notificationDecision'):undefined;row.inputVersion2=!!decision&&typeof decision==='object'&&Reflect.get(decision,'policyExecutionVersion')===2;}try{const result=await Reflect.apply(originalGuardedEnqueue,delivery,args);if(row){row.guardReturned=true;if(result&&typeof result==='object')row.jobId=String(Reflect.get(result,'_id'));}return result;}catch(error){if(row)row.guardThrew=true;throw error;}};
       Reflect.set(actualDelivery,'prepareIntent',prepareHook);Reflect.set(actualDelivery,'enqueueIntentInSession',enqueueHook);Reflect.set(current,'consumeAdmission',consumeHook);Reflect.set(delivery,'enqueueI4IntentInSession',guardedHook);
       restoreCorrelation=()=>{Reflect.set(actualDelivery,'prepareIntent',originalPrepare);Reflect.set(actualDelivery,'enqueueIntentInSession',originalEnqueue);Reflect.set(current,'consumeAdmission',originalConsume);Reflect.set(delivery,'enqueueI4IntentInSession',originalGuardedEnqueue);};
       expect(Reflect.get(actualDelivery,'prepareIntent')).toBe(prepareHook);expect(Reflect.get(actualDelivery,'enqueueIntentInSession')).toBe(enqueueHook);
@@ -344,11 +344,15 @@ describe('generic Initial effects through real owners',()=>{
       const spy=jest.spyOn(attempts,'create').mockImplementationOnce((async(...args:unknown[])=>{
         const result=await Reflect.apply(originalCreate,attempts,args);entered();await resume;return result;
       }) as never);
-      let deliveryProcessed:number|undefined;
+      let deliveryProcessed:number|undefined,selectedJobId:string|undefined;
       const delivering=delivery.processDueJobs(new Date()).then(result=>{deliveryProcessed=result.processed;return result;});
       let pauseTimer:ReturnType<typeof setTimeout>|undefined;
       try{
         await Promise.race([paused,new Promise<never>((_,reject)=>{pauseTimer=setTimeout(()=>reject(new Error('fixture_attempt_not_reached')),20000);})]);
+        const admitted=entries.filter(row=>row.guardReturned);expect(admitted).toHaveLength(1);
+        expect(admitted[0]).toMatchObject({entered:true,returned:true,consumeEntered:true,consumeReturned:true,guardEntered:true,guardReturned:true,inputVersion2:true});
+        selectedJobId=admitted[0].jobId;if(!selectedJobId)throw new Error('fixture_policy_job_identity_unavailable');
+        expect(await jobs.findById(selectedJobId).lean().exec()).toMatchObject({tenantId,payload:{notificationDecision:{policyExecutionVersion:2}}});
         const session=await alerts.startSession();try{
           await expect(session.withTransaction(()=>projection.blockInSession(session,nextBlock))).rejects.toThrow('generic_camera_scope_unavailable');
         }finally{await session.endSession();}
@@ -365,7 +369,7 @@ describe('generic Initial effects through real owners',()=>{
       }catch{console.error('GENERIC_ATTEMPT_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}throw error;
       }finally{if(pauseTimer)clearTimeout(pauseTimer);release();spy.mockRestore();await delivering;}
       expect(send).toHaveBeenCalledTimes(1);
-      const selectedPolicyJob=await jobs.findOne({tenantId,'payload.notificationDecision.policyExecutionVersion':2}).lean().exec();
+      const selectedPolicyJob=selectedJobId?await jobs.findOne({_id:selectedJobId,tenantId}).lean().exec():null;
       if(!selectedPolicyJob){try{const jobRows=await jobs.find({tenantId}).limit(21).lean().exec(),attemptRows=await attempts.find({tenantId}).limit(21).lean().exec();
         const linked=await Promise.all(jobRows.map(async job=>{const decision=await records.findOne({tenantId,kind:'i4.decision','data.key':job.sourceId}).lean().exec();
           const data=decision?.data as NotificationDecision|undefined;const intent=data?await records.findOne({tenantId,kind:'i4.intent','data.trigger.causalActionId':{$exists:true},'data.decisionKeys':data.key}).lean().exec():null;
@@ -376,7 +380,12 @@ describe('generic Initial effects through real owners',()=>{
         console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({runtimeOutcomes,prepareBranches,linked,correlations:entries.map(row=>({entered:row.entered,returned:row.returned,threw:row.threw,consumeEntered:row.consumeEntered,consumeReturned:row.consumeReturned,consumeThrew:row.consumeThrew,guardEntered:row.guardEntered,guardReturned:row.guardReturned,guardThrew:row.guardThrew,attemptedJobMatched:!!row.jobId&&attemptRows.some(attempt=>attempt.deliveryJobId===row.jobId)})),overflow:jobRows.length>20||attemptRows.length>20}));
       }catch{console.error('GENERIC_SEND_LINK_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
       expect(selectedPolicyJob).toMatchObject({i4Execution:{state:'returned',outcome:'accepted'}});
+      expect(selectedPolicyJob?.payload).toBeUndefined();
       expect(await attempts.countDocuments({tenantId,provider:'smtp'})).toBe(1);
+      expect(await attempts.countDocuments({tenantId,provider:'smtp',deliveryJobId:selectedJobId})).toBe(1);
+      const marker=selectedPolicyJob?.i4Execution;
+      expect(await records.findOne({tenantId,kind:'i4.generic-provider-operation',key:marker?.operationId}).lean().exec()).toMatchObject({
+        data:{state:'committed',status:'complete',operation:{inputHash:marker?.inputHash},providerExecution:{phase:'returned',outcome:'accepted',binding:{jobId:selectedJobId}}}});
       let task:any;
       for(let attempt=0;attempt<50;attempt++){
         await staff.dispatchDue();await factDispatcher.dispatchOne();
