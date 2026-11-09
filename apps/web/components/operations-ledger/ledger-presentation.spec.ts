@@ -19,3 +19,9 @@ it('does not promote unknown enum values into operator labels', () => {
   expect(ledgerTerm('private_new_status', 'en')).toBe('Unavailable');
   expect(ledgerTerm(undefined, 'en')).toBe('Unavailable');
 });
+it('distinguishes a configured Alert source and its bounded or unverified reported time',()=>{
+ expect(ledgerTerm('generic_alert')).toBe('Configured alert response');
+ expect(ledgerTerm('producer_reported_unverified')).toContain('unverified');
+ expect(ledgerTerm('producer_reported_bounded')).toContain('configured clock bounds');
+ expect(ledgerTerm('producer_reported_unverified','ar')).not.toBe('غير متاح');
+});

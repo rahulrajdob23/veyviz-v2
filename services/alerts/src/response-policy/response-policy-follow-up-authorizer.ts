@@ -15,7 +15,7 @@ export async function readStaffOwner(owner: Owner, command: string, tenantId: st
   const internalToken = owner === 'iam' ? token(process.env.IAM_INTERNAL_SERVICE_TOKEN_FILE, process.env.IAM_INTERNAL_SERVICE_TOKEN) : token(process.env.INTERNAL_SERVICE_TOKEN_FILE, process.env.INTERNAL_SERVICE_TOKEN);
   if (!internalToken) throw new Error('staff_authority_unavailable');
   const client = createInternalTcpClient(owner === 'iam' ? { hostEnvKeys: ['IAM_SERVICE_HOST'], portEnvKeys: ['IAM_SERVICE_PORT'], tlsEnabledEnvKeys: ['IAM_SERVICE_TLS_ENABLED'], defaultHost: 'iam-service', defaultPort: 7013 } : { hostEnvKeys: ['OPERATIONS_LEDGER_SERVICE_HOST', 'OPERATIONS_LEDGER_HOST'], portEnvKeys: ['OPERATIONS_LEDGER_SERVICE_PORT', 'OPERATIONS_LEDGER_PORT'], tlsEnabledEnvKeys: ['OPERATIONS_LEDGER_SERVICE_TLS_ENABLED', 'OPERATIONS_LEDGER_TLS_ENABLED'], defaultHost: 'operations-ledger-service', defaultPort: 7001 });
-  try { return await firstValueFrom(client.send({ cmd: command }, { tenantId, internalToken, body }).pipe(timeout(5000))); }
+  try { return await firstValueFrom(client.send({ cmd: command }, { tenantId, internalToken, body, ...(command === 'operations.ledger.staff-task.assign.v2' ? { version: 2 } : {}) }).pipe(timeout(5000))); }
   finally { client.close(); }
 }
 const membership = z.object({ activeRoleIds: z.array(z.string()), matchedRoleIds: z.array(z.string()) }).passthrough();

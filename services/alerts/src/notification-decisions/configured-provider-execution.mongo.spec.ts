@@ -526,6 +526,19 @@ const MONGO_INTEGRATION_CASE_MS=15000;
     const cold=new ConfiguredProviderExecution(connection,current,routes,routing,operations);expect(await cold.recover(physical.data.operation)).toBe(true);
     expect((await operations.status(physical.data.operation)).data?.status).toBe('committed');expect(send).toHaveBeenCalledTimes(1);expect(finish).toBeDefined();
   },MONGO_INTEGRATION_CASE_MS);
+  it('drains a completed local generic terminal but refuses a conflicting or indeterminate one',async()=>{
+    // Seeded owner records exercise the drain guard only; this does not claim provider delivery.
+    const binding={tenantId,jobId:'fixture-job',claimToken:'fixture-claim'},base={version:2,kind:'generic_provider',tenantId,operationId:'generic-provider:fixture',cutHash:'a'.repeat(64),registryIds:['camera']};
+    const operation={...base,inputHash:ruleEpisodeHash({...base,binding})},terminalBody={version:1,tenantId,operationId:base.operationId,inputHash:operation.inputHash,bindingHash:ruleEpisodeHash(binding),outcome:'accepted'};
+    const [row]=await rows().create([{tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.generic-provider-operation',key:base.operationId,
+      data:{operation,state:'committed',status:'complete',releasePending:false,providerExecution:{phase:'returned',binding,bindingHash:ruleEpisodeHash(binding),cutHash:base.cutHash,outcome:'accepted'},
+        localTerminal:{...terminalBody,terminalHash:ruleEpisodeHash(terminalBody)}}}]);
+    await transaction(session=>operations.requireDrained(session,tenantId));
+    await rows().updateOne({_id:row._id},{$set:{'data.localTerminal.inputHash':'f'.repeat(64)}});
+    await expect(transaction(session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain');
+    await rows().updateOne({_id:row._id},{$set:{'data.localTerminal.inputHash':operation.inputHash,'data.providerExecution.outcome':'indeterminate'}});
+    await expect(transaction(session=>operations.requireDrained(session,tenantId))).rejects.toThrow('drain');
+  },MONGO_INTEGRATION_CASE_MS);
   it('holds a corrupt marker without making it automatically claimable or purgeable',async()=>{
     const job=await queued(),{send}=provider();await connection.model(DeliveryJobEntity.name).updateOne({_id:job._id},{$set:{i4Execution:{version:1,state:'corrupt',operationId:'foreign',inputHash:'a'.repeat(64),claimToken:'foreign'}}});
     await nativeOutbox.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();expect(await connection.model(DeliveryAttemptEntity.name).countDocuments()).toBe(0);

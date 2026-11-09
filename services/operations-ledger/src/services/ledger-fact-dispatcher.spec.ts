@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { readFileSync } from 'node:fs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { LedgerFactDispatcher } from './ledger-fact-dispatcher';
+import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
 
 const opening = { ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'camera-a', openingAlertId: 'alert-a', sourceEventId: 'source-a' };
 function fixture(candidates: any[], current: any = candidates[0]) {
@@ -31,6 +32,22 @@ function fixture(candidates: any[], current: any = candidates[0]) {
 }
 const candidate = { _id: 'projection', tenantId: 'tenant-a', incidentId: 'incident-a', cameraId: 'camera-a', payloadDigest: 'digest', event: { opening } };
 describe('Ledger fact projection lookup', () => {
+  it.each(['acceptance','attendance'] as const)('sends the owner-scheduled generic %s deadline and checks its matching ACK',async kind=>{
+    const f=fixture([]),source={incidentId:'incident-a',openingAlertId:'source-a',sourceEventId:'source-a',sourceActionableId:'source-action',
+      sourceActionableHash:'a'.repeat(64),admissionDigest:'b'.repeat(64),catalogBindingDigest:'c'.repeat(64)};
+    const originalModel=f.outbox.db.model;
+    Reflect.set(f.outbox.db,'model',(name:string)=>name==='OperationsLedgerEventEntity'?{findOne:()=>({session(){return this;},lean(){return this;},exec:async()=>({
+      sourceKind:'generic_alert',siteId:'site-a',registryId:'camera-a',cameraId:'camera-a',sourceEventIds:['source-a'],genericSource:source})})}:originalModel());
+    f.row.eventType=kind==='acceptance'?'operations.ledger.task.acceptance-overdue.v1':'operations.ledger.action.overdue.v1';
+    Object.assign(f.row.envelope,{eventType:f.row.eventType,sourceKind:'generic_alert',registryId:'camera-a',taskCycleId:'cycle',taskPolicyRevision:'r1',
+      ...(kind==='acceptance'?{acceptanceDueAt:new Date(5)}:{dueAt:new Date(5)})});
+    Reflect.set(f.outbox,'updateOne',jest.fn(async()=>({modifiedCount:1})));
+    const send=jest.fn((_pattern:unknown,payload:any)=>{const body=payload.body,{clockProof:unused,...deadline}=body.deadline;void unused;
+      return of({version:1,accepted:true,tenantId:body.tenantId,factId:body.factId,incidentId:body.incidentId,eventId:body.eventId,bodyHash:ruleEpisodeHash(body),journalRevision:1,deadline});});
+    Reflect.set(f.service.client,'send',send);
+    expect(await f.service.dispatchOne(f.now)).toBe(true);
+    expect(send).toHaveBeenCalledWith({cmd:'alerts.ledger.generic-fact.accept.v1'},expect.objectContaining({body:expect.objectContaining({action:'overdue',deadline:expect.objectContaining({kind,deadlineAt:5,taskCycleId:'cycle'})})}));
+  });
   it('carries the real committed verify cycle and rejects a foreign source owner',async()=>{
     const f=fixture([candidate]);Object.assign(f.row.envelope,{action:'verify',taskCycleId:'cycle',commandId:'verify-command'});
     expect(await f.service.dispatchOne(f.now)).toBe(true);

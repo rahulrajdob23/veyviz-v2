@@ -1,3 +1,5 @@
+import type {ResponsePolicy,ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import type {ResponsePolicyV2EvidenceCut,ResponsePolicyV2EvidenceRequest} from '../response-policy/response-policy-v2-evidence.owner';
 import {RuleActionableVisitOperationV1Schema,type RuleActionableVisitOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import type {VisitHistoricalAuthority} from './visit-historical-authority';
 import {RuleActionablePredicateTransitionOperationV1Schema,type RuleActionablePredicateTransitionOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
@@ -15,14 +17,16 @@ import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-
 import {CAPTURE_CLOCK_COMMANDS} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {PolicyLocationV1Schema,PolicyLocationMembershipResultV1Schema,POLICY_LOCATION_COMMANDS,policyLocationFactLocation} from '@veyviz/contracts/dist/policy-location-v1';
 import {RuleActionableTimerOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema,RuleActionableOwnedOperationV1Schema,ruleActionableOperationHash,type RuleActionableOwnedOperationV1,type RuleActionableHealthOperationV1,type RuleActionableLedgerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
-import {RULE_IMMUTABLE_OCCURRENCE_READ} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
-import type {RuleCheckpointV1} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {RULE_IMMUTABLE_OCCURRENCE_READ,RuleImmutableOccurrenceReadResultV1Schema,verifyImmutableOccurrenceCut} from '@veyviz/contracts/dist/measurement-rule-immutable-cut-v1';
+import {RuleActionableNativeSourceOperationV1Schema,type RuleActionableNativeSourceOperationV1,type RuleActionablePinV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import {RuleCheckpointV1Schema,type RuleCheckpointV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import {createInternalTcpClient} from '../common/internal-tcp-client';
 import {RESPONSE_POLICY_MODEL,MongoResponsePolicyStore,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {ResponsePolicyV1Schema,PolicyFactSchema,locationKey,policyHash,policyWithdrawalCutoff,type ActionableFact,type CaseState,type Head,type PolicyTransaction,type ResponsePolicyV1,type VerifiedInput,type PolicyFact,type CoverageProofV1,type PolicyCoverageProof,type LedgerEffectiveRootsProof} from '../response-policy/response-policy.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
-import {NativePolicyEvidenceAdapter,type PreparedNativePolicyEvidenceSet,type NativePolicyTimerEvidenceOwner,type NativeImmutableTimerOperation} from './native-policy-evidence';
+import {NativePolicyEvidenceAdapter,nativeEvidenceHash,type PreparedNativePolicyEvidenceSet,type NativePolicyTimerEvidenceOwner,type NativeImmutableTimerOperation} from './native-policy-evidence';
+import {isV2NativeNoEffectShape} from '../response-policy/response-policy-v2-native-shape';
 import {ConfiguredPolicyProgress,PolicyProgressIdentitySchema,type PolicyProgressIdentity} from './configured-policy-progress';
 import {PolicyCandidateSnapshotSchema} from './source-owner/notification-policy-manifest';
 import {sourceControlPolicyId,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema} from './source-owner/notification-source-owner.contract';
@@ -41,6 +45,10 @@ type OriginalEvidence=Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEv
 type Source={policyId:string;key:string;causalActionId:string};
 type Original={identity:PolicyProgressIdentity;source:Source;evidence:OriginalEvidence};
 type WorkProof=Awaited<ReturnType<AlertsWorkCurrentProjection['prepare']>>;
+type V2SourceCurrent={heads:PreparedNativePolicyEvidenceSet['currentHeads'];immutableCuts:PreparedNativePolicyEvidenceSet['closedCuts'];validUntil:number};
+type V2SourceLease={policy:ResponsePolicyV2;evidence:OriginalEvidence;source:Source;current:V2SourceCurrent;check:(tx:PolicyTransaction)=>Promise<boolean>;active:boolean};
+export type V2SourceInvocation={evidence:OriginalEvidence;inputs:VerifiedInput[];check:(tx:PolicyTransaction)=>Promise<boolean>;
+  readCurrent?: (tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>;current:V2SourceCurrent;token:object};
 export type PredicateAggregate={proofs:ReadonlyMap<string,PredicateTransitionProof>;hash?:string};
 type PredicateIssued={input:VerifiedInput;proof:PredicateTransitionProof;receiptHash:string;captureEventId:string;captureFrameHash:string;captureReceiptHash:string;milestone:RuleMilestoneV1};
 const commands={checkpoint:'analytics.rule-readback.checkpoint.v1',evidence:'analytics.rule-readback.evidence.v1',
@@ -67,6 +75,8 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
   private readonly store:MongoResponsePolicyStore;private readonly progress:ConfiguredPolicyProgress;
   private readonly issued=new WeakMap<object,Lease>();
   private readonly openings=new WeakMap<object,OpeningLease>();
+  private readonly v2SourceLeases=new WeakMap<object,V2SourceLease>();
+  private readonly boundNativeSource=new Map<string,{lease:V2SourceLease;operation:RuleActionableNativeSourceOperationV1}>();
   private readonly predicateIssues=new WeakMap<object,{evidence:PreparedNativePolicyEvidenceSet;fingerprint:string}>();
   private readonly predicateAggregates=new WeakMap<object,string>();
   private readonly enrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease}>();
@@ -76,10 +86,111 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
   private readonly visitEnrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease}>();
   private readonly predicateEnrollment=new Map<string,{evidence:PreparedNativePolicyEvidenceSet;lease:Lease;issued:PredicateIssued}>();
   sourceReader():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
+  usesConnection(connection:Connection){return this.connection===connection;}
   constructor(private readonly connection:Connection,private readonly prepared:PreparedPolicyMilestone,
     private readonly source:MongoNotificationSourceOwner,private readonly work:AlertsWorkCurrentProjection,private readonly operations:PreparedPolicyOperation,
     private readonly health?:HealthHistoricalAuthority,private readonly ledger?:LedgerHistoricalAuthority){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.store=new MongoResponsePolicyStore(connection);this.progress=new ConfiguredPolicyProgress(connection);
+  }
+  /** Bind one owner-issued, phase-local SOURCE lease to an exact durable operation. */
+  async withNativeSourceBinding<T>(token:object,raw:unknown,work:()=>Promise<T>):Promise<T>{
+    const lease=this.v2SourceLeases.get(token),operation=RuleActionableNativeSourceOperationV1Schema.parse(raw);
+    if(!lease?.active||ruleActionableOperationHash(operation)!==operation.inputHash||this.boundNativeSource.has(operation.inputHash)||
+      operation.tenantId!==lease.policy.tenantId||operation.policyId!==lease.policy.policyId||operation.policyRevision!==lease.policy.revision||operation.policyHash!==policyHash(lease.policy)||
+      operation.sourceCausalActionId!==lease.source.causalActionId||operation.sourcePolicyId!==lease.source.policyId||operation.sourceKey!==lease.source.key||
+      operation.sourceActionId!==lease.evidence.receipt.actionId||operation.sourceReceiptHash!==lease.evidence.receipt.receiptHash||operation.decisionId!==lease.evidence.decisionId||
+      operation.milestoneId!==lease.evidence.milestone.milestoneId||operation.milestoneHash!==lease.evidence.milestone.payloadHash||
+      policyHash(operation.heads)!==policyHash(lease.current.heads)||policyHash(operation.immutableCuts??[])!==policyHash(lease.current.immutableCuts))throw unavailable();
+    this.boundNativeSource.set(operation.inputHash,{lease,operation});try{return await work();}finally{this.boundNativeSource.delete(operation.inputHash);}
+  }
+  async assertNativeSourceInSession(session:ClientSession,operation:RuleActionableNativeSourceOperationV1,_phase:'enroll'|'consume'){
+    const bound=this.boundNativeSource.get(operation.inputHash),lease=bound?.lease,completion=lease?.evidence.receipt.completions.find(value=>value.decisionId===operation.decisionId);
+    if(!lease?.active||!bound||policyHash(bound.operation)!==policyHash(operation)||!completion||completion.result!=='true'||completion.decisionHash!==operation.decisionHash||
+      operation.registryId!==lease.evidence.receipt.registryId||operation.ruleId!==lease.evidence.milestone.ruleId||operation.episodeId!==lease.evidence.milestone.episodeId||
+      !session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient()||lease.current.validUntil<=Date.now())return false;
+    return this.store.inSession(operation.tenantId,operation.policyId,session,async tx=>{
+      if(!await lease.check(tx))return false;
+      const opening=await this.prepared.sourceOpeningInSession(tx,lease.evidence,lease.source);
+      const scope={tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId)};
+      const joined=await this.rows.findOne({tenantId:operation.tenantId,policyId:operation.sourcePolicyId,kind:'i4.configured-effect-pending',key:operation.sourceKey}).session(session).lean().exec();
+      const completionRow=await this.rows.findOne({...scope,kind:SOURCE_COMPLETION_KIND,key:operation.sourceCausalActionId}).session(session).lean().exec();
+      const snapshotRow=await this.rows.findOne({...scope,kind:'i4.policy-candidates',key:operation.sourceCausalActionId}).session(session).lean().exec();
+      const snapshot=PolicyCandidateSnapshotSchema.safeParse(snapshotRow?.data),sourceCompletion=SourceProducerCompletionSchema.safeParse(completionRow?.data);
+      return !!opening&&!!joined&&policyHash(joined.data)===operation.sourceJoinHash&&sourceCompletion.success&&policyHash(sourceCompletion.data)===operation.sourceCompletionHash&&
+        snapshot.success&&policyHash(snapshot.data)===operation.candidateSnapshotHash&&
+        [...snapshot.data.candidates,...snapshot.data.pinnedCases].some(value=>value.policyId===operation.policyId&&value.revision===operation.policyRevision&&value.policyHash===operation.policyHash);
+    });
+  }
+  async nativeSourceResultHashInSession(session:ClientSession,operation:RuleActionableNativeSourceOperationV1,result:unknown){
+    const bound=this.boundNativeSource.get(operation.inputHash),lease=bound?.lease;if(!lease?.active||!await this.assertNativeSourceInSession(session,operation,'consume'))return null;
+    return this.store.inSession(operation.tenantId,operation.policyId,session,async tx=>{
+      const snapshotRow=await this.rows.findOne({tenantId:operation.tenantId,policyId:sourceControlPolicyId(operation.tenantId),kind:'i4.policy-candidates',key:operation.sourceCausalActionId}).session(session).lean().exec();
+      const snapshot=PolicyCandidateSnapshotSchema.parse(snapshotRow?.data),identity={tenantId:operation.tenantId,registryId:operation.registryId,causalActionId:operation.sourceCausalActionId,
+        policyId:operation.policyId,actionId:operation.sourceActionId,receiptHash:operation.sourceReceiptHash,decisionId:operation.decisionId,decisionHash:operation.decisionHash,
+        milestoneId:operation.milestoneId,milestoneHash:operation.milestoneHash};
+      const status=(result as {data?:{status?:unknown}})?.data?.status;
+      const entry=status==='duplicate'?await this.progress.resultInSession(tx,identity,snapshot):await this.progress.nativeSourceEntryInSession(tx,identity,snapshot,result);
+      if(entry?.disposition==='not_applicable'){
+        const association=await tx.get('v2.active-case',operation.associationKey);
+        if(operation.priorCase.state==='absent'){if(association!==null)return null;}
+        else{const state=await tx.get('case',operation.priorCase.caseId);if(policyHash(association)!==operation.priorCase.associationHash||policyHash(state)!==operation.priorCase.caseHash)return null;}
+      }
+      return entry?policyHash({operation:operation.inputHash,entry,result}):null;
+    });
+  }
+  consumeV2SourceInSession<T>(session:ClientSession,operation:RuleActionableNativeSourceOperationV1,pin:RuleActionablePinV1,work:()=>Promise<T>){
+    return this.operations.consumeNativeSourceInSession(session,operation,pin,work);
+  }
+  /** Enroll and pin an exact native SOURCE before its first durable policy progress. */
+  async withV2SourceOperation<T>(policy:ResponsePolicyV2,original:OriginalEvidence,source:Source,
+    work:(invocation:V2SourceInvocation,operation:RuleActionableNativeSourceOperationV1,pin:RuleActionablePinV1)=>Promise<T>):Promise<T>{
+    const matched=policy.selectors[0]?.sourceId===original.milestone.ruleId;
+    const lease=async<R>(callback:(value:V2SourceInvocation)=>Promise<R>)=>{
+      const evidence=await this.prepared.prepareRetainedNativeEvidence(original.receipt,original.decisionId);
+      return matched?this.withV2OpeningInputs(policy,evidence,source,(inputs,check,readCurrent,current,token)=>callback({evidence,inputs,check,readCurrent,current,token}),true):
+        this.withV2UnrelatedSource(policy,evidence,source,(check,current,token)=>callback({evidence,inputs:[],check,current,token}),true);
+    };
+    const old=await this.store.transaction(policy.tenantId,policy.policyId,tx=>tx.get<{operation?:RuleActionableNativeSourceOperationV1}>('native-source-evaluation-slot',original.milestone.milestoneId));
+    if(old?.operation){const status=await this.operations.status({tenantId:policy.tenantId,operationId:old.operation.operationId,inputHash:old.operation.inputHash});
+      if(status.data)await this.operations.recover(old.operation);else await this.operations.clearUnenrolledNativeSourceSlot(old.operation);throw unavailable();}
+    const operation=await lease(async value=>this.store.transaction(policy.tenantId,policy.policyId,async tx=>{
+      if(!tx.session||!await value.check(tx))throw unavailable();
+      const slot=await tx.get<{attemptGeneration:number;operation?:RuleActionableNativeSourceOperationV1}>('native-source-evaluation-slot',original.milestone.milestoneId);
+      if(slot?.operation)throw unavailable();
+      const associationKey=policyHash([locationKey(policy.location),'location']);
+      const association=await tx.get<{caseId:string}>('v2.active-case',associationKey),state=association?await tx.get<CaseState>('case',association.caseId):null;
+      if(association&&!state)throw unavailable();
+      const opening=await this.prepared.sourceOpeningInSession(tx,value.evidence,source);if(!opening)throw unavailable();
+      const scope={tenantId:policy.tenantId,policyId:sourceControlPolicyId(policy.tenantId)};
+      const joined=await this.rows.findOne({tenantId:policy.tenantId,policyId:source.policyId,kind:'i4.configured-effect-pending',key:source.key}).session(tx.session).lean().exec();
+      const completion=await this.rows.findOne({...scope,kind:SOURCE_COMPLETION_KIND,key:source.causalActionId}).session(tx.session).lean().exec();
+      const snapshot=await this.rows.findOne({...scope,kind:'i4.policy-candidates',key:source.causalActionId}).session(tx.session).lean().exec();
+      if(!joined)throw unavailable();const sourceCompletion=SourceProducerCompletionSchema.parse(completion?.data),candidateSnapshot=PolicyCandidateSnapshotSchema.parse(snapshot?.data);
+      const decision=value.evidence.receipt.completions.find(item=>item.decisionId===value.evidence.decisionId);if(!decision||decision.result!=='true')throw unavailable();
+      const attemptGeneration=slot?.attemptGeneration??0,body={version:1 as const,purpose:'native_source_evaluation' as const,tenantId:policy.tenantId,
+        operationId:`native-source-evaluation:${policyHash([policy.tenantId,policy.policyId,original.milestone.milestoneId,attemptGeneration])}`,inputHash:'0'.repeat(64),
+        policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),attemptGeneration,sourceCausalActionId:source.causalActionId,
+        sourcePolicyId:source.policyId,sourceKey:source.key,sourceActionId:value.evidence.receipt.actionId,sourceReceiptHash:value.evidence.receipt.receiptHash,
+        sourceJoinHash:policyHash(joined.data),sourceCompletionHash:policyHash(sourceCompletion),candidateSnapshotHash:policyHash(candidateSnapshot),
+        registryId:value.evidence.receipt.registryId,ruleId:value.evidence.milestone.ruleId,episodeId:value.evidence.milestone.episodeId,
+        decisionId:value.evidence.decisionId,decisionHash:decision.decisionHash,milestoneId:value.evidence.milestone.milestoneId,milestoneHash:value.evidence.milestone.payloadHash,
+        associationKey,priorCase:association&&state?{state:'present' as const,caseId:state.id,caseVersion:state.version,caseHash:policyHash(state),associationHash:policyHash(association)}:{state:'absent' as const},
+        heads:value.current.heads,...(value.current.immutableCuts.length?{immutableCuts:value.current.immutableCuts}:{})};
+      const result=RuleActionableNativeSourceOperationV1Schema.parse({...body,inputHash:ruleActionableOperationHash(body)});
+      await tx.put('native-source-evaluation-slot',result.milestoneId,{attemptGeneration,inputHash:result.inputHash,operation:result});return result;
+    }));
+    let enrolled=false,committed=false;
+    try{
+      await lease(value=>this.withNativeSourceBinding(value.token,operation,async()=>{if(await this.operations.enrollNativeSource(operation)!=='open')throw unavailable();enrolled=true;}));
+      const pin=await this.operations.acquire(operation);
+      const result=await lease(value=>this.withNativeSourceBinding(value.token,operation,()=>work(value,operation,pin)));
+      const terminal=await this.operations.status({tenantId:operation.tenantId,operationId:operation.operationId,inputHash:operation.inputHash});
+      if(terminal.data?.status!=='committed')throw unavailable();committed=true;return result;
+    }finally{
+      if(enrolled){if(!committed)try{await this.operations.abort(operation);}catch{/* Durable recovery owns an uncertain terminal. */}
+        try{await this.operations.release(operation);await this.operations.advanceNativeSourceSlot(operation);}catch{/* Durable recovery retains the release obligation. */}}
+      else try{await this.operations.clearUnenrolledNativeSourceSlot(operation);}catch{/* An unknown enrollment remains for recovery. */}
+    }
   }
   installVisitAuthority(authority:VisitHistoricalAuthority){if(!authority||this.visit&&this.visit!==authority)throw unavailable();this.visit=authority;}
   visitAuthorityInstalled(authority:VisitHistoricalAuthority){return !!authority&&this.visit===authority;}
@@ -111,7 +222,7 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
       (this.topology??=createInternalTcpClient({hostEnvKeys:['TOPOLOGY_SERVICE_HOST','TOPOLOGY_HOST'],portEnvKeys:['TOPOLOGY_SERVICE_PORT','TOPOLOGY_PORT'],defaultHost:'topology-service'}));
     return firstValueFrom(client.send({cmd},{...payload,internalToken}).pipe(timeout(5000)));
   }
-  private async namedLocation(expected:ResponsePolicyV1,checkpoint:RuleCheckpointV1){
+  private async namedLocation(expected:ResponsePolicy,checkpoint:RuleCheckpointV1){
           const row=await this.rows.findOne({tenantId:expected.tenantId,policyId:expected.policyId,kind:'i3.location-membership',key:String(expected.revision)}).readConcern('majority').lean().exec();
           const location=PolicyLocationV1Schema.parse(row?.data?.location);
           if(row?.data?.policyHash!==policyHash(expected)||row.data.policyRevision!==expected.revision||row.data.tenantId!==expected.tenantId||
@@ -127,6 +238,129 @@ export class NativePolicyRuntimeEvidence implements NativePolicyTimerEvidenceOwn
             geometryId:checkpoint.geometry.id,geometryRevisionId:checkpoint.geometry.revisionId,geometryHash:checkpoint.geometry.hash,calibrationVersion:checkpoint.geometry.calibrationVersion});
   }
   /** Opening fact mapping uses the actual native drawing and authenticated complete location revision. */
+  async withV2UnrelatedSource<T>(policy:ResponsePolicyV2,evidence:OriginalEvidence,source:Source,
+    work:(check:(tx:PolicyTransaction)=>Promise<boolean>,current:V2SourceCurrent,token:object)=>Promise<T>,allowClosedPreflight=false):Promise<T>{
+    const original=evidence.milestone;
+    if(!isV2NativeNoEffectShape(policy)||policy.tenantId!==original.tenantId||!policy.selectors[0].registryIds.includes(original.registryId)||
+      policy.selectors[0].sourceId===original.ruleId||original.kind!=='opened')throw unavailable();
+    const opening=await this.store.transaction(policy.tenantId,policy.policyId,tx=>this.prepared.sourceOpeningInSession(tx,evidence,source));
+    if(!opening)throw unavailable();
+    const raw=await this.read('analytics',commands.checkpoint,{tenantId:original.tenantId,registryId:original.registryId,ruleId:original.ruleId,
+      episodeId:original.episodeId,streamGeneration:original.streamGeneration});
+    const body=raw&&typeof raw==='object'?Reflect.get(raw,'data'):null,quality=body&&typeof body==='object'?Reflect.get(body,'quality'):null;
+    if(!body||typeof body!=='object'||!quality||typeof quality!=='object'||Reflect.get(quality,'status')!=='complete'||
+      Reflect.get(body,'resetRequired')===true||typeof Reflect.get(body,'snapshotToken')!=='string')throw unavailable();
+    const current=RuleCheckpointV1Schema.parse(Reflect.get(body,'checkpoint')),{payloadHash,...fields}=current;
+    if(nativeEvidenceHash(fields)!==payloadHash||current.tenantId!==original.tenantId||current.registryId!==original.registryId||current.ruleId!==original.ruleId||
+      current.episodeId!==original.episodeId||current.streamGeneration!==original.streamGeneration||
+      current.decisionThrough<original.checkpoint.decisionThrough||Reflect.get(body,'throughDecision')!==current.decisionThrough||
+      Reflect.get(body,'throughOperation')!==current.milestoneThrough||!current.sources.length)throw unavailable();
+    let immutableCuts:PreparedNativePolicyEvidenceSet['closedCuts']=[];
+    if(current.episodeState==='closed'){
+      if(!allowClosedPreflight)throw unavailable();
+      const result=RuleImmutableOccurrenceReadResultV1Schema.parse(await this.read('analytics',RULE_IMMUTABLE_OCCURRENCE_READ,{tenantId:original.tenantId,
+        registryId:original.registryId,ruleId:original.ruleId,episodeId:original.episodeId,streamGeneration:original.streamGeneration,
+        openingCheckpointHash:original.checkpoint.payloadHash})).data;
+      const {evidenceHash,...body}=result,cut=verifyImmutableOccurrenceCut(result.cut,result.opening,result.closing);
+      if(ruleEpisodeHash(body)!==evidenceHash||result.opening.payloadHash!==original.payloadHash||ruleEpisodeHash(result.openingPayload)!==opening.hash||
+        cut.checkpointHash!==current.payloadHash||cut.decisionThrough!==current.decisionThrough)throw unavailable();
+      immutableCuts=[cut];
+    }
+    const expiry=current.episodeState==='closed'?Date.now()+5000:Math.min(Date.now()+5000,...current.sources.map(value=>Date.parse(value.configuredEvaluationExpiresAt)));
+    if(!Number.isSafeInteger(expiry)||expiry<=Date.now())throw unavailable();
+    const proof={heads:current.episodeState==='closed'?[]:[{tenantId:current.tenantId,registryId:current.registryId,ruleId:current.ruleId,episodeId:current.episodeId,
+      streamGeneration:current.streamGeneration,decisionThrough:current.decisionThrough,checkpointId:current.checkpointId,checkpointHash:current.payloadHash}],immutableCuts,validUntil:expiry};
+    const proofHash=policyHash(proof),policyDigest=policyHash(policy),works=current.episodeState==='closed'?[]:await this.nativeWorks([current]);let session:ClientSession|undefined,active=true;
+    const invoke=async(checks:Array<(session:ClientSession)=>Promise<boolean>>)=>{const check=async(tx:PolicyTransaction)=>{
+      if(!active||!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient()||session&&session!==tx.session||
+        policyHash(proof)!==proofHash||proof.validUntil<=Date.now())return false;session??=tx.session;
+      for(const check of checks)if(!await check(session))return false;
+      const head=await tx.get<Head>('head','head'),revision=await tx.get('revision',String(policy.revision));
+      if(!head?.enabled||policy.revision<=policyWithdrawalCutoff(head)||policyHash(revision)!==policyDigest)return false;
+      const actual=await this.prepared.sourceOpeningInSession(tx,evidence,source);return !!actual&&policyHash(actual)===policyHash(opening);
+    };const token={},lease:V2SourceLease={policy,evidence,source,current:proof,check,active:true};this.v2SourceLeases.set(token,lease);
+    try{return await work(check,proof,token);}finally{lease.active=false;this.v2SourceLeases.delete(token);}};
+    const nest=(index:number,checks:Array<(session:ClientSession)=>Promise<boolean>>):Promise<T>=>index===works.length?invoke(checks):
+      this.work.withPreparedWork(works[index],{purpose:'native_policy_unrelated_source',policyHash:policyDigest,inputsHash:proofHash},check=>nest(index+1,[...checks,check]));
+    try{return await this.prepared.withOpeningEvidence(evidence,check=>nest(0,[check]));}finally{active=false;}
+  }
+  async withV2OpeningInputs<T>(policy:ResponsePolicyV2,evidence:OriginalEvidence,source:Source,
+    work:(inputs:VerifiedInput[],check:(tx:PolicyTransaction)=>Promise<boolean>,
+      readCurrent:(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest)=>Promise<ResponsePolicyV2EvidenceCut|null>,
+      current:V2SourceCurrent,token:object)=>Promise<T>,allowClosedPreflight=false):Promise<T>{
+    const opening=await this.store.transaction(policy.tenantId,policy.policyId,tx=>this.prepared.sourceOpeningInSession(tx,evidence,source));
+    if(!opening)throw unavailable();
+    const checkpoint=evidence.milestone.checkpoint;
+    const projection=await this.read('topology','measurement-config-projection.read',{tenantId:policy.tenantId,registryId:evidence.receipt.registryId}) as {data?:unknown};
+    const adapter=new NativePolicyEvidenceAdapter({
+      readCheckpoint:scope=>this.read('analytics',commands.checkpoint,{...scope,streamGeneration:checkpoint.streamGeneration,throughDecision:checkpoint.decisionThrough}),
+      readEvidencePage:scope=>this.read('analytics',commands.evidence,scope),readCountCut:scope=>this.read('analytics',commands.count,scope),
+      readMilestones:scope=>this.read('analytics',commands.milestones,scope),readSources:scope=>this.read('analytics',commands.sources,scope),
+      readCaptureClockReceipt:scope=>this.read('analytics',CAPTURE_CLOCK_COMMANDS.read,scope),resolveNamedLocation:({policy:expected,checkpoint:cut})=>this.namedLocation(expected,cut),
+    });
+    const prepared=await adapter.prepareRetainedOpening(policy,projection.data,{milestone:evidence.milestone,payload:opening.opening,payloadHash:opening.hash,
+      incidentId:opening.incidentId,severity:opening.severity,sourceRevision:opening.sourceRevision});
+    if(prepared.closedCuts.length||prepared.checkpoint.payloadHash!==checkpoint.payloadHash||prepared.validUntil<=Date.now())throw unavailable();
+    // The immutable opening witness is separate from the current Analytics head used by cut/dispatch pins.
+    const currentAdapter=new NativePolicyEvidenceAdapter({
+      readCheckpoint:scope=>this.read('analytics',commands.checkpoint,scope),readEvidencePage:scope=>this.read('analytics',commands.evidence,scope),
+      readCountCut:scope=>this.read('analytics',commands.count,scope),readMilestones:scope=>this.read('analytics',commands.milestones,scope),
+      readSources:scope=>this.read('analytics',commands.sources,scope),readCaptureClockReceipt:scope=>this.read('analytics',CAPTURE_CLOCK_COMMANDS.read,scope),
+      readImmutableOccurrence:scope=>this.read('analytics',RULE_IMMUTABLE_OCCURRENCE_READ,scope),resolveNamedLocation:({policy:expected,checkpoint:cut})=>this.namedLocation(expected,cut),
+    });
+    const current=await currentAdapter.prepareCurrentWithRetainedHistory(policy,projection.data,{milestone:evidence.milestone,payload:opening.opening,payloadHash:opening.hash,
+      incidentId:opening.incidentId,severity:opening.severity,sourceRevision:opening.sourceRevision});
+    if(current.closedCuts.length&&!allowClosedPreflight||current.currentHeads.length+current.closedCuts.length!==1||current.validUntil<=Date.now())throw unavailable();
+    const currentProof={heads:structuredClone(current.currentHeads),immutableCuts:structuredClone(current.closedCuts),validUntil:current.validUntil},currentHash=policyHash(currentProof);
+    // The opening's grant is historical; only the separately read current head supplies the live work lease.
+    const inputs=prepared.inputs,hash=policyHash(inputs),expectedPolicy=policyHash(policy),works=current.closedCuts.length?[]:await this.nativeWorks([current.checkpoint]);
+    const membership=policy.location.kind==='named_location'?await this.rows.findOne({tenantId:policy.tenantId,policyId:policy.policyId,
+      kind:'i3.location-membership',key:String(policy.revision)}).readConcern('majority').lean().exec():null;
+    let session:ClientSession|undefined,active=true;
+    const invoke=async(checks:Array<(session:ClientSession)=>Promise<boolean>>)=>{
+      const checkCurrent=async(tx:PolicyTransaction)=>{
+      if(!active||!tx.session?.inTransaction()||Reflect.get(tx.session,'client')!==this.connection.getClient()||session&&session!==tx.session||policyHash(inputs)!==hash||
+        policyHash(currentProof)!==currentHash||currentProof.validUntil<=Date.now()||inputs.some(input=>input.validUntil<=Date.now()))return false;
+      session??=tx.session;
+      for(const check of checks)if(!await check(session))return false;
+      const head=await tx.get<Head>('head','head'),revision=await tx.get('revision',String(policy.revision));
+      if(!head?.enabled||policy.revision<=policyWithdrawalCutoff(head)||policyHash(revision)!==expectedPolicy)return false;
+      const current=await this.prepared.sourceOpeningInSession(tx,evidence,source);
+      if(!current||policyHash(current)!==policyHash(opening))return false;
+      if(policy.location.kind==='named_location'){
+        const row=await this.rows.findOne({tenantId:policy.tenantId,policyId:policy.policyId,kind:'i3.location-membership',key:String(policy.revision)}).session(session).lean().exec();
+        if(policyHash(row?.data)!==policyHash(membership?.data))return false;
+      }
+      return true;
+      };
+      // The first supported adapter is one native rule occurrence. A multi-selector cut
+      // needs each source's independently verified current config, not a made-up revision.
+      const readCurrent=async(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest):Promise<ResponsePolicyV2EvidenceCut|null>=>{
+        if(!await checkCurrent(tx)||policyHash(request.policy)!==expectedPolicy||policy.selectors.length!==1||inputs.length!==1)return null;
+        const selector=policy.selectors[0],input=inputs[0],fact=input.fact;
+        if(selector.kind!=='rule'||fact.kind!=='rule'||fact.status!=='active'||!fact.clockVerified||fact.simulation||!fact.qualifiedAtOpen||
+          fact.tenantId!==policy.tenantId||fact.sourceId!==selector.sourceId||fact.domainClass!==selector.domainClass||
+          !selector.registryIds.includes(fact.registryId)||!fact.ruleRevisionId||
+          selector.ruleRevisions&&!selector.ruleRevisions.includes(fact.ruleRevisionId)||
+          selector.predicateIndex!==undefined&&selector.predicateIndex!==fact.predicateIndex||
+          request.operation==='event'&&request.eventRef!==fact.id||policyHash(await tx.get('verified-fact',fact.id))!==policyHash(fact))return null;
+        const lower=fact.firstSeenAt-fact.clockErrorMs,upper=fact.firstSeenAt+fact.clockErrorMs;
+        if(!Number.isSafeInteger(lower)||lower<0||!Number.isSafeInteger(upper)||upper<lower||upper>Date.now())return null;
+        const payloadHash=policyHash(fact),locationHash=locationKey(policy.location);
+        return {validUntil:Math.min(input.validUntil,currentProof.validUntil),facts:[{factId:fact.id,payloadHash,incidentId:fact.incidentId,registryId:fact.registryId}],
+          context:{tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,policyHash:expectedPolicy,locationHash,
+            sourceRevisions:{[selector.id]:fact.ruleRevisionId},facts:[{id:fact.id,payloadHash,selectorId:selector.id,occurrenceId:fact.episodeId,
+              tenantId:fact.tenantId,registryId:fact.registryId,locationHash,sourceId:fact.sourceId,sourceKind:'rule',sourceRevision:fact.ruleRevisionId,
+              domainClass:fact.domainClass,ruleRevisionId:fact.ruleRevisionId,...(fact.predicateIndex===undefined?{}:{predicateIndex:fact.predicateIndex}),
+              onset:{lower,upper},kind:'point'}],completeness:[],orderProofs:[],retainedFactHashes:new Set([payloadHash])}};
+      };
+      const token={},lease:V2SourceLease={policy,evidence,source,current:currentProof,check:checkCurrent,active:true};this.v2SourceLeases.set(token,lease);
+      try{return await work(inputs,checkCurrent,readCurrent,currentProof,token);}finally{lease.active=false;this.v2SourceLeases.delete(token);}
+    };
+    const nest=(index:number,checks:Array<(session:ClientSession)=>Promise<boolean>>):Promise<T>=>index===works.length?invoke(checks):
+      this.work.withPreparedWork(works[index],{purpose:'native_policy_opening',policyHash:expectedPolicy,inputsHash:hash},check=>nest(index+1,[...checks,check]));
+    try{return await this.prepared.withOpeningEvidence(evidence,check=>nest(0,[check]));}finally{active=false;}
+  }
   async openingInputs(policy:ResponsePolicyV1,evidence:OriginalEvidence,opening:{opening:unknown;hash:string;incidentId:string;severity:'low'|'medium'|'high'|'critical';sourceRevision:number}){
     const checkpoint=evidence.milestone.checkpoint;
     const projection=await this.read('topology','measurement-config-projection.read',{tenantId:policy.tenantId,registryId:evidence.receipt.registryId}) as {data?:unknown};

@@ -42,4 +42,16 @@ describe('request-bound configuration authority', () => {
     jest.mocked(topology.namedLocationSnapshot).mockResolvedValueOnce(null);expect(await authority.validatePublication(tx,'operator',selected)).toBe(false);
     expect(append).toHaveBeenCalledTimes(1);
   });
+  it('publishes a generic point only when both current scope and mounted runtime admit it',async()=>{
+    const {windowMs:unused,...base}=policy();void unused;
+    const selected={...base,schemaVersion:'responsePolicyV2' as const,location:{kind:'camera' as const,id:'camera-a',siteId:'site',revision:'camera-scope:revision'},
+      selectors:[{id:'a',kind:'alert_type' as const,sourceId:'custom',sourceRevision:'a'.repeat(64),domainClass:'operational' as const,registryIds:['camera-a']}],
+      stages:[{id:'medium',severity:'medium' as const,requires:[],routeRefs:[],condition:{kind:'expression' as const,version:2 as const,root:{kind:'occurrence' as const,selectorId:'a'}}}],clear:'manual' as const};
+    const topology={allowsGenericPointV2:jest.fn(async()=>true)} as unknown as ResponsePolicyTopologyScope,runtime={currentV2:jest.fn(async()=>true)};
+    const authority=new ResponsePolicyConfigAuthority({tenantId:'tenant',actorRef:'operator',allowedCameraIds:new Set(['camera-a'])},topology,runtime as never),tx={} as never;
+    expect(await authority.validatePublicationV2(tx,'operator',selected)).toBe(true);
+    runtime.currentV2.mockResolvedValueOnce(false);expect(await authority.validatePublicationV2(tx,'operator',selected)).toBe(false);
+    jest.mocked(topology.allowsGenericPointV2).mockResolvedValueOnce(false);expect(await authority.validatePublicationV2(tx,'operator',selected)).toBe(false);
+    expect(await authority.validatePublicationV2(tx,'foreign',selected)).toBe(false);
+  });
 });

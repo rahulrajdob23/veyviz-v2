@@ -12,6 +12,20 @@ import type {SourceReleaseWritePhase} from './source-owner/source-cutover-releas
 import {HealthHistoricalAuthority} from './health-historical-authority';
 import {HealthSourceEvaluation} from './health-source-evaluation';
 import {ResponsePolicySourceOwner} from '../response-policy/response-policy-source.owner';
+import {ResponsePolicyV2SourceEnrollment} from '../response-policy/response-policy-v2-source-enrollment';
+import type {GenericHttpAdmissionInput} from '../response-policy/response-policy-v2-generic-admission';
+import {GenericCameraAuthority,ResponsePolicyV2GenericEvidence} from '../response-policy/response-policy-v2-generic-evidence';
+import {GenericCameraScopeProjection} from '../response-policy/response-policy-v2-generic-camera-authority';
+import {ResponsePolicyService} from '../response-policy/response-policy.service';
+import {MongoResponsePolicyStore} from '../response-policy/response-policy.store';
+import {ResponsePolicyV2ActionableCapture} from '../response-policy/response-policy-v2-actionable-capture';
+import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
+import {bindV2GenericPoint,bindV2GenericInitialEffects} from '../response-policy/response-policy-v2-generic-capability';
+import type {ResponsePolicyStaffOutboxDispatcher} from '../response-policy/response-policy-staff-outbox-dispatcher';
+import type {ResponsePolicyV2GenericLedgerOpening} from '../response-policy/response-policy-v2-generic-ledger-opening';
+import type {ResponsePolicyGenericLedgerFactOwner} from '../response-policy/response-policy-generic-ledger-fact.owner';
+import type {ResponsePolicyGenericTaskClosureOwner} from '../response-policy/response-policy-generic-task-closure.owner';
+import type {PolicyAuthority} from '../response-policy/response-policy.contract';
 import {PolicyNotificationTypes} from './policy-notification-types';
 import {Injectable,Inject,Optional,type OnModuleInit,type OnModuleDestroy} from '@nestjs/common';
 import {startAdaptivePoller,type AdaptivePoller} from '@veyviz/shared/dist/domain/adaptive-poller';
@@ -63,6 +77,9 @@ export function ledgerPolicyScopeAllowed(policy:import('../response-policy/respo
 @Injectable()
 export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly source:MongoNotificationSourceOwner;
+  private readonly v2Source?:ResponsePolicyV2SourceEnrollment;
+  private readonly genericCapability?:Readonly<object>;
+  private genericInitialEffectCapability?:Readonly<object>;
   private readonly decisions:NotificationDecisionsService;
   private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
@@ -85,21 +102,42 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     if(!ledgerPolicyScopeAllowed(policy,allowed))return false;
     return !requireProvider||process.env.I3_LEDGER_PATH_QUALIFIED==='true'&&!!this.ledgerReader&&!!this.ledgerEvidence&&!!this.ledgerRegistration&&!!this.ledgerEvaluation;
   }};
-  constructor(@InjectConnection() connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
+  constructor(@InjectConnection() private readonly connection:Connection,routing:NotificationRoutingService,recipientAuthority:NotificationRecipientAuthority,
     outbox:DeliveryOutboxService,notification:NotificationService,
     @InjectModel(DeliveryJobEntity.name) jobs:Model<any>,
     @Optional() @Inject('I4_CONFIGURED_PATH_QUALIFIED') configuredQualified?:boolean,@Optional() configuredOperations?:PreparedPolicyOperation,@Optional() notificationTypes?:PolicyNotificationTypes,
     @Optional() healthApprovals?:ResponsePolicySourceOwner,@Optional() @Inject('I3_HEALTH_PATH_QUALIFIED') healthQualified?:boolean,
     @Optional() @Inject('I3_LEDGER_PATH_QUALIFIED') ledgerQualified?:boolean,
-    @Optional() @Inject('I3_PREDICATE_PATH_QUALIFIED') predicateQualified?:boolean){
+    @Optional() @Inject('I3_PREDICATE_PATH_QUALIFIED') predicateQualified?:boolean,
+    @Optional() @Inject('I3_GENERIC_POINT_PATH_QUALIFIED') genericQualified?:boolean,
+    @Optional() cameraProjection?:GenericCameraScopeProjection){
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
-    this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)},healthApprovals);
-    const cut=new MongoSourceOnlyCut(connection,store,this.source);
+    this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)},healthApprovals,
+      configuredQualified===true?async(session,reference,snapshot)=>{await this.v2Source!.enqueueSnapshotInSession(session,reference,snapshot);}:undefined);
+    let genericService:ResponsePolicyService|undefined,genericEvidence:ResponsePolicyV2GenericEvidence|undefined;
+    if(genericQualified===true){
+      if(configuredQualified!==true||!cameraProjection)throw new Error('notification_generic_owner_unavailable');
+      const policies=new MongoResponsePolicyStore(connection),camera=new GenericCameraAuthority(connection,cameraProjection);
+      // This receiver makes no bounded physical clock claim without a producer-config owner.
+      genericEvidence=new ResponsePolicyV2GenericEvidence(connection,this.source,camera,undefined,5000);
+      const noConfigurationAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
+        assertCurrent:async()=>false,authorizePolicy:async()=>false};
+      genericService=new ResponsePolicyService(policies,noConfigurationAuthority,undefined,undefined,Date.now,undefined,undefined,undefined,
+        undefined,undefined,genericEvidence.owner,
+        (tx,policy,before,after,fact,evidence,operation)=>new ResponsePolicyV2ActionableCapture(connection,this.source,decisions).captureInSession(tx,policy,before,after,fact,evidence,operation),
+        (tx,policy,_before,after,facts,evidence)=>new ResponsePolicyResultProjection(connection,this.source).recordV2(tx,policy,after,facts,evidence));
+      this.v2Source=new ResponsePolicyV2SourceEnrollment(connection,this.source,Date.now,genericService,camera);
+    }else this.v2Source=configuredQualified===true?new ResponsePolicyV2SourceEnrollment(connection,this.source):undefined;
+    const genericStore=genericService?new MongoResponsePolicyStore(connection):undefined;
+    const cut=new MongoSourceOnlyCut(connection,store,this.source,
+      genericService?(session,tenantId,policyId,actionId)=>genericStore!.inSession(tenantId,policyId,session,async tx=>!!await genericService!.currentActionableInSession(tx,tenantId,policyId,actionId)):undefined,
+      genericService?(session,tenantId,policyId,caseId,eventRef,eventHash)=>genericStore!.inSession(tenantId,policyId,session,tx=>genericService!.currentGenericEventInSession(tx,tenantId,policyId,caseId,eventRef,eventHash)):undefined,
+      ()=>this.genericInitialEffectCapability);
     this.visitOperations=configuredOperations;
     this.policyWork=new AlertsWorkCurrentProjection(connection);
     this.preparedPolicy=new PreparedPolicyMilestone(connection,this.policyWork,this.source);
-    let authority:NotificationActionableAuthority|ConfiguredCurrentAuthority=new NotificationActionableAuthority(undefined,cut,cut,this.source);
+    let authority:NotificationActionableAuthority|ConfiguredCurrentAuthority=new NotificationActionableAuthority(genericService,cut,cut,this.source);
     const sourceRecipients=new RuntimeSourceRecipients(routing,recipientAuthority,this.source);
     let recipients:RuntimeSourceRecipients|PolicyNotificationRoutes=sourceRecipients;
     let delivery:RuntimeSourceOutbox|RuntimeConfiguredOutbox=new RuntimeSourceOutbox(jobs,outbox,routing,this.source,notification);
@@ -119,6 +157,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       if(!configuredOperations)throw new Error('notification_configured_operation_owner_unavailable');
       this.nativeEvidence=new NativePolicyRuntimeEvidence(connection,this.preparedPolicy,this.source,this.policyWork,configuredOperations,this.healthEvidence,this.ledgerEvidence);
       configuredOperations.registerNativeTimerEvidenceOwner(this.nativeEvidence);
+      configuredOperations.registerNativeSourceEvidenceOwner(this.nativeEvidence);
       if(predicateQualified===true){
         configuredOperations.registerNativePredicateEvidenceOwner(this.nativeEvidence);
         this.predicateEvaluation=new PredicateSourceEvaluation(connection,this.nativeEvidence,configuredOperations);
@@ -136,7 +175,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       configured=new ConfiguredPolicyCut(connection,this.source,this.preparedPolicy,configuredOperations,recipients,this.nativeEvidence);
       const historical=new HistoricalConfiguredExecution(configured,configuredOperations);
       const configuredAuthority=new ConfiguredCurrentAuthority(configured,configuredOperations,authority,trigger=>store.transaction(trigger.tenantId,
-        `notification-occurrence:${ruleEpisodeHash([trigger.tenantId,trigger.causalActionId])}`,async tx=>(await tx.get<RoutingHead>('i4.intent','head'))?.cut??null),historical);
+        `notification-occurrence:${ruleEpisodeHash([trigger.tenantId,trigger.causalActionId])}`,async tx=>(await tx.get<RoutingHead>('i4.intent','head'))?.cut??null),historical,
+        genericService?store:undefined,genericService?(trigger,refs)=>cut.hasGenericOrigin(trigger,refs):undefined);
       authority=configuredAuthority;
       delivery=new RuntimeConfiguredOutbox(jobs,outbox,routing,this.source,notification,configuredAuthority,recipients);
       this.providerExecution=new ConfiguredProviderExecution(connection,configuredAuthority,recipients,routing,configuredOperations,historical);
@@ -144,6 +184,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
       this.resolutionCapability=bindResolutionExecution(new PolicyResolutionCapture(connection,this.source),configured,this.providerExecution);
     }
     decisions=new NotificationDecisionsService(store,authority,recipients,delivery,configured);this.decisions=decisions;
+    if(genericService&&genericEvidence&&this.v2Source&&authority instanceof ConfiguredCurrentAuthority)
+      this.genericCapability=bindV2GenericPoint(connection,this.source,genericEvidence,genericService,this.v2Source,cut,authority);
     this.join=new ConfiguredActionJoin(connection,this.source);
     const pendingJoins=new MongoPendingConfiguredActionJoins(connection),pendingPolicies=new MongoPendingConfiguredPolicyDecisions(connection);
     this.policyDecision=new ConfiguredPolicyDecision(connection,this.policyWork,this.source);
@@ -179,7 +221,11 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
           ruleEpisodeHash([recipient.tenantId,recipient.recipientKey,recipient.channel,recipient.recipientRef,recipient.revision])!==
           ruleEpisodeHash([state.decision.recipient.tenantId,state.decision.recipient.recipientKey,state.decision.recipient.channel,state.decision.recipient.recipientRef,state.decision.recipient.revision])||
           ruleEpisodeHash(intentPayload(cut,eligibleReasons(cut,recipient,Date.now())))!==state.decision.payloadHash)return 'unavailable';
-        if(binding.policyExecutionVersion===1)return this.providerExecution?.assess(job)??'unavailable';
+        if(binding.policyExecutionVersion!==undefined){
+          if(binding.policyExecutionVersion===1||binding.policyExecutionVersion===2)return this.providerExecution?.assess(job)??'unavailable';
+          return 'unavailable';
+        }
+        if(eligibleReasons(cut,recipient,Date.now()).some(reason=>'actionable' in reason))return 'unavailable';
         const valid=await store.transaction(job.tenantId,binding.occurrenceId,async tx=>{
           const head=await tx.get<RoutingHead>('i4.intent','head'),decision=await tx.get<NotificationDecision>('i4.decision',reference.decisionKey);
           return !!head&&head.status==='resolved'&&head.cutHash===hash&&!!decision&&decision.payloadHash===binding.payloadHash&&
@@ -191,7 +237,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     });
   }
   /** Internal owner ports for the policy timer; never serialized or exposed by RPC. */
-  timerOwners():{source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>;
+  timerOwners():{source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'|'readRetainedGenericInSession'>;
     prepared:Pick<PreparedPolicyMilestone,'prepareTimerEvidence'|'withTimerEvidence'|'sourceOpeningInSession'>}{
     return {source:this.source,prepared:this.preparedPolicy};
   }
@@ -220,13 +266,25 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   ledgerPolicyCapability(){return this.ledgerCapability;}
   healthEvaluationOwner(){return this.healthEvaluation;}
   predicateEvaluationOwner(){return this.predicateEvaluation;}
-  healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'>{return this.source;}
+  // SOURCE cut still requires V2-aware current-owner evidence. Do not advertise V2 until it is mounted.
+  v2NativeOccurrenceCapability():undefined{return undefined;}
+  v2GenericPointCapability(){return this.genericCapability;}
+  v2GenericInitialEffectsCapability(){return this.genericInitialEffectCapability;}
+  installGenericInitialEffects(staff:ResponsePolicyStaffOutboxDispatcher,opening:ResponsePolicyV2GenericLedgerOpening,
+    fact:ResponsePolicyGenericLedgerFactOwner,closure:ResponsePolicyGenericTaskClosureOwner){
+    if(this.genericInitialEffectCapability||!this.genericCapability||!this.providerExecution)
+      throw new Error('response_policy_v2_generic_effect_composition_unavailable');
+    this.genericInitialEffectCapability=bindV2GenericInitialEffects(this.connection,this.genericCapability,this.providerExecution,staff,opening,fact,closure);
+    return this.genericInitialEffectCapability;
+  }
+  healthSourceOwner():Pick<MongoNotificationSourceOwner,'readCurrentInSession'|'readRetainedGenericInSession'>{return this.source;}
   publishWatchlistClassification(event:import('../workflow/alerts-outbox.store').ClaimedAlertCreatedWorkflowEvent,receipt:unknown){return this.source.publishWatchlistClassification(event,receipt);}
   onModuleInit(){this.poller=startAdaptivePoller({activeIntervalMs:3000,maxIdleIntervalMs:30000},async()=>{
-    const turn=this.recoveryTurn++%(this.providerExecution?4:3);
+    const turn=this.recoveryTurn++%((this.providerExecution?4:3)+(this.v2Source?1:0));
     try{
       if(turn===0){const result=await this.recovery.recoverJoins(this.joinCursor);this.joinCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
       if(turn===1){const result=await this.recoverPolicy(this.policyCursor);this.policyCursor=result.next;return result.status==='processed_batch'&&result.hasMore;}
+      if(this.v2Source&&turn===(this.providerExecution?4:3)){const result=await this.v2Source.recoverPage();return result.processed===25;}
       if(turn===3)return this.providerExecution!.recoverPage();
       const result=await this.recovery.recover(this.cursor);this.cursor=result.next;return result.status==='processed_batch'&&result.hasMore;
     }catch{if(turn===0)this.joinCursor=null;else if(turn===1)this.policyCursor=null;else this.cursor=null;return false;}
@@ -234,9 +292,9 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   onModuleDestroy(){this.poller?.stop();this.poller=undefined;this.join.onModuleDestroy();this.policyDecision.onModuleDestroy();this.nativeEvidence?.onModuleDestroy();this.preparedPolicy.onModuleDestroy();this.policyWork.onModuleDestroy();}
   /** One bounded owner recovery page, also used by the adaptive scheduler. */
   async recoverPolicy(after:string|null=null){return this.recovery.recoverPolicy(after);}
-  captureInSession(session:ClientSession,input:SourceCaptureInput,catalog?:import('./source-owner/catalog-event-binding').CatalogCaptureSelection){return this.source.captureInSession(session,input,catalog);}
+  captureInSession(session:ClientSession,input:SourceCaptureInput,catalog?:import('./source-owner/catalog-event-binding').CatalogCaptureSelection,admission?:GenericHttpAdmissionInput){return this.source.captureInSession(session,input,catalog,admission);}
   captureUnlinkedInSession(session:ClientSession,input:{tenantId:string;eventId:string}){return this.source.captureUnlinkedInSession(session,input);}
-  classifyReplay(tenantId:string,eventId:string,registryId:string){return this.source.classifyReplay(tenantId,eventId,registryId);}
+  classifyReplay(tenantId:string,eventId:string,registryId:string,admission?:GenericHttpAdmissionInput){return this.source.classifyReplay(tenantId,eventId,registryId,admission);}
   completeLegacyAdmission(tenantId:string,eventId:string){return this.cutover.completeLegacyAdmission(tenantId,eventId);}
   async process(trigger:unknown){const resolved=await this.decisions.resolve(trigger);if(resolved.status!=='resolved')return resolved;
     return this.decisions.dispatch(trigger);}

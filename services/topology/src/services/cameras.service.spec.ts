@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CamerasService } from './cameras.service';
+import { cameraScopeUnitBoundary, fixtureAuthority } from './__fixtures__/camera-scope-command.fixture';
 
 function createLeanExec<T>(value: T) {
   const exec = jest.fn().mockResolvedValue(value);
@@ -31,7 +32,8 @@ describe('CamerasService capability settings', () => {
           return { ...state.camera };
         })),
       };
-      const session = {};
+      const boundary = cameraScopeUnitBoundary();
+      const { session } = boundary;
       const outbox: any = { withTransaction: jest.fn(async (_label, operation) => operation(session)), appendCameraUpsert: jest.fn() };
       const sites: any = { assertActive: jest.fn() };
       const registry: any = { upsert: jest.fn() };
@@ -39,16 +41,24 @@ describe('CamerasService capability settings', () => {
         { record: jest.fn() } as any, outbox, sites,
         { find: jest.fn(() => query(() => [state.floor])) } as any,
         { find: jest.fn(({ id }) => query(() => state.zones.filter((zone: any) => zone.id === id))) } as any,
-        { find: jest.fn(() => query(() => state.site ? [state.site] : [])) } as any);
-      return { service, state, model, outbox, sites, registry, session };
+        { find: jest.fn(() => query(() => state.site ? [state.site] : [])) } as any, boundary.commands as never, boundary.remote as never);
+      return { service, state, model, outbox, sites, registry, session, boundary };
     };
+
+    it('fails closed before camera mutation when current authority is missing', async () => {
+      const { service, model, boundary } = setup();
+      const scope = await service.resolveWriteScope(body, 'tenant-a');
+      await expect(service.upsert(body, 'tenant-a', 'actor-a', {}, undefined, scope)).rejects.toThrow('Camera authority is unavailable');
+      expect(boundary.commands.reserve).not.toHaveBeenCalled();
+      expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+    });
 
     it.each([undefined, null, 'zone-b'])('preserves omitted zone and persists explicit zone %j under the stable ID', async (zoneId) => {
       const { service, model, state, session } = setup();
       const input = { ...body, ...(zoneId !== undefined ? { zoneId } : {}) };
       const scope = await service.resolveWriteScope(input, 'tenant-a');
       expect(scope.destination.zoneId).toBe(zoneId === null ? undefined : zoneId ?? 'zone-a');
-      await service.upsert(input, 'tenant-a', 'actor-a', {}, undefined, scope);
+      await service.upsert(input, 'tenant-a', 'actor-a', {}, undefined, scope, { ...fixtureAuthority, actorId: 'actor-a' });
       expect(state.camera.id).toBe('stable-registry');
       expect(state.camera.zoneId).toBe(scope.destination.zoneId);
       expect(state.camera.labels).toEqual(['preserved']); expect(state.camera.permitted).toBe(false);
@@ -61,12 +71,12 @@ describe('CamerasService capability settings', () => {
       const { service, state, model } = setup(undefined);
       delete state.camera.zoneId;
       const assigned = { ...body, zoneId: 'zone-b' };
-      await service.upsert(assigned, 'tenant-a', 'actor', {}, undefined, await service.resolveWriteScope(assigned, 'tenant-a'));
+      await service.upsert(assigned, 'tenant-a', 'actor', {}, undefined, await service.resolveWriteScope(assigned, 'tenant-a'), { ...fixtureAuthority, actorId: 'actor' });
       expect(state.camera.zoneId).toBe('zone-b');
       state.camera = undefined;
       const scope = await service.resolveWriteScope(body, 'tenant-a');
       expect(scope.current).toBeUndefined();
-      await service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope);
+      await service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope, { ...fixtureAuthority, actorId: 'actor' });
       expect(model.findOneAndUpdate).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', id: body.id }, expect.any(Object), expect.objectContaining({ upsert: true }));
     });
 
@@ -91,26 +101,25 @@ describe('CamerasService capability settings', () => {
       if (variant === 'floor-parent') state.floor.siteId = 'other-site';
       if (variant === 'zone-parent') state.zones[0].floorId = 'other-floor';
       if (variant === 'new-collision') state.camera = { ...body, _id: 'concurrent-document' };
-      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope)).rejects.toThrow();
+      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope, fixtureAuthority)).rejects.toThrow();
       expect(model.findOneAndUpdate).not.toHaveBeenCalled(); expect(registry.upsert).not.toHaveBeenCalled();
       expect(outbox.appendCameraUpsert).not.toHaveBeenCalled();
     });
 
     it('requires an owner transaction and converts a conditional write miss to conflict', async () => {
-      const { service, model, outbox } = setup();
+      const { service, model, outbox, boundary } = setup();
       const scope = await service.resolveWriteScope(body, 'tenant-a');
-      outbox.withTransaction.mockImplementation(async (_label: unknown, operation: (session: unknown) => unknown) => operation(undefined));
-      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope)).rejects.toThrow('requires an owner transaction');
-      outbox.withTransaction.mockImplementation(async (_label: unknown, operation: (session: unknown) => unknown) => operation({}));
+      boundary.commands.apply.mockImplementationOnce(async (_block, _authorize, _cohort, mutation) => { await mutation(null as never); });
+      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope, fixtureAuthority)).rejects.toThrow('requires an owner transaction');
       model.findOneAndUpdate.mockReturnValue(createLeanExec(null));
-      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope)).rejects.toThrow('identity or parents changed');
+      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope, fixtureAuthority)).rejects.toThrow('identity or parents changed');
     });
 
     it.each([11000, 112])('converts owner write race %s to a conflict without projecting', async (code) => {
       const { service, model, registry, outbox } = setup();
       const scope = await service.resolveWriteScope(body, 'tenant-a');
       model.findOneAndUpdate.mockReturnValue({ lean: () => ({ exec: async () => { throw { code }; } }) });
-      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope)).rejects.toThrow('identity or parents changed');
+      await expect(service.upsert(body, 'tenant-a', 'actor', {}, undefined, scope, fixtureAuthority)).rejects.toThrow('identity or parents changed');
       expect(registry.upsert).not.toHaveBeenCalled(); expect(outbox.appendCameraUpsert).not.toHaveBeenCalled();
     });
   });
@@ -157,9 +166,7 @@ describe('CamerasService capability settings', () => {
     expect(find).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'local-only' });
   });
   const createTopologySyncOutbox = () => ({
-    withTransaction: jest
-      .fn()
-      .mockImplementation(async (_label, operation) => operation(undefined)),
+    withTransaction: jest.fn().mockRejectedValue(new Error('unexpected unguarded transaction')),
     appendCameraUpsert: jest.fn().mockResolvedValue(undefined),
     appendCameraDelete: jest.fn().mockResolvedValue(undefined),
   });
@@ -212,6 +219,7 @@ describe('CamerasService capability settings', () => {
     };
     const topologySyncOutbox = createTopologySyncOutbox();
     jest.spyOn(Date, 'now').mockReturnValue(1_717_171_717_000);
+    const boundary = cameraScopeUnitBoundary();
 
     const service = new CamerasService(
       cameraModel,
@@ -219,7 +227,7 @@ describe('CamerasService capability settings', () => {
       runtimeConfigRefresh as any,
       policyAudit as any,
       topologySyncOutbox as any,
-     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never, undefined, undefined, undefined, boundary.commands as never, boundary.remote as never);
 
     const result = await service.upsert(
       {
@@ -239,7 +247,7 @@ describe('CamerasService capability settings', () => {
         sourceIp: '203.0.113.9',
         userAgent: 'jest',
       },
-      'admin@example.com',
+      'admin@example.com', undefined, { ...fixtureAuthority, actorId: 'admin-user' },
     );
 
     expect(cameraModel.findOneAndUpdate).toHaveBeenCalledWith(
@@ -274,7 +282,7 @@ describe('CamerasService capability settings', () => {
       }),
     );
     expect(topologySyncOutbox.appendCameraUpsert).toHaveBeenCalledWith(
-      undefined,
+      boundary.session,
       'demo',
       updatedCamera,
     );
@@ -311,6 +319,7 @@ describe('CamerasService capability settings', () => {
       record: jest.fn().mockResolvedValue(undefined),
     };
     const topologySyncOutbox = createTopologySyncOutbox();
+    const boundary = cameraScopeUnitBoundary();
 
     const service = new CamerasService(
       cameraModel,
@@ -325,7 +334,7 @@ describe('CamerasService capability settings', () => {
       } as any,
       policyAudit as any,
       topologySyncOutbox as any,
-     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never, undefined, undefined, undefined, boundary.commands as never, boundary.remote as never);
 
     await service.upsert(
       {
@@ -339,6 +348,7 @@ describe('CamerasService capability settings', () => {
       },
       'demo',
       'admin-user',
+      {}, undefined, undefined, { ...fixtureAuthority, actorId: 'admin-user' },
     );
 
     expect(cameraModel.findOneAndUpdate).toHaveBeenCalledWith(
@@ -374,12 +384,13 @@ describe('CamerasService capability settings', () => {
     };
     const aiRegistry = { upsert: jest.fn().mockResolvedValue(undefined) };
     const outbox = createTopologySyncOutbox();
+    const boundary = cameraScopeUnitBoundary();
     const service = new CamerasService(cameraModel, aiRegistry as any,
       { requestRefresh: jest.fn().mockResolvedValue(undefined) } as any,
       { record: jest.fn().mockResolvedValue(undefined) } as any, outbox as any,
-      { assertActive: jest.fn().mockResolvedValue(undefined) } as any);
+      { assertActive: jest.fn().mockResolvedValue(undefined) } as any, undefined, undefined, undefined, boundary.commands as never, boundary.remote as never);
     const result = await service.upsert({ id: 'stable-registry-id', agentId: 'floor-a',
-      cameraId: 'cam-1', siteId: 'site-1', name: 'Renamed', ...input }, 'demo');
+      cameraId: 'cam-1', siteId: 'site-1', name: 'Renamed', ...input }, 'demo', 'system', {}, undefined, undefined, { ...fixtureAuthority, actorId: 'system' });
     expect(result).toMatchObject({ id: 'stable-registry-id', name: 'Renamed', labels, permitted });
     expect(result?.zoneId).toBe(zoneId);
     const update = cameraModel.findOneAndUpdate.mock.calls[0][1];
@@ -392,6 +403,6 @@ describe('CamerasService capability settings', () => {
       expect(result).not.toHaveProperty('zoneId');
     }
     expect(aiRegistry.upsert).toHaveBeenCalledWith(result);
-    expect(outbox.appendCameraUpsert).toHaveBeenCalledWith(undefined, 'demo', result);
+    expect(outbox.appendCameraUpsert).toHaveBeenCalledWith(boundary.session, 'demo', result);
   });
 });

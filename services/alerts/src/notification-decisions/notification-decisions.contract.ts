@@ -90,6 +90,8 @@ export interface NotificationStore{
   inSession<T>(tenantId:string,id:string,session:ClientSession,work:(tx:NotificationTransaction)=>Promise<T>):Promise<T>;
 }
 export interface OccurrenceAuthority{
+  /** Optional owner lookup; this does not itself authorize a notification. */
+  isGeneric?(trigger:Trigger,references:ActionableReference[]):Promise<boolean>;
   /** Local same-owner reads/fences only. Root calls capture from the actual source-actionable or I3 actionable transaction. */
   assertTriggerInSession(tx:NotificationTransaction,fact:OwnerActionableFact,trigger:Trigger):Promise<boolean>;
   /** Must include currentActionable readback for EVERY exact reference and the genuine closed reason cut. */

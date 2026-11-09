@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { AgentsService } from './agents.service';
 import { CamerasService } from './cameras.service';
@@ -130,40 +130,38 @@ export class DayOneTopologyBootstrapService {
     private readonly runtimeConfigRefresh: RuntimeConfigRefreshService,
   ) {}
 
-  async applySeed(seed: DayOneTopologySeed) {
-    const tenantId = seed.tenantId;
-
-    await this.sites.upsert(seed.site, tenantId);
-    await this.agents.create(seed.agent, tenantId);
-
-    for (const zone of seed.zones) {
-      await this.zones.upsert(zone, tenantId);
-    }
-
-    for (const camera of seed.cameras) {
-      await this.cameras.upsert(camera, tenantId, BOOTSTRAP_ACTOR, {
-        writeSource: 'helm-day-one-topology-bootstrap',
-      });
-    }
-
-    const refresh = await this.runtimeConfigRefresh.requestRefresh(
-      ['processor', 'transcoder'],
-      'day-one.topology.bootstrap',
-      tenantId,
-    );
-    await this.runtimeConfigRefresh.waitForAppliedGeneration(
-      ['processor', 'transcoder'],
-      refresh.generation,
-      120_000,
-    );
-
-    return {
-      tenantId,
-      siteId: seed.site.id,
-      agentId: seed.agent.id,
-      cameras: seed.cameras.map((camera) => camera.cameraId),
-    };
+  /** Read-only compatibility: never treat an audit label as machine authority. */
+  private async existingSeedMatches(seed:DayOneTopologySeed):Promise<boolean>{
+    try{
+      const [sites,agents,zones,cameras]=await Promise.all([
+        this.sites.list(seed.tenantId),this.agents.list({limit:5001},seed.tenantId),
+        this.zones.list(seed.tenantId),this.cameras.list({limit:5001},seed.tenantId),
+      ]);
+      if(sites.data.length>5000||agents.data.length>5000||agents.meta.count>5000||zones.length>5000||cameras.data.length>5000)return false;
+      // Runtime timestamps and audit labels are not desired topology configuration.
+      const same=(actual:unknown,expected:unknown):boolean=>{
+        if(Array.isArray(expected))return Array.isArray(actual)&&actual.length===expected.length&&expected.every((item,i)=>same(actual[i],item));
+        if(expected&&typeof expected==='object'){
+          if(!actual||typeof actual!=='object'||Array.isArray(actual))return false;
+          return Object.entries(expected).filter(([key])=>!['lastSeen','updatedAt','updatedBy'].includes(key))
+            .every(([key,value])=>same((actual as Record<string,unknown>)[key],value));
+        }
+        return actual===expected;
+      };
+      const unique=<T extends {id:string}>(rows:T[],id:string)=>{const found=rows.filter(row=>row.id===id);return found.length===1?found[0]:null;};
+      const site=unique(sites.data,seed.site.id),agent=unique(agents.data,seed.agent.id);
+      if(!site||site.status==='archived'||!same(site,seed.site)||!agent||!same(agent,seed.agent))return false;
+      if(new Set(seed.zones.map(row=>row.id)).size!==seed.zones.length||new Set(seed.cameras.map(row=>row.id)).size!==seed.cameras.length)return false;
+      return seed.zones.every(row=>{const actual=unique(zones,row.id);return !!actual&&same(actual,row);})&&
+        seed.cameras.every(row=>{const actual=unique(cameras.data,row.id);return !!actual&&same(actual,row);});
+    }catch{return false;}
   }
+
+  async applySeed(seed: DayOneTopologySeed) {
+    if(!await this.existingSeedMatches(seed))throw new ServiceUnavailableException('Day-one topology bootstrap requires verified machine authority');
+    return {tenantId:seed.tenantId,siteId:seed.site.id,agentId:seed.agent.id,cameras:seed.cameras.map(camera=>camera.cameraId),verification:'existing_read_only' as const};
+  }
+
 }
 
 function normalizeDayOneTopologySeed(input: RawSeed): DayOneTopologySeed {

@@ -56,6 +56,47 @@ it('renders real incident detail counts through EN/AR switches and opens the ori
   await act(async () => { await changeAppLanguage('en', 'en-US'); });
   expect(view.getByText('93 detections')).toBeTruthy();
 });
+it('shows owner decision time and source assurance on the actual incident detail in English and Arabic', async () => {
+  services.api.getIncident.mockResolvedValueOnce({ ok: true, meta: {}, data: { ...incident, id: 'group-7', policyResponses: [{
+    version: 1, decisionId: 'decision-a', policyName: 'Custom pair', occurredAt: 2000, occurredAtAuthority: 'owner_decision',
+    incidentIds: ['group-7'], facts: [
+      { id: 'fact-a', incidentId: 'group-7', eventName: 'Custom A', sourceAt: 1000, sourceTimeAssurance: 'producer_reported_unverified' },
+      { id: 'fact-b', incidentId: 'group-7', eventName: 'Custom B', sourceAt: 1100, sourceTimeAssurance: 'producer_reported_bounded' },
+    ],
+  }] } as typeof incident });
+  const view = wrap(<IncidentDetailScreen incidentId="group-7" onBack={jest.fn()} onOpenEvent={jest.fn()} />);
+  await view.findByText('Response policy: Custom pair');
+  expect(view.getByText('Physical event order may be unknown.')).toBeTruthy();
+  expect(view.queryByText(/^First seen:/)).toBeNull();
+  expect(view.getByText(/^Decision time:/)).toBeTruthy();
+  expect(view.getByText(/^Custom A · source-reported time:/)).toBeTruthy();
+  expect(view.getByText('Source time accuracy is not verified; event order may be unknown.')).toBeTruthy();
+  expect(view.getByText('Source time was accepted under a bounded timing contract; event order may still be unknown.')).toBeTruthy();
+  await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
+  expect(view.getByText('سياسة الاستجابة: Custom pair')).toBeTruthy();
+  expect(view.getByText('دقة وقت المصدر غير مؤكدة؛ قد يكون ترتيب الأحداث غير معروف.')).toBeTruthy();
+});
+it('preserves a legacy response without asserting decision authority or time assurance', async () => {
+  services.api.getIncident.mockResolvedValueOnce({ ok: true, meta: {}, data: { ...incident, id: 'group-7', policyResponse: {
+    version: 1, decisionId: 'decision-old', policyName: 'Legacy', occurredAt: 2000,
+    incidentIds: ['group-7'], facts: [{ id: 'fact-old', incidentId: 'group-7', eventName: 'Legacy event', sourceAt: 1000 }],
+  } } as typeof incident });
+  const view = wrap(<IncidentDetailScreen incidentId="group-7" onBack={jest.fn()} onOpenEvent={jest.fn()} />);
+  await view.findByText('Response policy: Legacy');
+  expect(view.getByText(/^Response time:/)).toBeTruthy();
+  expect(view.getByText('Source time assurance was not provided; event order may be unknown.')).toBeTruthy();
+  expect(view.queryByText(/^Decision time:/)).toBeNull();
+});
+it('keeps an incident usable while hiding a response with unknown timing assurance', async () => {
+  services.api.getIncident.mockResolvedValueOnce({ ok: true, meta: {}, data: { ...incident, id: 'group-7', policyResponses: [{
+    version: 1, decisionId: 'decision-bad', policyName: 'Do not show', occurredAt: 2000,
+    incidentIds: ['group-7'], facts: [{ id: 'fact-bad', incidentId: 'group-7', eventName: 'Unknown', sourceAt: 1000, sourceTimeAssurance: 'unexpected' }],
+  }] } as typeof incident });
+  const view = wrap(<IncidentDetailScreen incidentId="group-7" onBack={jest.fn()} onOpenEvent={jest.fn()} />);
+  await view.findByText('Response details are unavailable.');
+  expect(view.getByText('93 detections')).toBeTruthy();
+  expect(view.queryByText('Response policy: Do not show')).toBeNull();
+});
 it('matches the current localized standard title in the local search path, and keeps human title/name matches without matching raw codes', async () => {
   const alert = projectAlert({ id: 'event-7', title: 'cameras_offline', typeKey: 'cameras_offline', cameraId: 'camera-7', siteId: 'site-2', severity: 'high', status: 'open' }, names)!;
   const view = wrap(<AlertsListScreen state={{ status: 'ready', data: [alert], error: null, truncated: null }} categoryChips={[]} severityChips={[]} criticalCount={null} filterActive={false} onSelectCategory={jest.fn()} onSelectSeverity={jest.fn()} onOpenAlert={jest.fn()} onOpenFilter={jest.fn()} onRetry={jest.fn()} />);

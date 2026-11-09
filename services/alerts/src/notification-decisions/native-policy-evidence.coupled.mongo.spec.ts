@@ -1,5 +1,6 @@
 import {errorMonitor} from 'node:events';
 import {RuleMilestoneV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 import {mapPredicateTransition} from './predicate-transition-mapping';
 // Cloud-only real D4 writer/readback, capture receipt persistence, policy store and evaluator.
 // Configured issuer, kernel samples, human authorisation and Alerts incident/SOURCE binding are fixture boundaries.
@@ -177,6 +178,23 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
     expect(evaluateResponsePolicy(p,state(stale.inputs.map(input=>input.fact)),wall).decisions).toEqual([]);
   },180000);
 
+  it('reads a V2 rule policy through the genuine native clock and rejects foreign or missing clock evidence',async()=>{
+    await configure(true);await fresh('crowd',20,12);await fresh('queue',1000,6);
+    const opening=await original(),legacy=selected(),{windowMs:unused,...base}=legacy;void unused;
+    const v2=ResponsePolicyV2Schema.parse({...base,schemaVersion:'responsePolicyV2',clear:'manual',stages:[{
+      ...base.stages[0],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'crowd'}}
+    }]});
+    const adapter=new NativePolicyEvidenceAdapter(ports(),()=>wall),evidence=await adapter.prepare(v2,projection,opening);
+    expect(evidence.inputs).toHaveLength(1);
+    expect(evidence.inputs[0].fact.sourceId).toBe('native-rule');
+    expect(evidence.inputs[0].fact.registryId).toBe('resource-a');
+    expect(evidence.inputs[0].fact.status).toBe('active');
+    expect(evidence.inputs[0].fact.clockVerified).toBe(true);
+    await expect(adapter.prepare({...v2,tenantId:'foreign'},projection,opening)).rejects.toThrow();
+    await expect(new NativePolicyEvidenceAdapter({...ports(),readCaptureClockReceipt:async()=>({data:null})},()=>wall)
+      .prepare(v2,projection,opening)).rejects.toThrow();
+  },180000);
+
   it('derives a bounded later ANY predicate point from real captured cuts without creating another episode',async()=>{
     // Analytics owner/capture is real. SOURCE/incident identifiers remain this fixture's explicit synthetic boundary.
     await configure(true,false,'any');await fresh('crowd',20,0);await fresh('queue',1020,6);const opening=await original();
@@ -259,8 +277,11 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
         withEvidence:async<T>(_evidence:unknown,_operation:unknown,work:(check:(session:import('mongoose').ClientSession)=>Promise<boolean>)=>Promise<T>)=>work(async()=>true),
         runInSession:async<T>(tx:PolicyTransaction,_evidence:unknown,work:(wrapped:PolicyTransaction)=>Promise<T>)=>{wrappedTransactions.push(tx);return work(tx);},
         captureInSession:captured};
-      await new PreparedPolicyTimer(alerts,{} as NotificationRuntime,operations as unknown as PreparedPolicyOperation,owner).process(p.tenantId,p.policyId,value.id,
+      const unavailableSource=jest.fn(async()=>{throw new Error('fixture_source_unavailable');});
+      const runtime={timerOwners:()=>({source:{readCurrentInSession:unavailableSource}})} as unknown as NotificationRuntime;
+      await new PreparedPolicyTimer(alerts,runtime,operations as unknown as PreparedPolicyOperation,owner).process(p.tenantId,p.policyId,value.id,
         {caseVersion:value.version,timerGeneration:value.timerGeneration,dueAt:value.dueAt!,attemptGeneration:0});
+      expect(unavailableSource).not.toHaveBeenCalled();
     };
     for(let index=1;index<150;index++)await fresh('crowd',20+Math.round(index*480000/299),12,index);
     writer=new MeasurementV2Service(analytics,issuer);readback=new MeasurementRuleReadback(analytics);prepared=await adapter().prepare(p,projection,opening);

@@ -31,7 +31,7 @@ export class NativePolicyRuntimeWriterFixture {
   private rpc!:MeasurementRuleReadbackController;private immutableRpc!:MeasurementRuleImmutableCutController;
   constructor(readonly start:number,private readonly setWall:(wall:number)=>void){}
   model(name:string){return this.connection.model<Record<string,any>>(name);}
-  async initialize(uri:string,combinedAny=false){
+  async initialize(uri:string,combinedAny=false,secondRule=false,initialGrantMs=1800000){
     if(!process.env.BUILD_ID)throw new Error('owned_cloud_mongo_required');
     this.connection=await createConnection(uri,{dbName:this.name}).asPromise();
     const config=this.connection.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
@@ -39,18 +39,28 @@ export class NativePolicyRuntimeWriterFixture {
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await this.connection.model(name,schema).createIndexes();
     this.projector=new MeasurementConfigProjectionService(config);await this.projector.onModuleInit();
     this.handoff=await configuredHandoffOwnerFixture(uri,this.projector);
-    await this.handoff.reset();
+    // The nested owner fixture must not replace the caller's shared RPC identity on reopen.
+    const callerToken=process.env.INTERNAL_SERVICE_TOKEN,callerTokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    try{await this.handoff.reset();}finally{
+      if(callerToken!==undefined||callerTokenFile!==undefined){
+        if(callerToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=callerToken;
+        if(callerTokenFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=callerTokenFile;
+      }
+    }
     const raw=projectionFixture(),rule=raw.rules[0];
     this.projection=MeasurementConfigProjectionV2Schema.parse({...raw,
       bindings:raw.bindings.map(binding=>({...binding,currentAnalyticsEnabled:false,historyAnalyticsEnabled:false})),
       rules:[{...rule,ruleId:'native-rule',ruleRevisionId:'native-rule-revision',measurementBindingIds:combinedAny?['crowd','queue']:['crowd'],alertTypeKey:'person_down',
         condition:{operator:combinedAny?'any':'all',predicates:[{predicate:'occupancy_count',purpose:'operational',comparison:'gte',value:10},
           ...(combinedAny?[{predicate:'queue_depth',purpose:'operational',comparison:'gte',value:5}]:[])]},
-        evaluationPolicy:{version:1,mode:'configured_affected_rules',maxAgeMs:10000,maxSkewMs:3000}}],
-      geometryRevisionIdByRuleId:{'native-rule':'geometry-rev1'}});
+        evaluationPolicy:{version:1,mode:'configured_affected_rules',maxAgeMs:10000,maxSkewMs:3000}},
+        ...(secondRule?[{...rule,ruleId:'other-rule',ruleRevisionId:'other-rule-revision',measurementBindingIds:['crowd'],alertTypeKey:'person_down',
+          condition:{operator:'all',predicates:[{predicate:'occupancy_count',purpose:'operational',comparison:'gte',value:20}]},
+          evaluationPolicy:{version:1,mode:'configured_affected_rules',maxAgeMs:10000,maxSkewMs:3000}}]:[])],
+      geometryRevisionIdByRuleId:{'native-rule':'geometry-rev1',...(secondRule?{'other-rule':'geometry-rev1'}:{})}});
     await this.projector.project('tenant-a',this.projection);
     this.fence={tenantId:'tenant-a',registryId:'resource-a',assignmentId:'native-assignment',measurementBindingIds:combinedAny?['crowd','queue']:['crowd'],publisherId:'native-publisher',
-      installationRef:'native-installation',sessionEpoch:1,sourceInstanceId:'native-source',workGeneration:1,state:'active',expiresAt:new Date(this.start+1800000).toISOString()};
+      installationRef:'native-installation',sessionEpoch:1,sourceInstanceId:'native-source',workGeneration:1,state:'active',expiresAt:new Date(this.start+initialGrantMs).toISOString()};
     this.projections.set(this.fence.registryId,this.projection);this.fences.set(this.fence.registryId,this.fence);
     const proof=(registryId:string)=>{const fence=this.fences.get(registryId);if(!fence)throw new Error('fixture_unknown_work');
       return {contractVersion:CONFIGURED_EVALUATION_CONTRACT,capabilityVersion:1 as const,authorityRef:'fixture-issued',fence,
@@ -84,6 +94,15 @@ export class NativePolicyRuntimeWriterFixture {
     realtimeNs:String(BigInt(this.start+offset)*1000000n),monotonicBeforeNs:String(BigInt(1000+offset)*1000000n),
     monotonicAfterNs:String(BigInt(1000+offset)*1000000n+1000n),maxErrorUs:500,precisionUs:1,resolutionNs:1000 as const};}
   async fresh(offset:number,value=12,registryId=this.fence.registryId){return this.freshBinding('crowd',offset,value,registryId);}
+  async rotateWork(expiresAt:number){
+    const previous=this.fence,next={...previous,workGeneration:previous.workGeneration+1,expiresAt:new Date(expiresAt).toISOString()};
+    const grant={authorityEventId:'native-work-grant-next',expectedGeneration:previous.workGeneration,fence:next};
+    await this.writer.installMeasurementWork({...grant,payloadHash:createHash('sha256').update(measurementWorkCanonical(grant)).digest('hex')});
+    this.fence=next;this.fences.set(next.registryId,next);
+    await this.model('MeasurementWorkFence').updateOne({tenantId:'tenant-a',kind:'binding',registryId:next.registryId,measurementBindingId:'crowd'},
+      {$set:{configuredEvaluationContract:CONFIGURED_EVALUATION_CONTRACT,configuredEvaluationAuthorityRef:'fixture-issued'}});
+    return grant;
+  }
   async freshBinding(bindingId:'crowd'|'queue',offset:number,value:number,registryId=this.fence.registryId){
     const fence=this.fences.get(registryId),projection=this.projections.get(registryId);if(!fence||!projection)throw new Error('fixture_registry_missing');
     this.setWall(this.start+offset+50);const binding=projection.bindings.find(row=>row.measurementBindingId===bindingId)!,eventId=`native-${randomUUID()}`;
@@ -109,11 +128,11 @@ export class NativePolicyRuntimeWriterFixture {
     const original=decision?.originalEffects?.effects.find((value:any)=>value.operation==='open');
     return {receipt,milestone,open:RuleEpisodeOpenSchema.parse(original?.legacyPayload)};
   }
-  async closeEpisode(offset:number,registryId=this.fence.registryId){
+  async closeEpisode(offset:number,registryId=this.fence.registryId,ruleId='native-rule'){
     await this.fresh(offset,0,registryId);
     const clearMs=this.projections.get(registryId)!.rules[0].episodePolicy.clearDurationSeconds*1000;
     if(clearMs>0)await this.fresh(offset+clearMs+1,0,registryId);
-    const row=await this.model('AnalyticsBusinessOutbox').findOne({protocol:'rule_milestone_v1',registryId,ruleId:'native-rule','payload.kind':'closed'}).sort({_id:-1}).lean().exec();
+    const row=await this.model('AnalyticsBusinessOutbox').findOne({protocol:'rule_milestone_v1',registryId,ruleId,'payload.kind':'closed'}).sort({_id:-1}).lean().exec();
     if(!row)throw new Error('fixture_native_close_missing');
     const decision=await this.model('MeasurementRuleDecision').findOne({decisionId:row.payload.checkpoint.checkpointId}).lean().exec();
     const effect=decision?.originalEffects?.effects.find((value:any)=>value.operation==='close');

@@ -1,12 +1,14 @@
 import {staffSourceAnchor} from '../notification-decisions/staff-source-anchor';
 import {NotificationRuntime} from '../notification-decisions/notification-runtime';
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import type { Connection, Model } from 'mongoose';
 import { z } from 'zod';
 import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared/dist/domain/adaptive-poller';
 import { ResponsePolicyResultV1Schema, RESPONSE_POLICY_CHANGED_EVENT, RESPONSE_POLICY_STAFF_EVENT } from '@veyviz/contracts/dist/response-policy-result-v1';
-import { StaffTaskAssignResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
+import { StaffTaskAssignResultSchema, StaffTaskAssignV2BodySchema, type StaffTaskAssignV2Body } from '@veyviz/contracts/dist/staff-follow-up-v1';
+import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
+import { createHash } from 'node:crypto';
 import { AppService } from '../app.service';
 import { AlertsOutboxStore, ALERTS_OUTBOX_MODEL, type AlertsWorkflowOutboxEntity } from '../workflow/alerts-outbox.store';
 import { AlertTriageGenerationEntity } from '../models/alert-triage.model';
@@ -16,12 +18,28 @@ import { ResponsePolicyFollowUpDispatcher } from './response-policy-follow-up-di
 import { PolicyFactSchema, ResponsePolicyV1Schema, policyHash, policyWithdrawalCutoff, ref, type ActionableFact, type CaseState, type Head, type PolicyStore, type PolicyTransaction } from './response-policy.contract';
 import { ResponsePolicyFollowUpAuthorizer } from './response-policy-follow-up-authorizer';
 import { ResponsePolicyRuntimeAdmission } from './response-policy-runtime-admission';
+import {ResponsePolicyV2GenericLedgerOpening} from './response-policy-v2-generic-ledger-opening';
+import {GenericStaffEventSchema,authorizeGenericStaffStage,authorizeGenericStaffStageInSession,readGenericStaffCase,recordGenericStaffStage,type GenericStaffEvent} from './response-policy-generic-staff-dispatch';
+import {GENERIC_TASK_CLOSURE_EVENT} from './response-policy-generic-ledger-fact.owner';
+import {ResponsePolicyGenericTaskClosureOwner} from './response-policy-generic-task-closure.owner';
 
 export { RESPONSE_POLICY_STAFF_EVENT };
 const staffEvent = z.object({ version: z.literal(1), tenantId: ref, policyId: ref, policyRevision: z.number().int().positive().safe(), decisionId: ref, caseId: ref,
   factId: ref, incidentId: ref, registryId: ref, ruleId: ref, episodeId: ref, sourceEventId: ref, openingAlertId: ref }).strict();
 type StaffEvent = z.infer<typeof staffEvent>;
-type StaffAttempt = { version: 1; state: 'executing'; event: StaffEvent; policy: z.infer<typeof ResponsePolicyV1Schema>; requestHash: string; stageId: string; anchorHash?:string };
+type StaffAttempt = { version: 1 | 2; state: 'executing'; event: StaffEvent; policy: z.infer<typeof ResponsePolicyV1Schema>; requestHash: string; stageId: string; anchorHash?:string; body?: StaffTaskAssignV2Body; digest?: string };
+function validAttempt(attempt: StaffAttempt, event: StaffEvent) {
+  if (attempt.state !== 'executing' || policyHash(attempt.event) !== policyHash(event) || !attempt.stageId) return false;
+  if (attempt.version === 1) return attempt.requestHash === policyHash(attempt.anchorHash ? [event,attempt.policy,attempt.stageId,attempt.anchorHash] : [event,attempt.policy,attempt.stageId]);
+  const body=StaffTaskAssignV2BodySchema.safeParse(attempt.body), followUp=attempt.policy.followUp;
+  return attempt.version === 2 && !!attempt.anchorHash && body.success && !('sourceKind' in body.data.opening) && !!followUp &&
+    body.data.decisionId===event.decisionId && body.data.opening.incidentId===event.incidentId && body.data.opening.registryId===event.registryId &&
+    body.data.opening.ruleId===event.ruleId && body.data.opening.episodeId===event.episodeId && body.data.opening.openingAlertId===event.openingAlertId &&
+    body.data.opening.sourceEventId===event.sourceEventId && body.data.workflowId===followUp.workflowId && body.data.revision===followUp.taskPolicyRevision &&
+    body.data.ownerId===followUp.ownerId && body.data.backupId===followUp.backupId &&
+    attempt.digest===ruleEpisodeHash({version:2,tenantId:event.tenantId,body:body.data}) &&
+    attempt.requestHash===policyHash([event,attempt.policy,attempt.stageId,attempt.anchorHash,body.data,attempt.digest]);
+}
 type HandoffAuthority = { currentForStaffHandoff(tenantId: string, policy: z.infer<typeof ResponsePolicyV1Schema>, tx: PolicyTransaction, allowed: ReadonlySet<string>): Promise<boolean> };
 
 type AnchorReader=(tx:PolicyTransaction,actionable:ActionableFact)=>Promise<{factId:string;originHash:string;joinHash:string;sourceCompletionHash:string}>;
@@ -61,7 +79,7 @@ export async function beginStaffDecision(store: PolicyStore, event: StaffEvent, 
     const previous=await tx.get<StaffAttempt>('staff-follow-up-attempt',event.decisionId);
     if(previous){
       const policy=ResponsePolicyV1Schema.parse(previous.policy);
-      if(previous.version!==1||previous.state!=='executing'||policyHash(previous.event)!==policyHash(event)||!previous.stageId||previous.requestHash!==policyHash(previous.anchorHash?[event,policy,previous.stageId,previous.anchorHash]:[event,policy,previous.stageId]))throw new Error('staff_attempt_conflict');
+      if(!validAttempt({...previous,policy},event))throw new Error('staff_attempt_conflict');
       return {...previous,policy};
     }
     const policy = await readStaffDecision(tx, event,anchorReader);
@@ -73,19 +91,38 @@ export async function beginStaffDecision(store: PolicyStore, event: StaffEvent, 
     const decision = ResponsePolicyResultV1Schema.parse(await tx.get('response-result-decision', event.decisionId));
     const anchor=await tx.get<unknown>('i4.staff-source-anchor',event.decisionId);if(!anchor)throw new Error('staff_decision_unavailable');
     const anchorHash=policyHash(anchor);
-    const attempt: StaffAttempt = { version: 1, state: 'executing', event, policy, requestHash: policyHash([event,policy,decision.stageId,anchorHash]),stageId:decision.stageId,anchorHash };
+    const followUp=policy.followUp!;
+    const body=StaffTaskAssignV2BodySchema.parse({decisionId:event.decisionId,opening:{incidentId:event.incidentId,siteId:opening.siteId,
+      registryId:event.registryId,ruleId:event.ruleId,episodeId:event.episodeId,openingAlertId:event.openingAlertId,sourceEventId:event.sourceEventId},
+      workflowId:followUp.workflowId,revision:followUp.taskPolicyRevision,ownerId:followUp.ownerId,...(followUp.backupId?{backupId:followUp.backupId}:{})});
+    const digest=ruleEpisodeHash({version:2,tenantId:event.tenantId,body});
+    const attempt: StaffAttempt = { version: 2, state: 'executing', event, policy, requestHash: policyHash([event,policy,decision.stageId,anchorHash,body,digest]),stageId:decision.stageId,anchorHash,body,digest };
     await tx.append('staff-follow-up-attempt', event.decisionId, attempt);
     return attempt;
   });
 }
 
-type ReceiptWorkspace = { fence(tx: PolicyTransaction, event: StaffEvent): Promise<void>; changed(tx: PolicyTransaction, event: StaffEvent, incidentId:string, registryIds: string[]): Promise<void> };
+async function authorizeNewStaffEffect(store:PolicyStore,attempt:StaffAttempt,app:AppService,authority:ResponsePolicyFollowUpAuthorizer,workspace:ReceiptWorkspace,handoff?:HandoffAuthority,anchorReader?:AnchorReader) {
+  const event=attempt.event;
+  return store.transaction(event.tenantId,event.policyId,async tx=>{
+    await workspace.fence(tx,event);
+    const stored=await tx.get<StaffAttempt>('staff-follow-up-attempt',event.decisionId);
+    if(!stored||stored.version!==2||!validAttempt(stored,event)||stored.requestHash!==attempt.requestHash||!stored.body||!tx.session?.inTransaction())throw new Error('staff_authority_unavailable');
+    const policy=await readStaffDecision(tx,event,anchorReader);
+    if(policyHash(policy)!==policyHash(stored.policy))throw new Error('staff_authority_unavailable');
+    const opening=await app.verifiedRuleEpisodeForTriage({tenantId:event.tenantId,incidentId:event.incidentId,registryId:event.registryId,ruleId:event.ruleId,episodeId:event.episodeId},tx.session);
+    if(opening.registryId!==stored.body.opening.registryId||opening.siteId!==stored.body.opening.siteId||opening.openingAlertId!==stored.body.opening.openingAlertId||opening.sourceEventId!==stored.body.opening.sourceEventId||
+      !handoff||!await handoff.currentForStaffHandoff(event.tenantId,policy,tx,new Set(policy.selectors.flatMap(selector=>selector.registryIds)))||!await authority.validate(policy))throw new Error('staff_authority_unavailable');
+  });
+}
+
+type ReceiptWorkspace = { fence(tx: PolicyTransaction, event: StaffEvent|GenericStaffEvent): Promise<void>; changed(tx: PolicyTransaction, event: StaffEvent|GenericStaffEvent, incidentId:string, registryIds: string[]): Promise<void> };
 export async function recordStaffReceipt(store: PolicyStore, attempt: StaffAttempt, raw: unknown, workspace: ReceiptWorkspace) {
   const receipt = StaffTaskAssignResultSchema.parse(raw), event = attempt.event;
   return store.transaction(event.tenantId, event.policyId, async tx => {
     await workspace.fence(tx, event);
     const stored = await tx.get<StaffAttempt>('staff-follow-up-attempt', event.decisionId);
-    if (!stored || stored.version !== 1 || stored.state !== 'executing' || stored.requestHash !== attempt.requestHash || stored.requestHash !== policyHash(stored.anchorHash?[stored.event,stored.policy,stored.stageId,stored.anchorHash]:[stored.event,stored.policy,stored.stageId]) || policyHash(stored.event) !== policyHash(event)) throw new Error('staff_attempt_conflict');
+    if (!stored || !validAttempt(stored,event) || stored.requestHash !== attempt.requestHash) throw new Error('staff_attempt_conflict');
     const existing = await tx.get<unknown>('staff-follow-up-receipt', event.decisionId);
     if (existing && policyHash(existing) !== policyHash(receipt)) throw new Error('staff_receipt_conflict');
     if (!existing) await tx.append('staff-follow-up-receipt', event.decisionId, receipt);
@@ -125,10 +162,15 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
   private readonly outboxModel: Model<AlertsWorkflowOutboxEntity>;
   private poller?: AdaptivePoller;
   private draining = false;
-  constructor(private readonly outbox: AlertsOutboxStore, private readonly app: AppService, @InjectConnection() private readonly connection: Connection, private readonly handoff: ResponsePolicyRuntimeAdmission,private readonly runtime?:NotificationRuntime) {
+  constructor(private readonly outbox: AlertsOutboxStore, private readonly app: AppService, @InjectConnection() private readonly connection: Connection, private readonly handoff: ResponsePolicyRuntimeAdmission,private readonly runtime?:NotificationRuntime,@Optional() private readonly genericOpening?:ResponsePolicyV2GenericLedgerOpening,@Optional() private readonly genericClosure?:ResponsePolicyGenericTaskClosureOwner) {
     this.store = new MongoResponsePolicyStore(connection);
     this.generations = connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
     this.outboxModel = connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL);
+  }
+  supportsGenericExecution(connection:Connection,opening:ResponsePolicyV2GenericLedgerOpening,closure:ResponsePolicyGenericTaskClosureOwner){
+    return this.connection===connection&&this.outbox instanceof AlertsOutboxStore&&this.app instanceof AppService&&this.outboxModel.db===connection&&this.genericOpening===opening&&this.genericClosure===closure&&
+      opening.usesConnection(connection)&&closure.usesConnection(connection)&&this.handoff instanceof ResponsePolicyRuntimeAdmission&&this.handoff.usesConnection(connection)&&
+      this.runtime instanceof NotificationRuntime&&this.app.usesNotificationSourceCapture(this.runtime)&&!!this.poller;
   }
   private readonly workspace: ReceiptWorkspace = {
     fence: async (tx, event) => {
@@ -151,25 +193,79 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
       try { return (await this.dispatchDue()).claimedCount > 0; } catch { this.logger.warn('Staff follow-up dispatch unavailable'); return false; }
     });
   }
-  onModuleDestroy() { this.poller?.stop(); }
+  onModuleDestroy() { this.poller?.stop();this.poller=undefined; }
   async dispatchDue(now = new Date()) {
     if (this.draining) return { claimedCount: 0, publishedCount: 0, failedCount: 0 };
     this.draining = true;
     let publishedCount = 0, failedCount = 0;
     try {
+      await this.outbox.recoverStaleClaimsByEventType(GENERIC_TASK_CLOSURE_EVENT,now,60000);
+      const closures=await this.outbox.claimDueByEventType(GENERIC_TASK_CLOSURE_EVENT,1,now);
+      for(const row of closures){
+        const payload=z.object({version:z.literal(1),tenantId:ref,factId:ref}).strict().safeParse(row.payload);
+        if(!payload.success||payload.data.tenantId!==row.tenantId||payload.data.factId!==row.aggregateId){
+          failedCount+=1;await this.outbox.markFailed(row,new Error('generic_task_closure_invalid'),new Date());continue;
+        }
+        try{
+          if(!this.genericClosure)throw new Error('generic_task_closure_unavailable');await this.genericClosure.process(payload.data);
+          const published=await this.outbox.markPublished(row,new Date());if(Number(published.modifiedCount??0)!==1)throw new Error('generic_task_closure_unavailable');
+          publishedCount+=1;
+        }catch{failedCount+=1;await this.outbox.deferClaim(row,new Date());}
+      }
       await this.outbox.recoverStaleClaimsByEventType(RESPONSE_POLICY_STAFF_EVENT, now, 60000);
       const rows = await this.outbox.claimDueByEventType(RESPONSE_POLICY_STAFF_EVENT, 1, now);
       for (const row of rows) try {
+        const generic=GenericStaffEventSchema.safeParse(row.payload);
+        if(generic.success){
+          const event=generic.data;if(event.tenantId!==row.tenantId||event.decisionId!==row.aggregateId||!this.genericOpening)throw new Error('staff_decision_unavailable');
+          let anchor=await readGenericStaffCase(this.store,event,this.workspace);
+          if(!anchor)anchor=await authorizeGenericStaffStage(this.store,event,this.workspace,this.genericOpening,this.handoff,this.authority);
+          if(anchor.firstDecisionId!==event.decisionId){
+            if(anchor.state!=='committed')throw new Error('staff_follow_up_pending');
+            const checked=await authorizeGenericStaffStage(this.store,event,this.workspace,this.genericOpening,this.handoff,this.authority);
+            if(checked.state!=='committed'||checked.digest!==anchor.digest||checked.firstDecisionId!==anchor.firstDecisionId)throw new Error('staff_receipt_unavailable');
+            const current=await this.dispatcher.readCurrentTask(event.tenantId,anchor.outcome.eventId,anchor.outcome.taskCycleId,anchor.body.opening.registryId);
+            if(!current.available||current.tenantId!==event.tenantId||current.registryId!==anchor.body.opening.registryId||current.eventId!==anchor.outcome.eventId||current.taskCycleId!==anchor.outcome.taskCycleId||current.workflowId!==anchor.body.workflowId||current.revision!==anchor.body.revision||current.assigneeId!==anchor.body.ownerId||current.backupId!==anchor.body.backupId||!['assigned','accepted','attended'].includes(current.state))throw new Error('staff_receipt_unavailable');
+            await recordGenericStaffStage(this.store,event,this.workspace,anchor,anchor.outcome,{eventId:current.eventId,taskCycleId:current.taskCycleId,version:current.taskVersion,state:current.state,assigneeId:current.assigneeId},
+              tx=>authorizeGenericStaffStageInSession(tx,event,this.workspace,this.genericOpening!,this.handoff,this.authority));
+          }else{
+            const found=await this.dispatcher.readAssignment(event.tenantId,anchor.firstDecisionId,2,anchor.digest);
+            const commandId=`staff-task:${createHash('sha256').update(JSON.stringify([event.tenantId,anchor.firstDecisionId])).digest('hex')}`;
+            if(found.tenantId!==event.tenantId||found.decisionId!==anchor.firstDecisionId||found.assignmentVersion!==2||found.digest!==anchor.digest||found.commandId!==commandId)throw new Error('staff_receipt_unavailable');
+            let receipt;
+            if(found.status==='committed')receipt=found.outcome;
+            else if(found.status==='absent'){
+              const checked=await authorizeGenericStaffStage(this.store,event,this.workspace,this.genericOpening,this.handoff,this.authority);
+              if(checked.firstDecisionId!==anchor.firstDecisionId||checked.digest!==anchor.digest||checked.state!=='pending')throw new Error('staff_receipt_unavailable');
+              receipt=await this.dispatcher.assignV2(event.tenantId,anchor.body);
+            }else throw new Error('staff_follow_up_unavailable');
+            await recordGenericStaffStage(this.store,event,this.workspace,anchor,receipt);
+          }
+          const published=await this.outbox.markPublished(row,new Date());if(Number(published.modifiedCount??0)!==1)throw new Error('staff_receipt_unavailable');
+          publishedCount+=1;continue;
+        }
         const event = staffEvent.parse(row.payload);
         if (event.tenantId !== row.tenantId || event.decisionId !== row.aggregateId) throw new Error('staff_decision_unavailable');
         const attempt = await beginStaffDecision(this.store, event, this.app, this.authority, this.workspace, this.handoff,(tx,actionable)=>staffSourceAnchor(this.connection,this.runtime?.healthSourceOwner(),tx,actionable));
-        const receipt = await this.dispatcher.assignAuthorized(attempt.policy, event.decisionId, event.registryId, event.sourceEventId);
+        const followUp=attempt.policy.followUp!;
+        const legacyBody={decisionId:event.decisionId,registryId:event.registryId,sourceEventId:event.sourceEventId,workflowId:followUp.workflowId,
+          revision:followUp.taskPolicyRevision,ownerId:followUp.ownerId,...(followUp.backupId?{backupId:followUp.backupId}:{})};
+        const digest=attempt.version===2?attempt.digest!:createHash('sha256').update(JSON.stringify(legacyBody)).digest('hex');
+        const found=await this.dispatcher.readAssignment(event.tenantId,event.decisionId,attempt.version,digest);
+        const commandId=`staff-task:${createHash('sha256').update(JSON.stringify([event.tenantId,event.decisionId])).digest('hex')}`;
+        if(found.tenantId!==event.tenantId||found.decisionId!==event.decisionId||found.assignmentVersion!==attempt.version||found.digest!==digest||found.commandId!==commandId)throw new Error('staff_receipt_unavailable');
+        let receipt;
+        if(found.status==='committed')receipt=found.outcome;
+        else if(found.status==='absent'&&attempt.version===2&&attempt.body){
+          await authorizeNewStaffEffect(this.store,attempt,this.app,this.authority,this.workspace,this.handoff,(tx,actionable)=>staffSourceAnchor(this.connection,this.runtime?.healthSourceOwner(),tx,actionable));
+          receipt=await this.dispatcher.assignV2(event.tenantId,attempt.body);
+        }else throw new Error('staff_follow_up_unavailable');
         if (!(await recordStaffReceipt(this.store, attempt, receipt, this.workspace)).projected) throw new Error('staff_receipt_unavailable');
         const result = await this.outbox.markPublished(row, new Date());
         if (Number(result.modifiedCount ?? 0) !== 1) throw new Error('staff_receipt_unavailable');
         publishedCount += 1;
       } catch { failedCount += 1; await this.outbox.markFailed(row, new Error('staff_follow_up_unavailable'), new Date()); }
-      return { claimedCount: rows.length, publishedCount, failedCount };
+      return { claimedCount: rows.length+closures.length, publishedCount, failedCount };
     } finally { this.draining = false; }
   }
 }

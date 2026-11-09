@@ -176,4 +176,23 @@ describe('response policy owner boundary', () => {
     await expect(f.owner.save({ ...f.write, policy: { ...first, revision: 2 }, expectedRevision: 1, commandId: 'replace' })).rejects.toThrow('response_policy_denied');
     await expect(f.owner.preview({ ...f.read, policy: { ...first, revision: 2 }, facts: [], now: T0 })).rejects.toThrow('response_policy_denied');
   });
+  it('enrolls a supported published camera only during authorized SAVE, never during GET',async()=>{
+    const f=setup(),{windowMs:unused,...base}=policy();void unused;
+    const published:ResponsePolicyV2={...base,policyId:'generic-published',schemaVersion:'responsePolicyV2',state:'published',clear:'manual',
+      location:{kind:'camera',id:'camera-a',siteId:'site',revision:'camera-scope:fixture'},
+      selectors:[{id:'custom',kind:'alert_type',sourceId:'custom-a',sourceRevision:'a'.repeat(64),domainClass:'operational',registryIds:['camera-a']}],
+      stages:[{id:'stage',severity:'medium',requires:[],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'custom'}},routeRefs:[]}]};
+    f.topology.allowsV2=jest.fn(async()=>true);f.topology.allowsGenericPointV2=jest.fn(async()=>true);
+    f.topology.enrollGenericCamera=jest.fn(async()=>({} as never));
+    const runtime={current:jest.fn(async()=>false),currentV2:jest.fn(async()=>true)} as unknown as ResponsePolicyRuntimeAdmission;
+    const owner=new ResponsePolicyOwner(f.store,f.catalog,f.topology,runtime);
+    await owner.cameras({...f.read,allowedCameraIds:[]});expect(f.topology.enrollGenericCamera).not.toHaveBeenCalled();
+    await expect(owner.save({...f.write,policy:published,expectedRevision:0,commandId:'generic-save'})).resolves.toMatchObject({data:{revision:1,hash:expect.stringMatching(/^[a-f0-9]{64}$/)}});
+    expect(f.topology.enrollGenericCamera).toHaveBeenCalledWith('tenant','camera-a','operator',new Set(['camera-a']));
+    await expect(owner.read({...f.read,policyId:'generic-published'})).resolves.toMatchObject({data:published});
+    expect(f.store.values('i3.generic-event-admission')).toEqual([]);
+    await expect(owner.save({...f.write,actorType:'device',policy:published,expectedRevision:0,commandId:'denied'})).rejects.toThrow();
+    expect(f.topology.enrollGenericCamera).toHaveBeenCalledTimes(1);
+  });
+
 });

@@ -1,3 +1,4 @@
+/// <reference path="../../../alerts/src/nodemailer.d.ts" />
 // Cloud replica only. Native writer/readback/capture/pin/purge owners are real; issuer/kernel and Alerts SOURCE/status transport are fixtures.
 import {createHash,randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
@@ -210,11 +211,14 @@ const sampleClock=jest.mocked(readKernelClockSample),uri=process.env.ANALYTICS_V
           terminal='committed';return result;
         }finally{finish(operation,terminal);await release(operation,terminal);}
       }};
-    const timer=new PreparedPolicyTimer(alerts,{} as NotificationRuntime,{} as PreparedPolicyOperation,owner);
+    expect(p.followUp).toBeUndefined();
+    const unavailableSource=jest.fn(async()=>{throw new Error('fixture_source_authority_unavailable');});
+    const runtime={timerOwners:()=>({source:{readCurrentInSession:unavailableSource}})} as unknown as NotificationRuntime;
+    const timer=new PreparedPolicyTimer(alerts,runtime,{} as PreparedPolicyOperation,owner);
     const expected={caseVersion:1,timerGeneration:1,dueAt:state.dueAt!,attemptGeneration:0};
     await timer.process(p.tenantId,p.policyId,state.id,expected);
     const actionables=await alerts.model(RESPONSE_POLICY_MODEL).find({tenantId:p.tenantId,policyId:p.policyId,kind:'actionable'}).lean();
-    expect(actionables).toHaveLength(1);expect((actionables[0] as any).data.factIds).toHaveLength(4);expect(captures).toHaveBeenCalledTimes(1);
+    expect(actionables).toHaveLength(1);expect((actionables[0] as any).data.factIds).toHaveLength(4);expect(captures).toHaveBeenCalledTimes(1);expect(unavailableSource).not.toHaveBeenCalled();
     expect(await model('MeasurementRuleCheckpoint').countDocuments({currentActionablePin:{$exists:true}})).toBe(0);
     const native=await model('MeasurementRuleActionableOperation').findOne({operationId:'closed-timer'}).lean();
     expect(native).toMatchObject({state:'committed',operation:{heads:[],immutableCuts:expect.any(Array)},writerBarrierHeads:expect.any(Array)});

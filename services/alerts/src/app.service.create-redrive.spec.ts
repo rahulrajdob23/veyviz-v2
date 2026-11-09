@@ -189,9 +189,29 @@ describe('AppService.create re-drives notification for an already-stored alert',
     const preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64));
     await f.service.create(input,'tenant-a',undefined,'external',undefined,{...preflight,principalType:'client',principalId:'client-a'});
     expect(resolveCatalogSelection).toHaveBeenCalledWith('tenant-a','custom',{cameraId:'cam-1',siteId:'site-a'});
-    expect(capture.captureInSession).toHaveBeenCalledWith(session,expect.objectContaining({tenantId:'tenant-a',eventId:'alert-1',incidentId:'incident'}),{eligible:true,selection});
+    expect(capture.captureInSession).toHaveBeenCalledWith(session,expect.objectContaining({tenantId:'tenant-a',eventId:'alert-1',incidentId:'incident'}),
+      {eligible:true,selection},expect.objectContaining({tenantId:'tenant-a',registryId:'cam-1',eventId:'alert-1',principalType:'client',principalId:'client-a',
+        inputHash:preflight.inputHash,cameraIdentityHash:preflight.resolutionIdentityHash,occurredAtMs:TS,receivedAtMs:expect.any(Number)}));
     expect(f.mediaUploads.consume).toHaveBeenCalledWith(expect.objectContaining({ fingerprint: 'fixture-owner-capture' }), session);
     expect(f.saved[0].type).toBe('custom');expect(f.saved[0].category).toBe('operational');
+  });
+
+  it('rejects a conflicting generic replay before changing media or redriving effects',async()=>{
+    const f=buildService({findOneResults:[storedAlert({type:'custom',siteId:'site-a'})],camera:{siteId:'site-a'}});
+    Object.assign(f.alertTypes,{resolveCatalogSelection:jest.fn().mockResolvedValue({
+      definition:{id:'custom-id',tenantId:'tenant-a',key:'custom',category:'operational',defaultSeverity:'high'},
+      revision:'a'.repeat(64),context:{cameraId:'cam-1',siteId:'site-a'},
+    })});
+    const capture={classifyReplay:jest.fn().mockResolvedValue({status:'unavailable'}),process:jest.fn()};
+    (f.service as any).notificationSourceCapture=capture;
+    const media=jest.spyOn(f.service as any,'fillMissingAlertMedia');
+    const input={...(dto() as any),...ownerMedia,type:'custom',alertTypeKey:'custom'};
+    const preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64));
+    await expect(f.service.create(input,'tenant-a',undefined,'external',undefined,{...preflight,principalType:'client',principalId:'client-a'}))
+      .rejects.toThrow('generic_event_admission_replay_unavailable');
+    expect(media).not.toHaveBeenCalled();expect(f.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(capture.process).not.toHaveBeenCalled();expect(f.handleAlert).not.toHaveBeenCalled();
+    expect(f.dailyUpdateOne).not.toHaveBeenCalled();expect(f.saved).toHaveLength(0);
   });
 
   it('persists registry camera names before producer names and never writes floor/zone IDs as names', async () => {

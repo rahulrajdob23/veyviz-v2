@@ -1,5 +1,7 @@
 import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
 import {RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableOperationV1Schema,RuleActionableOwnedOperationV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import type {RuleActionableNativeSourceOperationV1,RuleActionablePinV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
+import type {V2SourceInvocation} from './native-policy-runtime-evidence';
 import type {ResponsePolicyRecord} from '../response-policy/response-policy.store';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -17,7 +19,10 @@ import {AlertEntity} from '../models/alert.model';
 import {AlertIncidentEntity} from '../models/alert-incident.model';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,policyCatalogFenceScope} from '../response-policy/response-policy.store';
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
-import {ResponsePolicyV1Schema,locationKey,policyHash,type Head,type PolicyAuthority,type PolicyStore,type PolicyTransaction} from '../response-policy/response-policy.contract';
+import {locationKey,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyAuthority,type PolicyStore,type PolicyTransaction} from '../response-policy/response-policy.contract';
+import {ResponsePolicySchema,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {ResponsePolicyV2EvidenceOwner} from '../response-policy/response-policy-v2-evidence.owner';
+import {ResponsePolicyV2ActionableCapture} from '../response-policy/response-policy-v2-actionable-capture';
 import {ruleEpisodeHash,ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto';
 import {prepareOpenClock,openPolicyFacts} from './open-policy-clock';
 import {ConfiguredPolicyProgress} from './configured-policy-progress';
@@ -33,7 +38,7 @@ const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value))
 const plainObject=(value:unknown):Record<string,unknown>|null=>value instanceof Map?Object.fromEntries(value):
   value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
 type Source={policyId:string;key:string;causalActionId:string};
-type NativeOpeningOwner=Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'|'openingRetainedInput'|'openingContains'|'openingCoverage'|'runOpeningInSession'>&Partial<Pick<NativePolicyRuntimeEvidence,'openingHealthCoverage'|'openingEffectiveLedgerRootsInSession'|'openingPredicateProofsInSession'>>;
+type NativeOpeningOwner=Pick<NativePolicyRuntimeEvidence,'openingInputs'|'withOpeningInputs'|'openingRetainedInput'|'openingContains'|'openingCoverage'|'runOpeningInSession'>&Partial<Pick<NativePolicyRuntimeEvidence,'withV2OpeningInputs'|'withV2UnrelatedSource'|'withV2SourceOperation'|'consumeV2SourceInSession'|'openingHealthCoverage'|'openingEffectiveLedgerRootsInSession'|'openingPredicateProofsInSession'>>;
 /** No sampled timestamp or frame receipt is a clock proof. These cache-only ports deliberately hold. */
 const unavailableAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
   assertCurrent:async()=>false,authorizePolicy:async()=>false};
@@ -47,6 +52,8 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   installNativeOpeningOwner(owner:NativeOpeningOwner){
     if(this.nativeOpening)throw new ServiceUnavailableException('prepared_policy_native_owner_already_installed');this.nativeOpening=owner;
   }
+  nativeOwnerInstalled(owner:NativeOpeningOwner){return this.nativeOpening===owner;}
+  usesConnection(connection:Connection){return this.connection===connection;}
   /** Owner RPCs happen before the caller starts a Mongo transaction. */
   async prepareTimerEvidence(receipt:ConfiguredActionReceipt,decisionId:string,beforeWork?:(milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>Promise<void>){
     return this.prepareEvidence(receipt,decisionId,beforeWork,'legacy');
@@ -190,18 +197,27 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
     if(!completion||completion.result!=='true')throw new ServiceUnavailableException('prepared_policy_positive_unavailable');
     const ids=await this.policyIds(receipt.tenantId,receipt.registryId,source.causalActionId);
     if(!ids.includes(policyId))throw new ServiceUnavailableException('prepared_policy_not_enrolled');
-    let fingerprint='';
-    const evidence=await (this.nativeOpening?this.prepareNativeTimerEvidence.bind(this):this.prepareTimerEvidence.bind(this))(receipt,decisionId,async milestone=>{
-      fingerprint=await this.store.transaction(receipt.tenantId,policyId,tx=>this.fingerprint(tx,milestone));
-    });
-    const {milestone,clockProof,proof}=evidence;
-    if(!proof)throw new ServiceUnavailableException('prepared_policy_current_work_unavailable');
-    const selectedPolicy=await this.store.transaction(receipt.tenantId,policyId,async tx=>{
+    const readSelectedPolicy=()=>this.store.transaction(receipt.tenantId,policyId,async tx=>{
       const head=await tx.get<Head>('head','head'),published=head?.publishedRevision&&await tx.get('revision',String(head.publishedRevision));
-      const parsed=ResponsePolicyV1Schema.safeParse(published);if(!parsed.success)return null;
+      const parsed=ResponsePolicySchema.safeParse(published);if(!parsed.success)return null;
       const state=await tx.latestCase(locationKey(parsed.data.location));
-      return state?.status==='active'?ResponsePolicyV1Schema.parse(await tx.get('revision',String(state.revision))):parsed.data;
+      return state?.status==='active'?ResponsePolicySchema.parse(await tx.get('revision',String(state.revision))):parsed.data;
     });
+    let selectedPolicy=await readSelectedPolicy();
+    let fingerprint='';
+    const beforeWork=async(milestone:import('@veyviz/contracts/dist/rule-milestone-v1').RuleMilestoneV1)=>{fingerprint=await this.store.transaction(receipt.tenantId,policyId,tx=>this.fingerprint(tx,milestone));};
+    const evidence=selectedPolicy?.schemaVersion==='responsePolicyV2'?await this.prepareEvidence(receipt,decisionId,beforeWork,'retained_native'):
+      await (this.nativeOpening?this.prepareNativeTimerEvidence.bind(this):this.prepareTimerEvidence.bind(this))(receipt,decisionId,beforeWork);
+    const {milestone,clockProof,proof}=evidence;
+    if(selectedPolicy?.schemaVersion==='responsePolicyV2'){
+      if(!this.nativeOpening?.withV2SourceOperation||!this.nativeOpening.consumeV2SourceInSession)throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+      const v2Policy=selectedPolicy;
+      return this.nativeOpening.withV2SourceOperation(v2Policy,evidence,source,(invocation,operation,pin)=>
+        this.runV2Opening(receipt,decisionId,source,v2Policy,invocation,fingerprint,ids,operation,pin));
+    }
+    if(!proof)throw new ServiceUnavailableException('prepared_policy_current_work_unavailable');
+    selectedPolicy=await readSelectedPolicy();
+    if(selectedPolicy?.schemaVersion==='responsePolicyV2')throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
     const originalOpening=this.nativeOpening&&selectedPolicy?await this.store.transaction(receipt.tenantId,policyId,tx=>this.sourceOpeningInSession(tx,evidence,source)):null;
     const nativeInputs=this.nativeOpening&&selectedPolicy&&originalOpening?await this.nativeOpening.openingInputs(selectedPolicy,evidence,originalOpening):null;
     let nativeCheck:((tx:PolicyTransaction,policy:import('../response-policy/response-policy.contract').ResponsePolicyV1)=>Promise<boolean>)|undefined;
@@ -259,6 +275,152 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
       return this.nativeOpening.withOpeningInputs(nativeInputs,check=>{nativeCheck=check;return accept();});}
     return accept();
   }
+  /** The first V2 path accepts one genuine native opening through the same progress receipt boundary. */
+  private async runV2Opening(receipt:ConfiguredActionReceipt,decisionId:string,source:Source,policy:ResponsePolicyV2,
+    invocation:V2SourceInvocation,fingerprint:string,ids:string[],operation:RuleActionableNativeSourceOperationV1,pin:RuleActionablePinV1){
+    const {evidence,inputs,check,readCurrent}=invocation;
+    if(policy.selectors.length===1&&policy.selectors[0].kind==='rule'&&policy.selectors[0].sourceId!==evidence.milestone.ruleId)
+      return this.runV2Unrelated(receipt,decisionId,source,policy,invocation,fingerprint,ids,operation,pin);
+    if(!this.nativeOpening?.consumeV2SourceInSession||!readCurrent||policy.selectors.length!==1||policy.selectors[0].kind!=='rule')
+      throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+    const completion=receipt.completions.find(item=>item.decisionId===decisionId);if(!completion)throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+    const milestone=evidence.milestone,identity={tenantId:receipt.tenantId,registryId:receipt.registryId,causalActionId:source.causalActionId,
+      policyId:policy.policyId,actionId:receipt.actionId,receiptHash:receipt.receiptHash,decisionId,decisionHash:completion.decisionHash,
+      milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
+      if(inputs.length!==1)throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+      const input=inputs[0],session=await this.connection.startSession();
+      try{
+        const committed=await session.withTransaction(async()=>{
+          const value=await this.nativeOpening!.consumeV2SourceInSession!(session,operation,pin,()=>this.store.inSession(receipt.tenantId,policy.policyId,session,async tx=>{
+            await touchActiveAlertsTenant(this.connection,session,receipt.tenantId);
+            if(!await check(tx)||await this.fingerprint(tx,milestone)!==fingerprint)
+              throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
+            const configScope=policyCatalogFenceScope(receipt.tenantId);
+            const config=await this.records.findOne({tenantId:receipt.tenantId,policyId:configScope.policyId,kind:'i4.config-head',key:receipt.registryId}).session(session).lean().exec();
+            if(config?.data?.phase!=='final'||config.data.state!=='enabled'||config.data.projectionSeq!==receipt.projectionSeq||
+              config.data.calibrationVersion!==receipt.calibrationVersion||config.data.payloadHash!==receipt.projectionHash)throw new ServiceUnavailableException('prepared_policy_projection_changed');
+            const row=await this.records.findOne({tenantId:receipt.tenantId,policyId:sourceControlPolicyId(receipt.tenantId),kind:'i4.policy-candidates',key:source.causalActionId}).session(session).lean().exec();
+            const original=PolicyCandidateSnapshotSchema.safeParse(row?.data);
+            if(!original.success||ruleEpisodeHash([...new Set([...original.data.candidates.map(item=>item.policyId),...original.data.pinnedCases.map(item=>item.policyId)])].sort())!==ruleEpisodeHash(ids))
+              throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
+            await this.progress.assertManifest(tx,identity,original.data);
+            const heldReceipt=await tx.get<{hash:string;status:string;result:unknown}>('receipt',milestone.milestoneId);
+            if(heldReceipt?.status==='held'){
+              const held=RuleMilestoneReceiptV1Schema.safeParse(heldReceipt.result);
+              if(heldReceipt.hash!==milestone.payloadHash||!held.success||held.data.data.status!=='held'||
+                held.data.data.milestoneId!==milestone.milestoneId||held.data.data.payloadHash!==milestone.payloadHash||!await check(tx))
+                throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+              return held.data;
+            }
+            return this.progress.run(tx,identity,original.data,async wrapped=>{
+              const head=await wrapped.get<Head>('head','head'),location=locationKey(policy.location),key=policyHash([location,'location']);
+              if(!head?.enabled||policy.revision<=policyWithdrawalCutoff(head)||policyHash(await wrapped.get('revision',String(policy.revision)))!==policyHash(policy))
+                throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+              const association=await wrapped.get<{caseId:string;revision:number;generation:number}>('v2.active-case',key);
+              const prior=association?await wrapped.get<CaseState>('case',association.caseId):null;
+              if(association&&(!prior||prior.id!==association.caseId||prior.revision!==association.revision||prior.locationKey!==location||
+                !Number.isSafeInteger(association.generation)||association.generation<1))throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+              const active=association&&prior?.status==='active'?association:null;
+              if(active&&active.revision!==policy.revision)throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+              const candidate=original.data.candidates.some(item=>item.policyId===policy.policyId&&item.revision===policy.revision&&item.policyHash===policyHash(policy));
+              const pinned=active&&original.data.pinnedCases.some(item=>item.policyId===policy.policyId&&item.caseId===active.caseId&&item.revision===policy.revision&&item.policyHash===policyHash(policy));
+              // A SOURCE that opened the case was captured before that case existed. Only its
+              // exact previously committed progress result can authorize that candidate replay.
+              const replay=active&&!pinned&&candidate?await this.progress.resultInSession(wrapped,identity,original.data):null;
+              const enrolled=active?!!pinned||!!replay&&replay.caseId===active.caseId&&replay.policyRevision===policy.revision&&
+                replay.writes.some(write=>write.kind==='case'&&write.key===active.caseId):candidate;
+              if(!enrolled)throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
+              const generation=active?.generation??(association?.generation??0)+1;
+              const caseId=active?.caseId??`response-v2-case:${policyHash([receipt.tenantId,policy.policyId,location,'location',generation])}`;
+              let state=active?prior:null;
+              if(!state){const now=Date.now(),boundary=prior?.closedAt??prior?.cancelledAt??head.withdrawnAt;
+                if((await wrapped.activeCases(129)).length>=128||input.fact.firstSeenAt<policy.effectiveFrom||
+                  policy.effectiveUntil!==undefined&&input.fact.firstSeenAt>=policy.effectiveUntil||
+                  boundary!==undefined&&(input.fact.firstSeenAt<boundary||now<boundary+policy.cooldownMs))throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+                state={id:caseId,tenantId:receipt.tenantId,policyId:policy.policyId,revision:policy.revision,locationKey:location,openedAt:now,updatedAt:now,
+                  status:'active',version:0,facts:[],stages:{},registryIds:[receipt.registryId],acknowledged:false,timerGeneration:0};
+                await wrapped.put('case',caseId,state);await wrapped.put('v2.active-case',key,{caseId,revision:policy.revision,generation});
+              }
+              if(state.id!==caseId||!state.registryIds.includes(receipt.registryId))throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+              const checkpointKey=policyHash([milestone.registryId,milestone.ruleId,milestone.episodeId,milestone.streamGeneration]);
+              const checkpoint=await wrapped.get<{received:number;applied:number;decisionThrough:number}>('checkpoint',checkpointKey)??{received:0,applied:0,decisionThrough:0};
+              const previous=await wrapped.get<{hash:string;status:string}>('receipt',milestone.milestoneId);
+              if(previous&&previous.hash!==milestone.payloadHash||!previous&&(milestone.previousOperationSequence!==checkpoint.applied||milestone.checkpoint.decisionThrough<=checkpoint.decisionThrough))
+                throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+              await wrapped.append('verified-fact',input.fact.id,input.fact);
+              const evidenceOwner=new ResponsePolicyV2EvidenceOwner(this.connection,readCurrent);
+              const capture=new ResponsePolicyV2ActionableCapture(this.connection,this.source),projection=new ResponsePolicyResultProjection(this.connection,this.source);
+              const scoped:PolicyStore={transaction:async(tenantId,policyId,callback)=>{
+                if(tenantId!==receipt.tenantId||policyId!==policy.policyId)throw new ServiceUnavailableException('prepared_policy_scope_conflict');return callback(wrapped);}};
+              const service=new ResponsePolicyService(scoped,unavailableAuthority,undefined,undefined,Date.now,undefined,undefined,undefined,undefined,undefined,evidenceOwner,
+                (inner,p,before,after,fact,cut,operation)=>capture.captureNativeInSession(inner,p,before,after,fact,cut,operation,identity),
+                (inner,p,_before,after,facts,cut)=>projection.recordV2(inner,p,after,facts,cut));
+              const oldReceipt=await wrapped.get<{beforeVersion:number}>('v2.event-receipt',policyHash([input.fact.id]));
+              const result=await service.advanceV2Case(receipt.tenantId,policy.policyId,caseId,{kind:'event',eventRef:input.fact.id,expectedCaseVersion:oldReceipt?.beforeVersion??state.version});
+              if(result.status==='duplicate'&&previous?.status!=='accepted'||result.status==='applied'&&previous?.status==='accepted')
+                throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+              const trace=result.status==='applied'?await wrapped.get<{reasons:Array<{state:string}>}>('trace',`${caseId}:${result.version}`):null;
+              if(result.status==='applied'&&!trace)throw new ServiceUnavailableException('prepared_policy_v2_evidence_unavailable');
+              const held=!!trace?.reasons.some(reason=>reason.state==='unknown');
+              const next=result.status==='duplicate'?checkpoint:{received:Math.max(checkpoint.received,milestone.operationSequence),
+                applied:held?checkpoint.applied:milestone.operationSequence,decisionThrough:held?checkpoint.decisionThrough:milestone.checkpoint.decisionThrough};
+              if(!await check(wrapped))throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
+              const finalReceipt=RuleMilestoneReceiptV1Schema.parse({data:{contractVersion:milestone.contractVersion,status:held?'held':result.status==='duplicate'?'duplicate':'accepted',
+                tenantId:milestone.tenantId,registryId:milestone.registryId,ruleId:milestone.ruleId,episodeId:milestone.episodeId,streamGeneration:milestone.streamGeneration,
+                operationSequence:milestone.operationSequence,milestoneId:milestone.milestoneId,payloadHash:milestone.payloadHash,receivedThrough:next.received,appliedThrough:next.applied,
+                ...(held?{reason:'evidence_unavailable'}:{})}});
+              if(result.status==='applied'){await wrapped.put('checkpoint',checkpointKey,next);await wrapped.put('receipt',milestone.milestoneId,{hash:milestone.payloadHash,status:held?'held':'accepted',result:finalReceipt});await wrapped.append('evidence',milestone.milestoneId,milestone);}
+              return finalReceipt;
+            });
+          }));return {value,active:session.inTransaction()};
+        },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+        if(!committed?.active)throw new ServiceUnavailableException('prepared_policy_commit_unconfirmed');return committed.value;
+      }finally{await session.endSession();}
+  }
+  /** One genuine unrelated opening is recorded as a snapshot-bound no-op; no case or fact is created. */
+  private async runV2Unrelated(receipt:ConfiguredActionReceipt,decisionId:string,source:Source,policy:ResponsePolicyV2,
+    invocation:V2SourceInvocation,fingerprint:string,ids:string[],operation:RuleActionableNativeSourceOperationV1,pin:RuleActionablePinV1){
+    const {evidence,check}=invocation;
+    if(!this.nativeOpening?.consumeV2SourceInSession)throw new ServiceUnavailableException('prepared_policy_v2_native_unavailable');
+    const milestone=evidence.milestone,completion=receipt.completions.find(value=>value.decisionId===decisionId);
+    if(!completion||completion.result!=='true')throw new ServiceUnavailableException('prepared_policy_positive_unavailable');
+    const identity={tenantId:receipt.tenantId,registryId:receipt.registryId,causalActionId:source.causalActionId,policyId:policy.policyId,
+      actionId:receipt.actionId,receiptHash:receipt.receiptHash,decisionId,decisionHash:completion.decisionHash,milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
+      const session=await this.connection.startSession();try{
+        const committed=await session.withTransaction(async()=>{
+          const value=await this.nativeOpening!.consumeV2SourceInSession!(session,operation,pin,()=>this.store.inSession(receipt.tenantId,policy.policyId,session,async tx=>{
+            await touchActiveAlertsTenant(this.connection,session,receipt.tenantId);
+            if(!await check(tx)||await this.fingerprint(tx,milestone)!==fingerprint)throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');
+            const row=await this.records.findOne({tenantId:receipt.tenantId,policyId:sourceControlPolicyId(receipt.tenantId),kind:'i4.policy-candidates',key:source.causalActionId}).session(session).lean().exec();
+            const original=PolicyCandidateSnapshotSchema.safeParse(row?.data);
+            if(!original.success||ruleEpisodeHash([...new Set([...original.data.candidates.map(item=>item.policyId),...original.data.pinnedCases.map(item=>item.policyId)])].sort())!==ruleEpisodeHash(ids))
+              throw new ServiceUnavailableException('prepared_policy_manifest_unavailable');
+            await this.progress.assertManifest(tx,identity,original.data);
+            return this.progress.run(tx,identity,original.data,async wrapped=>{
+              const prior=await wrapped.get<{hash:string;result:unknown}>('v2.unrelated-receipt',milestone.milestoneId);
+              if(prior){const retained=RuleMilestoneReceiptV1Schema.safeParse(prior.result);
+                if(prior.hash!==milestone.payloadHash||!retained.success||retained.data.data.status!=='accepted'||!await check(wrapped))throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+                return RuleMilestoneReceiptV1Schema.parse({data:{...retained.data.data,status:'duplicate'}});}
+              const checkpointKey=policyHash([milestone.registryId,milestone.ruleId,milestone.episodeId,milestone.streamGeneration]);
+              const old=await wrapped.get<{received:number;applied:number;decisionThrough:number}>('checkpoint',checkpointKey)??{received:0,applied:0,decisionThrough:0};
+              if(milestone.previousOperationSequence!==old.applied||milestone.checkpoint.decisionThrough<=old.decisionThrough)throw new ServiceUnavailableException('prepared_policy_v2_checkpoint_unavailable');
+              const trace={schemaVersion:'responsePolicyV2',kind:'unrelated_source',tenantId:receipt.tenantId,policyId:policy.policyId,policyRevision:policy.revision,
+                policyHash:policyHash(policy),registryId:receipt.registryId,sourceRuleId:milestone.ruleId,selectorRuleId:policy.selectors[0].sourceId,
+                milestoneId:milestone.milestoneId,milestoneHash:milestone.payloadHash};
+              await wrapped.append('trace',`v2-unrelated:${policyHash([milestone.milestoneId,policy.revision])}`,trace);
+              const result=RuleMilestoneReceiptV1Schema.parse({data:{contractVersion:milestone.contractVersion,status:'accepted',tenantId:milestone.tenantId,
+                registryId:milestone.registryId,ruleId:milestone.ruleId,episodeId:milestone.episodeId,streamGeneration:milestone.streamGeneration,
+                operationSequence:milestone.operationSequence,milestoneId:milestone.milestoneId,payloadHash:milestone.payloadHash,
+                receivedThrough:Math.max(old.received,milestone.operationSequence),appliedThrough:milestone.operationSequence}});
+              await wrapped.put('checkpoint',checkpointKey,{received:result.data.receivedThrough,applied:result.data.appliedThrough,decisionThrough:milestone.checkpoint.decisionThrough});
+              await wrapped.put('v2.unrelated-receipt',milestone.milestoneId,{hash:milestone.payloadHash,result});
+              if(!await check(wrapped))throw new ServiceUnavailableException('prepared_policy_current_authority_unavailable');return result;
+            });
+          }));return {value,active:session.inTransaction()};
+        },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
+        if(!committed?.active)throw new ServiceUnavailableException('prepared_policy_commit_unconfirmed');return committed.value;
+      }finally{await session.endSession();}
+  }
   /** Rechecks the original SOURCE join and current local owner rows in the caller session. */
   async sourceOpeningInSession(tx:PolicyTransaction,evidence:Awaited<ReturnType<PreparedPolicyMilestone['prepareTimerEvidence']>>,source:Source){
     if(!tx.session||!tx.session.inTransaction())throw new ServiceUnavailableException('prepared_policy_session_unavailable');
@@ -314,7 +476,7 @@ export class PreparedPolicyMilestone implements OnModuleDestroy{
   }
   private async fingerprint(tx:PolicyTransaction,milestone:{registryId:string;ruleId:string;episodeId:string;streamGeneration:number;milestoneId:string}){
     const head=await tx.get<Head>('head','head');if(!head?.enabled||!head.publishedRevision)throw new ServiceUnavailableException('prepared_policy_unavailable');
-    const raw=await tx.get<unknown>('revision',String(head.publishedRevision)),published=ResponsePolicyV1Schema.safeParse(raw);
+    const raw=await tx.get<unknown>('revision',String(head.publishedRevision)),published=ResponsePolicySchema.safeParse(raw);
     if(!published.success||published.data.state!=='published')throw new ServiceUnavailableException('prepared_policy_unavailable');
     const state=await tx.latestCase(locationKey(published.data.location));
     const pinned=state?.status==='active'?await tx.get<unknown>('revision',String(state.revision)):raw;

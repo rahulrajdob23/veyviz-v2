@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Delete,
@@ -44,8 +44,8 @@ export class AgentsController {
   @Delete('/agents/:id')
   @Roles('admin')
   @RequirePermission('topology.agents.delete')
-  remove(@Param('id') id: string, @Tenant() tenantId: string) {
-    return this.agentsService.remove(id, tenantId);
+  remove(@Param('id') id: string, @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.agentsService.remove(id, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
   }
 
   @Post('/agents/register')
@@ -55,8 +55,9 @@ export class AgentsController {
     @Body(new ZodValidationPipe(AgentRegisterSchema))
     dto: AgentRegisterInput,
     @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
   ) {
-    return this.agentsService.register(dto, tenantId);
+    return this.agentsService.register(dto, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
   }
 
   @Get('/health/agents')

@@ -7,15 +7,16 @@ import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbo
 type ModelRecord = Record<string, unknown>;
 
 function execResult<T>(value: T) {
-  return { exec: jest.fn(async () => value) };
+  const query={exec:jest.fn(async()=>value),session:jest.fn()};query.session.mockReturnValue(query);return query;
 }
 
 function createHarness() {
   const createdJobs: ModelRecord[] = [];
   const createdAttempts: ModelRecord[] = [];
   const jobModel = {
-    db: { startSession: jest.fn() },
-    create: jest.fn(async (row: ModelRecord) => {
+    db: { startSession: jest.fn().mockImplementation(async()=>({withTransaction:async(work:()=>Promise<unknown>)=>work(),inTransaction:()=>true,endSession:async()=>undefined})) },
+    create: jest.fn(async (value: ModelRecord | ModelRecord[]) => {
+      const row=Array.isArray(value)?value[0]:value;
       const record = {
         _id: `job-${createdJobs.length + 1}`,
         ...row,
@@ -24,7 +25,7 @@ function createHarness() {
         },
       };
       createdJobs.push(record);
-      return record;
+      return Array.isArray(value)?[record]:record;
     }),
     findOne: jest.fn(() => execResult<ModelRecord | null>(null)),
     find: jest.fn(() => execResult<ModelRecord[]>([])),
@@ -46,21 +47,22 @@ function createHarness() {
     }),
   };
   const attemptModel = {
-    create: jest.fn(async (row: ModelRecord) => {
+    create: jest.fn(async (value: ModelRecord | ModelRecord[]) => {
+      const row=Array.isArray(value)?value[0]:value;
       createdAttempts.push(row);
-      return row;
+      return Array.isArray(value)?[row]:row;
     }),
     updateOne: jest.fn(() => execResult({ matchedCount: 1, modifiedCount: 1 })),
   };
+  const service=new DeliveryOutboxService(jobModel as never,attemptModel as never);
+  // Authorization is an explicit fixture port; the real cutover gate is covered by Mongo suites.
+  service.registerLegacyCutoverGate({legacyAdmissionInSession:jest.fn(async()=>true)});
   return {
     attemptModel,
     createdAttempts,
     createdJobs,
     jobModel,
-    service: new DeliveryOutboxService(
-      jobModel as never,
-      attemptModel as never,
-    ),
+    service,
   };
 }
 
@@ -112,7 +114,7 @@ describe('DeliveryOutboxService durable worker', () => {
     const session = { withTransaction: jest.fn(async (work: () => Promise<void>) => work()), endSession: jest.fn(async () => undefined) };
     jobModel.db.startSession.mockResolvedValue(session);
     const first = claimedJob({ status: 'sent', tenantId: 'tenant-a' }), second = claimedJob({ status: 'sent', tenantId: 'tenant-b', _id: 'job-2' });
-    const q1 = { ...execResult([first]), session: jest.fn() }, q2 = { ...execResult([second]), session: jest.fn() };
+    const q1 = execResult([first]), q2 = execResult([second]);
     jobModel.find.mockReturnValueOnce(q1).mockReturnValueOnce(q2);
     jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(first)).mockReturnValueOnce(execResult(second));
     await service.recordMetaProviderCallbacks(['wamid-1', 'wamid-2'].map(providerMessageId => ({ providerMessageId, recipientId: '919876543210', state: 'delivered' as const, occurredAt: new Date() })));
@@ -129,7 +131,7 @@ describe('DeliveryOutboxService durable worker', () => {
     const session = { withTransaction: jest.fn(async (work: () => Promise<void>) => work()), endSession: jest.fn(async () => undefined) };
     jobModel.db.startSession.mockResolvedValue(session);
     const first = claimedJob({ status: 'sent' }), second = claimedJob({ status: kind === 'not-ready' ? 'queued' : 'sent' });
-    const q1 = { ...execResult([first]), session: jest.fn() }, q2 = { ...execResult(kind === 'missing' ? [] : kind === 'ambiguous' ? [second, second] : [second]), session: jest.fn() };
+    const q1 = execResult([first]), q2 = execResult(kind === 'missing' ? [] : kind === 'ambiguous' ? [second, second] : [second]);
     jobModel.find.mockReturnValueOnce(q1).mockReturnValueOnce(q2);
     jobModel.findOneAndUpdate.mockReturnValueOnce(execResult(first));
     await expect(service.recordMetaProviderCallbacks(['wamid-1', 'wamid-2'].map(providerMessageId => ({ providerMessageId, recipientId: '919876543210', state: 'delivered' as const, occurredAt: new Date() })))).rejects.toThrow(kind === 'not-ready' ? 'acceptance is not ready' : 'association is not ready');
@@ -536,7 +538,7 @@ describe('DeliveryOutboxService durable worker', () => {
       expiresAt: new Date('2026-12-31T08:00:00.000Z'),
     });
     expect(adapter.send).not.toHaveBeenCalled();
-    const persisted = jobModel.create.mock.calls[0][0];
+    const created=jobModel.create.mock.calls[0][0];const persisted=Array.isArray(created)?created[0]:created;
     expect(persisted.idempotencyKey).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(persisted.idempotencyKey).not.toContain('ops@example.com');
     expect(persisted.providerRequestKey).toMatch(/^veyviz-[a-f0-9]{64}$/);
@@ -656,11 +658,9 @@ describe('DeliveryOutboxService durable worker', () => {
       .mockReturnValueOnce(execResult(null))
       .mockReturnValueOnce(execResult(job))
       .mockReturnValueOnce(execResult(null));
-    attemptModel.updateOne.mockReturnValueOnce({
-      exec: jest.fn(async () => {
-        throw new Error('database unavailable after provider acceptance');
-      }),
-    });
+    const failedUpdate=execResult({matchedCount:1,modifiedCount:1});
+    failedUpdate.exec.mockRejectedValueOnce(new Error('database unavailable after provider acceptance'));
+    attemptModel.updateOne.mockReturnValueOnce(failedUpdate);
     const loggerError = jest
       .spyOn(
         (service as unknown as { logger: { error: (message: string) => void } })
@@ -979,7 +979,7 @@ describe('DeliveryOutboxService durable worker', () => {
   it('propagates multi-source storage errors without returning an empty success', async () => {
     const { jobModel, service } = createHarness();
     const failure = new Error('owner read unavailable');
-    jobModel.find.mockReturnValueOnce({ exec: jest.fn().mockRejectedValue(failure) });
+    const failedFind=execResult<ModelRecord[]>([]);failedFind.exec.mockRejectedValueOnce(failure);jobModel.find.mockReturnValueOnce(failedFind);
     await expect(service.listForTenant({ tenantId: 'tenant-a', sourceDomain: 'alerts', sourceIds: ['event-1'] }))
       .rejects.toBe(failure);
   });
@@ -1203,4 +1203,15 @@ describe('DeliveryOutboxService durable worker', () => {
       ),
     ).rejects.toThrow('retry payload expired');
   });
+});
+
+it.each([2, 3])('routes execution version %s only to an explicitly supported owner',async version=>{
+  const {service}=createHarness(),send=jest.fn(),execute=jest.fn().mockResolvedValue('held'),release=jest.fn();
+  Reflect.set(service,'requestDrain',()=>undefined);Reflect.set(service,'recoverStaleClaims',jest.fn());
+  Reflect.set(service,'claimDueJob',jest.fn().mockResolvedValueOnce(claimedJob({payload:{notificationDecision:{policyExecutionVersion:version}}})).mockResolvedValue(undefined));
+  Reflect.set(service,'releaseClaimBeforeSend',release);
+  service.registerAdapter({channel:'email',provider:'smtp',send});service.registerI4ProviderExecutionOwner({execute} as never);
+  await service.processDueJobs();
+  expect(send).not.toHaveBeenCalled();expect(execute).toHaveBeenCalledTimes(version===2?1:0);expect(release).toHaveBeenCalledTimes(1);
+  service.onModuleDestroy();
 });

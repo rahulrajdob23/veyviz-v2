@@ -1,3 +1,4 @@
+import {OperationsLedgerIncidentTaskContextBodySchema,type OperationsLedgerIncidentTaskContextBody} from './operations-ledger.schemas';
 import {
   Body,
   Controller,
@@ -239,6 +240,14 @@ export class OperationsLedgerController {
     @Param('id') eventId: string, @Param('escalationId') escalationId: string,
     @Body(new ZodValidationPipe(OperationsLedgerRoleAckBodySchema)) body: OperationsLedgerRoleAckBody) {
     return this.operationsLedger.acknowledgeRoleQueue({ tenantId, eventId, escalationId, body, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
+  @Post('v1/incidents/task-context')
+  @Roles('admin','viewer')
+  @RequirePermission('operations.events.review')
+  incidentTaskContext(@Tenant() tenantId:string,@Req() req:Request & {user?:RequestUser},
+    @Body(new ZodValidationPipe(OperationsLedgerIncidentTaskContextBodySchema)) body:OperationsLedgerIncidentTaskContextBody){
+    return this.operationsLedger.incidentTaskContext({tenantId,body,user:req.user,sourceIp:this.sourceIp(req)});
   }
 
   @Post('v1/events/:id/task-action')

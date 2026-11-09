@@ -4,6 +4,7 @@ import { RecordingRetentionCommandSchemas } from './recording-retention';
 import { RECORDING_CATALOG_COMMANDS, CatalogRequestSchema, CatalogEventsRequestSchema, CatalogWindowEventsRequestSchema, CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogSourceRequestSchema, CatalogAlertReadRequestSchema, CatalogAlertEventsRequestSchema } from './recording-catalog';
 import { AlertIngestCameraPreflightRequestSchema, AlertIngestRequestSchema } from './alert-ingest-camera-admission-v1';
 import { reportGenerationScopeSchema, reportGenerationQuerySchema } from './report-generation-scope';
+import {IncidentTaskContextOwnerBodySchema,ResolveLedgerOpeningBodySchema} from './incident-task-context-v1';
 import { z } from 'zod';
 import { RecordingManualActorSchema } from './recording-deletion';
 import { ManualIncidentCommandSchema } from './manual-incident-v1';
@@ -756,6 +757,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     roleQueueList: 'operations.ledger.role-queue.list.v1',
     roleQueueAck: 'operations.ledger.role-queue.ack.v1',
     tasksAction: 'operations.ledger.tasks.action.v1',
+    incidentTaskContext: 'operations.ledger.incidents.task-context.v1',
     tasksCapabilities: 'operations.ledger.tasks.capabilities.v1',
     taskPolicyList: 'operations.ledger.task-policy.list.v1',
     taskPolicyRead: 'operations.ledger.task-policy.read.v1',
@@ -864,6 +866,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.roleQueueList,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.roleQueueAck,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.incidentTaskContext,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyList,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead,
@@ -1032,6 +1035,10 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.roleQueueList]: OperationsLedgerRoleQueueListPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.roleQueueAck]: OperationsLedgerRoleQueueAckPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksAction]: OperationsLedgerTaskActionPayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.incidentTaskContext]: internalRpcEnvelopeSchema
+    .pick({tenantId:true,internalToken:true})
+    .extend({internalToken:z.string().min(1).max(4096),allowedCameraIds:ResolveLedgerOpeningBodySchema.shape.allowedCameraIds,
+      body:IncidentTaskContextOwnerBodySchema}).strict(),
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.tasksCapabilities]: OperationsLedgerTaskCapabilitiesPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyList]: OperationsLedgerTaskPolicyListPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead]: OperationsLedgerTaskPolicyReadPayloadSchema,

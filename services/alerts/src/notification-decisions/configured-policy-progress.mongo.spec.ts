@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {createConnection,type Connection} from 'mongoose';
 import {ConfiguredActionReceiptSchema} from '@veyviz/contracts/dist/measurement-configured-action-v1';
+import {RuleMilestoneReceiptV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredPolicyRecovery} from './configured-policy-recovery';
 import type {ConfiguredPolicyDecision} from './configured-policy-decision';
 import type {PreparedPolicyMilestone} from './prepared-policy-milestone';
@@ -12,6 +13,7 @@ import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchem
 import {ResponsePolicyService} from '../response-policy/response-policy.service';
 import {locationKey,policyHash,type PolicyStore,type ResponsePolicyV1} from '../response-policy/response-policy.contract';
 import {fixture,milestone,policy,T0} from '../response-policy/response-policy.test-fixtures';
+import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
 (uri?describe:describe.skip)('configured policy progress — actual Mongo evaluator transaction',()=>{
@@ -47,6 +49,45 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await rows().create({...scope,kind:'i4.policy-candidates',key:'source-causal',data:original});
   }
   beforeEach(async()=>initialize());
+  it('requires a versioned V2 trace at the existing atomic progress receipt boundary',async()=>{
+    const {windowMs:unused,...base}=policy();void unused;
+    const p=ResponsePolicyV2Schema.parse({...base,policyId:'v2-policy',schemaVersion:'responsePolicyV2',clear:'manual',location:{kind:'drawing',id:'drawing',siteId:'site',revision:'rev'},stages:[{
+      ...base.stages[0],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'crowd'}}}]});
+    await rows().create([{tenantId:'tenant',policyId:p.policyId,kind:'head',key:'head',data:{revision:1,publishedRevision:1,enabled:true}},
+      {tenantId:'tenant',policyId:p.policyId,kind:'revision',key:'1',data:p}]);
+    original=await store.transaction('tenant','snapshot-reader',tx=>snapshotPolicyCandidatesInSession(rows(),tx.session!,'tenant','camera-a','source-causal'));
+    await rows().updateOne({...scope,kind:'i4.policy-candidates',key:'source-causal'},{$set:{data:original}});
+    const state={id:'v2-case',tenantId:'tenant',policyId:p.policyId,revision:1,locationKey:locationKey(p.location),openedAt:T0,updatedAt:T0,
+      status:'active',version:1,facts:[],stages:{},registryIds:['camera-a'],acknowledged:false,timerGeneration:1};
+    const receipt={data:{contractVersion:input.contractVersion,status:'accepted',tenantId:input.tenantId,registryId:input.registryId,ruleId:input.ruleId,
+      episodeId:input.episodeId,streamGeneration:input.streamGeneration,operationSequence:input.operationSequence,milestoneId:input.milestoneId,
+      payloadHash:input.payloadHash,receivedThrough:input.operationSequence,appliedThrough:input.operationSequence}};
+    const attempt=(versioned:boolean)=>store.transaction('tenant',p.policyId,tx=>progress.run(tx,identity(p.policyId),original,async wrapped=>{
+      await wrapped.put('case',state.id,state);await wrapped.append('trace',`${state.id}:1`,{...(versioned?{schemaVersion:'responsePolicyV2'}:{}),at:T0,
+        reasons:[{stageId:p.stages[0].id,state:'qualified',code:'matched',factIds:[]}]});return receipt;}));
+    await expect(attempt(false)).rejects.toThrow('prepared_policy_progress_unavailable');
+    expect(await rows().countDocuments({tenantId:'tenant',policyId:p.policyId,kind:'case'})).toBe(0);
+    await expect(attempt(true)).resolves.toMatchObject({data:{status:'accepted'}});
+    expect((await rows().findOne({...scope,kind:'i4.policy-progress-result','data.identity.policyId':p.policyId}).lean())?.data.disposition).toBe('evaluated');
+  });
+  it('does not classify a matching V2 rule as an unrelated SOURCE',async()=>{
+    const {windowMs:unused,...base}=policy();void unused;
+    const p=ResponsePolicyV2Schema.parse({...base,policyId:'v2-policy',schemaVersion:'responsePolicyV2',clear:'manual',location:{kind:'drawing',id:'drawing',siteId:'site',revision:'rev'},stages:[{
+      ...base.stages[0],routeRefs:[],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'crowd'}}}],
+      selectors:[{...base.selectors[0],ruleRevisions:[input.checkpoint.ruleRevisionId]}]});
+    await rows().create([{tenantId:'tenant',policyId:p.policyId,kind:'head',key:'head',data:{revision:1,publishedRevision:1,enabled:true}},
+      {tenantId:'tenant',policyId:p.policyId,kind:'revision',key:'1',data:p}]);
+    original=await store.transaction('tenant','snapshot-reader',tx=>snapshotPolicyCandidatesInSession(rows(),tx.session!,'tenant','camera-a','source-causal'));
+    await rows().updateOne({...scope,kind:'i4.policy-candidates',key:'source-causal'},{$set:{data:original}});
+    const trace={schemaVersion:'responsePolicyV2',kind:'unrelated_source',tenantId:'tenant',policyId:p.policyId,policyRevision:1,policyHash:policyHash(p),
+      registryId:'camera-a',sourceRuleId:input.ruleId,selectorRuleId:p.selectors[0].sourceId,milestoneId:input.milestoneId,milestoneHash:input.payloadHash};
+    const receipt={data:{contractVersion:input.contractVersion,status:'accepted',tenantId:input.tenantId,registryId:input.registryId,ruleId:input.ruleId,
+      episodeId:input.episodeId,streamGeneration:input.streamGeneration,operationSequence:input.operationSequence,milestoneId:input.milestoneId,
+      payloadHash:input.payloadHash,receivedThrough:input.operationSequence,appliedThrough:input.operationSequence}};
+    await store.transaction('tenant',p.policyId,tx=>progress.run(tx,identity(p.policyId),original,async wrapped=>{
+      await wrapped.append('trace',`v2-unrelated:${policyHash([input.milestoneId,1])}`,trace);return receipt;}));
+    expect((await rows().findOne({...scope,kind:'i4.policy-progress-result','data.identity.policyId':p.policyId}).lean())?.data.disposition).toBe('held');
+  });
   it('commits actual case, trace, actionable and attributable result together; restart recovers one result',async()=>{
     expect((await service().acceptMilestone('east-policy',input,T0)).data.status).toBe('accepted');
     const result=await rows().findOne({...scope,kind:'i4.policy-progress-result'}).lean().exec();
@@ -201,6 +242,28 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     const pending=await f.pending();expect(pending?.data.status).toBe('held');
     expect(pending?.data.reason).toBe('configured_policy_reason_cut_unavailable');expect(pending?.data.policyResults).toHaveLength(2);
     expect(f.run).toHaveBeenCalledTimes(2);expect(await rows().countDocuments({...scope,kind:'i4.source-only-cut'})).toBe(0);
+  });
+  it('recovery retains a strict unrelated V2 result alongside an evaluated sibling',async()=>{
+    const {windowMs:unused,...base}=policy();void unused;
+    const p=ResponsePolicyV2Schema.parse({...base,schemaVersion:'responsePolicyV2',clear:'manual',location:{kind:'drawing',id:'drawing',siteId:'site',revision:'rev'},
+      selectors:[{...base.selectors[0],sourceId:'other-rule',ruleRevisions:[input.checkpoint.ruleRevisionId],predicateIndex:0}],stages:[{...base.stages[0],routeRefs:[],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'crowd'}}}]});
+    await rows().updateOne({tenantId:'tenant',policyId:p.policyId,kind:'revision',key:'1'},{$set:{data:p}});
+    original=await store.transaction('tenant','snapshot-reader',tx=>snapshotPolicyCandidatesInSession(rows(),tx.session!,'tenant','camera-a','source-causal'));
+    await rows().updateOne({...scope,kind:'i4.policy-candidates',key:'source-causal'},{$set:{data:original}});
+    const f=await recoveryFixture();
+    f.run.mockImplementation(async(_receipt:unknown,_decision:string,_source:unknown,policyId:string)=>{
+      if(policyId!=='east-policy')return service(policyId).acceptMilestone(policyId,input,T0);
+      const trace={schemaVersion:'responsePolicyV2',kind:'unrelated_source',tenantId:'tenant',policyId:p.policyId,policyRevision:1,policyHash:policyHash(p),
+        registryId:'camera-a',sourceRuleId:input.ruleId,selectorRuleId:p.selectors[0].sourceId,milestoneId:input.milestoneId,milestoneHash:input.payloadHash};
+      const receipt=RuleMilestoneReceiptV1Schema.parse({data:{contractVersion:input.contractVersion,status:'accepted',tenantId:input.tenantId,registryId:input.registryId,ruleId:input.ruleId,
+        episodeId:input.episodeId,streamGeneration:input.streamGeneration,operationSequence:input.operationSequence,milestoneId:input.milestoneId,
+        payloadHash:input.payloadHash,receivedThrough:input.operationSequence,appliedThrough:input.operationSequence}});
+      return store.transaction('tenant',p.policyId,tx=>progress.run(tx,identity(p.policyId),original,async wrapped=>{
+        await wrapped.append('trace',`v2-unrelated:${policyHash([input.milestoneId,1])}`,trace);return receipt;}));
+    });
+    expect(await f.recovery.reconcile(f.item)).toBe('advanced');expect(await f.recovery.reconcile(f.item)).toBe('advanced');
+    expect((await f.pending())?.data.policyResults).toHaveLength(2);
+    expect((await rows().findOne({...scope,kind:'i4.policy-progress-result','data.identity.policyId':p.policyId}).lean())?.data.disposition).toBe('not_applicable');
   });
   it('recovery retains a held sibling and skips only its already evaluated sibling on the next pass',async()=>{
     await initialize(false,true);const f=await recoveryFixture();

@@ -15,13 +15,18 @@ export const ResponsePolicyRecordSchema = new Schema<RecordRow>({
   tenantId: { type: String, required: true }, policyId: { type: String, required: true },
   kind: { type: String, required: true }, key: { type: String, required: true },
   data: { type: Schema.Types.Mixed, required: true }, fence: Number,
-}, { collection: RESPONSE_POLICY_COLLECTION, versionKey: false });
+}, { collection: RESPONSE_POLICY_COLLECTION, versionKey: false, minimize: false });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, key: 1 }, { unique: true, name: 'response_policy_record_identity' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, 'data.dueAt': 1, key: 1 }, { name: 'response_policy_due' });
 ResponsePolicyRecordSchema.index({ 'data.dueAt': 1, _id: 1 }, { name: 'response_policy_count_pending_due_v1',
   partialFilterExpression: { kind: 'count_progress', key: 'head', 'data.status': 'pending' } });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.locationKey': 1, 'data.openedAt': -1 }, { name: 'response_policy_case_location' });
 ResponsePolicyRecordSchema.index({ tenantId: 1, policyId: 1, kind: 1, 'data.status': 1, key: 1 }, { name: 'response_policy_held' });
+ResponsePolicyRecordSchema.index({ kind: 1, 'data.status': 1, 'data.nextAttemptAt': 1, _id: 1 }, { name: 'response_policy_v2_source_pending',
+  partialFilterExpression: { kind: 'i3.v2-source-pending', 'data.status': 'pending' } });
+ResponsePolicyRecordSchema.index({ tenantId: 1, kind: 1, 'data.state': 1, 'data.status': 1 }, {
+  name: 'response_policy_generic_provider_unsettled_v1', partialFilterExpression: { kind: 'i4.generic-provider-operation' },
+});
 
 /** V1 rows are unchanged; V2 rows retain exact witness and timer identities. */
 export function validateV2CaseProgress(state:Partial<CaseState>):boolean {
@@ -33,7 +38,7 @@ export function validateV2CaseProgress(state:Partial<CaseState>):boolean {
   if(progress.absenceDeadlines.some(deadline=>deadline.finalized&&!stageIds.includes(deadline.stageId)))return false;
   for(const [id,witness] of Object.entries(progress.committedStages)){
     const stage=state.stages[id];if(!stage||!Array.isArray(stage.factIds)||!Number.isSafeInteger(stage.at)||
-      stage.at!==witness.completion.upper||policyHash(stage.factIds)!==policyHash([...new Set(witness.factIds)]))return false;
+      stage.at!==(witness.completion?.upper??('decisionAt' in witness?witness.decisionAt:undefined))||policyHash(stage.factIds)!==policyHash([...new Set(witness.factIds)]))return false;
   }
   return true;
 }

@@ -35,6 +35,7 @@ import {NotificationActionableAuthority} from '../notification-actionable-author
 import {actionableReference,occurrenceId,occurrencePolicyId,type SourceActionableReference,type Trigger} from '../notification-decisions.contract';
 import {MongoNotificationSourceOwner} from './notification-source-owner';
 import {CATALOG_EVENT_BINDING_KIND,validCatalogEventBinding} from './catalog-event-binding';
+import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema} from '../../response-policy/response-policy-v2-generic-admission';
 import {NotificationService} from '../../notification.service';
 import {MongoSourceOnlyCut} from './notification-source-only-cut';
 import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,SourceFactRecordSchema,SourceDrainReceiptSchema,PendingSourceControlSchema} from './notification-source-owner.contract';
@@ -119,6 +120,63 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await records().findOne({tenantId,kind:CATALOG_EVENT_BINDING_KIND,key:group.id}).lean().exec()).toBeNull();
     await records().updateOne({tenantId,kind:CATALOG_EVENT_BINDING_KIND,key:exact.id},{$set:{'data.digest':'f'.repeat(64)}});
     await expect(transact(session=>owner.captureInSession(session,{tenantId,eventId:'event-custom',incidentId,groupOpened:true},{eligible:true,selection}))).rejects.toThrow();
+  });
+
+  it('commits one generic receipt with SOURCE and preserves its original admission on replay and rename',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    await types.create({tenantId,id:'generic-type-id',key:'generic',label:'Original',category:'operational',enabled:true});
+    const selection=await new AlertTypesService(types as never).resolveCatalogSelection(tenantId,'generic',{cameraId,siteId:'site-a'});
+    if(!selection)throw new Error('missing fixture catalog selection');
+    const admission={tenantId,registryId:cameraId,eventId:'event-generic',principalType:'client' as const,principalId:'producer-a',
+      inputHash:'a'.repeat(64),cameraIdentityHash:'c'.repeat(64),occurredAtMs:base,receivedAtMs:base+500};
+    const capture=await transact(async session=>{
+      await seed(session,admission.eventId,true,false,owner,'generic');
+      await alerts().updateOne({tenantId,id:admission.eventId},{$set:{siteId:'site-a'}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:admission.eventId,incidentId,groupOpened:true},{eligible:true,selection},admission);
+    });
+    if(capture.status!=='captured')throw new Error('fixture capture unavailable');
+    const exact=capture.facts.find(fact=>fact.edge==='exact_type')!;
+    const key={tenantId,kind:GENERIC_EVENT_ADMISSION_KIND,key:exact.id};
+    const row=await records().findOne(key).lean().exec(),receipt=GenericEventAdmissionReceiptSchema.parse(row?.data);
+    expect(receipt.admission).toMatchObject({...admission,assurance:'unverified'});
+    expect(receipt.catalogId).toBe('generic-type-id');expect(receipt.reference).toEqual(actionableReference(exact));
+    expect(receipt.admission).not.toHaveProperty('lowerAt');expect(receipt.admission).not.toHaveProperty('upperAt');
+    await types.updateOne({tenantId,key:'generic'},{$set:{label:'Renamed'}});
+    const retry={...admission,receivedAtMs:base+86400000,cameraIdentityHash:'d'.repeat(64)};
+    await transact(session=>owner.captureInSession(session,{tenantId,eventId:admission.eventId,incidentId,groupOpened:true},{eligible:true,selection},retry));
+    expect(await records().findOne(key).lean().exec()).toEqual(row);
+    expect(await owner.classifyReplay(tenantId,admission.eventId,cameraId,retry)).toMatchObject({status:'captured'});
+    expect(await owner.classifyReplay(tenantId,admission.eventId,cameraId,{...retry,inputHash:'b'.repeat(64)})).toEqual({status:'unavailable'});
+    expect(await owner.classifyReplay(tenantId,admission.eventId,cameraId,{...retry,principalId:'another-producer'})).toEqual({status:'unavailable'});
+    expect(receipt.admission.cameraIdentityHash).toBe('c'.repeat(64));
+    await expect(transact(session=>owner.captureInSession(session,{tenantId,eventId:admission.eventId,incidentId,groupOpened:true},
+      {eligible:true,selection},{...retry,inputHash:'b'.repeat(64)}))).rejects.toMatchObject({status:409});
+    expect(await records().countDocuments(key)).toBe(1);
+    const reference=receipt.reference;if(reference.kind!=='source_actionable')throw new Error('fixture source reference unavailable');
+    await routing.setSettings(tenantId,{recipients:[]});
+    expect(await transact(session=>owner.readCurrentInSession(session,reference))).toBeNull();
+    expect(await transact(session=>owner.readRetainedGenericInSession(session,reference))).toEqual(exact);
+    expect(await transact(session=>owner.readRetainedGenericInSession(session,{...reference,registryId:'foreign'}))).toBeNull();
+    await alerts().updateOne({tenantId,id:admission.eventId},{$set:{ts:base+1}});
+    expect(await transact(session=>owner.readRetainedGenericInSession(session,reference))).toBeNull();
+  });
+
+  it('rolls back Alert, catalog and SOURCE when the same-transaction generic receipt is invalid',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
+    await types.create({tenantId,id:'generic-type-id',key:'generic',label:'Generic',category:'operational',enabled:true});
+    const selection=await new AlertTypesService(types as never).resolveCatalogSelection(tenantId,'generic',{cameraId,siteId:'site-a'});
+    if(!selection)throw new Error('missing fixture catalog selection');
+    await expect(transact(async session=>{
+      await seed(session,'event-generic',true,false,owner,'generic');
+      await alerts().updateOne({tenantId,id:'event-generic'},{$set:{siteId:'site-a'}},{session});
+      return owner.captureInSession(session,{tenantId,eventId:'event-generic',incidentId,groupOpened:true},{eligible:true,selection},
+        {tenantId,registryId:cameraId,eventId:'event-generic',principalType:'client',principalId:'producer-a',inputHash:'invalid',cameraIdentityHash:'c'.repeat(64),occurredAtMs:base,receivedAtMs:base+500});
+    })).rejects.toThrow();
+    expect(await alerts().countDocuments({tenantId,id:'event-generic'})).toBe(0);
+    expect(await journals().countDocuments({tenantId,sourceEventId:'event-generic'})).toBe(0);
+    expect(await records().countDocuments({tenantId,kind:{$in:[SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,CATALOG_EVENT_BINDING_KIND,GENERIC_EVENT_ADMISSION_KIND]}})).toBe(0);
   });
 
   it('rolls back a new alert and journal if the selected catalog semantics change before capture',async()=>{
@@ -582,11 +640,12 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     await runtime.process(captured.trigger);expect(await jobs.countDocuments({tenantId})).toBe(1);
     assessment.mockResolvedValue('unavailable');
     const send=jest.fn(async()=>({providerMessageId:'fixture-only'}));
-    outbox.registerAdapter({channel:'email',provider:'smtp',send});await outbox.processDueJobs();
+    Reflect.set(outbox,'requestDrain',()=>undefined); // Drive both owner passes explicitly in this fixture.
+    outbox.registerAdapter({channel:'email',provider:'smtp',send});expect(await outbox.processDueJobs()).toEqual({processed:1});
     expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({tenantId})).toBe(0);
     expect(await jobs.findOne({tenantId}).lean()).toMatchObject({providerAcceptanceState:'not_started',failureReason:'notification_current_authority_unavailable',status:'retry_scheduled'});
     await jobs.updateOne({tenantId},{$set:{retryAfter:new Date(0)}}); // owned fixture clock advancement, no provider execution
-    assessment.mockResolvedValue('denied');await outbox.processDueJobs();
+    assessment.mockResolvedValue('denied');expect(await outbox.processDueJobs()).toEqual({processed:1});
     expect(send).not.toHaveBeenCalled();expect(await attempts.countDocuments({tenantId})).toBe(0);
     expect(await jobs.countDocuments({tenantId})).toBe(1);
     expect(await jobs.findOne({tenantId}).lean()).toMatchObject({providerAcceptanceState:'not_started',failureReason:'notification_current_authority_denied',status:'retry_dead'});

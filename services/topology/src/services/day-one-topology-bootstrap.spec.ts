@@ -1,4 +1,5 @@
 import {
+  DayOneTopologyBootstrapService,
   buildDefaultPremiumCellTopologySeed,
   parseDayOneTopologySeed,
 } from './day-one-topology-bootstrap';
@@ -58,4 +59,25 @@ describe('day-one topology bootstrap seed', () => {
       permitted: true,
     });
   });
+  it('refuses the unauthenticated bootstrap before any owner write',async()=>{
+    const sites={upsert:jest.fn()},agents={create:jest.fn()},zones={upsert:jest.fn()},cameras={upsert:jest.fn()},runtime={requestRefresh:jest.fn()};
+    const owner=new DayOneTopologyBootstrapService(sites as never,agents as never,zones as never,cameras as never,runtime as never);
+    await expect(owner.applySeed(buildDefaultPremiumCellTopologySeed('tenant-a'))).rejects.toThrow('verified machine authority');
+    expect(sites.upsert).not.toHaveBeenCalled();expect(agents.create).not.toHaveBeenCalled();expect(zones.upsert).not.toHaveBeenCalled();expect(cameras.upsert).not.toHaveBeenCalled();expect(runtime.requestRefresh).not.toHaveBeenCalled();
+  });
+
+  it('verifies an exactly matching seed without writing or requesting refresh',async()=>{
+    const seed=buildDefaultPremiumCellTopologySeed('tenant-a');
+    const sites={list:jest.fn().mockResolvedValue({data:[seed.site]}),upsert:jest.fn()},
+      agents={list:jest.fn().mockResolvedValue({data:[seed.agent],meta:{count:1}}),create:jest.fn()},
+      zones={list:jest.fn().mockResolvedValue(seed.zones),upsert:jest.fn()},
+      cameras={list:jest.fn().mockResolvedValue({data:seed.cameras}),upsert:jest.fn()},runtime={requestRefresh:jest.fn()};
+    const owner=new DayOneTopologyBootstrapService(sites as never,agents as never,zones as never,cameras as never,runtime as never);
+    await expect(owner.applySeed(seed)).resolves.toMatchObject({tenantId:'tenant-a',verification:'existing_read_only'});
+    expect(sites.upsert).not.toHaveBeenCalled();expect(agents.create).not.toHaveBeenCalled();expect(zones.upsert).not.toHaveBeenCalled();expect(cameras.upsert).not.toHaveBeenCalled();expect(runtime.requestRefresh).not.toHaveBeenCalled();
+    cameras.list.mockResolvedValue({data:[{...seed.cameras[0],permitted:false},...seed.cameras.slice(1)]});
+    await expect(owner.applySeed(seed)).rejects.toThrow('verified machine authority');
+    expect(sites.upsert).not.toHaveBeenCalled();
+  });
+
 });

@@ -521,7 +521,7 @@ export const OperationsLedgerEventStatusSchema = z.enum([
 
 export const OperationsLedgerEventPrioritySchema = z.enum(['low', 'medium', 'high']);
 
-export const OperationsLedgerEventSchema = z.object({
+export const OperationsRuleLedgerEventSchema = z.object({
   id: z.string().min(1).max(180),
   tenantId: z.string().min(1).max(120),
   siteId: z.string().min(1).max(160),
@@ -568,7 +568,25 @@ export const OperationsLedgerEventSchema = z.object({
       note: z.string().max(1000).optional(),
     })
     .default({}),
+  sourceKind: z.literal('operations_rule').optional(),
+  genericSource: z.never().optional(),
 });
+
+const genericSourceRef=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/u.test(value));
+const genericSourceDigest=z.string().regex(/^[a-f0-9]{64}$/);
+export const OperationsGenericAlertSourceSchema=z.object({incidentId:genericSourceRef,openingAlertId:genericSourceRef,
+  sourceEventId:genericSourceRef,sourceActionableId:genericSourceRef,sourceActionableHash:genericSourceDigest,
+  admissionDigest:genericSourceDigest,catalogBindingDigest:genericSourceDigest,
+}).strict().refine(value=>value.openingAlertId===value.sourceEventId,'Committed Alert event identity required');
+export const OperationsGenericLedgerEventSchema=OperationsRuleLedgerEventSchema.omit({areaId:true,ruleId:true,rulePackId:true,
+  sourceKind:true,genericSource:true}).extend({sourceKind:z.literal('generic_alert'),genericSource:OperationsGenericAlertSourceSchema,
+  registryId:z.string().min(1).max(160),areaId:z.never().optional(),ruleId:z.never().optional(),rulePackId:z.never().optional(),
+  plainLanguageIssue:z.string().min(1).max(240).optional(),limitation:z.string().min(1).max(240).optional(),
+  evidenceHealth:OperationsEvidenceHealthSchema.optional(),financialBasisStatus:OperationsFinancialBasisStatusSchema.optional(),
+  sourceTimeAssurance:z.enum(['unverified','bounded']),sourceReceivedAt:z.string().datetime(),
+}).refine(value=>value.registryId===value.cameraId&&value.sourceEventIds.includes(value.genericSource.sourceEventId),
+  'Canonical camera and retained source event required');
+export const OperationsLedgerEventSchema=z.union([OperationsRuleLedgerEventSchema,OperationsGenericLedgerEventSchema]);
 
 export const OperationsEscalationSchema = z.object({
   id: z.string().min(1).max(180),

@@ -76,7 +76,21 @@ export const RuleActionableVisitOperationV1Schema=z.object({version:z.literal(1)
   registryId:ref,visitFactId:ref,visitFactHash:hash,visitReceiptKey:ref,visitReceiptHash:hash,visitBindingHash:hash,predicateProofHash:hash.optional(),
   heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine(evidenceSet);
 export type RuleActionableVisitOperationV1=z.infer<typeof RuleActionableVisitOperationV1Schema>;
-export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema,RuleActionablePredicateTransitionOperationV1Schema,RuleActionableVisitOperationV1Schema]);
+/** Internal native SOURCE evaluation; original owner evidence and the previous case are immutable operation inputs. */
+export const RuleActionableNativeSourceOperationV1Schema=z.object({version:z.literal(1),purpose:z.literal('native_source_evaluation'),
+  tenantId:ref,operationId:ref,inputHash:hash,policyId:ref,policyRevision:positive,policyHash:hash,
+  attemptGeneration:z.number().int().nonnegative().safe(),sourceCausalActionId:ref,sourcePolicyId:ref,sourceKey:ref,sourceActionId:ref,
+  sourceReceiptHash:hash,sourceJoinHash:hash,sourceCompletionHash:hash,candidateSnapshotHash:hash,
+  registryId:ref,ruleId:ref,episodeId:ref,decisionId:ref,decisionHash:hash,milestoneId:ref,milestoneHash:hash,
+  associationKey:hash,priorCase:z.discriminatedUnion('state',[z.object({state:z.literal('absent')}).strict(),
+    z.object({state:z.literal('present'),caseId:ref,caseVersion:z.number().int().nonnegative().safe(),caseHash:hash,associationHash:hash}).strict()]),
+  heads:z.array(RuleActionableHeadV1Schema).max(16),immutableCuts}).strict().superRefine((value,ctx)=>{
+    evidenceSet(value,ctx);const sources=[...value.heads,...(value.immutableCuts??[])];
+    if(sources.length!==1||sources[0].registryId!==value.registryId||sources[0].ruleId!==value.ruleId||sources[0].episodeId!==value.episodeId)
+      ctx.addIssue({code:'custom',message:'native SOURCE evidence scope mismatch'});
+  });
+export type RuleActionableNativeSourceOperationV1=z.infer<typeof RuleActionableNativeSourceOperationV1Schema>;
+export const RuleActionableOwnedOperationV1Schema=z.union([RuleActionableOperationV1Schema,RuleActionableTimerOperationV1Schema,RuleActionableCutOperationV1Schema,RuleActionableHealthOperationV1Schema,RuleActionableLedgerOperationV1Schema,RuleActionablePredicateTransitionOperationV1Schema,RuleActionableVisitOperationV1Schema,RuleActionableNativeSourceOperationV1Schema]);
 export type RuleActionableOwnedOperationV1=z.infer<typeof RuleActionableOwnedOperationV1Schema>;
 /** SHA-256 using the existing sorted-key ruleEpisodeHash codec; inputHash is omitted. */
 export const ruleActionableOperationHash=(operation:RuleActionableOwnedOperationV1)=>{

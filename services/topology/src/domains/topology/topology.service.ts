@@ -50,6 +50,8 @@ type AgentsCommandMessage = InternalMessage & {
   id?: string;
   body?: Record<string, unknown>;
   thresholdMs?: number;
+  actorId?: string;
+  authContext?: PermissionScopeAuthContext;
 };
 
 type CameraCommandMessage = InternalMessage & {
@@ -68,6 +70,7 @@ type CameraCommandMessage = InternalMessage & {
 
 type ZoneCommandMessage = InternalMessage & {
   id?: string;
+  actorId?: string;
   body?: Record<string, unknown>;
   authContext?: PermissionScopeAuthContext;
 };
@@ -229,7 +232,14 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    return this.agents.create(payload.body, tenantId);
+    const auth=payload.authContext,actorId=typeof payload.actorId==='string'?payload.actorId.trim():'';
+    if(auth?.principalType!=='user'||auth.permissionId!=='topology.agents.write'||!Array.isArray(auth.principalIds)||!actorId||!auth.principalIds.includes(actorId))throw new ForbiddenException('Agent write requires the authenticated actor');
+    const siteId=typeof payload.body.siteId==='string'?payload.body.siteId.trim():'';if(!siteId)throw new BadRequestException('Agent site is required');
+    const id=typeof payload.body.id==='string'?payload.body.id.trim():'';const existing=id?await this.agents.getForWrite(tenantId,id):null;
+    const sites=[...new Set([siteId,...(existing?[existing.siteId]:[])])];
+    const authorize=async()=>{try{const checks=await Promise.all(sites.map(siteId=>this.iam.hasAgentWritePermission({tenantId,siteId,principalIds:auth.principalIds!,sourceIp:auth.sourceIp,requestId:this.readRequestId(payload)})));return checks.length>0&&checks.every(Boolean);}catch{throw new ServiceUnavailableException('Agent write permission unavailable');}};
+    if(!await authorize())throw new ForbiddenException('Agent write not permitted');
+    return this.agents.create(payload.body,tenantId,{principalType:'user',actorId,authorize,expectedAgentSite:existing?.siteId??null});
   }
 
   async agentsDelete(payload: AgentsCommandMessage) {
@@ -238,8 +248,12 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
-    await this.sites.assertActiveAgent(payload.id, tenantId);
-    return this.agents.delete(payload.id, tenantId);
+    const auth=payload.authContext,actorId=typeof payload.actorId==='string'?payload.actorId.trim():'';
+    if(auth?.principalType!=='user'||auth.permissionId!=='topology.agents.delete'||!Array.isArray(auth.principalIds)||!actorId||!auth.principalIds.includes(actorId))throw new ForbiddenException('Agent delete requires the authenticated actor');
+    const agent=await this.sites.assertActiveAgent(payload.id,tenantId);
+    const authorize=async()=>{try{return await this.iam.hasAgentDeletePermission({tenantId,siteId:agent.siteId,principalIds:auth.principalIds!,sourceIp:auth.sourceIp,requestId:this.readRequestId(payload)});}catch{throw new ServiceUnavailableException('Agent delete permission unavailable');}};
+    if(!await authorize())throw new ForbiddenException('Agent delete not permitted');
+    return this.agents.delete(payload.id,tenantId,{principalType:'user',actorId,authorize,expectedAgentSite:agent.siteId});
   }
 
   async agentsReferenceTouch(payload: AgentsCommandMessage) {
@@ -350,7 +364,9 @@ export class TopologyDomainService {
       throw new ServiceUnavailableException('Camera write permission unavailable');
     }
     if (!allowed.length || !allowed.every(Boolean)) throw new ForbiddenException('Camera write not permitted');
-    const actorId = typeof payload.actorId === 'string' ? payload.actorId.trim() : 'system';
+    const actorId = typeof payload.actorId === 'string' ? payload.actorId.trim() : '';
+    if(!actorId||!auth.principalIds.includes(actorId))throw new ForbiddenException('Camera write requires the authenticated actor');
+    const authorize=async()=>{try{const current=await Promise.all(contexts.map(context=>this.iam.hasCameraWritePermission({tenantId,...context,principalIds:auth.principalIds!,sourceIp:auth.sourceIp,requestId:this.readRequestId(payload)})));return current.length>0&&current.every(Boolean);}catch{throw new ServiceUnavailableException('Camera write permission unavailable');}};
     const actorDisplayName =
       typeof payload.actorDisplayName === 'string' ? payload.actorDisplayName.trim() : undefined;
     return this.cameras.upsert(
@@ -366,6 +382,7 @@ export class TopologyDomainService {
       },
       actorDisplayName,
       scope,
+      {principalType:'user',actorId,authorize},
     );
   }
 
@@ -375,8 +392,13 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
-    await this.sites.assertActiveCamera(payload.id, tenantId);
-    return this.cameras.delete(payload.id, tenantId);
+    const auth=payload.authContext,actorId=typeof payload.actorId==='string'?payload.actorId.trim():'';
+    if(auth?.principalType!=='user'||auth.permissionId!=='camera.registry.delete'||!Array.isArray(auth.principalIds)||!actorId||!auth.principalIds.includes(actorId))
+      throw new ForbiddenException('Camera delete requires the authenticated actor');
+    const camera=await this.sites.assertActiveCamera(payload.id,tenantId);
+    const authorize=async()=>{try{return await this.iam.hasCameraDeletePermission({tenantId,siteId:camera.siteId,zoneId:camera.zoneId,cameraId:camera.id,principalIds:auth.principalIds!,sourceIp:auth.sourceIp,requestId:this.readRequestId(payload)});}catch{throw new ServiceUnavailableException('Camera delete permission unavailable');}};
+    if(!await authorize())throw new ForbiddenException('Camera delete not permitted');
+    return this.cameras.delete(payload.id,tenantId,{principalType:'user',actorId,authorize,expectedCamera:{id:camera.id,siteId:camera.siteId,agentId:camera.agentId,cameraId:camera.cameraId,...(camera.zoneId?{zoneId:camera.zoneId}:{})}});
   }
 
   async sitesList(payload: SiteCommandMessage) {
@@ -493,7 +515,7 @@ export class TopologyDomainService {
     if (!payload?.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
     }
-    if (payload.body.reportingTime !== undefined) {
+    {
       const auth = payload.authContext;
       const actor = payload.actor;
       if (
@@ -543,9 +565,10 @@ export class TopologyDomainService {
         payload.id === undefined && bodyId === undefined
           ? { ...payload.body, id: siteId }
           : payload.body;
-      return this.sites.upsert(body, tenantId, actor, payload.id);
+      const expectedSite=await this.sites.getForWrite(tenantId,siteId);
+      const authorize=async()=>{try{return await this.iam.hasSiteWritePermission({tenantId,siteId,...(payload.id===undefined?{siteUpsert:true as const}:{}),principalIds:[...new Set(auth.principalIds!.map(id=>id.trim()))],sourceIp:auth.sourceIp,requestId:payload.requestId});}catch{throw new ServiceUnavailableException('Site authorization is unavailable');}};
+      return this.sites.upsert(body,tenantId,actor,payload.id,{principalType:'user',actorId:actor.id.trim(),authorize,expectedSite});
     }
-    return this.sites.upsert(payload.body, tenantId, payload.actor, payload.id);
   }
 
   async sitesDelete(payload: SiteCommandMessage) {
@@ -565,7 +588,9 @@ export class TopologyDomainService {
       allowed = await this.iam.hasSiteArchivePermission({ tenantId, siteId: payload.id, principalIds: auth.principalIds, sourceIp: auth.sourceIp, requestId: payload.requestId });
     } catch { throw new ServiceUnavailableException('Site authorization is unavailable'); }
     if (!allowed) throw new ForbiddenException('Site archive is not permitted for this site');
-    return this.sites.delete(payload.id, tenantId, actor);
+    const expectedSite=await this.sites.getForWrite(tenantId,payload.id);
+    const authorize=async()=>{try{return await this.iam.hasSiteArchivePermission({tenantId,siteId:payload.id!,principalIds:auth.principalIds!,sourceIp:auth.sourceIp,requestId:payload.requestId});}catch{throw new ServiceUnavailableException('Site authorization is unavailable');}};
+    return this.sites.delete(payload.id,tenantId,actor,{principalType:'user',actorId:actor.id.trim(),authorize,expectedSite});
   }
 
   async zonesList(payload: ZoneCommandMessage) {
@@ -604,6 +629,7 @@ export class TopologyDomainService {
         (auth.sourceIp !== undefined && typeof auth.sourceIp !== 'string'))
       throw new ForbiddenException('Zone write requires authenticated user authorization');
     const principalIds = [...new Set(auth.principalIds.map((id) => id.trim()))];
+    const actorId=typeof payload.actorId==='string'?payload.actorId.trim():'';if(!actorId||!principalIds.includes(actorId))throw new ForbiddenException('Zone write requires the authenticated actor');
     const scope = await this.zones.resolveUpsertScope(payload.body, tenantId);
     const siteIds = [...new Set([scope.siteId, ...(scope.current ? [scope.current.siteId] : [])])];
     let allowed: boolean;
@@ -615,7 +641,8 @@ export class TopologyDomainService {
       allowed = checks.every(Boolean);
     } catch { throw new ServiceUnavailableException('Zone authorization is unavailable'); }
     if (!allowed) throw new ForbiddenException('Zone write is not permitted for every affected site');
-    return this.zones.upsert(payload.body, tenantId, scope);
+    const authorize=async()=>{try{const checks=await Promise.all(siteIds.map(siteId=>this.iam.hasZoneWritePermission({tenantId,siteId,principalIds,sourceIp:auth.sourceIp,requestId:payload.requestId})));return checks.length>0&&checks.every(Boolean);}catch{throw new ServiceUnavailableException('Zone authorization is unavailable');}};
+    return this.zones.upsert(payload.body,tenantId,scope,{principalType:'user',actorId,authorize});
   }
 
   async zonesDelete(payload: ZoneCommandMessage) {
@@ -624,8 +651,13 @@ export class TopologyDomainService {
     if (!payload?.id) {
       throw new BadRequestException('id is required');
     }
-    await this.sites.assertActiveZone(payload.id, tenantId);
-    return this.zones.delete(payload.id, tenantId);
+    const auth=payload.authContext,actorId=typeof payload.actorId==='string'?payload.actorId.trim():'';
+    if(auth?.principalType!=='user'||auth.permissionId!=='topology.zones.delete'||!Array.isArray(auth.principalIds)||!actorId||!auth.principalIds.includes(actorId))throw new ForbiddenException('Zone delete requires the authenticated actor');
+    const zone=await this.sites.assertActiveZone(payload.id,tenantId);if(!zone)throw new BadRequestException('Zone unavailable');
+    const agent=await this.sites.assertActiveAgent(zone.floorId,tenantId);
+    const authorize=async()=>{try{return await this.iam.hasZoneDeletePermission({tenantId,siteId:agent.siteId,principalIds:auth.principalIds!,sourceIp:auth.sourceIp,requestId:payload.requestId});}catch{throw new ServiceUnavailableException('Zone authorization is unavailable');}};
+    if(!await authorize())throw new ForbiddenException('Zone delete not permitted');
+    return this.zones.delete(payload.id,tenantId,{principalType:'user',actorId,authorize,expectedZoneFloor:zone.floorId});
   }
 
   async topologySyncSnapshot(payload: TopologySyncMessage) {

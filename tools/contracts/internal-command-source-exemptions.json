@@ -8,6 +8,9 @@
     "alert-types.load-defaults": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "alert-types.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "alert-types.upsert-owned-policy": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "alerts.generic-camera-authority.block.v1": "The authenticated Topology GenericCameraAuthorityClient sends the reserved complete camera cohort to the private Alerts projection; no human Gateway sender is permitted.",
+    "alerts.generic-camera-authority.confirm.v1": "The Topology durable terminal command outbox sends committed camera state; Alerts rereads its actual owner record before the local transaction. This private recovery transport has no Gateway sender.",
+    "alerts.generic-camera-authority.purge-state.v1": "Topology tenant purge majority-reads the retained Alerts workspace tombstone before fencing and deleting its own tenant data; this is a private owner-to-owner read.",
     "alerts.health.coverage.create.v1": "Analytics PolicyCoverageDelivery sends the exact journal-bound monitor/opening to the private authenticated Alerts HealthCoverageCreateController; no human Gateway sender exists.",
     "alerts.health.coverage.evidence.accept.v1": "Analytics PolicyCoverageDelivery sends exact immutable observation references to private authenticated Alerts HealthCoverageEvidenceController; no human Gateway sender exists.",
     "alerts.health.coverage.transition.accept.v1": "Analytics PolicyCoverageDelivery sends exact immutable recovery/unknown transition references to private authenticated Alerts HealthCoverageLifecycleController; no human Gateway sender exists.",
@@ -295,6 +298,8 @@
     "tenancy.tenant.reactivate": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "tenancy.tenant.retry": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "tenancy.tenant.suspend": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "topology.generic-camera-authority.enroll.v1": "The existing authorized policy-save owner enrolls canonical camera state through Topology reserve/block/confirm before publication. Topology rechecks actual user permission; no direct Gateway or manual type registration step exists.",
+    "topology.generic-camera-authority.read.v1": "The private Alerts camera-authority controller rereads the actual reserved or committed Topology command to validate block and confirmation provenance; no human Gateway sender exists.",
     "topology.iam-camera-references.list": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "topology.operator_facts.configuration": "Analytics reads this Topology-owned configuration through services/analytics/src/operator-facts/topology-operator-fact-configuration.owner.ts; API Gateway is not involved.",
     "topology.policy-location.verify-published-membership.v1": "Alerts NativePolicyRuntimeEvidence in services/alerts/src/notification-decisions/native-policy-runtime-evidence.ts verifies exact published named-location membership directly with Topology; public save/read/current use separate Gateway commands.",
@@ -315,7 +320,13 @@
     "watchlist.sync-config.get": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.sync-config.upsert": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
     "watchlist.tenant.purge": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
-    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created."
+    "watchlist.update": "Baseline 2026-08-20 - recorded unaudited when this gate was created.",
+    "alerts.ledger.generic-task.opening.resolve.v1": "Private Alerts owner readback uses the dedicated Ledger credential, strict tenant/camera scope and retained generic SOURCE/admission/catalog identity. Registered in generic-ledger-opening.controller.ts; the Ledger client integration is source work in progress. No direct Gateway sender or installed flow is claimed.",
+    "alerts.ledger.incident-task.opening.resolve.v1": "Dedicated Ledger credential and actual canonical native Alerts opening owner read. Ledger incident-task-opening.client.ts calls the registered AlertsDomainController directly; no Gateway sender.",
+    "operations.ledger.staff-task.assign.v2": "Alerts follow-up dispatcher calls this strict v2 immutable-opening Ledger receiver directly; receipt-first recovery is internal and no Gateway sender exists.",
+    "operations.ledger.staff-task.assignment.read.v1": "Alerts follow-up dispatcher reads exact Ledger command outcome before any retry; command identity and digest are required. No Gateway sender.",
+    "operations.ledger.staff-task.current.read.v1": "Private Ledger current task-cycle receiver is registered for same-case escalation reuse; client/service integration is source work in progress, no installed outcome or Gateway sender claimed.",
+    "alerts.ledger.generic-fact.accept.v1": "Private generic Ledger transition receiver uses the existing dedicated Ledger credential and validates committed SOURCE/admission/catalog lineage plus exact transition receipt. Caller/receiver are source work in progress; no direct Gateway sender or installed proof claimed."
   },
   "commandsWithNoHandler": {
     "dashboard.events": "Handled by AnalyticsCoreController as @MessagePattern({cmd: DASHBOARD_READ_MODEL_COMMANDS[2]}) - an indexed constant the inventory scanner cannot resolve.",

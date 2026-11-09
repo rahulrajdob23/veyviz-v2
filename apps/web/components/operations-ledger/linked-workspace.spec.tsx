@@ -39,6 +39,18 @@ it('does not render actions if capabilities are unavailable', async () => {
  await render(); await act(async () => { await Promise.resolve(); await Promise.resolve(); });
  expect(host.textContent).toContain('Task actions are unavailable');expect(Array.from(host.querySelectorAll('button')).some(button => button.textContent === 'accept')).toBe(false);
 });
+it('renders the generic source and reported clock limits without an invented rule or area',async()=>{
+ const {areaId:_area,rulePackId:_pack,...base}=event;
+ jest.mocked(readLinkedIncidentEvent).mockResolvedValue({...base,sourceKind:'generic_alert',registryId:'camera-a',sourceEventIds:['source'],
+  sourceTimeAssurance:'unverified',sourceReceivedAt:'2026-11-04T00:00:01Z',genericSource:{incidentId:'incident',openingAlertId:'source',sourceEventId:'source',
+    sourceActionableId:'SOURCE',sourceActionableHash:'a'.repeat(64),admissionDigest:'b'.repeat(64),catalogBindingDigest:'c'.repeat(64)}});
+ jest.mocked(readLinkedTaskCapabilities).mockResolvedValue({available:false,actions:[]});
+ await render();await act(async()=>{await Promise.resolve();await Promise.resolve();});
+ expect(host.textContent).toContain('Configured alert response');
+ expect(host.textContent).toContain('Producer-reported event time; clock accuracy is unverified.');
+ expect(host.textContent).toContain('Received:');expect(host.textContent).toContain('Private staff response');
+ expect(host.textContent).not.toContain('pack-a');expect(host.textContent).toContain('Task actions are unavailable');
+});
 it('discards a late event after the selected scope changes', async () => {
  let finish!: (value: typeof event) => void;
  jest.mocked(readLinkedIncidentEvent).mockImplementationOnce(() => new Promise(resolve => { finish=resolve; })).mockRejectedValueOnce(new Error('unavailable'));

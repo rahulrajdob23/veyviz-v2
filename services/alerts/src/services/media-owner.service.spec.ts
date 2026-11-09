@@ -24,4 +24,19 @@ describe('AlertsMediaOwnerService', () => {
     const service = new AlertsMediaOwnerService({} as never);
     expect(() => service.assertIngestAllowed({ snapshot: { uploadGrantId: 'owner-grant' } } as never)).not.toThrow();
   });
+  it('returns only the committed snapshot reference in its actual tenant, camera and Alert namespace', () => {
+    const uploads={issue:jest.fn()},service=new AlertsMediaOwnerService(uploads as never);
+    const scope={tenantId:'tenant',registryId:'camera'},key='tenants/tenant/alerts/event/snapshot.jpg';
+    const alert={id:'event',tenantId:'tenant',cameraId:'camera',snapshotBucket:'alerts-bucket',snapshotObjectKey:key};
+    expect(service.retainedSnapshotObjectKey(alert,scope)).toBe(key);
+    for(const change of [{tenantId:'other'},{cameraId:'other'},{id:'other'},{snapshotBucket:'foreign-bucket'},
+      {snapshotObjectKey:undefined},{snapshotObjectKey:'https://media.example/image.jpg'},
+      {snapshotObjectKey:'tenants/tenant/alerts/event/../other.jpg'},
+      {snapshotObjectKey:'tenants/tenant/alerts/event/%2e%2e/other.jpg'},
+      {snapshotObjectKey:'tenants/tenant/alerts/event/'+ 'x'.repeat(241)}])
+      expect(service.retainedSnapshotObjectKey({...alert,...change},scope)).toBeUndefined();
+    const noKey={...alert,snapshotObjectKey:undefined,snapshotUrl:'https://media.example/image.jpg'};
+    expect(service.retainedSnapshotObjectKey(noKey,scope)).toBeUndefined();
+    expect(uploads.issue).not.toHaveBeenCalled();
+  });
 });

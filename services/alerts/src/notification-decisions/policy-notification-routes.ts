@@ -7,13 +7,16 @@ import type {ClientSession,Connection,Model} from 'mongoose';
 import {hashDeliveryRecipient} from '@veyviz/shared/dist/domain/delivery-outbox-hash';
 import {requireInternalServiceToken,type InternalMessage} from '../domains/internal-auth';
 import {MongoResponsePolicyStore,RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../response-policy/response-policy.store';
-import {ResponsePolicyV1Schema,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyFact,type PolicyTransaction,type ResponsePolicyV1} from '../response-policy/response-policy.contract';
+import {PolicyFactSchema,policyHash,policyWithdrawalCutoff,type CaseState,type Head,type PolicyFact,type PolicyTransaction,type ResponsePolicyV1} from '../response-policy/response-policy.contract';
 import {ResponsePolicySchema,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {isV2NativeNoEffectShape} from '../response-policy/response-policy-v2-native-shape';
+import {PolicyActionableCapture} from './policy-actionable-capture';
 import type {NotificationRoutingService} from '../services/notification-routing.service';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import {ActionableFactSchema,ClosedOccurrenceSchema,occurrenceId,reasonDigest,type ClosedOccurrence,type Recipient,type RecipientCut,type RecipientOwner,type NotificationTransaction} from './notification-decisions.contract';
 import {PolicyProgressIdentitySchema} from './configured-policy-progress';
 import {SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,sourceControlPolicyId} from './source-owner/notification-source-owner.contract';
+import {CatalogEventBindingSchema,CATALOG_EVENT_BINDING_KIND} from './source-owner/catalog-event-binding';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
 import type {NotificationRecipientAuthority} from './notification-recipient-authority';
 import {PolicyNotificationRouteSchema as PolicyRouteDataSchema,PolicyRouteConfigurationSchema,type PolicyNotificationRoute} from '@veyviz/contracts/dist/response-policy-route-v1';
@@ -39,7 +42,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
   private readonly rows:Model<ResponsePolicyRecord>;private readonly policies:MongoResponsePolicyStore;
   private readonly proofs=new Map<string,Proof>();
   constructor(private readonly connection:Connection,private readonly routing:NotificationRoutingService,private readonly iam:NotificationRecipientAuthority,
-    private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,private readonly sourceRecipients?:RecipientOwner,private readonly typeDefaults?:PolicyNotificationTypes){
+    private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'|'readRetainedGenericInSession'>,private readonly sourceRecipients?:RecipientOwner,private readonly typeDefaults?:PolicyNotificationTypes){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.policies=new MongoResponsePolicyStore(connection);
   }
   private routeScope(tenantId:string,routeRef:string){return {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-route',key:routeRef};}
@@ -143,11 +146,67 @@ export class PolicyNotificationRoutes implements RecipientOwner{
       if(!('actionable' in reason))continue;const fact=ActionableFactSchema.parse(reason.actionable);
       const work=async(tx:PolicyTransaction)=>{
         const current=ActionableFactSchema.parse(await tx.get('actionable',fact.id)),head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',fact.caseId);
-        const policy=ResponsePolicyV1Schema.parse(await tx.get('revision',String(fact.policyRevision))),stage=policy.stages.find(stage=>stage.id===fact.stageId);
+        const policy=ResponsePolicySchema.parse(await tx.get('revision',String(fact.policyRevision))),stage=policy.stages.find(stage=>stage.id===fact.stageId);
         if(ruleEpisodeHash(current)!==ruleEpisodeHash(fact)||fact.tenantId!==cut.trigger.tenantId||!head?.enabled||!state||(fact.kind==='resolution'?!await resolutionCurrentInSession(tx,fact,this.connection):state.status!=='active')||
           state.tenantId!==fact.tenantId||state.policyId!==fact.policyId||state.id!==fact.caseId||policy.tenantId!==fact.tenantId||policy.policyId!==fact.policyId||policy.revision!==fact.policyRevision||
           state.revision!==fact.policyRevision||state.revision<=policyWithdrawalCutoff(head)||!stage||
           ruleEpisodeHash(stage.routeRefs)!==ruleEpisodeHash(fact.routeRefs)||!state.stages[fact.stageId])throw unavailable();
+        const genericOrigin=policy.schemaVersion==='responsePolicyV2'?await tx.get<{version:number;tenantId:string;policyId:string;policyRevision:number;policyHash:string;caseId:string;stageId:string;causalActionId:string;sourceFactId:string;sourceFactHash:string;actionableHash:string}>('i3.generic-actionable-origin',fact.id):null;
+        if(genericOrigin){
+          const progress=state.v2,witness=progress?.committedStages[fact.stageId];
+          if(policy.schemaVersion!=='responsePolicyV2'||policy.selectors.some(s=>s.kind!=='alert_type')||fact.kind!=='stage'||
+            genericOrigin.version!==1||genericOrigin.tenantId!==fact.tenantId||genericOrigin.policyId!==fact.policyId||
+            genericOrigin.policyRevision!==policy.revision||genericOrigin.policyHash!==policyHash(policy)||genericOrigin.caseId!==state.id||
+            genericOrigin.stageId!==fact.stageId||genericOrigin.causalActionId!==cut.trigger.causalActionId||genericOrigin.actionableHash!==policyHash(fact)||
+            !progress||!witness||progress.policyHash!==policyHash(policy)||progress.contestedStages.includes(fact.stageId)||
+            ruleEpisodeHash([...new Set(witness.factIds)].sort())!==ruleEpisodeHash([...fact.factIds].sort()))throw unavailable();
+          const completionRow=await this.rows.findOne({tenantId:fact.tenantId,policyId:sourceControlPolicyId(fact.tenantId),kind:SOURCE_COMPLETION_KIND,key:genericOrigin.causalActionId}).session(tx.session!).lean().exec();
+          const completion=SourceProducerCompletionSchema.parse(completionRow?.data);
+          if(!completion.references.some(ref=>ref.kind==='source_actionable'&&ref.id===genericOrigin.sourceFactId&&ref.hash===genericOrigin.sourceFactHash))throw unavailable();
+          const purposes:string[]=[];
+          for(let i=0;i<witness.factIds.length;i++){
+            const enrollment=await tx.get<{registryId:string;factHash:string;caseId:string;revision:number;catalogBindingHash:string}>('v2.source-enrollment',witness.factIds[i]);
+            if(!enrollment||enrollment.caseId!==state.id||enrollment.revision!==policy.revision||enrollment.factHash!==witness.factHashes[i]||
+              !progress.acceptedFacts.some(item=>item.id===witness.factIds[i]&&item.payloadHash===witness.factHashes[i]))throw unavailable();
+            const reference={kind:'source_actionable' as const,contractVersion:'alerts.source-actionable.v1' as const,tenantId:fact.tenantId,registryId:enrollment.registryId,id:witness.factIds[i],hash:enrollment.factHash};
+            const source=await this.source.readRetainedGenericInSession(tx.session!,reference);
+            const bindingRow=await this.rows.findOne({tenantId:fact.tenantId,policyId:sourceControlPolicyId(fact.tenantId),kind:CATALOG_EVENT_BINDING_KIND,key:reference.id}).session(tx.session!).lean().exec();
+            const binding=CatalogEventBindingSchema.safeParse(bindingRow?.data);
+            if(!source||!binding.success)throw unavailable();
+            const {digest,...bound}=binding.data;
+            if(digest!==ruleEpisodeHash(bound)||digest!==enrollment.catalogBindingHash||bound.selectionContextHash!==ruleEpisodeHash(bound.selectionContext)||
+              bound.tenantId!==fact.tenantId||bound.registryId!==reference.registryId||bound.selectionContext.cameraId!==reference.registryId||bound.siteId!==bound.selectionContext.siteId||
+              bound.sourceFactId!==reference.id||bound.sourceFactHash!==reference.hash||bound.eventId!==source.eventId||bound.incidentId!==source.incidentId||
+              bound.catalogKey!==source.typeKey||!policy.selectors.some(selector=>selector.kind==='alert_type'&&selector.sourceId===bound.catalogKey&&
+                selector.sourceRevision===bound.catalogSemanticRevision&&selector.domainClass===bound.domainClass&&selector.registryIds.includes(reference.registryId)))throw unavailable();
+            purposes.push(bound.domainClass);
+          }
+          const notification=policy.notifications,occasion=responsePolicyOccasion(policy,state,fact);
+          if(!notification||notification.mode==='disabled'||!occasion||!notification.occasions.includes(occasion)){
+            if(!notification&&fact.routeRefs.length)throw unavailable();
+            return {reasonId:reason.id,fact,routes:[],typeKeys:[],purposes:[],head,state,policy,defaultsHash:null};
+          }
+          // The configured response type owns delivery; incoming event type only qualifies the witness.
+          const selectedType=notification.responseTypeKey,qualifiedPurposes=[...new Set(purposes)].sort();
+          if(notification.mode==='alert_type_defaults'){
+            if(!this.typeDefaults)throw unavailable();
+            const defaults=await this.typeDefaults.resolve(policy.tenantId,fact.registryIds,selectedType,stage.severity,tx.session);
+            const book=await this.routing.readVersioned(policy.tenantId);if(!defaults||!book||!await this.routing.assertVersionInSession(tx.session!,book))throw unavailable();
+            const routes=book.recipients.flatMap(item=>{
+              if(item.i4Binding?.consent!=='opted_in')return [];
+              const targets=item.channel==='email'?defaults.email:defaults.whatsapp;
+              if(!targets.includes(normalizeRecipientContact(item.channel,item.contact)))return [];
+              return [PolicyNotificationRouteSchema.parse({version:1,tenantId:policy.tenantId,policyId:policy.policyId,stageId:stage.id,
+                routeRef:policyRouteRef(policy.tenantId,policy.policyId,stage.id,item.id),revision:book.routingRevision,recipientId:item.id,
+                principalId:item.i4Binding.principalId,consent:'opted_in',enabled:true,registryIds:fact.registryIds,typeKeys:[selectedType],
+                severities:[stage.severity],purposes:qualifiedPurposes,quietHours:{timezone:'UTC',blocked:[]}})];
+            });
+            return {reasonId:reason.id,fact,routes,typeKeys:[selectedType],purposes:qualifiedPurposes,head,state,policy,defaultsHash:defaults.hash};
+          }
+          const routes=[];for(const routeRef of fact.routeRefs){const row=await this.rows.findOne(this.routeScope(fact.tenantId,routeRef)).session(tx.session!).lean().exec();
+            const route=PolicyNotificationRouteSchema.parse(row?.data);if(route.policyId!==fact.policyId||route.stageId!==fact.stageId)throw unavailable();routes.push(route);}
+          return {reasonId:reason.id,fact,routes,typeKeys:[selectedType],purposes:qualifiedPurposes,head,state,policy,defaultsHash:null};
+        }
         const parentId=fact.kind==='stage'?fact.id:`response-occurrence:${policyHash([fact.caseId,fact.stageId,null])}`;
         const origin=await tx.get<any>('i4.policy-actionable-origin',parentId),identity=PolicyProgressIdentitySchema.parse(origin?.identity);
         const parent=ActionableFactSchema.parse(await tx.get('actionable',parentId));
@@ -159,6 +218,18 @@ export class PolicyNotificationRoutes implements RecipientOwner{
           const source=await this.source.readCurrentInSession(tx.session!,ref);if(!source||source.tenantId!==fact.tenantId||source.registryId!==identity.registryId||source.causalActionId!==identity.causalActionId)throw unavailable();types.push(source.typeKey);}
         const purposes:string[]=[];
         for(const id of fact.factIds){const verified=await tx.get<PolicyFact>('verified-fact',id);if(!verified||verified.tenantId!==fact.tenantId||!fact.registryIds.includes(verified.registryId))throw unavailable();purposes.push(verified.domainClass);}
+        if(policy.schemaVersion==='responsePolicyV2'){
+          const progress=state.v2,witness=progress?.committedStages[fact.stageId];
+          if(!isV2NativeNoEffectShape(policy)||fact.kind!=='stage'||fact.routeRefs.length!==0||!progress||!witness||progress.policyHash!==policyHash(policy)||
+            progress.contestedStages.includes(fact.stageId)||ruleEpisodeHash([...new Set(witness.factIds)].sort())!==ruleEpisodeHash([...fact.factIds].sort()))throw unavailable();
+          for(let i=0;i<witness.factIds.length;i++){
+            const verified=PolicyFactSchema.safeParse(await tx.get('verified-fact',witness.factIds[i]));
+            if(!verified.success||verified.data.kind!=='rule'||verified.data.simulation||!verified.data.clockVerified||!verified.data.qualifiedAtOpen||
+              policyHash(verified.data)!==witness.factHashes[i]||!progress.acceptedFacts.some(item=>item.id===verified.data.id&&item.payloadHash===witness.factHashes[i]))throw unavailable();
+          }
+          await new PolicyActionableCapture(this.connection,this.source).verifyRetainedOpening(tx,identity,fact);
+          return {reasonId:reason.id,fact,routes:[],typeKeys:[],purposes:[],head,state,policy,defaultsHash:null};
+        }
         const notification=policy.notifications,occasion=responsePolicyOccasion(policy,state,fact);
         if(notification&&(notification.mode==='disabled'||!occasion||!notification.occasions.includes(occasion)))
           return {reasonId:reason.id,fact,routes:[],typeKeys:[],purposes:[],head,state,policy,defaultsHash:null};

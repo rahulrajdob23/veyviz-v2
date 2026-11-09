@@ -8,6 +8,7 @@ describe('Alerts triage Ledger route', () => {
     for (const [method, path] of [
       ['reviewEventV2', 'v2/events/:id/review'], ['decideExceptionV2', 'v2/exceptions/:id/decision'],
       ['taskAction', 'v1/events/:id/task-action'],
+      ['incidentTaskContext', 'v1/incidents/task-context'],
     ] as const) {
       expect(Reflect.getMetadata(PATH_METADATA, OperationsLedgerController.prototype[method])).toBe(path);
       expect(Reflect.getMetadata(PERMISSIONS_KEY, OperationsLedgerController.prototype[method])).toEqual(['operations.events.review']);

@@ -34,10 +34,17 @@ import { TopologyReferenceValidationService } from '../services/topology-referen
 import { AiSyncReportService } from '../services/ai-sync-report.service';
 import { SiteOperatorFactConfigurationModule } from './site-operator-fact-configuration.module';
 import { SiteOperatorFactConfigurationController } from '../domains/topology/site-operator-fact-configuration.controller';
+import {GenericCameraScopeTenantGuardEntity,GenericCameraScopeTenantGuardSchema,GenericCameraScopeHeadEntity,GenericCameraScopeHeadSchema,GenericCameraScopeCommandEntity,GenericCameraScopeCommandSchema} from '../models/generic-camera-scope.model';
+import {GenericCameraScopeCommandService} from '../services/generic-camera-scope-command.service';
+import {GenericCameraAuthorityClient} from '../services/generic-camera-authority.client';
+import {GenericCameraScopeRecovery} from '../services/generic-camera-scope-recovery.service';
+import {GenericCameraAuthorityController} from '../domains/topology/generic-camera-authority.controller';
 
 @Module({
   imports: [
     ...DOMAIN_BASE_IMPORTS,
+    MongooseModule.forFeature([{name:GenericCameraScopeTenantGuardEntity.name,schema:GenericCameraScopeTenantGuardSchema},
+      {name:GenericCameraScopeHeadEntity.name,schema:GenericCameraScopeHeadSchema},{name:GenericCameraScopeCommandEntity.name,schema:GenericCameraScopeCommandSchema}]),
     MongooseModule.forFeature([{ name: SupervisionConfigurationHead.name, schema: SupervisionConfigurationHeadSchema }, { name: SupervisionConfigurationRevision.name, schema: SupervisionConfigurationRevisionSchema }]),
     PolicyAuditBoundaryModule,
     RuntimeConfigBoundaryModule,
@@ -45,6 +52,7 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
     PolicyLocationModule,
   ],
   controllers: [
+    GenericCameraAuthorityController,
     TopologyDomainController,
     SupervisionConfigurationController,
     AiSyncReportController,
@@ -52,6 +60,9 @@ import { SiteOperatorFactConfigurationController } from '../domains/topology/sit
     TopologyHealthController,
   ],
   providers: [
+    GenericCameraScopeCommandService,
+    GenericCameraAuthorityClient,
+    GenericCameraScopeRecovery,
     TaxonomyFenceService,
     SupervisionConfigurationService,
     AgentsService,

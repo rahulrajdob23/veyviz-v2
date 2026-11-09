@@ -25,6 +25,10 @@ import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { ZoneEntity } from '../models/zone.model';
 import { measurementConfigCounterId } from './drawing-revisions.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
+import { GenericCameraScopeHeadEntity, GenericCameraScopeCommandEntity } from '../models/generic-camera-scope.model';
+import { GenericCameraScopeCommandService } from './generic-camera-scope-command.service';
+import { GenericCameraAuthorityClient } from './generic-camera-authority.client';
+import { GenericCameraAuthorityPurgeStateV1Schema } from '@veyviz/contracts/dist/generic-camera-authority-v1';
 
 /**
  * `topology.tenant.purge` — a tenant's whole site graph, its sync journal, and the runtime-config
@@ -83,6 +87,8 @@ const PURGED_COLLECTIONS = [
   'cameraCalibrationFrames',
   'policyLocationHeads',
   'policyLocationRevisions',
+  'generic_camera_scope_heads',
+  'generic_camera_scope_commands',
 ] as const;
 
 /** Filtered on `_id`, not on `tenantId` — see the header. */
@@ -95,7 +101,7 @@ const SYNC_COUNTER_COLLECTION = 'syncCounters';
  * `sync_counters` exception in the header exists.
  */
 function syncCounterIds(tenantId: string) {
-  return [`tenant:${tenantId}:topology`, measurementConfigCounterId(tenantId)];
+  return [`tenant:${tenantId}:topology`, measurementConfigCounterId(tenantId), `tenant:${tenantId}:generic-camera-confirm`];
 }
 
 @Injectable()
@@ -135,6 +141,10 @@ export class TenantPurgeService {
     @InjectModel(CameraCalibrationFrameEntity.name) private readonly calibrationFrames: Model<CameraCalibrationFrameEntity> = undefined!,
     @InjectModel(POLICY_LOCATION_HEAD) private readonly policyLocationHeads: Model<any> = undefined!,
     @InjectModel(POLICY_LOCATION_REVISION) private readonly policyLocationRevisions: Model<any> = undefined!,
+    @InjectModel(GenericCameraScopeHeadEntity.name) private readonly genericCameraScopeHeads: Model<GenericCameraScopeHeadEntity> = undefined!,
+    @InjectModel(GenericCameraScopeCommandEntity.name) private readonly genericCameraScopeCommands: Model<GenericCameraScopeCommandEntity> = undefined!,
+    private readonly genericCameraAuthority: GenericCameraAuthorityClient = undefined!,
+    private readonly genericCameraCommands: GenericCameraScopeCommandService = undefined!,
   ) {}
 
   /**
@@ -151,6 +161,27 @@ export class TenantPurgeService {
       return { ok: false, reason: 'topology_purge_tenant_id_required' };
     }
 
+    // Alerts owns the permanent tenant tombstone. A direct or out-of-order caller
+    // cannot start any topology deletion merely by supplying a tenant id.
+    let state: unknown;
+    try {
+      state = await this.genericCameraAuthority.purgeState(trimmed);
+    } catch {
+      return { ok: false, reason: 'topology_purge_alerts_state_unavailable', retryable: true };
+    }
+    const proof = GenericCameraAuthorityPurgeStateV1Schema.safeParse(state);
+    if (!proof.success || proof.data.tenantId !== trimmed) {
+      return { ok: false, reason: 'topology_purge_alerts_state_unavailable', retryable: true };
+    }
+    if (proof.data.purgedAt === null) {
+      return { ok: false, reason: 'topology_purge_alerts_tombstone_missing', retryable: true };
+    }
+    try {
+      await this.genericCameraCommands.markTenantPurged(trimmed);
+    } catch {
+      return { ok: false, reason: 'topology_purge_scope_fence_unavailable', retryable: true };
+    }
+
     const deleted: Record<string, number> = {};
     try {
       for (const [collection, model] of this.tenantScopedModels()) {
@@ -161,6 +192,8 @@ export class TenantPurgeService {
         .deleteMany({ _id: { $in: syncCounterIds(trimmed) } })
         .exec();
       deleted[SYNC_COUNTER_COLLECTION] = counters?.deletedCount ?? 0;
+      // The guard is the permanent local denial fence; retaining it deletes zero rows.
+      deleted.generic_camera_scope_tenant_guards = 0;
     } catch (error) {
       this.logger.error(
         `topology.tenant.purge could not clear collections for tenant ${trimmed}: ${
@@ -230,6 +263,8 @@ export class TenantPurgeService {
       this.calibrationFrames,
       this.policyLocationHeads,
       this.policyLocationRevisions,
+      this.genericCameraScopeHeads,
+      this.genericCameraScopeCommands,
     ] as unknown as Model<unknown>[];
     if (models.length !== PURGED_COLLECTIONS.length) {
       throw new Error('topology purge collection list and model list disagree');

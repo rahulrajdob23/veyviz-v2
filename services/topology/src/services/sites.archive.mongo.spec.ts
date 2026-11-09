@@ -15,6 +15,8 @@ import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { TopologyReferenceValidationService } from './topology-reference-validation.service';
 import type { AiCameraRegistryService } from './ai-camera-registry.service';
 import type { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
+import { GenericCameraScopeTenantGuardEntity, GenericCameraScopeTenantGuardSchema, GenericCameraScopeHeadEntity, GenericCameraScopeHeadSchema, GenericCameraScopeCommandEntity, GenericCameraScopeCommandSchema } from '../models/generic-camera-scope.model';
+import { GenericCameraScopeCommandService } from './generic-camera-scope-command.service';
 
 const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
 (uri ? describe : describe.skip)('site archive with real Mongo owner transactions', () => {
@@ -27,19 +29,36 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const zones = connection.model(ZoneEntity.name, ZoneSchema);
     const events = connection.model(TopologySyncEventEntity.name, TopologySyncEventSchema);
     const counters = connection.model(SyncCounterEntity.name, SyncCounterSchema);
-    await Promise.all([sites, cameras, agents, zones, events, counters].map((model) => model.init()));
+    const guards = connection.model(GenericCameraScopeTenantGuardEntity.name, GenericCameraScopeTenantGuardSchema);
+    const heads = connection.model(GenericCameraScopeHeadEntity.name, GenericCameraScopeHeadSchema);
+    const commands = connection.model(GenericCameraScopeCommandEntity.name, GenericCameraScopeCommandSchema);
+    await Promise.all([sites, cameras, agents, zones, events, counters, guards, heads, commands].map((model) => model.init()));
     await sites.create([{ tenantId: 'tenant-a', id: 'site-a', name: 'Historical Site' }, { tenantId: 'tenant-b', id: 'site-a', name: 'Other tenant' }]);
     await agents.create({ tenantId: 'tenant-a', id: 'floor-a', siteId: 'site-a', name: 'Floor A', lastSeen: 1 });
     await zones.create({ tenantId: 'tenant-a', id: 'zone-a', floorId: 'floor-a', name: 'Zone A', bounds: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 } });
     await cameras.create({ tenantId: 'tenant-a', id: 'camera-a', agentId: 'floor-a', cameraId: 'video-a', siteId: 'site-a', zoneId: 'zone-a', name: 'Camera A', rtspUrl: 'rtsp://example.invalid/a', permitted: true, lnprEnabled: true, enabledAiRuleIntents: ['queue_zone'], streamPolicy: { sdEnabled: true, aiHdEnabled: true, version: 7 } });
     const outbox = new TopologySyncOutboxService(events, counters, agents);
+    const scopeCommands = new GenericCameraScopeCommandService(guards, heads, commands, cameras, sites, agents, zones, counters, outbox);
+    // Wire-contract test double for the remote Alerts owner; the local command/guard is real Mongo.
+    const ack = (input: any, state: 'blocked' | 'confirmed') => ({ version: input.version, tenantId: input.tenantId,
+      commandId: input.commandId, requestHash: input.requestHash, cohortDigest: input.cohortDigest,
+      members: input.members.map((member: any) => ({ registryId: member.registryId, requestedGeneration: member.generation,
+        generation: member.generation, state, result: 'accepted' })) });
+    const scopeAuthority = { block: jest.fn(async (input: any) => ack(input, 'blocked')), confirm: jest.fn(async (input: any) => ack(input, 'confirmed')) };
     const runtime = { requestRefresh: jest.fn().mockResolvedValue({ generation: 8 }), waitForAppliedGeneration: jest.fn().mockResolvedValue({ appliedGeneration: 8, targetStates: { acl: { state: 'Applied' }, processor: { state: 'Applied' }, transcoder: { state: 'Applied' } } }), confirmCameraWithdrawal: jest.fn().mockResolvedValue(false) };
     const ai = { upsert: jest.fn().mockResolvedValue(undefined) };
-    const service = new SitesService(sites, agents, cameras, zones, outbox, ai as unknown as AiCameraRegistryService, runtime as unknown as RuntimeConfigRefreshService);
+    const service = new SitesService(sites, agents, cameras, zones, outbox, ai as unknown as AiCameraRegistryService, runtime as unknown as RuntimeConfigRefreshService, scopeCommands, scopeAuthority as never);
     const recordingsArchive = jest.spyOn(service as unknown as { archiveRecordings(tenantId: string, siteId: string): Promise<{ state: 'pending' | 'applied'; uploadsExpireAt: number }> }, 'archiveRecordings')
       .mockResolvedValue({ state: 'applied', uploadsExpireAt: 0 });
     const actor = { id: 'admin-a', tenantId: 'tenant-a', principalType: 'user' as const };
-    return { connection, sites, cameras, agents, zones, events, outbox, service, runtime, ai, actor, recordingsArchive };
+    const siteAuthority = async (who: typeof actor) => {
+      const row = await sites.findOne({ tenantId: 'tenant-a', id: 'site-a' }).lean().exec();
+      return { principalType: 'user' as const, actorId: who.id, authorize: async () => true,
+        expectedSite: row ? { exists: true, groupId: row.groupId, status: row.status } : { exists: false } };
+    };
+    const deleteSite = async (id: string, tenantId: string, who: typeof actor) => service.delete(id, tenantId, who, await siteAuthority(who));
+    const upsertSite = async (input: Record<string, unknown>, tenantId: string, who: typeof actor, id: string) => service.upsert(input, tenantId, who, id, await siteAuthority(who));
+    return { connection, sites, cameras, agents, zones, events, outbox, service, runtime, ai, actor, recordingsArchive, scopeCommands, scopeAuthority, deleteSite, upsertSite };
   }
 
   it('retains identities and historical membership, disables new activity, and does not call pending publication applied', async () => {
@@ -48,7 +67,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       const agentBefore = await f.agents.find({}).lean().exec();
       const zonesBefore = await f.zones.find({}).lean().exec();
       const otherBefore = await f.sites.findOne({ tenantId: 'tenant-b' }).lean().exec();
-      const result = await f.service.delete('site-a', 'tenant-a', f.actor);
+      const result = await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(result).toMatchObject({ id: 'site-a', status: 'archived', archivedBy: 'admin-a', archiveRuntime: { state: 'pending', generation: 8 } });
       expect(await f.agents.find({}).lean().exec()).toEqual(agentBefore);
       expect(await f.zones.find({}).lean().exec()).toEqual(zonesBefore);
@@ -61,17 +80,18 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       await expect(references.resolvePermissionContext('tenant-a', { cameraId: 'camera-a' }, 'user')).resolves.toMatchObject({ data: { siteId: 'site-a' } });
       await expect(references.validateAiCameraScope('tenant-a', { connectorAgentId: 'floor-a', cameraRef: 'camera-a', scopeKind: 'zone', scopeRef: 'zone-a' })).resolves.toEqual({ valid: false });
       await expect(f.service.assertActive('site-a', 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
-      const cameraWriter = new CamerasService(f.cameras, f.ai as unknown as AiCameraRegistryService, f.runtime as unknown as RuntimeConfigRefreshService, {} as never, f.outbox, f.service);
-      await expect(cameraWriter.upsert({ id: 'camera-a', siteId: 'site-a', agentId: 'floor-a', cameraId: 'video-a', name: 'Re-enabled', permitted: true }, 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
-      const agentWriter = new AgentsService(f.agents, f.cameras, f.zones, f.service, f.outbox);
-      await expect(agentWriter.create({ id: 'new-floor', siteId: 'site-a', name: 'New floor' }, 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
-      const zoneWriter = new ZonesService(f.zones, f.cameras, f.outbox, f.service);
-      await expect(zoneWriter.upsert({ id: 'new-zone', floorId: 'floor-a', name: 'New zone', bounds: { x: 0, y: 0, width: 0.1, height: 0.1 } }, 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
+      const authority = { principalType: 'user' as const, actorId: 'admin-a', authorize: async () => true };
+      const cameraWriter = new CamerasService(f.cameras, f.ai as unknown as AiCameraRegistryService, f.runtime as unknown as RuntimeConfigRefreshService, {} as never, f.outbox, f.service, f.agents, f.zones, f.sites, f.scopeCommands, f.scopeAuthority as never);
+      await expect(cameraWriter.upsert({ id: 'camera-a', siteId: 'site-a', agentId: 'floor-a', cameraId: 'video-a', name: 'Re-enabled', permitted: true }, 'tenant-a', 'admin-a', {}, undefined, undefined, authority)).rejects.toBeInstanceOf(ConflictException);
+      const agentWriter = new AgentsService(f.agents, f.cameras, f.zones, f.service, f.outbox, f.scopeCommands, f.scopeAuthority as never);
+      await expect(agentWriter.create({ id: 'new-floor', siteId: 'site-a', name: 'New floor' }, 'tenant-a', { ...authority, expectedAgentSite: null })).rejects.toBeInstanceOf(ConflictException);
+      const zoneWriter = new ZonesService(f.zones, f.cameras, f.outbox, f.service, f.agents, f.sites, f.scopeCommands, f.scopeAuthority as never);
+      await expect(zoneWriter.upsert({ id: 'new-zone', floorId: 'floor-a', name: 'New zone', bounds: { x: 0, y: 0, width: 0.1, height: 0.1 } }, 'tenant-a', undefined, authority)).rejects.toBeInstanceOf(ConflictException);
       expect(await f.agents.countDocuments({ id: 'new-floor' })).toBe(0);
       expect(await f.zones.countDocuments({ id: 'new-zone' })).toBe(0);
       const firstArchiveTime = result.archivedAt;
       f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
-      const settled = await f.service.delete('site-a', 'tenant-a', { ...f.actor, id: 'second-admin' });
+      const settled = await f.deleteSite('site-a', 'tenant-a', { ...f.actor, id: 'second-admin' });
       expect(settled).toMatchObject({ archivedAt: firstArchiveTime, archivedBy: 'admin-a', archiveRuntime: { state: 'applied', generation: 8 } });
       expect(await f.events.countDocuments()).toBe(2);
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
@@ -83,7 +103,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       let nextGeneration = 966;
       f.runtime.requestRefresh.mockImplementation(async () => ({ generation: nextGeneration++ }));
       f.runtime.waitForAppliedGeneration.mockRejectedValueOnce(new Error('initial apply timeout'));
-      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      const pending = await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: false, generation: 966 });
       const camerasBefore = await f.cameras.find({}).lean().exec();
       if (previousState === 'failed') f.runtime.waitForAppliedGeneration.mockRejectedValueOnce(new Error('previous apply failed'));
@@ -91,7 +111,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         targetStates: { acl: { state: 'Applied' }, processor: { state: 'Applied' }, transcoder: { state: 'Applied' } } }));
       f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
       if (previousState === 'unpublished') f.runtime.confirmCameraWithdrawal.mockResolvedValueOnce(false);
-      const settled = await f.service.delete('site-a', 'tenant-a', { ...f.actor, id: 'second-admin' });
+      const settled = await f.deleteSite('site-a', 'tenant-a', { ...f.actor, id: 'second-admin' });
       const expectedGeneration = previousState === 'applied' ? 966 : 967;
       expect(settled).toMatchObject({ archivedAt: pending.archivedAt, archivedBy: 'admin-a',
         archiveRuntime: { state: 'applied', runtimeApplied: true, generation: expectedGeneration, recordings: { state: 'applied', uploadsExpireAt: 0 } } });
@@ -110,7 +130,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       const siteBefore = await f.sites.find({}).lean().exec();
       const cameraBefore = await f.cameras.find({}).lean().exec();
       jest.spyOn(f.outbox, 'appendCameraUpsert').mockRejectedValueOnce(new Error('injected owner journal failure'));
-      await expect(f.service.delete('site-a', 'tenant-a', f.actor)).rejects.toThrow('injected owner journal failure');
+      await expect(f.deleteSite('site-a', 'tenant-a', f.actor)).rejects.toThrow('injected owner journal failure');
       expect(await f.sites.find({}).lean().exec()).toEqual(siteBefore);
       expect(await f.cameras.find({}).lean().exec()).toEqual(cameraBefore);
       expect(await f.events.countDocuments()).toBe(0);
@@ -126,7 +146,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     try {
       session.startTransaction({ readConcern: { level: 'snapshot' } });
       expect(await f.sites.findOne({ tenantId: 'tenant-a', id: 'site-a' }).session(session).lean().exec()).not.toHaveProperty('status', 'archived');
-      await f.service.delete('site-a', 'tenant-a', f.actor);
+      await f.deleteSite('site-a', 'tenant-a', f.actor);
       await expect(f.service.assertActive('site-a', 'tenant-a', session)).rejects.toMatchObject({ code: 112 });
       await session.abortTransaction();
       await expect(f.service.assertActive('site-a', 'tenant-a')).rejects.toBeInstanceOf(ConflictException);
@@ -140,18 +160,18 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
       f.recordingsArchive.mockRejectedValueOnce(new Error('owner unavailable'))
         .mockResolvedValue({ state: 'pending', uploadsExpireAt: Date.now() + 60_000 });
-      const unavailable = await f.service.delete('site-a', 'tenant-a', f.actor);
+      const unavailable = await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(unavailable.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true });
       expect(unavailable.archiveRuntime?.recordings).toBeUndefined();
-      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      const pending = await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true, recordings: { state: 'pending' } });
       f.recordingsArchive.mockResolvedValue({ state: 'applied', uploadsExpireAt: 0 });
-      const settled = await f.service.delete('site-a', 'tenant-a', f.actor);
+      const settled = await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(settled.archiveRuntime).toMatchObject({ state: 'applied', runtimeApplied: true, recordings: { state: 'applied', uploadsExpireAt: 0 } });
       expect(settled.archivedAt).toBe(pending.archivedAt);
       expect(f.runtime.requestRefresh).toHaveBeenCalledTimes(1);
       expect(await f.events.countDocuments()).toBe(2);
-      await f.service.delete('site-a', 'tenant-a', f.actor);
+      await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(f.recordingsArchive).toHaveBeenCalledTimes(3);
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
   });
@@ -160,15 +180,15 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     const f = await fixture();
     try {
       f.runtime.confirmCameraWithdrawal.mockResolvedValue(true);
-      await f.service.delete('site-a', 'tenant-a', f.actor);
+      await f.deleteSite('site-a', 'tenant-a', f.actor);
       await f.sites.updateOne({ tenantId: 'tenant-a', id: 'site-a' }, {
         $unset: { 'archiveRuntime.recordings': '', 'archiveRuntime.runtimeApplied': '' },
       }).exec();
       f.recordingsArchive.mockRejectedValueOnce(new Error('owner unavailable'));
-      const pending = await f.service.delete('site-a', 'tenant-a', f.actor);
+      const pending = await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(pending.archiveRuntime).toMatchObject({ state: 'pending', runtimeApplied: true });
       expect(pending.archiveRuntime?.recordings).toBeUndefined();
-      const settled = await f.service.delete('site-a', 'tenant-a', f.actor);
+      const settled = await f.deleteSite('site-a', 'tenant-a', f.actor);
       expect(settled.archiveRuntime).toMatchObject({ state: 'applied', recordings: { state: 'applied' } });
       expect(f.runtime.requestRefresh).toHaveBeenCalledTimes(1);
       expect(await f.events.countDocuments()).toBe(2);
@@ -199,10 +219,10 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
       const floorsBeforeRename = (await f.service.readFloors('tenant-a', 'site-a')).data.floors;
       expect(floorsBeforeRename).toHaveLength(2);
       expect((await f.service.list('tenant-a')).data[0]).not.toHaveProperty('floorIdentities');
-      const updated = await f.service.upsert({ name: 'Renamed' }, 'tenant-a', f.actor, 'site-a');
+      const updated = await f.upsertSite({ name: 'Renamed' }, 'tenant-a', f.actor, 'site-a');
       expect(updated).not.toHaveProperty('floorIdentities');
       expect((await f.service.readFloors('tenant-a', 'site-a')).data.floors).toEqual(floorsBeforeRename);
-      expect(await f.service.delete('site-a', 'tenant-a', f.actor)).not.toHaveProperty('floorIdentities');
+      expect(await f.deleteSite('site-a', 'tenant-a', f.actor)).not.toHaveProperty('floorIdentities');
       await expect(f.service.readFloors('tenant-a', 'site-a')).rejects.toThrow('Site not found');
       await expect(f.service.createFloor('tenant-a', 'site-a', command, f.actor)).rejects.toThrow('Site not found');
     } finally { await f.connection.dropDatabase(); await f.connection.close(); }
@@ -251,9 +271,9 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
         entered(); await wait;
         return { state: 'pending', uploadsExpireAt: Date.now() + 60_000 };
       });
-      const delayed = f.service.delete('site-a', 'tenant-a', f.actor);
+      const delayed = f.deleteSite('site-a', 'tenant-a', f.actor);
       await started;
-      expect((await f.service.delete('site-a', 'tenant-a', f.actor)).archiveRuntime?.state).toBe('applied');
+      expect((await f.deleteSite('site-a', 'tenant-a', f.actor)).archiveRuntime?.state).toBe('applied');
       release();
       expect((await delayed).archiveRuntime?.state).toBe('applied');
       expect(await f.events.countDocuments()).toBe(2);

@@ -1,16 +1,21 @@
 import {LedgerTaskTransitionIdentitySchema} from '@veyviz/contracts/dist/ledger-task-transition-v1';
+import {GENERIC_LEDGER_FACT_COMMAND,GenericLedgerFactSchema,GenericLedgerFactReceiptSchema} from '@veyviz/contracts/dist/generic-ledger-fact-v1';
+import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
+import {OperationsGenericAlertSourceSchema} from '@veyviz/shared/dist/domain/operations-ledger';
 import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import type { Model } from 'mongoose';
 import { readFileSync } from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
 import { firstValueFrom, timeout } from 'rxjs';
 import { startAdaptivePoller, type AdaptivePoller } from '@veyviz/shared/dist/domain/adaptive-poller';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { OperationsLedgerOutboxEventEntity } from '../models/operations-ledger-outbox-event.model';
 import { OperationsAlertTriageTransitionEntity } from '../models/operations-alert-triage-transition.model';
 import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
+import {OperationsLedgerEventEntity} from '../models/operations-ledger-event.model';
 
 const TYPES = ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1', 'operations.ledger.task.acceptance-overdue.v1'];
 @Injectable()
@@ -46,6 +51,7 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       const envelope = row.envelope as Record<string, any>;
       if (!envelope || envelope.tenantId !== row.tenantId || envelope.eventId !== row.eventId || envelope.eventType !== row.eventType)
         throw new Error('ledger_fact_owner_row_mismatch');
+      if(envelope.sourceKind!==undefined&&envelope.sourceKind!=='generic_alert')throw new Error('ledger_fact_owner_row_mismatch');
       const sourceIds = Array.isArray(envelope.sourceEventIds) ? envelope.sourceEventIds : [];
       const acceptance = row.eventType === 'operations.ledger.task.acceptance-overdue.v1';
       if (acceptance && row.sourceService !== 'operations-ledger') throw new Error('ledger_fact_owner_row_mismatch');
@@ -62,6 +68,28 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
         if (claimed.ledgerFactDelivery) {
           if (claimed.ledgerFactDelivery.state !== 'reserved') throw new Error('ledger_fact_reservation_invalid');
           return claimed.ledgerFactDelivery.body;
+        }
+        if(envelope.sourceKind==='generic_alert'){
+          const ledgerEvent=await this.outbox.db.model<OperationsLedgerEventEntity>(OperationsLedgerEventEntity.name).findOne({tenantId:row.tenantId,id:row.eventId}).session(session).lean().exec();
+          if(!ledgerEvent||ledgerEvent.sourceKind!=='generic_alert')throw new Error('ledger_fact_link_unavailable');
+          const source=OperationsGenericAlertSourceSchema.safeParse(ledgerEvent.genericSource);
+          if(!source.success||!TYPES.includes(row.eventType)||row.sourceService!=='operations-ledger'||
+            ledgerEvent.registryId!==registryId||ledgerEvent.cameraId!==registryId||!ledgerEvent.siteId||
+            !sourceIds.includes(source.data.sourceEventId)||!isDeepStrictEqual(ledgerEvent.sourceEventIds,sourceIds))throw new Error('ledger_fact_link_unavailable');
+          const occurredAt=envelope.occurredAt==null?NaN:new Date(envelope.occurredAt).getTime();
+          const deadlineType=acceptance?'acceptance':row.eventType==='operations.ledger.action.overdue.v1'?'attendance':undefined;
+          const rawDeadline=acceptance?envelope.acceptanceDueAt:envelope.dueAt,deadlineAt=deadlineType&&rawDeadline!=null?new Date(rawDeadline).getTime():undefined;
+          if(deadlineType&&(!Number.isSafeInteger(deadlineAt)||deadlineAt!<0||deadlineAt!>occurredAt||typeof envelope.taskPolicyRevision!=='string'||
+            !envelope.taskPolicyRevision.trim()||typeof envelope.taskCycleId!=='string'||!envelope.taskCycleId.trim()))throw new Error('ledger_deadline_evidence_unavailable');
+          const clock=envelope.clockProof,clockProof=deadlineType&&clock&&businessTransitionClockBound(clock.before,clock.after,occurredAt)?clock:undefined;
+          const value=GenericLedgerFactSchema.parse({tenantId:row.tenantId,factId:row.idempotencyKey,eventId:row.eventId,incidentId:source.data.incidentId,
+            cameraId:registryId,registryId,opening:{sourceKind:'generic_alert',siteId:ledgerEvent.siteId,registryId,...source.data},sourceEventIds:sourceIds,
+             taskVersion:envelope.taskVersion,actorId,occurredAt,eventType:row.eventType,action:deadlineType?'overdue':envelope.action,evidenceRefs:envelope.evidenceRefs??{},
+             ...(deadlineType?{deadline:{kind:deadlineType,taskPolicyRevision:envelope.taskPolicyRevision,taskCycleId:envelope.taskCycleId,deadlineAt,...(clockProof?{clockProof}:{})}}:
+               {taskTransition:{taskCycleId:envelope.taskCycleId,commandId:envelope.commandId}})});
+          const saved=await this.outbox.updateOne({_id:row._id,status:'processing',processingStartedAt:now,ledgerFactDelivery:{$exists:false}},
+            {$set:{ledgerFactDelivery:{state:'reserved',body:value}}},{session});
+          if(saved.modifiedCount!==1)throw new Error('ledger_fact_claim_lost');return value;
         }
         const match = { tenantId: row.tenantId, cameraId: registryId, 'event.opening.sourceEventId': { $in: sourceIds } };
         const selected: any = await this.projections.findOne(match).session(session).maxTimeMS(5000).lean().exec();
@@ -99,9 +127,17 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
         if (saved.modifiedCount !== 1) throw new Error('ledger_fact_claim_lost');
         return value;
       });
-      const receipt: any = await firstValueFrom(this.client.send({ cmd: 'alerts.ledger.fact.accept.v1' },
+      const generic=GenericLedgerFactSchema.safeParse(body);
+      if(envelope.sourceKind==='generic_alert'&&!generic.success)throw new Error('ledger_fact_reservation_invalid');
+      const receipt: any = await firstValueFrom(this.client.send({ cmd: generic.success?GENERIC_LEDGER_FACT_COMMAND:'alerts.ledger.fact.accept.v1' },
         { tenantId: row.tenantId, internalToken, body }).pipe(timeout(5000)));
-      if (!receipt || receipt.accepted !== true || receipt.tenantId !== row.tenantId || receipt.factId !== row.idempotencyKey ||
+      if(generic.success){const ack=GenericLedgerFactReceiptSchema.safeParse(receipt);
+        if(!ack.success||ack.data.tenantId!==row.tenantId||ack.data.factId!==row.idempotencyKey||ack.data.incidentId!==generic.data.incidentId||
+          ack.data.eventId!==row.eventId||ack.data.bodyHash!==ruleEpisodeHash(generic.data)||
+          ('deadline' in generic.data?!ack.data.deadline||ack.data.deadline.kind!==generic.data.deadline.kind||ack.data.deadline.taskPolicyRevision!==generic.data.deadline.taskPolicyRevision||
+            ack.data.deadline.taskCycleId!==generic.data.deadline.taskCycleId||ack.data.deadline.deadlineAt!==generic.data.deadline.deadlineAt:
+            !ack.data.taskTransition||ack.data.taskTransition.taskCycleId!==generic.data.taskTransition.taskCycleId||ack.data.taskTransition.commandId!==generic.data.taskTransition.commandId))throw new Error('ledger_fact_invalid_receipt');
+      }else if (!receipt || receipt.accepted !== true || receipt.tenantId !== row.tenantId || receipt.factId !== row.idempotencyKey ||
           receipt.incidentId !== body.incidentId || !Number.isSafeInteger(receipt.revision)) throw new Error('ledger_fact_invalid_receipt');
       await this.withFence(row.tenantId, async session => {
         const saved = await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now,

@@ -1,4 +1,4 @@
-import { StaffTaskAssignResultSchema, StaffWorkflowReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
+import { StaffTaskAssignResultSchema, StaffWorkflowReadResultSchema, StaffTaskAssignV2BodySchema, StaffTaskAssignmentReadResultSchema,StaffTaskCurrentReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { ResponsePolicyFollowUpAuthorizer, readStaffOwner } from './response-policy-follow-up-authorizer';
 import type { ResponsePolicyV1 } from './response-policy.contract';
 
@@ -22,5 +22,15 @@ export class ResponsePolicyFollowUpDispatcher {
     const result = await this.send('ledger', 'operations.ledger.staff-task.assign.v1', policy.tenantId, { decisionId, registryId, sourceEventId,
       workflowId: followUp.workflowId, revision: followUp.taskPolicyRevision, ownerId: followUp.ownerId, ...(followUp.backupId ? { backupId: followUp.backupId } : {}) });
     return StaffTaskAssignResultSchema.parse(result);
+  }
+  async readAssignment(tenantId: string, decisionId: string, assignmentVersion: 1 | 2, digest: string) {
+    return StaffTaskAssignmentReadResultSchema.parse(await this.send('ledger', 'operations.ledger.staff-task.assignment.read.v1', tenantId, { decisionId, assignmentVersion, digest }));
+  }
+  async assignV2(tenantId: string, raw: unknown) {
+    const body = StaffTaskAssignV2BodySchema.parse(raw);
+    return StaffTaskAssignResultSchema.parse(await this.send('ledger', 'operations.ledger.staff-task.assign.v2', tenantId, body));
+  }
+  async readCurrentTask(tenantId:string,eventId:string,taskCycleId:string,registryId:string){
+    return StaffTaskCurrentReadResultSchema.parse(await this.send('ledger','operations.ledger.staff-task.current.read.v1',tenantId,{eventId,taskCycleId,registryId}));
   }
 }

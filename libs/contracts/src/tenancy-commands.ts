@@ -1334,6 +1334,9 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
   // `topologySyncEvents` and `syncCounters` are topology's own and were misfiled under
   // `runtime-config` until 2026-08-18, which is why nothing had ever purged them.
   'topology.tenant.purge': [
+    'generic_camera_scope_tenant_guards',
+    'generic_camera_scope_heads',
+    'generic_camera_scope_commands',
     'agents',
     'cameras',
     'sites',

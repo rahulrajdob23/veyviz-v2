@@ -4,6 +4,7 @@ import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import {policyHash} from './response-policy.contract';
 import { ResponsePolicyFollowUpAuthorizer } from './response-policy-follow-up-authorizer';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape} from './response-policy-v2-generic-shape';
 
 /** Configuration-only authority bound to the verified Gateway envelope for one request. */
 export class ResponsePolicyConfigAuthority implements PolicyAuthority {
@@ -23,9 +24,18 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
   async validateFollowUpChangeV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
     return await this.authorizePolicyV2(tx,actorRef,policy)&&await this.followUp.validateConfigurator(policy,actorRef)&&await this.followUp.validate(policy);
   }
-  async validateFollowUpPublicationV2(_tx:PolicyTransaction,_actorRef:string,_policy:ResponsePolicyV2){return false;}
-  // The genuine V2 source, timer, capture and delivery owners are not mounted yet.
-  async validatePublicationV2(_tx:PolicyTransaction,_actorRef:string,_policy:ResponsePolicyV2){return false;}
+  async validateFollowUpPublicationV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
+    return isV2GenericPointInitialEffectShape(policy)&&!!this.runtime&&await this.runtime.currentV2(policy.tenantId,policy,tx,this.scope.allowedCameraIds)&&
+      await this.validateFollowUpChangeV2(tx,actorRef,policy);
+  }
+  async validatePublicationV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
+    if(actorRef!==this.scope.actorRef||policy.tenantId!==this.scope.tenantId||policy.state!=='published'||!this.runtime||typeof this.runtime.currentV2!=='function')return false;
+    const allowed=isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy)?
+      await this.topology.allowsGenericPointV2(policy,this.scope.allowedCameraIds,actorRef,tx):
+      typeof this.topology.allowsNativeOccurrenceV2==='function'&&await this.topology.allowsNativeOccurrenceV2(policy,this.scope.allowedCameraIds,actorRef,tx);
+    return allowed&&
+      await this.runtime.currentV2(policy.tenantId,policy,tx,this.scope.allowedCameraIds);
+  }
 
   async validateFollowUpChange(_tx: PolicyTransaction, actorRef: string, policy: ResponsePolicyV1) {
     return actorRef === this.scope.actorRef && policy.tenantId === this.scope.tenantId &&

@@ -1,4 +1,6 @@
 import type {ResponsePolicySourceOwner} from '../../response-policy/response-policy-source.owner';
+import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema,genericEventAdmissionReceipt,
+  type GenericHttpAdmissionInput} from '../../response-policy/response-policy-v2-generic-admission';
 import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxEntity,type ClaimedAlertCreatedWorkflowEvent} from '../../workflow/alerts-outbox.store';
 import {ALERT_WATCHLIST_PUBLICATION_PENDING,ALERT_WATCHLIST_RECEIPT_PENDING,WatchlistClassificationPublicationSchema,WatchlistClassificationReceiptSchema,watchlistReceiptHash,watchlistClassificationHash,watchlistParentAlertHash} from '../../workflow/watchlist-match-projection.event';
 import {isIssuedWatchlistReceipt} from '../../services/watchlist-events.service';
@@ -22,7 +24,7 @@ import {catalogEventBinding,validCatalogEventBinding,CATALOG_EVENT_BINDING_KIND,
 import {alertEventSchema} from '@veyviz/shared/dist/schemas/alert';
 import type {NotificationDecisionsService} from '../notification-decisions.service';
 import type {SourceActionableOwner} from '../notification-actionable-authority';
-import {SourceActionableV1Schema,ActionableReferenceSchema,TriggerSchema,actionableReference,
+import {SourceActionableV1Schema,ActionableFactSchema,ActionableReferenceSchema,TriggerSchema,actionableReference,
   type SourceActionableReference,type SourceActionableFact,type OwnerActionableFact,type Trigger,type NotificationTransaction} from '../notification-decisions.contract';
 import {SourceCaptureInputSchema,SourceControlSchema,PendingSourceControlSchema,SourceFactRecordSchema,SourceCaptureRecordSchema,sourceControlPolicyId,
   sourceCausalActionId,sourceFactId,SOURCE_CONTROL_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND, SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema, SOURCE_DRAIN_KIND,SourceDrainReceiptSchema, LEGACY_ADMISSION_KIND,
@@ -50,15 +52,17 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
   private readonly incidents:Model<AlertIncidentEntity>;
   private readonly journal:Model<AlertsIncidentJournalEntity>;
   constructor(private readonly connection:Connection,private readonly routing:Routing,
-    private readonly decisions:Pick<NotificationDecisionsService,'captureInSession'>,private readonly approvals?:ResponsePolicySourceOwner){
+    private readonly decisions:Pick<NotificationDecisionsService,'captureInSession'>,private readonly approvals?:ResponsePolicySourceOwner,
+    private readonly enrollV2?:(session:ClientSession,reference:SourceActionableReference,snapshot:PolicyCandidateSnapshot)=>Promise<void>){
     this.records=connection.model<OwnerRow>(RESPONSE_POLICY_MODEL);
     this.alerts=connection.model<AlertEntity>(AlertEntity.name);
     this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
     this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);
     this.journal=connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name);
   }
+  supportsV2Enrollment(connection:Connection){return this.connection===connection&&typeof this.enrollV2==='function';}
 
-  async captureInSession(session:ClientSession,raw:SourceCaptureInput,catalog?:CatalogCaptureSelection){
+  async captureInSession(session:ClientSession,raw:SourceCaptureInput,catalog?:CatalogCaptureSelection,admission?:GenericHttpAdmissionInput){
     const input=SourceCaptureInputSchema.parse(raw);
     // The pinned MongoDB driver retains the creating client; reject before any owner write.
     if(!session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient())throw unavailable();
@@ -131,10 +135,9 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
     // this snapshot is not itself evidence that an occurrence is closed.
     const snapshotKind='i4.policy-candidates';
     const existingSnapshot=await this.records.findOne({...scope,kind:snapshotKind,key:causalActionId}).session(session).lean().exec();
-    if(!existingSnapshot){
-      const snapshot=await snapshotPolicyCandidatesInSession(this.records,session,input.tenantId,alert.cameraId,causalActionId);
-      await this.append(session,input.tenantId,snapshotKind,causalActionId,snapshot);
-    }
+    const snapshot=existingSnapshot?PolicyCandidateSnapshotSchema.parse(existingSnapshot.data):
+      await snapshotPolicyCandidatesInSession(this.records,session,input.tenantId,alert.cameraId,causalActionId);
+    if(!existingSnapshot)await this.append(session,input.tenantId,snapshotKind,causalActionId,snapshot);
     await this.append(session,input.tenantId,SOURCE_CAPTURE_KIND,causalActionId,capture);
     const trigger=TriggerSchema.parse({version:1,tenantId:input.tenantId,causalActionId,kind:'source_event',triggerEventId:input.eventId,registryIds:[alert.cameraId]});
     for(const fact of facts){
@@ -150,6 +153,28 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
         if(!validCatalogEventBinding(binding,record,anchor))throw unavailable();
         await this.records.create([{...scope,kind:CATALOG_EVENT_BINDING_KIND,key:fact.id,data:binding}],{session,ordered:true});
       }
+      if(admission&&fact.edge==='exact_type'&&(selectedCatalog||oldBinding)){
+        const binding=await this.records.findOne({...scope,kind:CATALOG_EVENT_BINDING_KIND,key:fact.id}).session(session).lean().exec();
+        if(!binding||!validCatalogEventBinding(binding.data,record,anchor)||admission.tenantId!==input.tenantId||
+          admission.registryId!==alert.cameraId||admission.eventId!==input.eventId||admission.occurredAtMs!==alert.ts)throw unavailable();
+        const key={...scope,kind:GENERIC_EVENT_ADMISSION_KIND,key:fact.id};
+        const existing=await this.records.findOne(key).session(session).lean().exec();
+        if(existing){
+          const receipt=GenericEventAdmissionReceiptSchema.safeParse(existing.data);
+          if(!receipt.success||receipt.data.admission.inputHash!==admission.inputHash||
+            receipt.data.admission.principalId!==admission.principalId||receipt.data.admission.principalType!==admission.principalType||
+            receipt.data.admission.eventId!==admission.eventId||receipt.data.admission.occurredAtMs!==admission.occurredAtMs||
+            ruleEpisodeHash(receipt.data.reference)!==ruleEpisodeHash(actionableReference(fact))||
+            receipt.data.incidentId!==input.incidentId||receipt.data.catalogBindingHash!==binding.data.digest)
+            throw new ConflictException('generic_event_admission_identity_conflict');
+        }else if(!prior){
+          // Legacy captures cannot be retrospectively promoted to a timed admission.
+          if(!selectedCatalog)throw unavailable();
+          const receipt=genericEventAdmissionReceipt(admission,undefined,actionableReference(fact),input.incidentId,selectedCatalog.definition.id,binding.data.digest);
+          if(!receipt)throw unavailable();
+          await this.records.create([{...key,data:receipt}],{session,ordered:true});
+        }
+      }
       await this.decisions.captureInSession(session,fact,trigger);
     }
     const completion=SourceProducerCompletionSchema.parse({version:1,producer:'source',tenantId:input.tenantId,causalActionId,
@@ -162,6 +187,11 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
       ...(alert.i4SourceCapture?{i4SourceCapture:alert.i4SourceCapture}:{i4SourceCapture:{$exists:false}})},
       {$set:{i4SourceCapture:captureRef},$inc:{notificationSelectionUseFence:1}},{session}).exec();
     if(recorded.matchedCount!==1)throw unavailable();
+    if(this.enrollV2&&(selectedCatalog||oldBinding)){
+      const exact=facts.find(fact=>fact.edge==='exact_type');if(!exact)throw unavailable();
+      const reference=actionableReference(exact);if(reference.kind!=='source_actionable')throw unavailable();
+      await this.enrollV2(session,reference,snapshot);
+    }
     return {status:'captured' as const,trigger,facts,writerGeneration:control.control.writerGeneration};
   }
 
@@ -220,13 +250,26 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
   }
 
   /** Missing control after admission is held; only a proved never-admitted prefix uses legacy. */
-  async classifyReplay(tenantId:string,eventId:string,registryId:string){
+  async classifyReplay(tenantId:string,eventId:string,registryId:string,admission?:GenericHttpAdmissionInput){
     const session=await this.connection.startSession();try{
       const result=await session.withTransaction(async()=>{
         await touchActiveAlertsTenant(this.connection,session,tenantId);
         const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session).lean().exec();
         const control=await this.controlInSession(session,tenantId),alert=await this.alerts.findOne({tenantId,id:eventId,cameraId:registryId}).session(session).lean().exec();
         if(!alert)return {status:'unavailable' as const};
+        if(admission){
+          const id=sourceFactId(tenantId,registryId,eventId,'exact_type');
+          const row=await this.records.findOne({...this.partition(tenantId),kind:GENERIC_EVENT_ADMISSION_KIND,key:id}).session(session).lean().exec();
+          if(row){
+            const receipt=GenericEventAdmissionReceiptSchema.safeParse(row.data);
+            if(!receipt.success||receipt.data.admission.tenantId!==tenantId||receipt.data.admission.registryId!==registryId||
+              receipt.data.admission.eventId!==eventId||receipt.data.incidentId!==alert.incidentId||
+              receipt.data.admission.principalType!==admission.principalType||receipt.data.admission.principalId!==admission.principalId||
+              receipt.data.admission.inputHash!==admission.inputHash||receipt.data.admission.occurredAtMs!==admission.occurredAtMs||
+              admission.tenantId!==tenantId||admission.registryId!==registryId||admission.eventId!==eventId)
+              return {status:'unavailable' as const};
+          }
+        }
         const admitted=workspace?.i4EverAdmitted===true,capture=alert.i4SourceCapture;
         const rawControl=await this.records.findOne({...this.partition(tenantId),kind:SOURCE_CONTROL_KIND,key:'head'}).session(session).lean().exec();
         const pending=PendingSourceControlSchema.safeParse(rawControl?.data);
@@ -383,7 +426,19 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
   /** Only the source branch of root's composed local authority; this does NOT prove a complete causal reason cut. */
   async assertTriggerInSession(tx:NotificationTransaction,raw:OwnerActionableFact,trigger:Trigger){
     const fact=SourceActionableV1Schema.safeParse(raw),parsed=TriggerSchema.safeParse(trigger);
-    if(!fact.success||!parsed.success||!this.sameTrigger(fact.data,parsed.data))return false;
+    if(!parsed.success)return false;
+    if(!fact.success){
+      const action=ActionableFactSchema.safeParse(raw);if(!action.success||parsed.data.kind!=='source_event'||parsed.data.registryIds.length!==1)return false;
+      const row=await this.records.findOne({tenantId:action.data.tenantId,policyId:action.data.policyId,kind:'i3.generic-actionable-origin',key:action.data.id}).session(tx.session).lean().exec();
+      const origin=row?.data as {version?:number;tenantId?:string;policyId?:string;caseId?:string;stageId?:string;causalActionId?:string;sourceEventId?:string;sourceFactId?:string;sourceFactHash?:string;actionableHash?:string}|undefined;
+      if(!origin||origin.version!==1||origin.tenantId!==action.data.tenantId||origin.policyId!==action.data.policyId||origin.caseId!==action.data.caseId||
+        origin.stageId!==action.data.stageId||origin.causalActionId!==parsed.data.causalActionId||origin.sourceEventId!==parsed.data.triggerEventId||
+        origin.actionableHash!==ruleEpisodeHash(action.data)||typeof origin.sourceFactId!=='string'||typeof origin.sourceFactHash!=='string')return false;
+      const reference:SourceActionableReference={kind:'source_actionable',contractVersion:'alerts.source-actionable.v1',tenantId:action.data.tenantId,
+        registryId:parsed.data.registryIds[0],id:origin.sourceFactId,hash:origin.sourceFactHash};
+      try{const cause=await this.readCurrentInSession(tx.session,reference);return !!cause&&cause.edge==='exact_type'&&this.sameTrigger(cause,parsed.data);}catch{return false;}
+    }
+    if(!this.sameTrigger(fact.data,parsed.data))return false;
     try{return (await this.readCurrentInSession(tx.session,actionableReference(fact.data) as SourceActionableReference))!==null;}
     catch{return false;}
   }
@@ -405,6 +460,32 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
     const routing=await this.routing.readVersioned(fact.tenantId);
     if(!routing||routing.routingAuthorityRef!==fact.routingAuthorityRef||routing.routingRevision!==fact.routingRevision)return null;
     if(!await this.routing.assertVersionInSession(session,routing)||!await this.fenceControl(session,fact.tenantId,control))return null;
+    return fact;
+  }
+
+  /** Immutable historical generic SOURCE only; current effect authority is checked separately. */
+  async readRetainedGenericInSession(session:ClientSession,reference:SourceActionableReference){
+    if(!session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient()||reference.originKind)return null;
+    await touchActiveAlertsTenant(this.connection,session,reference.tenantId);
+    const scope=this.partition(reference.tenantId);
+    const row=await this.records.findOne({...scope,kind:SOURCE_FACT_KIND,key:reference.id}).session(session).lean().exec();
+    const stored=SourceFactRecordSchema.safeParse(row?.data);if(!stored.success)return null;
+    const fact=stored.data.fact;
+    if(fact.origin||fact.edge!=='exact_type'||fact.tenantId!==reference.tenantId||fact.registryId!==reference.registryId||
+      fact.id!==reference.id||stored.data.factHash!==reference.hash)return null;
+    const captureRow=await this.records.findOne({...scope,kind:SOURCE_CAPTURE_KIND,key:fact.causalActionId}).session(session).lean().exec();
+    const completionRow=await this.records.findOne({...scope,kind:SOURCE_COMPLETION_KIND,key:fact.causalActionId}).session(session).lean().exec();
+    const capture=SourceCaptureRecordSchema.safeParse(captureRow?.data),completion=SourceProducerCompletionSchema.safeParse(completionRow?.data);
+    if(!capture.success||!completion.success||!this.sameCapture(capture.data,stored.data)||completion.data.tenantId!==fact.tenantId||
+      completion.data.causalActionId!==fact.causalActionId||completion.data.sourceRevision!==fact.sourceRevision||
+      completion.data.captureHash!==ruleEpisodeHash(capture.data)||completion.data.controlHash!==stored.data.cutover.controlHash||
+      completion.data.references.filter(value=>ruleEpisodeHash(value)===ruleEpisodeHash(reference)).length!==1)return null;
+    const alert=await this.alerts.findOne({tenantId:fact.tenantId,id:fact.eventId,incidentId:fact.incidentId,cameraId:fact.registryId,
+      incidentJournalRevision:fact.sourceRevision,type:fact.typeKey,severity:fact.severity,ts:fact.occurredAt}).session(session).lean().exec();
+    if(!alert||alert.i4SourceCapture?.causalActionId!==fact.causalActionId||
+      alert.i4SourceCapture.writerGeneration!==stored.data.cutover.writerGeneration||
+      alert.i4SourceCapture.receiptHash!==ruleEpisodeHash(completion.data)||
+      !await this.sourceInSession(session,fact.tenantId,fact.eventId,fact.incidentId,fact.registryId,fact.sourceRevision,fact.typeKey,fact.severity,fact.occurredAt))return null;
     return fact;
   }
 

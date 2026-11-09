@@ -49,3 +49,14 @@ it('does not expose unvalidated committed facts or explanation',async()=>{
   expect(host.querySelector('button')).toBeNull();expect(open).not.toHaveBeenCalled();
   await act(async()=>root.unmount());
 });
+it('labels producer-reported event time and owner decision time without implying clock verification',async()=>{
+  (globalThis as typeof globalThis&{IS_REACT_ACT_ENVIRONMENT:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+  const host=document.createElement('div'),root=createRoot(host),generic={...result,occurredAtAuthority:'owner_decision' as const,
+    facts:result.facts.map(fact=>({...fact,sourceTimeAssurance:'producer_reported_unverified' as const,confirmedAt:fact.sourceAt,receivedAt:fact.sourceAt}))};
+  await act(async()=>root.render(<PolicyResponseDetails value={generic} locale="en" onOpen={()=>undefined}/>));
+  expect(host.textContent).toContain('Decision time');expect(host.textContent).toContain('Reported event time (unverified)');
+  expect(host.textContent).toContain('Received by owner');expect(host.textContent).not.toContain('Confirmed');
+  await act(async()=>root.render(<PolicyResponseDetails value={generic} locale="ar" onOpen={()=>undefined}/>));
+  expect(host.textContent).toContain('وقت القرار');expect(host.textContent).toContain('غير متحقق');
+  await act(async()=>root.unmount());
+});

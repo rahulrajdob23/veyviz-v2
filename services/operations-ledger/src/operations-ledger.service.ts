@@ -1,6 +1,7 @@
+import {IncidentTaskContextOwnerBodySchema,IncidentTaskContextResultSchema,ResolveLedgerOpeningBodySchema} from '@veyviz/contracts/dist/incident-task-context-v1';
 import {VisitFollowUpReceiptReadSchema,VisitFollowUpReceiptResultSchema,VisitFollowUpSavedBindingReadSchema,VisitFollowUpBindingResultSchema} from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
-import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema, StaffTaskAssignPayloadSchema, StaffTaskAssignResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
+import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema, StaffTaskAssignPayloadSchema, StaffTaskAssignResultSchema, StaffTaskAssignV2PayloadSchema, StaffTaskAssignmentReadPayloadSchema, StaffTaskAssignmentReadResultSchema,StaffTaskCurrentReadPayloadSchema,StaffTaskCurrentReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
@@ -94,6 +95,26 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
 
   handleCommand(command: OperationsLedgerCommand, payload: unknown) {
     let input = this.requireAuthorizedPayload(payload);
+    if (command === 'operations.ledger.staff-task.assign.v2') {
+      const parsed=StaffTaskAssignV2PayloadSchema.parse(input);
+      return this.domain.assignStaffTaskV2(parsed.tenantId,parsed.body).then(value=>StaffTaskAssignResultSchema.parse(value));
+    }
+    if (command === 'operations.ledger.staff-task.assignment.read.v1') {
+      const parsed=StaffTaskAssignmentReadPayloadSchema.parse(input);
+      return this.domain.readStaffAssignment(parsed.tenantId,parsed.body).then(value=>StaffTaskAssignmentReadResultSchema.parse(value));
+    }
+    if (command === 'operations.ledger.staff-task.current.read.v1') {
+      const parsed=StaffTaskCurrentReadPayloadSchema.parse(input);
+      return this.domain.readCurrentStaffTask(parsed.tenantId,parsed.body).then(value=>StaffTaskCurrentReadResultSchema.parse(value));
+    }
+    if (command === 'operations.ledger.incidents.task-context.v1') {
+      if(Object.keys(input).sort().join(',')!=='allowedCameraIds,body,internalToken,tenantId')this.invalidCommand('INVALID_LEDGER_COMMAND');
+      const body=IncidentTaskContextOwnerBodySchema.safeParse(input.body);
+      if(!body.success)this.invalidCommand('INVALID_LEDGER_COMMAND');
+      const scope=ResolveLedgerOpeningBodySchema.safeParse({incidentId:body.data.incidentId,allowedCameraIds:input.allowedCameraIds});
+      if(!scope.success)this.invalidCommand('INVALID_CAMERA_SCOPE');
+      return this.domain.resolveCommittedIncidentTaskContext({tenantId:input.tenantId,...scope.data}).then(value=>IncidentTaskContextResultSchema.parse(value));
+    }
     if (command === 'operations.ledger.staff-workflow.read.v1') {
       const parsed = StaffWorkflowReadPayloadSchema.parse(input);
       return this.domain.readStaffWorkflow(parsed.tenantId, parsed.body).then(result => StaffWorkflowReadResultSchema.parse(result));
