@@ -354,6 +354,7 @@ describe('MediaService', () => {
     recordingsSend.mockReturnValue(of(decision));
     const body = {
       recordingId: 'recording-1',
+      camera: { id: 'rpi-studio:cam-front' },
       contentType: 'video/mp4' as const,
       ttlSeconds: 180,
     };

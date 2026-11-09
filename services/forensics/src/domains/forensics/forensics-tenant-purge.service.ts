@@ -1,91 +1,174 @@
-import { Injectable, Logger } from '@nestjs/common';
-import type { TenantPurgeResult } from '@veyviz/contracts';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import type { PoolClient } from 'pg';
+import { ForensicsEvidenceUploadGrantSchema, ForensicsNativeDisposeResponseSchema, ForensicsNativeUploadAbortSchema,
+  type ForensicsEvidenceUploadGrant, type TenantPurgeResult } from '@veyviz/contracts';
 import { lockAiInboxTenant } from '../../services/ai-inbox.store';
+import { settleEvidenceNativeCompletion } from '../../services/forensics-evidence-upload';
 import { ForensicsDbService } from '../../persistence/forensics-db.service';
+import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
 
-/**
- * `forensics.tenant.purge` — deletes a tenant's whole forensic-search graph.
- *
- * Every child table (`forensics_search_source_snapshot`, `forensics_search_people(_snapshot)`,
- * `forensics_search_tasks`, `forensics_search_results`, `forensics_results`,
- * `forensics_dispatch_attempts`, `forensics_callback_events`, `forensics_evidence_artifacts`,
- * `forensics_audit_entries`/`forensics_audit_events`) carries
- * `search_id REFERENCES forensics_searches(search_id) ON DELETE CASCADE`, so deleting the parent
- * row removes the whole graph in one statement.
- *
- * `forensics_dispatch_outbox` cascades the same way, but it is also one of the two OWNED
- * collections this handler must report a count for
- * (`TENANT_PURGE_OWNED_COLLECTIONS['forensics']`), so
- * it is deleted EXPLICITLY, first, in the same transaction. Counting it after the cascade would
- * always read zero — on the first purge as much as on every re-drive — so the row count has to be
- * taken from the delete that actually removes it.
- *
- * THE ONE INVARIANT ABOVE ALL: both statements filter on `tenant_id = $1`, parameterized, never
- * interpolated. A handler that could ever touch another tenant's row is the worst defect this
- * product can ship.
- */
-const TENANT_ID_REQUIRED = 'forensics_purge_tenant_id_required';
-const STORE_UNAVAILABLE = 'forensics_purge_store_unavailable';
+type TaskRow = { search_id: string; task_id: string; task_json: unknown };
+type Inventory = { tasks: TaskRow[]; media: Array<{ media_json: unknown }> };
+class PurgeHeld extends Error { constructor(readonly reason: string) { super(reason); } }
+function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new PurgeHeld('forensics_purge_media_catalog_unknown');
+  return value as Record<string, unknown>;
+}
+function taskGrants(task: TaskRow) {
+  const raw = object(task.task_json).evidenceUploads;
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new PurgeHeld('forensics_purge_media_catalog_unknown');
+  return raw.map(grant => ForensicsEvidenceUploadGrantSchema.parse(grant));
+}
+export function assertForensicsPurgeCoverage(inventory: Inventory) {
+  const known = new Set(inventory.tasks.flatMap(task => taskGrants(task).flatMap(grant => [grant.locator, grant.objectKey])));
+  const walk = (value: unknown) => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { value.forEach(walk); return; }
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === 'evidenceUploads') continue;
+      if (typeof entry === 'string' && /(?:url|uri|objectkey|storagekey)$/i.test(key) && entry && !known.has(entry))
+        throw new PurgeHeld('forensics_purge_legacy_media_unreconciled');
+      walk(entry);
+    }
+  };
+  inventory.tasks.forEach(task => walk(task.task_json));
+  inventory.media.forEach(row => walk(row.media_json));
+}
+export function forensicsGrantDisposed(grant: ForensicsEvidenceUploadGrant) {
+  const disposition = grant.nativeDisposition, session = grant.nativeSession, init = grant.nativeInit;
+  if (!disposition?.confirmedAt || !['removed', 'missing'].includes(disposition.state) || !session || !init) return false;
+  if (init.state === 'completed' && grant.nativeCompletion) {
+    const receipt = grant.nativeCompletion;
+    return receipt.nativeWriteSettled && receipt.bindingHash === init.bindingHash && receipt.sessionHash === session.sessionHash && disposition.version === receipt.version;
+  }
+  const aborted = grant.nativeAbort;
+  return init.state === 'aborted' && aborted?.outcome === 'aborted' && aborted.nativeWriteSettled &&
+    aborted.bindingHash === init.bindingHash && aborted.sessionHash === session.sessionHash && disposition.state === 'missing';
+}
 
 @Injectable()
 export class ForensicsTenantPurgeService {
   private readonly logger = new Logger(ForensicsTenantPurgeService.name);
+  constructor(private readonly db: ForensicsDbService, @Optional() private readonly dependencies?: ForensicsDependencyClient) {}
 
-  constructor(private readonly db: ForensicsDbService) {}
-
-  async purgeTenant(tenantId: string): Promise<TenantPurgeResult> {
-    const tenant = tenantId?.trim();
-    if (!tenant) {
-      return { ok: false, reason: TENANT_ID_REQUIRED };
+  private async authorize(tenantId: string, purgeId: string) {
+    if (!this.dependencies || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(purgeId)) throw new PurgeHeld('forensics_purge_authority_unavailable');
+    const proof = object(await this.dependencies.send('tenancy.tenant.purge_authorize_owner',
+      { tenantId: 'platform', targetTenantId: tenantId, purgeId, owner: 'forensics' }));
+    if (proof.allowed !== true || !Number.isSafeInteger(proof.authorizedUntil) || Number(proof.authorizedUntil) <= Date.now() || Number(proof.authorizedUntil) > Date.now() + 30000)
+      throw new PurgeHeld('forensics_purge_not_authorized');
+  }
+  private async inventory(client: PoolClient, tenantId: string): Promise<Inventory> {
+    // Search row locks serialize existing callback updates with the final checked graph deletion.
+    await client.query('SELECT search_id FROM forensics_searches WHERE tenant_id=$1 ORDER BY search_id FOR UPDATE', [tenantId]);
+    const tasks = await client.query<TaskRow>('SELECT search_id,task_id,task_json FROM forensics_search_tasks WHERE tenant_id=$1 ORDER BY task_id', [tenantId]);
+    const media = await client.query<{ media_json: unknown }>(`SELECT result_json AS media_json FROM forensics_search_results WHERE tenant_id=$1
+      UNION ALL SELECT result_payload_json AS media_json FROM forensics_results WHERE tenant_id=$1
+      UNION ALL SELECT evidence_json AS media_json FROM forensics_evidence_artifacts WHERE tenant_id=$1
+      UNION ALL SELECT event_json AS media_json FROM forensics_callback_events WHERE tenant_id=$1
+      UNION ALL SELECT result_json AS media_json FROM forensics_ai_jobs WHERE tenant_id=$1`, [tenantId]);
+    return { tasks: tasks.rows, media: media.rows };
+  }
+  private async mutateGrant(tenantId: string, task: TaskRow, requestId: string, change: (grant: ForensicsEvidenceUploadGrant) => void) {
+    return this.db.transaction(async client => {
+      await lockAiInboxTenant(client, tenantId);
+      await client.query('SELECT search_id FROM forensics_searches WHERE tenant_id=$1 AND search_id=$2 FOR UPDATE', [tenantId, task.search_id]);
+      const locked = await client.query<TaskRow>('SELECT search_id,task_id,task_json FROM forensics_search_tasks WHERE tenant_id=$1 AND task_id=$2 AND search_id=$3 FOR UPDATE', [tenantId, task.task_id, task.search_id]);
+      if (locked.rows.length !== 1) throw new PurgeHeld('forensics_purge_media_binding_changed');
+      const value = object(locked.rows[0].task_json), grants = taskGrants(locked.rows[0]);
+      const grant = grants.find(item => item.request.requestId === requestId);
+      if (!grant || grant.tenantId !== tenantId || grant.request.searchId !== task.search_id || grant.request.taskId !== task.task_id)
+        throw new PurgeHeld('forensics_purge_media_binding_changed');
+      change(grant);
+      value.evidenceUploads = grants;
+      await client.query('UPDATE forensics_search_tasks SET task_json=$4::jsonb,updated_row_at=NOW() WHERE tenant_id=$1 AND task_id=$2 AND search_id=$3',
+        [tenantId, task.task_id, task.search_id, JSON.stringify(value)]);
+      return grant;
+    });
+  }
+  private async dispose(tenantId: string, purgeId: string, task: TaskRow, original: ForensicsEvidenceUploadGrant) {
+    if (forensicsGrantDisposed(original)) return;
+    if (!original.nativeSession || !original.nativeInit || original.nativeInit.state === 'reserved')
+      throw new PurgeHeld('forensics_purge_native_initialization_unknown');
+    let current = await this.mutateGrant(tenantId, task, original.request.requestId, grant => {
+      if (!isDeepStrictEqual(grant.nativeSession, original.nativeSession) || grant.objectKey !== original.objectKey)
+        throw new PurgeHeld('forensics_purge_media_binding_changed');
+      if (grant.nativeInit?.state === 'issued') { grant.nativeInit.state = 'aborting'; grant.nativeInit.operationId = randomUUID(); }
+      if (!grant.nativeInit?.operationId) throw new PurgeHeld('forensics_purge_native_operation_unknown');
+      grant.nativeDisposition ??= { purgeId, state: 'pending', operationId: grant.nativeInit.operationId };
+    });
+    for (let step = 0; step < 2 && !forensicsGrantDisposed(current); step += 1) {
+      const init = current.nativeInit!;
+      const action = init.state === 'completing' ? 'reconcile' : init.state === 'aborting' ? 'abort' :
+        ['completed', 'aborted'].includes(init.state) ? 'delete' : undefined;
+      if (!action) throw new PurgeHeld('forensics_purge_native_operation_unknown');
+      const result = ForensicsNativeDisposeResponseSchema.parse(await this.dependencies!.send('forensics.evidence.native-dispose',
+        { tenantId, purgeId, grant: current, action }));
+      const before = current;
+      current = await this.mutateGrant(tenantId, task, current.request.requestId, grant => {
+        if (!isDeepStrictEqual(grant.nativeSession, before.nativeSession) || grant.nativeInit?.operationId !== before.nativeInit?.operationId)
+          throw new PurgeHeld('forensics_purge_native_operation_changed');
+        if (result.action === 'settled' && result.nativeCompletion && action !== 'delete') {
+          settleEvidenceNativeCompletion(grant, grant.nativeInit!.operationId!, result.nativeCompletion);
+        } else if (result.action === 'aborted' && result.nativeAbort && action === 'abort') {
+          const receipt = ForensicsNativeUploadAbortSchema.parse(result.nativeAbort);
+          if (receipt.bindingHash !== grant.nativeInit!.bindingHash || receipt.sessionHash !== grant.nativeSession!.sessionHash || receipt.protocol !== grant.nativeSession!.protocol)
+            throw new PurgeHeld('forensics_purge_native_receipt_changed');
+          grant.nativeAbort = receipt; grant.nativeInit!.state = 'aborted';
+        } else if (action === 'delete' && ['removed', 'missing'].includes(result.action)) {
+          grant.nativeDisposition = { purgeId, state: result.action as 'removed' | 'missing', operationId: grant.nativeInit!.operationId!,
+            version: grant.nativeCompletion?.version, confirmedAt: Date.now() };
+        } else throw new PurgeHeld('forensics_purge_native_receipt_unexpected');
+      });
     }
+    if (!forensicsGrantDisposed(current)) throw new PurgeHeld('forensics_purge_media_pending');
+  }
 
+  async purgeTenant(tenantId: string, purgeId = ''): Promise<TenantPurgeResult> {
+    const tenant = tenantId?.trim();
+    if (!tenant) return { ok: false, reason: 'forensics_purge_tenant_id_required' };
     try {
-      return await this.db.transaction(async (client) => {
+      await this.authorize(tenant, purgeId);
+      const initial = await this.db.transaction(async client => {
         const tenantHash = await lockAiInboxTenant(client, tenant);
-        await client.query(
-          'INSERT INTO forensics_ai_tenant_fences (tenant_hash) VALUES ($1) ON CONFLICT DO NOTHING',
-          [tenantHash],
-        );
-        const notices = await client.query(
-          'DELETE FROM forensics_ai_notices WHERE tenant_id = $1',
-          [tenant],
-        );
-        const jobs = await client.query('DELETE FROM forensics_ai_jobs WHERE tenant_id = $1', [
-          tenant,
-        ]);
-        const configurations = await client.query(
-          'DELETE FROM forensics_ai_execution_configurations WHERE tenant_id = $1',
-          [tenant],
-        );
-        // Explicit and first: this row count is the one this command owes. The cascade below would
-        // also remove any outbox rows still standing, but by then they are already gone and would
-        // count as zero.
-        const outbox = await client.query(
-          'DELETE FROM forensics_dispatch_outbox WHERE tenant_id = $1',
-          [tenant],
-        );
-        const searches = await client.query('DELETE FROM forensics_searches WHERE tenant_id = $1', [
-          tenant,
-        ]);
-        const deleted: Record<string, number> = {
-          forensicsAiNotices: notices.rowCount ?? 0,
-          forensicsAiJobs: jobs.rowCount ?? 0,
-          forensicsAiExecutionConfigs: configurations.rowCount ?? 0,
-          forensicsOutbox: outbox.rowCount ?? 0,
-          forensicsSearches: searches.rowCount ?? 0,
-        };
-        return { ok: true, deleted };
+        await client.query('INSERT INTO forensics_ai_tenant_fences (tenant_hash) VALUES ($1) ON CONFLICT DO NOTHING', [tenantHash]);
+        return this.inventory(client, tenant);
+      });
+      assertForensicsPurgeCoverage(initial);
+      const deadline = Date.now() + 18000;
+      for (const task of initial.tasks) for (const grant of taskGrants(task)) {
+        if (Date.now() >= deadline) throw new PurgeHeld('forensics_purge_media_pass_pending');
+        await this.dispose(tenant, purgeId, task, grant);
+      }
+      return await this.db.transaction(async client => {
+        await lockAiInboxTenant(client, tenant);
+        const final = await this.inventory(client, tenant);
+        assertForensicsPurgeCoverage(final);
+        if (final.tasks.some(task => taskGrants(task).some(grant => !forensicsGrantDisposed(grant)))) throw new PurgeHeld('forensics_purge_media_pending');
+        await this.authorize(tenant, purgeId);
+        const journal = final.tasks.flatMap(task => taskGrants(task).map(grant => ({ searchId: task.search_id, taskId: task.task_id, grant })));
+        if (journal.length) {
+          const tenantHash = await lockAiInboxTenant(client, tenant);
+          const retained = await client.query(`UPDATE forensics_ai_tenant_fences
+            SET native_disposition_journal=native_disposition_journal || jsonb_build_object($2::text,$3::jsonb)
+            WHERE tenant_hash=$1`, [tenantHash, purgeId, JSON.stringify(journal)]);
+          if (retained.rowCount !== 1) throw new PurgeHeld('forensics_purge_native_journal_unavailable');
+        }
+        const notices = await client.query('DELETE FROM forensics_ai_notices WHERE tenant_id = $1', [tenant]);
+        const jobs = await client.query('DELETE FROM forensics_ai_jobs WHERE tenant_id = $1', [tenant]);
+        const configurations = await client.query('DELETE FROM forensics_ai_execution_configurations WHERE tenant_id = $1', [tenant]);
+        const outbox = await client.query('DELETE FROM forensics_dispatch_outbox WHERE tenant_id = $1', [tenant]);
+        const searches = await client.query('DELETE FROM forensics_searches WHERE tenant_id = $1', [tenant]);
+        return { ok: true, deleted: { forensicsAiNotices: notices.rowCount ?? 0, forensicsAiJobs: jobs.rowCount ?? 0,
+          forensicsAiExecutionConfigs: configurations.rowCount ?? 0, forensicsOutbox: outbox.rowCount ?? 0, forensicsSearches: searches.rowCount ?? 0 } };
       });
     } catch (error) {
-      this.logger.error(
-        `forensics.tenant.purge could not clear tenant ${tenant}: ${
-          error instanceof Error ? error.message : 'unknown error'
-        }`,
-      );
-      // Terminal, not retryable: a query that throws here is either a database this service cannot
-      // reach at all — every other forensics command is failing too, and an operator needs to see
-      // that — or a malformed statement, which no retry fixes.
-      return { ok: false, reason: STORE_UNAVAILABLE };
+      if (error instanceof PurgeHeld) return { ok: false, reason: error.reason, retryable: true };
+      this.logger.error('forensics.tenant.purge incomplete; native bindings retained');
+      return { ok: false, reason: 'forensics_purge_store_or_media_unavailable', retryable: true };
     }
   }
 }

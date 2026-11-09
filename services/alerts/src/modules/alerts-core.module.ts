@@ -1,3 +1,6 @@
+import { AlertMediaUploadGrantService } from '../uploads/alert-media-upload-grant.service';
+import { AlertsRecordingCatalogController } from '../domains/recording-catalog/recording-catalog.controller';
+import { AlertsRecordingCatalogService } from '../domains/recording-catalog/recording-catalog.service';
 import {AlertsMeasurementProjectionController} from '../notification-decisions/alerts-measurement-projection.controller';
 import {MongoModule} from '../config/mongo.module';
 import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
@@ -75,6 +78,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    AlertsRecordingCatalogController,
     AlertsMeasurementProjectionController,
     CountReaderReleaseController,
     SourceCutoverReleaseController,
@@ -91,6 +95,8 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    AlertMediaUploadGrantService,
+    AlertsRecordingCatalogService,
     {provide:ConfiguredCountReaderReleaseAuthority,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new ConfiguredCountReaderReleaseAuthority(connection)},
     {provide:D4_COUNT_READER_OWNER,inject:[getConnectionToken(),ConfiguredCountReaderReleaseAuthority],useFactory:(connection:Connection,authority:ConfiguredCountReaderReleaseAuthority)=>new CountReaderCompatibilityOwner(connection,authority)},
     {provide:'D4_COUNT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.D4_COUNT_PATH_QUALIFIED??'false')},

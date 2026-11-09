@@ -27,6 +27,7 @@ export type MobileRequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   retry?: boolean;
+  idempotencyKey?: string;
   cacheableOffline?: boolean;
   signal?: AbortSignal;
 };
@@ -113,6 +114,10 @@ export class MobileApiClient {
     }
 
     const method = options.method ?? 'GET';
+    const recordingDelete = method === 'DELETE' && /^\/api\/mobile\/v1\/recordings\/[^/?#]+$/.test(canonicalPath);
+    if (options.idempotencyKey !== undefined && (!recordingDelete || typeof options.idempotencyKey !== 'string' || !/^[\x21-\x7e]{1,128}$/.test(options.idempotencyKey))) {
+      return validationFailure('An idempotency key is supported only for a canonical recording deletion.');
+    }
     const retryCount = READ_METHODS.has(method) && options.retry !== false ? this.maxGetRetries : 0;
     const attempts = retryCount + 1;
     let lastFailure: MobileApiError | undefined;
@@ -133,6 +138,7 @@ export class MobileApiClient {
           method,
           headers: {
             accept: 'application/json',
+            ...(recordingDelete && options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
             ...(options.cameraHealthVersion === 1 && method === 'GET' && canonicalPath.split('?')[0] === '/api/mobile/v1/live/cameras'
               ? { 'x-veyviz-camera-health-version': '1' } : {}),
             ...(options.lastFrameVersion === 1 && method === 'GET' && canonicalPath.split('?')[0] === '/api/mobile/v1/live/cameras'

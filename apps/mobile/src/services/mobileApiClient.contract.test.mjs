@@ -7,6 +7,31 @@ function loadMobileApiClient() {
   return loadServiceModule('mobileApiClient.ts').MobileApiClient;
 }
 
+test('sends only a typed canonical Recording DELETE idempotency header while preserving private auth/cache and no retries', async () => {
+  const Client = loadMobileApiClient(); const calls = [];
+  const client = new Client({ baseUrl: 'https://staging.veyviz.com', accessToken: 'human-test-token', maxGetRetries: 3,
+    fetchImpl: async (url, init) => { calls.push([url, init]); return new Response(JSON.stringify({ message: 'pending' }), { status: 503 }); } });
+  await client.request('/api/mobile/v1/recordings/recording-a', { method: 'DELETE', idempotencyKey: 'recording-delete-operation-a', headers: { authorization: 'forged', 'cache-control': 'public' } });
+  assert.equal(calls.length, 1); assert.equal(calls[0][1].headers['Idempotency-Key'], 'recording-delete-operation-a');
+  assert.equal(calls[0][1].headers.authorization, 'Bearer human-test-token'); assert.equal(calls[0][1].headers['cache-control'], 'no-store');
+  for (const [path, method, idempotencyKey] of [['/api/mobile/v1/recordings/recording-a', 'GET', 'key'], ['/api/mobile/v1/alerts/alert-a', 'DELETE', 'key'],
+    ['/api/mobile/v1/recordings/recording-a/clip', 'DELETE', 'key'], ['/api/mobile/v1/recordings/recording-a', 'DELETE', 'bad\r\nAuthorization: forged'],
+    ['/api/mobile/v1/recordings/recording-a', 'DELETE', 'x'.repeat(129)], ['/api/mobile/v1/recordings/recording-a', 'DELETE', {}]]) {
+    const result = await client.request(path, { method, idempotencyKey }); assert.equal(result.ok, false); assert.equal(result.error.code, 'MOBILE_VALIDATION_FAILED');
+  }
+  assert.equal(calls.length, 1);
+});
+
+test('the public native delete port reaches the authenticated client with its exact idempotency key', async () => {
+  const { createMobileVeyvizApi } = loadServiceModule('veyvizPorts.ts'); const calls = [];
+  const api = createMobileVeyvizApi({ baseUrl: 'https://staging.veyviz.com', fetchImpl: async (url, init) => { calls.push([url, init]);
+    return new Response(JSON.stringify({ data: { deleted: true, status: 'completed', operationId: 'owner-operation-a' } }), { status: 200 }); } });
+  const result = await api.deleteRecording({ accessToken: 'human-test-token', tenantId: 'tenant-a', principalId: 'admin-a' }, 'recording-a', 'recording-delete-operation-a');
+  assert.equal(result.ok, true); assert.equal(result.data.status, 'completed'); assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'https://staging.veyviz.com/api/mobile/v1/recordings/recording-a');
+  assert.equal(calls[0][1].headers['Idempotency-Key'], 'recording-delete-operation-a'); assert.equal(calls[0][1].headers.authorization, 'Bearer human-test-token');
+});
+
 test('negotiates camera health only on the live inventory GET without overriding authentication', async () => {
   const Client = loadMobileApiClient();
   const calls = [];

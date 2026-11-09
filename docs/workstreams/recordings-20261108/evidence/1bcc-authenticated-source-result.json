@@ -1,0 +1,66 @@
+{
+  "providerId": "1bcc0b7e-fa04-4548-ad02-801118577cb3",
+  "providerStatus": "FAILURE",
+  "qualifiedSource": "333367bd74a2f44c172e808ab48807ab16280c7c",
+  "reconciledSource": "ebab5c0f2b8d6579cbcae3dba43cbbb98907b788",
+  "requestSha256": "f42f8d3a52f72ecae09cc157877581e19e590692c6890d808e37d84bc8904da0",
+  "authenticatedOriginals": 29,
+  "generationPinnedPublicObjects": 21,
+  "sealedSha256": "f4fdb3ef309c945a008853cdece5b91769fc43e878da102502bab4b751224b4a",
+  "counts": {
+    "recordings": {
+      "passed": 49,
+      "suites": 2
+    },
+    "gateway": {
+      "passed": 29,
+      "suites": 1
+    },
+    "web": {
+      "passed": 41,
+      "suites": 5
+    }
+  },
+  "totalPassed": 119,
+  "newUiAssertions": 22,
+  "numericStatuses": {
+    "check.status": "1",
+    "contracts-build.status": "0",
+    "final-retention.status": "0",
+    "gates.status": "0",
+    "gateway-jest.status": "0",
+    "gateway-tsc.status": "0",
+    "pre-retention.status": "0",
+    "private-cleanup.status": "0",
+    "private-init.status": "0",
+    "private-seal.status": "0",
+    "recordings-jest.status": "0",
+    "recordings-tsc.status": "0",
+    "retention-key.status": "0",
+    "rpc-build.status": "0",
+    "setup.status": "0",
+    "shared-build.status": "0",
+    "source.status": "0",
+    "web-jest.status": "0",
+    "web-tsc.status": "1"
+  },
+  "onlyFailure": "Web typecheck: 8 existing Alerts/Supervision errors; owner fixes f0647cca6 reconciled without competing edits",
+  "unchangedSelectedPins": 27,
+  "unchangedDependencyRoots": [
+    "libs/contracts",
+    "libs/shared",
+    "libs/internal-rpc",
+    "services/recordings",
+    "services/api-gateway",
+    "apps/web/hooks",
+    "apps/web/lib",
+    "apps/web/components/recordings",
+    "apps/web/components/ui",
+    "apps/web/app/[locale]/recordings/page.tsx",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "package.json",
+    "tsconfig.base.json"
+  ],
+  "reuseScope": "119 selected assertions and Recordings/Gateway tsc unchanged inputs only; Web tsc still requires current-source rerun; no runtime acceptance"
+}

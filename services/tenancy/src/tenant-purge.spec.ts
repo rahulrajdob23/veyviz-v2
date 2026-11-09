@@ -554,6 +554,15 @@ test('a purge walks every owner service and lands the tenant in DELETED', async 
   assert.deepEqual(published?.allowlists.keycloakAllowedTenants, []);
 });
 
+test('the actual purge engine derives recording drain before source certificates, IAM and topology deletion', () => {
+  const ownerSteps = TENANT_PURGE_STEPS.filter(step => step.name.startsWith('purge-')).map(step => step.name);
+  const recordings = ownerSteps.indexOf('purge-recordings');
+  assert.ok(recordings >= 0);
+  for (const dependency of ['purge-device-identity', 'purge-iam', 'purge-topology', 'purge-alerts']) {
+    assert.ok(ownerSteps.indexOf(dependency) > recordings, `${dependency} must retain authority/source state until recording closure completes`);
+  }
+});
+
 // MUTATION PROOF (a failed service parks rather than skips): make the owner step swallow `ok: false`
 // and return an outcome instead of throwing, and this goes red on the lifecycle state — the tenant
 // reaches `DELETED` while a service that refused to delete anything is recorded as purged.
@@ -884,13 +893,13 @@ const WORKSPACE_PURGE_CONTRACTS = [
   {
     command: 'alerts.tenant.purge',
     collections: ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts',
-      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
-    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
+      'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords', 'alert_media_upload_grants'],
+    added: ['alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords', 'alert_media_upload_grants'],
   },
   {
     command: 'operations-ledger.tenant.purge',
-    collections: ['ledgerEvents', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'alertTriageTransitions'],
-    added: ['alertTriageTransitions'],
+    collections: ['ledgerEvents', 'taskWorkflows', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'visits', 'alertTriageTransitions'],
+    added: ['alertTriageTransitions', 'taskWorkflows', 'visits'],
   },
 
   {
@@ -898,8 +907,12 @@ const WORKSPACE_PURGE_CONTRACTS = [
     collections: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox',
       'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox',
       'measurementDeadLetters', 'measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions',
+      'measurementRuleActionableOperations', 'policyCoverageCurrent', 'policyCoverageJournal', 'policyCoverageDelivery',
+      'measurementCaptureClocks', 'measurementConfiguredActions',
       'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
     added: ['measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions',
+      'measurementRuleActionableOperations', 'policyCoverageCurrent', 'policyCoverageJournal', 'policyCoverageDelivery',
+      'measurementCaptureClocks', 'measurementConfiguredActions',
       'analyticsLegacyReplay', 'analyticsQueueIncidentDetections', 'analyticsQueueIncidentCursors'],
   },
   {
@@ -913,11 +926,14 @@ const WORKSPACE_PURGE_CONTRACTS = [
   },
   {
     command: 'topology.tenant.purge',
-    collections: ['agents','cameras','sites','site_operator_fact_configurations','zones','cameraCalibrations','cameraCalibrationAssignmentReadiness','aiRuleCriteria',
+    collections: ['agents','cameras','sites','supervisionConfigurationHeads','supervisionConfigurationRevisions',
+      'policyLocationHeads','policyLocationRevisions','site_operator_fact_configurations','zones','cameraCalibrations',
+      'cameraCalibrationFrames','cameraCalibrationAssignmentReadiness','aiRuleCriteria',
       'aiSyncReports','topologySyncEvents','syncCounters','drawingGeometryRevisions','measurementBindingRevisions',
       'drawingRuleRevisions','measurementConfigProjectionOutbox','taxonomyFences','runtimeConfigTopologySnapshots',
       'runtimeConfigCameraStreamPolicies','runtimeConfigStreamPolicyOutbox'],
-    added: ['cameraCalibrationAssignmentReadiness'],
+    added: ['cameraCalibrationAssignmentReadiness', 'supervisionConfigurationHeads', 'supervisionConfigurationRevisions',
+      'policyLocationHeads', 'policyLocationRevisions', 'cameraCalibrationFrames'],
   },
 ] as const;
 

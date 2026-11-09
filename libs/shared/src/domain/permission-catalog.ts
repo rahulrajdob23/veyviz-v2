@@ -132,7 +132,7 @@ export const CANONICAL_PERMISSION_CATALOG = {
     // and would otherwise park for ever. Its own action rather than folding into `approve` (that one
     // approves a signup request, before any provisioning has run) or into `platform.operations.retry`
     // (that one asks the machine to check again; this one records the answer it could not give).
-    tenants: ['view', 'create', 'approve', 'suspend', 'delete', 'verify'],
+    tenants: ['view', 'create', 'approve', 'suspend', 'delete', 'purge', 'verify'],
     // Veyviz's OWN staff, not a customer's users. `operators` is its own resource rather than an
     // action on `tenants` because the subject is different: a tenant is a customer, an operator is
     // a colleague, and `platform.tenants.view` must not start meaning "read the staff list".
@@ -165,6 +165,7 @@ export const CANONICAL_PERMISSION_CATALOG = {
   },
   recording: {
     files: ['read', 'delete'],
+    retention: ['configure'],
     signed_urls: ['export'],
   },
   recordings: {

@@ -9,6 +9,7 @@ import type {
 export type ReactNativeWebRtcAdapterOptions = {
   onRemoteStreamUrl(streamUrl: string | undefined): void;
   moduleLoader?: () => unknown;
+  iceTransportPolicy?: 'all' | 'relay';
 };
 
 type NativeSessionDescription = WhepPeerDescription | Record<string, unknown>;
@@ -59,6 +60,7 @@ export function createReactNativeWebRtcVideoAdapter(
         const peer = new module.RTCPeerConnection({
           bundlePolicy: 'max-bundle',
           iceServers: normalizeIceServers(iceServers),
+          ...(options.iceTransportPolicy ? { iceTransportPolicy: options.iceTransportPolicy } : {}),
         });
         peer.addTransceiver?.('video', { direction: 'recvonly' });
         return adaptPeer(peer, module.RTCSessionDescription, module.RTCIceCandidate);

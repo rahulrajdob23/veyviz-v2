@@ -1,95 +1,48 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { RecordingsMediaOwnerService } from './media-owner.service';
 import { of } from 'rxjs';
 
-describe('RecordingsMediaOwnerService', () => {
-  beforeEach(() => {
-    process.env.GCS_RECORDINGS_BUCKET = 'recordings-bucket';
-    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
-  });
-
-  afterEach(() => {
-    delete process.env.GCS_RECORDINGS_BUCKET;
-    delete process.env.GCS_ALERTS_BUCKET;
-    delete process.env.RECORDING_MEDIA_UPLOAD_URL_TTL_SECONDS;
-    delete process.env.RECORDING_MEDIA_INGEST_ALLOWED_BUCKETS;
-    delete process.env.INTERNAL_SERVICE_TOKEN;
-  });
-
-  it('owns canonical recording keys, TTL, and signed PUT decisions', async () => {
-    const reserveUpload = jest.fn().mockResolvedValue(undefined);
-    const createSignedUploadUrl = jest.fn().mockImplementation(async (_bucket, _key, options) => ({
-      url: 'https://upload.example/recording', exp: options.expiresAt,
-    }));
-    const service = new RecordingsMediaOwnerService({
-      createSignedUploadUrl,
-    } as never, { send: jest.fn(({ cmd }) => of(cmd === 'cameras.list'
-      ? { data: [{ tenantId: 'kgf-studio', id: 'kgf-studio-ground-cam-02', cameraId: 'local-02', siteId: 'site-a' }], meta: { page: 1, limit: 2 } }
-      : { data: [{ tenantId: 'kgf-studio', id: 'site-a' }] })) } as never, { reserveUpload } as never);
-
-    await expect(
-      service.createUploadUrl(
-        {
-          recordingId: 'recording-1',
-          camera: { id: 'kgf-studio-ground-cam-02' },
-          floor: { id: 'ground' },
-          contentType: 'video/mp4',
-          ttlSeconds: 180,
-        },
-        'kgf-studio',
-      ),
-    ).resolves.toMatchObject({
-      bucket: 'recordings-bucket',
-      objectKey: 'tenants/kgf-studio/recordings/kgf-studio-ground-cam-02/recording-1/clip.mp4',
-      method: 'PUT',
-      expiresInSeconds: 180,
-    });
-    expect(createSignedUploadUrl).toHaveBeenCalledWith(
-      'recordings-bucket',
-      'tenants/kgf-studio/recordings/kgf-studio-ground-cam-02/recording-1/clip.mp4',
-      { contentType: 'video/mp4', expiresAt: expect.any(Number) },
-    );
-    const expiresAt = createSignedUploadUrl.mock.calls[0][2].expiresAt;
-    expect(reserveUpload).toHaveBeenCalledWith('kgf-studio', 'site-a', expiresAt);
-    expect(reserveUpload.mock.invocationCallOrder[0]).toBeLessThan(createSignedUploadUrl.mock.invocationCallOrder[0]);
-  });
-
-  it('rejects short camera ids instead of constructing a resource identity', async () => {
-    const service = new RecordingsMediaOwnerService({} as never);
-    await expect(
-      service.createUploadUrl(
-        {
-          recordingId: 'recording-1',
-          camera: { id: 'cam-02' },
-          contentType: 'video/mp4',
-        },
-        'kgf-studio',
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('does not sign after reservation refusal and retains the reservation after signing failure', async () => {
-    const reserveUpload = jest.fn().mockRejectedValueOnce(new Error('site closed'));
-    const createSignedUploadUrl = jest.fn().mockRejectedValue(new Error('signer unavailable'));
-    const topology = { send: jest.fn(({ cmd }) => of(cmd === 'cameras.list'
-      ? { data: [{ tenantId: 'tenant-a', id: 'resource-a', cameraId: 'local-a', siteId: 'site-a' }], meta: { page: 1, limit: 2 } }
-      : { data: [{ tenantId: 'tenant-a', id: 'site-a' }] })) };
-    const service = new RecordingsMediaOwnerService({ createSignedUploadUrl } as never, topology as never, { reserveUpload } as never);
-    const input = { recordingId: 'recording-a', camera: { id: 'resource-a' }, contentType: 'video/mp4' as const };
-    await expect(service.createUploadUrl(input, 'tenant-a')).rejects.toThrow('site closed');
-    expect(createSignedUploadUrl).not.toHaveBeenCalled();
-    reserveUpload.mockResolvedValueOnce(undefined);
-    await expect(service.createUploadUrl(input, 'tenant-a')).rejects.toThrow('signer unavailable');
-    expect(reserveUpload).toHaveBeenCalledTimes(2);
-    expect(createSignedUploadUrl.mock.calls[0][2].expiresAt).toBe(reserveUpload.mock.calls[1][2]);
-  });
-
-  it('rejects ingest buckets outside the Recordings owner allowlist', () => {
-    const service = new RecordingsMediaOwnerService({} as never);
-    expect(() =>
-      service.assertIngestAllowed({
-        media: { bucket: 'foreign-bucket', objectKey: 'key' },
-      } as never),
-    ).toThrow(BadRequestException);
-  });
+const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldBucket = process.env.GCS_RECORDINGS_BUCKET;
+const request = { recordingId: 'recording-a', camera: { id: 'resource-a' }, contentType: 'video/mp4' as const, sizeBytes: 12, md5Base64: '1B2M2Y8AsgTpgAmY7PhCfg==' };
+const ingest = { recordingId: 'recording-a', camera: { id: 'resource-a' }, site: { id: 'site-a' }, floor: { id: 'floor-a' }, zone: { id: 'zone-a' }, time: { start: 1, end: 2 }, media: { uploadGrantId: '00000000-0000-4000-8000-000000000001' } };
+function fixture() {
+  const topology = { send: jest.fn(({ cmd }) => of(cmd === 'cameras.list'
+    ? { data: [{ tenantId: 'tenant-a', id: 'resource-a', cameraId: 'local-a', siteId: 'site-a' }], meta: { page: 1, limit: 2 } }
+    : { data: [{ tenantId: 'tenant-a', id: 'site-a', status: 'active' }] })) };
+  const grants = { issue: jest.fn().mockResolvedValue({ uploadGrantId: ingest.media.uploadGrantId }), verify: jest.fn().mockResolvedValue({ verified: true }), consume: jest.fn() };
+  return { service: new RecordingsMediaOwnerService({} as never, topology as never, {} as never, grants as never), topology, grants };
+}
+beforeEach(() => { process.env.INTERNAL_SERVICE_TOKEN = 'owner-test'; process.env.GCS_RECORDINGS_BUCKET = 'recordings-bucket'; });
+afterAll(() => {
+  if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken;
+  if (oldBucket === undefined) delete process.env.GCS_RECORDINGS_BUCKET; else process.env.GCS_RECORDINGS_BUCKET = oldBucket;
+});
+it('resolves canonical camera and active site before issuing a durable upload grant', async () => {
+  const { service, topology, grants } = fixture();
+  await expect(service.createUploadUrl(request, 'tenant-a')).resolves.toHaveProperty('uploadGrantId', ingest.media.uploadGrantId);
+  expect(grants.issue).toHaveBeenCalledWith('tenant-a', 'resource-a', 'site-a', { ...request, ttlSeconds: 300 });
+  expect(topology.send.mock.invocationCallOrder[0]).toBeLessThan(grants.issue.mock.invocationCallOrder[0]);
+});
+it('keeps legacy GCS request compatibility without inventing predeclared size or checksum', async () => {
+  const { service, grants } = fixture();
+  await service.createUploadUrl({ recordingId: 'recording-a', camera: { id: 'resource-a' }, contentType: 'video/mp4' }, 'tenant-a');
+  expect(grants.issue.mock.calls[0][3]).not.toHaveProperty('sizeBytes'); expect(grants.issue.mock.calls[0][3]).not.toHaveProperty('md5Base64');
+});
+it('rejects short/foreign camera and caller-selected provider fields before granting any write', async () => {
+  const { service, grants } = fixture();
+  await expect(service.createUploadUrl({ ...request, camera: { id: 'cam-02' } }, 'tenant-a')).rejects.toBeInstanceOf(BadRequestException);
+  await expect(service.createUploadUrl({ ...request, bindingId: 'attacker' } as never, 'tenant-a')).rejects.toBeInstanceOf(BadRequestException);
+  await expect(service.createUploadUrl(request, 'tenant-b')).rejects.toBeInstanceOf(BadRequestException); expect(grants.issue).not.toHaveBeenCalled();
+});
+it('rechecks current canonical camera/site before resolving native upload facts', async () => {
+  const { service, grants } = fixture();
+  await expect(service.verifyIngest({ ...ingest, site: { id: 'foreign' } }, 'tenant-a')).rejects.toBeInstanceOf(BadRequestException); expect(grants.verify).not.toHaveBeenCalled();
+  await expect(service.verifyIngest(ingest, 'tenant-a')).resolves.toEqual({ verified: true }); expect(grants.verify).toHaveBeenCalledWith('tenant-a', ingest);
+});
+it('does not treat a legacy caller object tuple as authority when no matching grant exists', async () => {
+  const { service, grants } = fixture(); grants.verify.mockRejectedValue(new NotFoundException());
+  await expect(service.verifyIngest({ ...ingest, media: { bucket: 'recordings-bucket', objectKey: 'tenants/tenant-a/recordings/resource-a/clip.mp4' } }, 'tenant-a')).rejects.toBeInstanceOf(NotFoundException);
+});
+it('preserves existing historical GCS read policy while the grant writer is unavailable', () => {
+  const { service } = fixture(); expect(() => service.assertReadAllowed('recordings-bucket')).not.toThrow(); expect(() => service.assertReadAllowed('foreign-bucket')).toThrow(NotFoundException);
 });

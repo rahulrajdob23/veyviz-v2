@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { StoredRecordingObject } from '../storage/object-storage';
 
 export const RECORDING_EXPORT_STATUSES = [
   'queued',
@@ -32,6 +33,9 @@ export type RecordingExportOutput = {
   sizeBytes: number;
   checksumSha256?: string;
   createdAt: Date;
+  reference?: StoredRecordingObject;
+  actualFrameBounds?: { from: number; to: number };
+  durationMs?: number;
 };
 
 @Schema({
@@ -64,13 +68,40 @@ export class RecordingExportJobEntity {
   @Prop({ required: true })
   requestFingerprint!: string;
 
-  @Prop({ required: true })
+  @Prop()
   sourceBucket!: string;
 
   @Prop({ required: true })
   sourceObjectKey!: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Object })
+  sourceReference?: StoredRecordingObject;
+
+  @Prop()
+  sourceSizeBytes?: number;
+
+  @Prop({ type: Object })
+  sourceCapture?: { from: number; to: number };
+
+  @Prop({ type: Object })
+  selectedInterval?: { from: number; to: number };
+
+  @Prop({ type: Object })
+  outputReference?: StoredRecordingObject;
+
+  @Prop({ type: Object })
+  outputCleanup?: { state: 'pending' | 'blocked' | 'completed'; reference?: StoredRecordingObject; reasonCode?: string; nextAttemptAt?: Date; completedAt?: Date };
+
+  @Prop()
+  purgeId?: string;
+
+  @Prop({ enum: ['not_started', 'confirmed', 'unknown'] })
+  nativeWriteState?: 'not_started' | 'confirmed' | 'unknown';
+
+  @Prop()
+  writerDrainedAt?: Date;
+
+  @Prop()
   outputBucket!: string;
 
   @Prop({ required: true })
@@ -156,10 +187,8 @@ RecordingExportJobSchema.index(
   { tenantId: 1, status: 1, expiresAt: 1 },
   { name: 'recording_export_due_expiry' },
 );
-RecordingExportJobSchema.index(
-  { purgeAt: 1 },
-  { name: 'recording_export_purge_ttl', expireAfterSeconds: 0 },
-);
+// Recovery bindings outlive ticket/metadata expiry until their owner confirms byte disposition.
+// Existing deployments must explicitly drop the exact old recording_export_purge_ttl index.
 // Matches the exact sort of nextWorkerTenant(), so its every-2s findOne walks in index order
 // and stops at the first match instead of collection-scanning and blocking-sorting. The $expr
 // branches of that query remain residual filters by construction.

@@ -11,6 +11,23 @@ const { resolveAccess } = loadServiceModule('../redesign-v2/state/accessResoluti
 // and src/redesign-v2/state/resourceState.contract.test.mjs that compare vm-constructed values.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
+test('irreversible can requires an exact current grant and never roles, wildcard, read or prefixed aliases', () => {
+  for (const payload of [null, {}, { roles: ['admin'], permissions: ['*'] }, { permissions: ['recording.files.read'] }, { scopedPermissions: ['site-a:recording.files.delete'] }]) {
+    assert.equal(resolveAccess(payload).can('recording.files.delete'), false);
+  }
+  assert.equal(resolveAccess({ permissions: ['recording.files.delete'] }).can('recording.files.delete'), true);
+  assert.equal(resolveAccess({ scopedPermissions: ['recording.files.delete'] }).can('recording.files.delete'), true);
+  assert.equal(resolveAccess({ permissions: [] }).can('recording.files.delete'), false);
+});
+test('resource actions require the current camera map and cannot inherit another scoped camera or an unknown old profile', () => {
+  const access = resolveAccess({ permissions: [], scopedPermissions: ['recording.files.delete'], permissionCameraIds: { 'recording.files.delete': ['canonical-a'] } });
+  assert.equal(access.can('recording.files.delete', 'canonical-a'), true);
+  assert.equal(access.can('recording.files.delete', 'canonical-b'), false);
+  assert.equal(resolveAccess({ permissions: ['recording.files.delete'] }).can('recording.files.delete', 'canonical-a'), false);
+  assert.equal(resolveAccess({ permissions: [], scopedPermissions: [], permissionCameraIds: { 'recording.files.delete': ['canonical-a'] } }).can('recording.files.delete', 'canonical-a'), false);
+  assert.equal(resolveAccess({ permissions: ['recording.files.delete'], permissionCameraIds: { 'recording.files.delete': [] } }).can('recording.files.delete', 'canonical-a'), false);
+});
+
 test('every capability is permission-gated; nothing is free', () => {
   const none = resolveAccess({ permissions: [], scopedPermissions: [], roles: [] });
   assert.deepEqual(plain(none.granted), []);

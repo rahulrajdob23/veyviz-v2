@@ -173,6 +173,20 @@ integrationHub:
 # nothing else; no code can detect a substitution.
 streamTicket:
   publicKeyPem: ''
+  issuer: veyviz-hub
+
+recordingsStorageBindings: []
+alertsStorageBindings: []
+forensicsStorageBindings: []
+# Server-owned upload selectors; empty pairs preserve existing GCS admission.
+recordingMediaUploadBinding:
+  id: ''
+  revision: ''
+alertMediaUploadBinding:
+  id: ''
+  revision: ''
+# Enable only after export recovery TTL migration and retention qualification.
+recordingRetentionWorkerEnabled: false
 
 # Keycloak realm a Veyviz operator (us, not a customer) signs in to. apps/web reads
 # it as PLATFORM_OPERATOR_REALM to decide whether /platform exists at all, and

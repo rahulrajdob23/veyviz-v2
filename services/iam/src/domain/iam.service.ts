@@ -13,6 +13,7 @@ import type { ClientSession, Model } from 'mongoose';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { CANONICAL_PERMISSION_CATALOG } from '@veyviz/shared/dist/domain/permission-catalog';
+import { explicitPermissionId, isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import type { IamDemoAccessBootstrapInput } from '@veyviz/contracts';
 import { IamPermissionEntity } from '../models/iam-permission.model';
 import { IamRoleEntity } from '../models/iam-role.model';
@@ -965,6 +966,7 @@ export class IamService implements OnModuleInit {
         tenantId,
         actorId,
         typeof role.id === 'string' ? role.id : undefined,
+        { defaultGrant: true },
       );
     }
     for (const binding of input.bindings) {
@@ -1176,10 +1178,14 @@ export class IamService implements OnModuleInit {
       : [];
 
     const map = new Map<string, string[]>();
+    const explicitByRole = new Map<string, string[]>();
     mappings.forEach((row) => {
       const list = map.get(row.roleId) ?? [];
       list.push(row.permissionId);
       map.set(row.roleId, list);
+      if (row.explicitGrant === true && explicitPermissionId(row.permissionId) === row.permissionId) {
+        explicitByRole.set(row.roleId, [...(explicitByRole.get(row.roleId) ?? []), row.permissionId]);
+      }
     });
 
     const roleById = new Map(roles.map((role) => [role.id, role]));
@@ -1190,6 +1196,7 @@ export class IamService implements OnModuleInit {
         ? {
             ...existingRole,
             permissionIds,
+            explicitPermissionIds: [] as string[],
           }
         : {
             tenantId,
@@ -1199,6 +1206,7 @@ export class IamService implements OnModuleInit {
             builtIn: true,
             status: 'active' as const,
             permissionIds,
+            explicitPermissionIds: [] as string[],
           };
     });
     const nonBuiltInRoles = roles
@@ -1206,6 +1214,7 @@ export class IamService implements OnModuleInit {
       .map((role) => ({
         ...role,
         permissionIds: map.get(role.id) ?? [],
+        explicitPermissionIds: explicitByRole.get(role.id) ?? [],
       }));
 
     return {
@@ -1229,7 +1238,7 @@ export class IamService implements OnModuleInit {
      * A comment saying "only the bootstrap supplies this" is not a constraint; a separate
      * parameter the request body cannot reach is.
      */
-    options?: { entitlementRevision?: number },
+    options?: { entitlementRevision?: number; defaultGrant?: boolean },
   ) {
     const id = (roleId && roleId.trim()) || String(input.id ?? '').trim() || randomUUID();
     const existingRole = (await this.roleModel
@@ -1246,15 +1255,16 @@ export class IamService implements OnModuleInit {
     if (!name) {
       throw new BadRequestException('name is required');
     }
-    const permissionIds = Array.isArray(input.permissionIds)
+    let permissionIds = Array.isArray(input.permissionIds)
       ? Array.from(
           new Set(
             input.permissionIds
-              .map((item) => (typeof item === 'string' ? item.trim() : ''))
+              .map((item) => (typeof item === 'string' ? explicitPermissionId(item) ?? item.trim() : ''))
               .filter(Boolean),
           ),
         )
       : undefined;
+    if (options?.defaultGrant && permissionIds) permissionIds = permissionIds.filter(id => !isExplicitOnlyPermission(id));
     if (permissionIds?.length) {
       // Write path 1/2/3: HTTP role create+update, the gateway DTO that guards them (which has
       // no tenantId and structurally cannot make this call), and the internal
@@ -1296,8 +1306,11 @@ export class IamService implements OnModuleInit {
       name,
       description: typeof input.description === 'string' ? input.description.trim() : undefined,
       builtIn: existingRole?.builtIn ?? false,
-      status:
-        typeof input.status === 'string' && input.status.trim() ? input.status.trim() : 'active',
+      // Defaults may preserve deliberate mappings, but may not reactivate their inactive role.
+      // Cosmetic manual edits also retain status; a fresh authorized status change is explicit.
+      status: options?.defaultGrant && existingRole && (existingRole.status ?? 'active') !== 'active'
+        ? existingRole.status
+        : typeof input.status === 'string' && input.status.trim() ? input.status.trim() : existingRole?.status ?? 'active',
       // Omitted, not written as undefined: Mongoose casts a plain update object to `$set`, and
       // `$set: { entitlementRevision: undefined }` would erase a stamp another path had placed.
       ...(entitlementRevision === undefined ? {} : { entitlementRevision }),
@@ -1306,15 +1319,19 @@ export class IamService implements OnModuleInit {
     const runUpsert = async (session?: ClientSession) => {
       let affectedBindings: IamPrincipalBindingEntity[] = [];
       let previousPermissionIds: string[] = [];
+      let explicitPreviouslyGranted = new Set<string>();
+      let effectivePermissionIds = permissionIds;
       if (permissionIds) {
         const previousLookup = this.rolePermissionModel.find(
           { tenantId, roleId: id },
-          { permissionId: 1, _id: 0 },
+          { permissionId: 1, explicitGrant: 1, _id: 0 },
         );
         if (session) previousLookup.session(session);
-        previousPermissionIds = (
-          (await previousLookup.lean().exec()) as Array<{ permissionId: string }>
-        ).map((entry) => entry.permissionId);
+        const previousRows = (await previousLookup.lean().exec()) as Array<{ permissionId: string; explicitGrant?: boolean }>;
+        previousPermissionIds = previousRows.filter(entry => !isExplicitOnlyPermission(entry.permissionId) || (entry.explicitGrant === true && explicitPermissionId(entry.permissionId) === entry.permissionId)).map(entry => entry.permissionId);
+        explicitPreviouslyGranted = new Set(previousRows.filter(entry => entry.explicitGrant === true && explicitPermissionId(entry.permissionId) === entry.permissionId).map(entry => entry.permissionId));
+        if (options?.defaultGrant) effectivePermissionIds = [...new Set([...permissionIds!, ...explicitPreviouslyGranted])];
+        assertReservedPermissionsAllowed(tenantId, effectivePermissionIds!);
         const bindingLookup = this.bindingModel.find({ tenantId, roleId: id });
         if (session) bindingLookup.session(session);
         affectedBindings = (await bindingLookup.lean().exec()) as IamPrincipalBindingEntity[];
@@ -1354,6 +1371,7 @@ export class IamService implements OnModuleInit {
        * role at all, there are no such writers left to order.
        */
       const disownsDerivation =
+        !options?.defaultGrant &&
         entitlementRevision === undefined &&
         permissionIds !== undefined &&
         existingRole?.entitlementRevision !== undefined;
@@ -1422,15 +1440,16 @@ export class IamService implements OnModuleInit {
         throw error;
       }
 
-      if (permissionIds) {
-        if (permissionIds.length) {
+      if (effectivePermissionIds) {
+        if (effectivePermissionIds.length) {
           try {
             await this.rolePermissionModel.deleteMany({ tenantId, roleId: id }, { session }).exec();
             await this.rolePermissionModel.insertMany(
-              permissionIds.map((permissionId) => ({
+              effectivePermissionIds.map((permissionId) => ({
                 tenantId,
                 roleId: id,
                 permissionId,
+                ...(isExplicitOnlyPermission(permissionId) ? { explicitGrant: options?.defaultGrant ? explicitPreviouslyGranted.has(permissionId) : true } : {}),
               })),
               // throwOnValidationError: without it, ordered:false silently OMITS
               // invalid documents and resolves — the exact loss C7 forbids.
@@ -1451,7 +1470,7 @@ export class IamService implements OnModuleInit {
       if (permissionIds) {
         const authorizationChange = permissionSetAuthorizationChange(
           previousPermissionIds,
-          permissionIds,
+          effectivePermissionIds!,
         );
         if (authorizationChange) {
           await this.appendPrincipalInvalidations(
@@ -1468,16 +1487,18 @@ export class IamService implements OnModuleInit {
     const role = await this.withAuthorizationMutation('role_permissions_changed', runUpsert);
 
     const permissions = (await this.rolePermissionModel
-      .find({ tenantId, roleId: id }, { permissionId: 1, _id: 0 })
+      .find({ tenantId, roleId: id }, { permissionId: 1, explicitGrant: 1, _id: 0 })
       .lean()
-      .exec()) as Array<{ permissionId: string }>;
+      .exec()) as Array<{ permissionId: string; explicitGrant?: boolean }>;
 
     await this.audit.record({
       tenantId,
       actorId,
       action: 'iam.role.upsert',
       decision: 'allow',
-      context: { roleId: id, name, permissionIds: permissions.map((entry) => entry.permissionId) },
+      context: { roleId: id, name, permissionIds: permissions.map((entry) => entry.permissionId),
+        grantSource: options?.defaultGrant ? 'default' : 'manual',
+        explicitPermissionIds: permissions.filter(entry => entry.explicitGrant === true && explicitPermissionId(entry.permissionId) === entry.permissionId).map(entry => entry.permissionId) },
     });
 
     return {
@@ -2499,25 +2520,10 @@ export class IamService implements OnModuleInit {
       return finish(new Set<string>(), cameras.length);
     }
 
-    const rolePermissionQueryStartedAt = process.hrtime.bigint();
-    const mappingRows = (await this.rolePermissionModel
-      .find({ tenantId, roleId: { $in: roleIds } }, { roleId: 1, permissionId: 1, _id: 0 })
-      .lean()
-      .exec()) as Array<{ roleId: string; permissionId: string }>;
-    rolePermissionQueryMs = elapsedDurationMs(rolePermissionQueryStartedAt);
-
+    const rolePermissionLoad = await this.loadPermissionsByRole(tenantId, roleIds);
+    rolePermissionQueryMs = rolePermissionLoad.queryMs;
+    const permissionByRole = rolePermissionLoad.permissionByRole;
     const requiredVariants = this.buildPermissionVariants(permissionId);
-
-    const permissionByRole = new Map<string, Set<string>>();
-    mappingRows.forEach((row) => {
-      const roleId = row.roleId?.trim();
-      const permission = row.permissionId?.trim().toLowerCase();
-      if (!roleId || !permission) return;
-      const set = permissionByRole.get(roleId) ?? new Set<string>();
-      set.add(permission);
-      permissionByRole.set(roleId, set);
-    });
-    this.mergeBuiltInRolePermissions(roleIds, permissionByRole);
     if (!permissionByRole.size) {
       return finish(new Set<string>(), cameras.length);
     }
@@ -3002,9 +3008,14 @@ export class IamService implements OnModuleInit {
   private async loadPermissionsByRole(tenantId: string, roleIds: string[]) {
     const startedAt = process.hrtime.bigint();
     const mappingRows = (await this.rolePermissionModel
-      .find({ tenantId, roleId: { $in: roleIds } }, { roleId: 1, permissionId: 1, _id: 0 })
+      .find({ tenantId, roleId: { $in: roleIds } }, { roleId: 1, permissionId: 1, explicitGrant: 1, _id: 0 })
       .lean()
-      .exec()) as Array<{ roleId: string; permissionId: string }>;
+      .exec()) as Array<{ roleId: string; permissionId: string; explicitGrant?: boolean }>;
+    const explicitRoleIds = [...new Set(mappingRows.filter(row => row.explicitGrant === true && isExplicitOnlyPermission(row.permissionId))
+      .map(row => row.roleId?.trim()).filter((id): id is string => Boolean(id)))];
+    const explicitRoles = explicitRoleIds.length ? await this.roleModel.find({ tenantId, id: { $in: explicitRoleIds } },
+      { id: 1, status: 1, builtIn: 1, _id: 0 }).lean().exec() as IamRoleEntity[] : [];
+    const activeExplicitRoles = new Set(explicitRoles.filter(role => !role.builtIn && (role.status ?? 'active') === 'active').map(role => role.id));
     const queryMs = elapsedDurationMs(startedAt);
 
     const permissionByRole = new Map<string, Set<string>>();
@@ -3012,6 +3023,8 @@ export class IamService implements OnModuleInit {
       const roleId = row.roleId?.trim();
       const permission = row.permissionId?.trim().toLowerCase();
       if (!roleId || !permission) return;
+      const explicit = explicitPermissionId(permission);
+      if (explicit && (row.explicitGrant !== true || permission !== explicit || this.isBuiltInRoleId(roleId) || !activeExplicitRoles.has(roleId))) return;
       const set = permissionByRole.get(roleId) ?? new Set<string>();
       set.add(permission);
       permissionByRole.set(roleId, set);
@@ -3052,7 +3065,7 @@ export class IamService implements OnModuleInit {
         continue;
       }
       const permissionSet = permissionByRole.get(resolvedRoleId) ?? new Set<string>();
-      builtInPermissionIds.forEach((permissionId) => permissionSet.add(permissionId));
+      builtInPermissionIds.filter(permissionId => !isExplicitOnlyPermission(permissionId)).forEach((permissionId) => permissionSet.add(permissionId));
       permissionByRole.set(resolvedRoleId, permissionSet);
     }
   }

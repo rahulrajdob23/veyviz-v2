@@ -1,0 +1,77 @@
+{
+  "kind": "recordings-recovery-only-failed-aggregate",
+  "buildId": "5b020946-35e5-4df3-b695-bf77587601bd",
+  "providerStatus": "FAILURE",
+  "requestSha256": "78fccc0ff00af8942345e93f296b2afb44e579d4afc118f599f4db804b999d93",
+  "sourceRevision": "bc4cfbc08a5805a6d53cb707e790bffd600723d0",
+  "sourceTree": "ca6d1650398b633e2f99602e3a76d33141fb9c00",
+  "scope": "synthetic retained-volume database-process recovery only; instrumented provider stubs",
+  "prerequisites": "All eight actual source/install/library/owner compiler statuses passed",
+  "actualCases": [
+    {
+      "owner": "mongo",
+      "phase": "prepare",
+      "passed": 2,
+      "skipped": 0
+    },
+    {
+      "owner": "mongo",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "prepare",
+      "passed": 2,
+      "skipped": 0
+    },
+    {
+      "owner": "postgres",
+      "phase": "verify-graceful",
+      "passed": 1,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 6,
+    "failedAssertions": 0,
+    "skipped": 0,
+    "notRunRequired": 2
+  },
+  "firstFailure": {
+    "boundary": "Mongo probe after successful transaction owner-row and sentinel updates",
+    "underlyingException": "TypeError: s.getSessionId is not a function",
+    "observedExit": "51; controller status69 before ready/SIGKILL",
+    "effect": "Transaction activity began, but no forced-crash verification; two required crash assertions remain NOT_RUN",
+    "correction": "da9f27b1a uses validated public Session.id and retains EJSON plus same-session currentOp proof; no private driver access",
+    "primaryApiSource": "https://raw.githubusercontent.com/mongodb-js/mongosh/main/packages/shell-api/src/session.ts",
+    "primaryApiDocumentation": "https://www.mongodb.com/docs/manual/reference/method/session/"
+  },
+  "secondaryControllerFailures": [],
+  "custody": {
+    "authenticatedOriginals": 81,
+    "generationPinnedPublicDownloads": 39,
+    "expectedPublicDownloads": 39,
+    "missingOutput": null,
+    "inventoryHashesVerified": true,
+    "sealedSha256": "670988ff71ba64b7266218274dff6709ff8c563715196d585ccd2a860d785df2",
+    "plaintextSha256": "7a01ec09add8f2193aed315218bf7e6f00d720160a575268318773b0ca94fb64",
+    "preRetention": 0,
+    "finalProviderRetention": "SUCCESS",
+    "mongoPhysicalCleanup": 0,
+    "postgresPhysicalCleanup": 0,
+    "privateCleanup": 0
+  },
+  "astraPlan": "One corrected narrow attempt on observed unsupported API, validated public session-ID shape and exact same-session transaction observation. No timeout increase or application change.",
+  "sourceEvidence": "D81 main2393/11compiles passed separately; application/dependency/main-test files remain unchanged",
+  "archiveAcceptance": "IN_PROGRESS",
+  "sharedStagingPhoneProviderNVR": "NOT_RUN",
+  "verifiedControllerCorrections": [
+    "Postgres successful crash was independently recreated with required identity/rollback checks",
+    "Owned capture passed for both engines",
+    "Both physical cleanups and private cleanup passed after sealing/verified retention"
+  ],
+  "sharedStagingPhoneProvider": "NOT_RUN",
+  "connectorNvr": "PAUSED_BY_USER; excluded from active work, not accepted"
+}

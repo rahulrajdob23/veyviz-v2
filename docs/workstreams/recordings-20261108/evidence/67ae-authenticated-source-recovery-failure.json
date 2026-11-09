@@ -1,0 +1,142 @@
+{
+  "kind": "recordings-source-and-recovery-failed-aggregate",
+  "mainSelectedFiles": 160,
+  "buildId": "67ae17a4-71fc-40d7-997e-a94b3d93df48",
+  "providerStatus": "FAILURE",
+  "sourceRevision": "d81b389c5e68eb1fa695978169ccacad0c36d82e",
+  "sourceTree": "234d5879f54c2e04bc0a1103ff3d0442a3f9cae6",
+  "requestSha256": "0663cb40f8b8e53c3c1d6fd8c26e87e461c2133edd68d35c2532fdbcc9140249",
+  "allElevenCompiles": "PASS",
+  "mainGroups": [
+    {
+      "group": "recordings",
+      "files": 38,
+      "passed": 479,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "gateway",
+      "files": 29,
+      "passed": 692,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "iam",
+      "files": 3,
+      "passed": 122,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "alerts",
+      "files": 17,
+      "passed": 229,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "forensics",
+      "files": 13,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "web",
+      "files": 19,
+      "passed": 223,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-experience",
+      "files": 1,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-render",
+      "files": 3,
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "contracts-tap",
+      "files": 5,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tools-tap",
+      "files": 7,
+      "passed": 77,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "mobile-tap",
+      "files": 7,
+      "passed": 102,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "signaling-tap",
+      "files": 6,
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "tenancy-tap",
+      "files": 5,
+      "passed": 173,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "group": "recordings-mongo",
+      "files": 7,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "totals": {
+    "passed": 2393,
+    "failed": 0,
+    "skipped": 0
+  },
+  "sourceSubset": "PASS; exact unchanged source only; aggregate remains FAILURE",
+  "recovery": {
+    "status": "NOT_RUN",
+    "executedCases": 0,
+    "requiredCases": 8,
+    "cause": "Fresh recovery Node containers lacked the pnpm shim installed in the earlier source container. spawnSync returned ENOENT for both prepare suites. Neither graceful nor crash assertions ran.",
+    "resources": "Both labelled retained-volume database starts passed; no restart or crash was performed.",
+    "capture": "Postgres capture failed because required crash evidence did not exist."
+  },
+  "custody": {
+    "authenticatedOriginals": 138,
+    "generationPinnedDownloads": 75,
+    "sealedGeneration": "1794195663963963",
+    "sealedSha256": "2be8b701d2b6886be20af4d47cff8307b05175d9e800e291d586b53319e9c497",
+    "plaintextSha256": "cbc7ab725018e388d710192d68da29d047316ffb35ad4aad655387c8ec345920",
+    "allInventoryHashesVerified": true,
+    "preRetention": 0,
+    "finalProviderRetention": "SUCCESS",
+    "privateCleanup": 0,
+    "physicalRecoveryCleanup": {
+      "mongo": 0,
+      "postgres": 0
+    }
+  },
+  "correctivePlan": "Astra: enable existing Corepack pnpm shim in each fresh recovery phase; preserve bootstrap/spawn failure details. Use existing full pipeline once; no new reuse framework.",
+  "archiveAcceptance": "IN_PROGRESS",
+  "sharedStagingPhoneProviderNVR": "NOT_RUN"
+}

@@ -44,10 +44,9 @@ import {
  *   generate the call volume a breaker exists to shed, and the engine's backoff already spaces
  *   attempts out. `libs/internal-rpc` is therefore NOT a dependency of this service — see the note
  *   in the lane report.
- * - It never sends a password or a client secret, and it names a user in EXACTLY ONE PLACE:
- *   `inviteAdministrator` / `readInvitation`, which carry the first administrator's email address
- *   because that is the whole subject of `iam.users.invite`. Everything else here is a converge
- *   over realm/client/role structure. `preserveExistingPasswords` exists on the Helm bootstrap
+ * - It never sends a password or a client secret. Invitation calls carry the first administrator's
+ *   email, and the purge permission check carries the stored approving operator's principal id.
+ *   Other calls converge realm/client/role structure. `preserveExistingPasswords` exists on the Helm bootstrap
  *   path for the incident where an upgrade reset operator passwords, and nothing on this path can
  *   repeat it: no method here sends, generates, receives or logs a credential. The invitation
  *   commands mail a one-time Keycloak action link and this side never sees the token.
@@ -102,6 +101,16 @@ export class IamIdentityProvisioner implements TenancyIdentityProvisioner, OnMod
 
   constructor() {
     this.client = this.createClient();
+  }
+
+  async resolvePurgeOperatorPermission(operatorRealm: string, principalId: string): Promise<boolean> {
+    const result = await this.send('iam.permissions.resolve', operatorRealm, {
+      principalType: 'user', principalId,
+    });
+    if (!isRecord(result) || !Array.isArray(result.data) || !result.data.every(value => typeof value === 'string')) {
+      throw new Error('IAM purge permission response is malformed');
+    }
+    return result.data.includes('platform.tenants.purge');
   }
 
   /**

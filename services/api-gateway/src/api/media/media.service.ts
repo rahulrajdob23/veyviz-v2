@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ForbiddenException,
   GoneException,
+  HttpException,
   Injectable,
   Optional,
   NotFoundException,
@@ -19,7 +20,9 @@ import {
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
 import { throwRpcHttpException } from '../../common/rpc-http-error';
-import { StorageService } from '../../services/storage.service';
+import { openRecordingOwnerMediaStream } from '../mobile/mobile-recording-export-proxy.service';
+import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
+import { StorageService, MediaRangeNotSatisfiableException } from '../../services/storage.service';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import type { RequestUser } from '../../auth/types';
 import {
@@ -33,6 +36,12 @@ import { getPrincipalIds } from '../../common/request-principal';
 import { ForensicsService } from '../forensics/forensics.service';
 import type { ForensicsMediaPath } from '@veyviz/contracts';
 
+type PrivateMediaHeaders = Record<string, string> & {
+  'cache-control': string;
+  'referrer-policy': string;
+  'x-content-type-options': string;
+};
+
 type AlertMediaKind = 'preview' | 'clip' | 'download';
 type LprSnapshotKind = 'entry' | 'exit';
 
@@ -42,6 +51,9 @@ type MediaMetadata = {
   cameraId?: string;
   bucket?: string;
   objectKey?: string;
+  storedObject?: StoredRecordingObject;
+  ownerStream?: boolean;
+  sizeBytes?: number;
   contentType?: string;
   fileName?: string;
 };
@@ -51,6 +63,8 @@ type MediaStreamInput = {
   user?: RequestUser;
   sourceIp?: string;
   rangeHeader?: string;
+  signal?: AbortSignal;
+  headOnly?: boolean;
 };
 
 type InternalMessage<T> = {
@@ -109,7 +123,15 @@ export class MediaService {
     if (metadata.tenantId !== input.tenantId || !this.isTenantScopedObjectKey(input.tenantId, metadata.objectKey)) {
       throw new NotFoundException('Forensics evidence not found');
     }
-    const result = await this.createPrivateMediaReadStream(metadata.bucket, metadata.objectKey, {rangeHeader:input.rangeHeader});
+    if (metadata.storedObject && (metadata.storedObject.owner !== 'forensics' ||
+      metadata.storedObject.tenantId !== input.tenantId || !metadata.cameraId || metadata.storedObject.cameraId !== metadata.cameraId ||
+      metadata.storedObject.objectKey !== metadata.objectKey || !metadata.objectKey.startsWith(`tenants/${input.tenantId}/forensics/uploads/`))) {
+      throw new NotFoundException('Forensics evidence not found');
+    }
+    if (!metadata.storedObject && !metadata.bucket) throw new NotFoundException('Forensics evidence unavailable');
+    const result = metadata.storedObject
+      ? await this.createStoredMediaReadStream(metadata.storedObject, { expectedContentType: metadata.contentType, expectedSizeBytes: metadata.sizeBytes, rangeHeader: input.rangeHeader, signal: input.signal })
+      : await this.createPrivateMediaReadStream(metadata.bucket!, metadata.objectKey, {rangeHeader:input.rangeHeader, signal: input.signal});
     const contentType = result.contentType?.split(';')[0].trim().toLowerCase();
     if (!contentType || !['image/jpeg','image/png','image/webp','video/mp4'].includes(contentType)) {
       result.stream.destroy();
@@ -199,9 +221,11 @@ export class MediaService {
       },
     );
     return this.streamResolvedMedia(metadata, {
+      signal: input.signal,
       tenantId,
       allowedCameraIds,
       rangeHeader: input.rangeHeader,
+      sourceOwner: 'alerts',
       dispositionType: input.kind === 'download' ? 'attachment' : 'inline',
       fallbackFileName:
         input.kind === 'preview'
@@ -238,6 +262,7 @@ export class MediaService {
       },
     );
     return this.streamResolvedMedia(metadata, {
+      signal: input.signal,
       tenantId,
       allowedCameraIds,
       dispositionType: 'inline',
@@ -269,7 +294,48 @@ export class MediaService {
         }),
       },
     );
+    if (metadata.ownerStream === true || input.headOnly) {
+      if (metadata.tenantId !== tenantId || typeof metadata.id !== 'string' || !metadata.id || metadata.id.length > 256 || !metadata.cameraId ||
+        !this.isTenantScopedObjectKey(tenantId, metadata.objectKey ?? '') ||
+        (metadata.ownerStream === true && (!metadata.storedObject || metadata.storedObject.tenantId !== tenantId ||
+          metadata.storedObject.cameraId !== metadata.cameraId || metadata.storedObject.objectKey !== metadata.objectKey)) ||
+        (metadata.ownerStream !== true && !metadata.bucket)) {
+        throw new NotFoundException('Recording source unavailable');
+      }
+      this.ensureCameraAllowed(metadata.cameraId, allowedCameraIds);
+      const upstream = await openRecordingOwnerMediaStream({ tenantId, recordingId: metadata.id, cameraId: metadata.cameraId, range: input.headOnly ? undefined : input.rangeHeader, ...(input.signal ? { signal: input.signal } : {}), ...(input.headOnly ? { headOnly: true } : {}) });
+      this.bindStreamAbort(upstream, input.signal);
+      const status = upstream.statusCode;
+      if (status !== 200 && status !== 206) {
+        upstream.destroy();
+        if (status === 404) throw new NotFoundException('Recording media unavailable');
+        if (status === 416) {
+          const value = upstream.headers['content-range'];
+          const size = typeof value === 'string' ? /^bytes \*\/(\d+)$/.exec(value)?.[1] : undefined;
+          if (size === undefined || !Number.isSafeInteger(Number(size))) throw new ServiceUnavailableException('Recording range unavailable');
+          throw new MediaRangeNotSatisfiableException(Number(size));
+        }
+        throw new ServiceUnavailableException('Recording source unavailable');
+      }
+      if (upstream.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'video/mp4') {
+        upstream.destroy(); throw new ServiceUnavailableException('Recording media format unavailable');
+      }
+      const length = upstream.headers['content-length'];
+      if (typeof length !== 'string' || !/^\d+$/.test(length) || !Number.isSafeInteger(Number(length)) || Number(length) <= 0) {
+        upstream.destroy(); throw new ServiceUnavailableException('Recording media length unavailable');
+      }
+      try { this.validateRecordingOwnerRange(status, Number(length), upstream.headers, input.headOnly ? undefined : input.rangeHeader); }
+      catch (error) { upstream.destroy(); throw error; }
+      const headers: PrivateMediaHeaders = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+      for (const name of ['content-length', 'content-range', 'accept-ranges', 'etag']) {
+        const value = upstream.headers[name]; if (typeof value === 'string') headers[name] = value;
+      }
+      return { stream: upstream, statusCode: status as 200 | 206, contentType: 'video/mp4',
+        headers,
+        contentLength: Number(length), contentDisposition: 'inline', headOnly: input.headOnly ?? false };
+    }
     return this.streamResolvedMedia(metadata, {
+      signal: input.signal,
       tenantId,
       allowedCameraIds,
       rangeHeader: input.rangeHeader,
@@ -305,6 +371,8 @@ export class MediaService {
       },
     );
     return this.streamResolvedMedia(metadata, {
+      signal: input.signal,
+      sourceOwner: 'recordings',
       tenantId,
       allowedCameraIds,
       rangeHeader: undefined,
@@ -402,7 +470,9 @@ export class MediaService {
       tenantId: string;
       allowedCameraIds?: string[];
       rangeHeader?: string;
+      signal?: AbortSignal;
       dispositionType: 'inline' | 'attachment';
+      sourceOwner?: 'alerts' | 'recordings';
       fallbackFileName: string;
     },
   ) {
@@ -410,7 +480,7 @@ export class MediaService {
       throw new NotFoundException('media not found');
     }
     this.ensureCameraAllowed(metadata.cameraId, options.allowedCameraIds);
-    if (!metadata.bucket?.trim() || !metadata.objectKey?.trim()) {
+    if ((!metadata.storedObject && !metadata.bucket?.trim()) || !metadata.objectKey?.trim()) {
       throw new BadRequestException('media object metadata is incomplete');
     }
     const objectKey = metadata.objectKey
@@ -419,15 +489,17 @@ export class MediaService {
     if (!this.isTenantScopedObjectKey(options.tenantId, objectKey)) {
       throw new BadRequestException('media object key is outside tenant scope');
     }
-    const result = await this.createPrivateMediaReadStream(
-      metadata.bucket,
-      objectKey,
-      { rangeHeader: options.rangeHeader },
-    );
+    if (metadata.storedObject && (!options.sourceOwner || metadata.storedObject.owner !== options.sourceOwner ||
+      metadata.storedObject.tenantId !== options.tenantId || metadata.storedObject.cameraId !== metadata.cameraId ||
+      metadata.storedObject.objectKey !== objectKey)) throw new NotFoundException('Media owner binding unavailable');
+    const result = metadata.storedObject
+      ? await this.createStoredMediaReadStream(metadata.storedObject, { expectedContentType: metadata.contentType,
+        expectedSizeBytes: metadata.sizeBytes, rangeHeader: options.rangeHeader, signal: options.signal })
+      : await this.createPrivateMediaReadStream(metadata.bucket!, objectKey, { rangeHeader: options.rangeHeader, signal: options.signal });
     const fileName = this.safeDownloadFileName(
       metadata.fileName ?? options.fallbackFileName,
     );
-    const headers = {
+    const headers: PrivateMediaHeaders = {
       ...result.headers,
       'cache-control': 'private, no-store',
       'referrer-policy': 'no-referrer',
@@ -444,17 +516,63 @@ export class MediaService {
     };
   }
 
+  private assertStreamActive(signal?: AbortSignal) {
+    if (signal?.aborted) throw Object.assign(new Error('Media request aborted'), { name: 'AbortError' });
+  }
+  private bindStreamAbort(stream: import('node:stream').Readable, signal?: AbortSignal) {
+    if (!signal) return;
+    const close = () => stream.destroy();
+    const cleanup = () => signal.removeEventListener('abort', close);
+    signal.addEventListener('abort', close, { once: true });
+    stream.once('close', cleanup);
+    if (signal.aborted) { close(); this.assertStreamActive(signal); }
+  }
+  private validateRecordingOwnerRange(status: 200 | 206, length: number, headers: import('node:http').IncomingHttpHeaders, requested?: string) {
+    const fail = () => { throw new ServiceUnavailableException('Recording range unavailable'); };
+    if (headers['accept-ranges'] !== 'bytes') return fail();
+    const range = headers['content-range'];
+    if (status === 200) { if (range !== undefined || requested?.trim()) return fail(); return; }
+    if (typeof range !== 'string' || !requested || requested.length > 256) return fail();
+    const matched = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(range);
+    const request = /^bytes=(\d*)-(\d*)$/.exec(requested);
+    if (!matched || !request || !request[1] && !request[2]) return fail();
+    const [start, end, total] = matched.slice(1).map(Number);
+    if (![start, end, total].every(Number.isSafeInteger) || start < 0 || end < start || total <= end || end - start + 1 !== length) return fail();
+    const first = request[1] ? Number(request[1]) : undefined, last = request[2] ? Number(request[2]) : undefined;
+    if (first !== undefined && !Number.isSafeInteger(first) || last !== undefined && !Number.isSafeInteger(last)) return fail();
+    const expectedStart = first ?? Math.max(0, total - last!);
+    const expectedEnd = first === undefined || last === undefined ? total - 1 : Math.min(last, total - 1);
+    if (start !== expectedStart || end !== expectedEnd || first === undefined && !last) return fail();
+  }
+
+  private async createStoredMediaReadStream(reference: StoredRecordingObject,
+    options: { expectedContentType?: string; expectedSizeBytes?: number; rangeHeader?: string; signal?: AbortSignal }) {
+    if (!options.expectedContentType || !['video/mp4', 'image/jpeg', 'image/png', 'image/webp'].includes(options.expectedContentType) ||
+      !Number.isSafeInteger(options.expectedSizeBytes) || options.expectedSizeBytes! <= 0) {
+      throw new ServiceUnavailableException('Media facts unavailable');
+    }
+    try {
+      this.assertStreamActive(options.signal);
+      const result = await this.storageService.openStoredObjectRead(reference, options);
+      this.bindStreamAbort(result.stream, options.signal);
+      return result;
+    }
+    catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException('Media source unavailable');
+    }
+  }
+
   private async createPrivateMediaReadStream(
     bucket: string,
     objectKey: string,
-    options: { rangeHeader?: string },
+    options: { rangeHeader?: string; signal?: AbortSignal },
   ) {
     try {
-      return await this.storageService.createReadStream(
-        bucket,
-        objectKey,
-        options,
-      );
+      this.assertStreamActive(options.signal);
+      const result = await this.storageService.createReadStream(bucket, objectKey, options);
+      this.bindStreamAbort(result.stream, options.signal);
+      return result;
     } catch (error) {
       if (this.isStorageReadDenied(error)) {
         // The object may well exist; this gateway is not allowed to read it.

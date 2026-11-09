@@ -1,0 +1,21 @@
+{
+  "scope": "offline Helm rendered YAML preparation only",
+  "profiles": [
+    {
+      "profile": "default",
+      "documents": 325,
+      "uniqueKeys": true,
+      "alertsTopologyHostPortTlsPreserved": true,
+      "sha256": "ad75c44d55c686e39871d557aab426c29d4fa01ab1f87611b38a3390a784e7ee"
+    },
+    {
+      "profile": "cost-cell",
+      "documents": 329,
+      "uniqueKeys": true,
+      "alertsTopologyHostPortTlsPreserved": true,
+      "sha256": "c1540d9a8962082f7800ac877458d3df593710d3a453258624b367981d23a2b8"
+    }
+  ],
+  "applicationChecks": "NOT_RUN",
+  "deployed": false
+}

@@ -32,6 +32,9 @@ import { fetchWithTimeoutAndRetry } from '../common/internal-fetch';
 import { PermissionsResolverService } from '../auth/permissions-resolver.service';
 import { LiveControlClient } from '../api/live/live-control.client';
 import { CamerasService } from '../api/cameras/cameras.service';
+import type { HistoricalControlGrant } from '@veyviz/contracts';
+import { historicalTicketClaims } from '../api/recordings/historical/historical-ticket-claims';
+import { RecordingManualActorSchema, type RecordingManualActor } from '@veyviz/contracts';
 
 type MediaMtxStreamVariant =
   | 'sd'
@@ -403,6 +406,51 @@ export class RtspAuthService {
       .setExpirationTime(now + 30)
       .sign(await this.privateKeyPromise);
     return { ticket, expiresAt: new Date((now + 30) * 1000).toISOString() };
+  }
+
+  async issueHistoricalSessionTicket(input: HistoricalControlGrant) {
+    const grant = historicalTicketClaims(input);
+    const jwks = await this.jwksPromise;
+    const ticket = await new SignJWT(grant.payload)
+      .setProtectedHeader({ alg: 'RS256', kid: jwks.keys[0]?.kid, typ: 'JWT' })
+      .setIssuer(this.issuer).setSubject(grant.subject)
+      .setAudience(grant.audience).setJti(grant.jti)
+      .setIssuedAt(grant.issuedAt).setExpirationTime(grant.expiresAt)
+      .sign(await this.privateKeyPromise);
+    return { ticket, expiresAt: new Date(grant.expiresAt * 1000).toISOString() };
+  }
+
+  async issueRecordingManualActionTicket(input: {
+    tenantId: string;
+    resourceId: string;
+    purpose: 'recording.delete' | 'recording.retention.configure';
+    actor: Omit<RecordingManualActor, 'assertion'>;
+    requestedBy: { sub: string; principalType: 'user'; sid?: string; jti?: string };
+  }): Promise<string> {
+    if (!RecordingManualActorSchema.omit({ assertion: true }).safeParse(input.actor).success ||
+      !['recording.delete', 'recording.retention.configure'].includes(input.purpose) ||
+      typeof input.tenantId !== 'string' || input.tenantId.trim() !== input.tenantId || !input.tenantId || input.tenantId.length > 256 ||
+      typeof input.resourceId !== 'string' || input.resourceId.trim() !== input.resourceId || !input.resourceId || input.resourceId.length > 256) {
+      throw new ForbiddenException('Invalid recording action context');
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const expiresAt = input.actor.authorizedUntil / 1000;
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + 30 ||
+      input.requestedBy.principalType !== 'user' || input.requestedBy.sub !== input.actor.principalId ||
+      !input.tenantId || !input.resourceId || !input.actor.principalId) {
+      throw new ForbiddenException('Invalid recording action authority');
+    }
+    const jwks = await this.jwksPromise;
+    return new SignJWT({
+      ticketKind: 'recording_manual_action', purpose: input.purpose,
+      tenantId: input.tenantId, resourceId: input.resourceId,
+      sourceIp: input.actor.sourceIp,
+      principalIds: [...new Set([input.actor.principalId, ...(input.actor.principalIds ?? [])])].sort(),
+      idempotencyKey: input.actor.idempotencyKey ?? 'default', requestedBy: input.requestedBy,
+    }).setProtectedHeader({ alg: 'RS256', kid: jwks.keys[0]?.kid, typ: 'JWT' })
+      .setIssuer(this.issuer).setSubject(input.actor.principalId)
+      .setAudience('veyviz-recording-actions').setJti(randomUUID())
+      .setIssuedAt(now).setExpirationTime(expiresAt).sign(await this.privateKeyPromise);
   }
 
   async issueReadTicket(grant: ReadGrant) {

@@ -68,12 +68,30 @@ export const CameraListQuerySchema = PaginationQuerySchema.extend({
 
 export type CameraListQuery = z.infer<typeof CameraListQuerySchema>;
 
+const UnsupportedRecordingFilterSchema = z.never({
+  invalid_type_error: 'Recording kind, label and alert filters are unavailable: the recording owner has no authoritative kind/label or authorized alert join.',
+}).optional();
+
 export const RecordingListQuerySchema = withTimeRangeRefinement(
   PaginationQuerySchema.extend({
-    camera: IdSchema.optional(),
-    cameraId: IdSchema.optional(),
-    siteId: IdSchema.optional(),
-  }).merge(TimeRangeObjectSchema),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    // A requested limit remains an upper bound; existing 101..200 requests use the internal ceiling.
+    limit: z.coerce.number().int().min(1).max(200).default(50).transform(value => Math.min(value, 100)),
+    camera: IdSchema.trim().min(1).max(1000).optional(),
+    cameraId: IdSchema.trim().min(1).max(1000).optional(),
+    siteId: IdSchema.trim().min(1).max(1000).optional(),
+    floorId: IdSchema.trim().min(1).max(1000).optional(),
+    zoneId: IdSchema.trim().min(1).max(1000).optional(),
+    from: z.coerce.number().int().nonnegative().max(8_640_000_000_000_000).optional(),
+    to: z.coerce.number().int().nonnegative().max(8_640_000_000_000_000).optional(),
+    order: z.enum(['startedAt_desc', 'startedAt_asc']).optional(),
+    kind: UnsupportedRecordingFilterSchema,
+    recordingType: UnsupportedRecordingFilterSchema,
+    type: UnsupportedRecordingFilterSchema,
+    label: UnsupportedRecordingFilterSchema,
+    onlyWithAlerts: UnsupportedRecordingFilterSchema,
+    severity: UnsupportedRecordingFilterSchema,
+  }),
 );
 
 export type RecordingListQuery = z.infer<typeof RecordingListQuerySchema>;

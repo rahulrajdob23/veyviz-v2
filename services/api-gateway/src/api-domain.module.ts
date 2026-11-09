@@ -1,3 +1,12 @@
+import { RecordingExportsController } from './api/recordings/recording-exports.controller';
+import { ForensicsEvidenceDisposalInternalController } from './api/forensics/forensics-evidence-disposal.internal.controller';
+import { ForensicsEvidenceDisposalService } from './api/forensics/forensics-evidence-disposal.service';
+import { HistoricalDeviceSessionsController } from './api/recordings/historical/historical-device-sessions.controller';
+import { HistoricalDeviceSessionsService } from './api/recordings/historical/historical-device-sessions.service';
+import { GatewayRecordingCatalogController } from './api/recordings/catalog/recording-catalog.controller';
+import { GatewayRecordingCatalogService } from './api/recordings/catalog/recording-catalog.service';
+import { HistoricalSessionsController } from './api/recordings/historical/historical-sessions.controller';
+import { HistoricalSessionsService, HISTORICAL_GRANT_ISSUER } from './api/recordings/historical/historical-sessions.service';
 import {PolicyCoverageObservationController,PolicyCoverageObservationGuard} from './api/live/policy-coverage-observation.controller';
 import {PolicyCoverageObservationService} from './api/live/policy-coverage-observation.service';
 import {ResponsePolicySourcesController} from './api/alerts/response-policy-sources.controller';
@@ -173,8 +182,11 @@ const CORE_BUNDLE: RouteBundle = {
     ReportCameraHealthInternalController,
     AiSessionInternalController,
     InternalMediaProofController,
+    ForensicsEvidenceDisposalInternalController,
     RtspAuthInternalController,
+    RecordingExportsController,
     MobileReadController,
+    HistoricalSessionsController,
     MobileMediaController,
     MobileAuthController,
     MobileLiveController,
@@ -186,6 +198,7 @@ const CORE_BUNDLE: RouteBundle = {
     PlatformOperatorsController,
   ],
   providers: [
+    ForensicsEvidenceDisposalService,
     DashboardService,
     RealtimeWsService,
     DashboardStatsAuthorizer,
@@ -199,6 +212,8 @@ const CORE_BUNDLE: RouteBundle = {
     LiveSdTranscodeLeaseService,
     RtspAuthService,
     CamerasService,
+    RecordingsService,
+    HistoricalSessionsService,
     MobileReadService,
     MobileExperienceClient,
     MobileRecordingExportProxyService,
@@ -312,8 +327,8 @@ const TOPOLOGY_BUNDLE: RouteBundle = {
 };
 
 const RECORDINGS_BUNDLE: RouteBundle = {
-  controllers: [RecordingsController, MediaController],
-  providers: [RecordingsService, MediaService, StorageService],
+  controllers: [RecordingsController, RecordingExportsController, GatewayRecordingCatalogController, HistoricalSessionsController, HistoricalDeviceSessionsController, MediaController],
+  providers: [RecordingsService, MobileRecordingExportProxyService, GatewayRecordingCatalogService, HistoricalSessionsService, HistoricalDeviceSessionsService, MediaService, StorageService, RtspAuthService],
 };
 
 const WATCHLIST_BUNDLE: RouteBundle = {
@@ -470,6 +485,12 @@ export function buildMobileLivePreviewTicketProviders(
     : [];
 }
 
+export function buildHistoricalGrantIssuerProviders(groups: readonly string[]) {
+  return groups.some(group => group === 'core' || group === 'recordings')
+    ? [{ provide: HISTORICAL_GRANT_ISSUER, useExisting: RtspAuthService }]
+    : [];
+}
+
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true })],
   controllers: ROUTE_BUNDLE.controllers,
@@ -481,6 +502,7 @@ export function buildMobileLivePreviewTicketProviders(
       useExisting: AlertTypesService,
     },
     ...buildMobileLivePreviewTicketProviders(ROUTE_GROUPS),
+    ...buildHistoricalGrantIssuerProviders(ROUTE_GROUPS),
     PermissionsResolverService,
     IamAuthorizationRevocationSubscriber,
     MtlsCertificateStatusService,

@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
+import { ForensicsNativeUploadCompletionSchema } from '@veyviz/contracts';
 import {
   ForbiddenException,
   Injectable,
@@ -36,7 +39,7 @@ import {
 import { resolveTenantForensicsConfig } from '../../config/tenant-menu-config';
 import { throwRpcHttpException } from '../../common/rpc-http-error';
 import type { ForensicsMediaPath } from '@veyviz/contracts';
-import { StorageService } from '../../services/storage.service';
+import { StorageService, ForensicsNativeUploadVerificationError } from '../../services/storage.service';
 
 type PrincipalContext = {
   sub: string;
@@ -134,7 +137,7 @@ export class ForensicsService {
     const command = API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet;
     const payload = await this.withForensicsServiceJwt({tenantId, id, mediaPath, sourceIp}, command, principal);
     try {
-      const response = await firstValueFrom(this.client.send<{media?: {tenantId:string;bucket:string;objectKey:string}}>(
+      const response = await firstValueFrom(this.client.send<{media?: {tenantId:string;bucket?:string;objectKey:string;cameraId?:string;storedObject?: import('@veyviz/data-authority/dist/storage/object-storage').StoredRecordingObject;contentType?:string;sizeBytes?:number}}>(
         {cmd:command}, parseApiGatewayCommandPayload(command, payload)));
       if (!response?.media) throw new NotFoundException('Forensics evidence not found');
       return response.media;
@@ -235,21 +238,55 @@ export class ForensicsService {
     const grant = await this.sendEvidenceUpload('reserve', request, tenantId, user);
     if (grant.completedAt) return { completed: true, evidenceUrl: grant.locator, retentionPolicyRef: grant.retentionPolicyRef };
     if (!this.storage) throw new ServiceUnavailableException('Forensics storage signer unavailable');
-    const signed = await this.storage.createForensicsEvidenceUploadUrl(grant);
-    return { ...signed, completed: false, evidenceUrl: grant.locator, retentionPolicyRef: grant.retentionPolicyRef };
+    const lookup = { searchId: request.searchId, taskId: request.taskId, requestId: request.requestId };
+    const attemptId = randomUUID();
+    const reserved = await this.sendEvidenceUpload('initialize', { lookup, attemptId }, tenantId, user);
+    if (reserved.nativeInit?.attemptId !== attemptId || reserved.nativeInit.state !== 'reserved')
+      throw new ServiceUnavailableException('Forensics native initialization reservation changed');
+    const signed = await this.storage.createForensicsNativeUploadSession(reserved, this.evidenceObject(reserved), reserved.nativeInit.bindingHash);
+    // A lost SDK response retains the one-init reservation. Never expose a second session for the key.
+    const issued = await this.sendEvidenceUpload('issued', { lookup, attemptId, session: signed.session }, tenantId, user);
+    if (issued.nativeSession?.sessionHash !== signed.session.sessionHash || issued.nativeInit?.state !== 'issued')
+      throw new ServiceUnavailableException('Forensics native session was not durably bound');
+    return { uploadUrl: signed.url, method: signed.method, headers: signed.headers, expiresAt: grant.expiresAt,
+      completed: false, evidenceUrl: grant.locator, retentionPolicyRef: grant.retentionPolicyRef };
   }
 
   async completeEvidenceUpload(body: ForensicsEvidenceUploadLookup, tenantId: string, user?: RequestUser) {
     const lookup = ForensicsEvidenceUploadLookupSchema.parse(body);
-    const grant = await this.sendEvidenceUpload('lookup', lookup, tenantId, user);
+    let grant = await this.sendEvidenceUpload('lookup', lookup, tenantId, user);
     if (grant.completedAt) return { completed: true, evidenceUrl: grant.locator, retentionPolicyRef: grant.retentionPolicyRef };
-    if (!this.storage) throw new ServiceUnavailableException('Forensics storage verification unavailable');
-    const metadata = await this.storage.inspectForensicsEvidenceObject(grant);
-    const completed = await this.sendEvidenceUpload('complete', { lookup, metadata }, tenantId, user);
+    if (!this.storage || !grant.nativeInit || !grant.nativeSession) throw new ServiceUnavailableException('Forensics native upload verification unavailable');
+    let initiating = false;
+    if (grant.nativeInit.state === 'issued') {
+      const operationId = randomUUID();
+      grant = await this.sendEvidenceUpload('begin-complete', { lookup, operationId }, tenantId, user);
+      initiating = true;
+    }
+    if (grant.nativeInit?.state !== 'completing' || !grant.nativeInit.operationId || !grant.nativeSession)
+      throw new ServiceUnavailableException('Forensics native upload is held for reconciliation');
+    const operationId = grant.nativeInit.operationId;
+    let receipt;
+    try {
+      receipt = await (initiating ? this.storage.completeForensicsNativeUploadSession(grant, this.evidenceObject(grant), grant.nativeSession, grant.nativeInit.bindingHash)
+        : this.storage.reconcileForensicsNativeUploadSession(grant, this.evidenceObject(grant), grant.nativeSession, grant.nativeInit.bindingHash));
+    } catch (error) {
+      if (error instanceof ForensicsNativeUploadVerificationError) {
+        await this.sendEvidenceUpload('settle', { lookup, operationId, receipt: ForensicsNativeUploadCompletionSchema.parse(error.nativeCompletion) }, tenantId, user);
+      }
+      throw new ServiceUnavailableException('Forensics native evidence remains unavailable');
+    }
+    const completed = await this.sendEvidenceUpload('complete', { lookup, operationId, receipt }, tenantId, user);
     return { completed: true, evidenceUrl: completed.locator, retentionPolicyRef: completed.retentionPolicyRef };
   }
 
-  private async sendEvidenceUpload(operation: 'reserve' | 'lookup' | 'complete', body: unknown,
+  private evidenceObject(grant: ForensicsEvidenceUploadGrant): StoredRecordingObject {
+    if (!grant.cameraId) throw new ServiceUnavailableException('Forensics evidence camera binding unavailable');
+    return grant.storedObject ?? { provider: 'gcs', owner: 'forensics', tenantId: grant.tenantId,
+      cameraId: grant.cameraId, bucketName: grant.bucket, objectKey: grant.objectKey };
+  }
+
+  private async sendEvidenceUpload(operation: 'reserve' | 'lookup' | 'initialize' | 'issued' | 'begin-complete' | 'settle' | 'complete', body: unknown,
     tenantId: string, user?: RequestUser): Promise<ForensicsEvidenceUploadGrant> {
     const principal = this.requirePrincipal(user);
     if (principal.principalType !== 'client') throw new ForbiddenException('Forensics evidence upload requires a client principal');
@@ -259,8 +296,8 @@ export class ForensicsService {
     try {
       const reply = await firstValueFrom(this.client.send<{ data?: unknown }>({ cmd: command }, payload));
       const grant = ForensicsEvidenceUploadGrantSchema.parse(reply?.data);
-      const expected = operation === 'complete' ? (body as { lookup: ForensicsEvidenceUploadLookup }).lookup :
-        body as ForensicsEvidenceUploadLookup;
+      const expected = operation === 'reserve' || operation === 'lookup' ? body as ForensicsEvidenceUploadLookup :
+        (body as { lookup: ForensicsEvidenceUploadLookup }).lookup;
       if (grant.tenantId !== tenantId || grant.request.searchId !== expected.searchId ||
           grant.request.taskId !== expected.taskId || grant.request.requestId !== expected.requestId)
         throw new ServiceUnavailableException('Forensics owner returned an invalid evidence reservation');

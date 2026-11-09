@@ -1,6 +1,12 @@
-import { buildRecordingDetailQueryString, buildRecordingPageQueryString, buildRecordingsQueryString, readRecordingDeepLink } from './recordings-query';
+import { buildCatalogQueryString, buildRecordingDetailQueryString, buildRecordingPageQueryString, buildRecordingsQueryString, readRecordingDeepLink } from './recordings-query';
 
 describe('recordings query builder', () => {
+  it('round-trips explicit Alert owner identity and kind without sending page-number pagination to catalog', () => {
+    const link = buildRecordingDetailQueryString('siteId=s&kind=event_clip', 'alert-1', 'alerts');
+    expect(readRecordingDeepLink(new URLSearchParams(link))).toMatchObject({ sourceOwner: 'alerts', recordingId: 'alert-1', kind: 'event_clip' });
+    expect(buildRecordingDetailQueryString(link)).toBe('?siteId=s&kind=event_clip');
+    expect(Object.fromEntries(new URLSearchParams(buildCatalogQueryString({ from: 0, to: 100, floorId: 'f', kind: 'event_clip', cursor: 'signed cursor', limit: 200 })))).toEqual({ floorId: 'f', limit: '100', from: '0', to: '100', kind: 'event_clip', cursor: 'signed cursor' });
+  });
   it('does not send the UI sentinel cameraId=all to the recordings API', () => {
     expect(buildRecordingsQueryString({ cameraId: 'all' })).toBe('?page=1&limit=50');
     expect(buildRecordingsQueryString({ cameraId: ' ALL ' })).toBe('?page=1&limit=50');
@@ -10,6 +16,13 @@ describe('recordings query builder', () => {
     expect(buildRecordingsQueryString({ cameraId: 'cam-03', page: 2, limit: 25 })).toBe(
       '?cameraId=cam-03&page=2&limit=25',
     );
+  });
+
+  it('sends floor and zone to the owner before paging without forwarding local label search', () => {
+    const query = new URLSearchParams(buildRecordingsQueryString({ floorId: ' floor-a ', zoneId: ' zone-a ', page: 3, from: 0 }).slice(1));
+    expect(Object.fromEntries(query)).toEqual({ floorId: 'floor-a', zoneId: 'zone-a', page: '3', limit: '50', from: '0' });
+    expect(buildRecordingsQueryString({ floorId: 'all', zoneId: ' ALL ' })).toBe('?page=1&limit=50');
+    expect(query.has('label')).toBe(false);
   });
 
   it('preserves range filters without adding an empty camera filter', () => {
@@ -30,6 +43,8 @@ describe('recordings query builder', () => {
       ),
     ).toEqual({
       recordingId: 'rec-1',
+      sourceOwner: 'recordings',
+      kind: 'all',
       cameraId: 'site-floor-camera',
       siteId: undefined,
       floorId: undefined,
@@ -48,6 +63,8 @@ describe('recordings query builder', () => {
       readRecordingDeepLink(new URLSearchParams('recordingId=rec-1&from=garbage&to=Infinity')),
     ).toEqual({
       recordingId: 'rec-1',
+      sourceOwner: 'recordings',
+      kind: 'all',
       cameraId: undefined,
       siteId: undefined,
       floorId: undefined,

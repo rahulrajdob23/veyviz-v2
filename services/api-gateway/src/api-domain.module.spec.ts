@@ -23,6 +23,7 @@ describe('ApiDomainModule route wiring', () => {
     const { buildRouteBundle } = await import('./api-domain.module');
     const bundle = buildRouteBundle(['core']);
     const providerNames = bundle.providers.map((provider) => provider.name);
+    expect(providerNames).toEqual(expect.arrayContaining(['MobileReadService', 'RecordingsService', 'RtspAuthService']));
 
     expect(providerNames).toEqual(
       expect.arrayContaining([
@@ -34,6 +35,26 @@ describe('ApiDomainModule route wiring', () => {
     );
     expect(providerNames).not.toContain('RedisLiveHdLeaseStore');
     expect(providerNames).not.toContain('RedisLiveSdTranscodeLeaseStore');
+  });
+
+  it('carries native historical routes and a single signer through core and combined Recordings groups', async () => {
+    process.env.API_GATEWAY_ROUTE_GROUPS = 'core';
+    process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
+    jest.resetModules();
+    const { buildRouteBundle, buildHistoricalGrantIssuerProviders } = await import('./api-domain.module');
+    for (const groups of [['core'], ['core', 'recordings']] as const) {
+      const bundle = buildRouteBundle([...groups]);
+      expect(bundle.controllers.filter(controller => controller.name === 'HistoricalSessionsController')).toHaveLength(1);
+      expect(bundle.controllers.filter(controller => controller.name === 'RecordingExportsController')).toHaveLength(1);
+      expect(bundle.providers.filter(provider => provider.name === 'MobileRecordingExportProxyService')).toHaveLength(1);
+      expect(bundle.providers.filter(provider => provider.name === 'HistoricalSessionsService')).toHaveLength(1);
+      expect(bundle.providers.filter(provider => provider.name === 'RtspAuthService')).toHaveLength(1);
+      const aliases = buildHistoricalGrantIssuerProviders(groups);
+      expect(aliases).toHaveLength(1);
+      expect(aliases[0]?.useExisting.name).toBe('RtspAuthService');
+    }
+    expect(buildRouteBundle(['alerts']).controllers.map(controller => controller.name)).not.toContain('HistoricalSessionsController');
+    expect(buildHistoricalGrantIssuerProviders(['alerts'])).toEqual([]);
   });
 
   it('carries the platform operator console in core, so no capability flag can drop it', async () => {
@@ -132,7 +153,7 @@ describe('ApiDomainModule route wiring', () => {
     process.env.API_GATEWAY_ROUTE_GROUPS = 'recordings';
     process.env.WS_TICKET_SECRET = 'test-secret-with-enough-length';
     jest.resetModules();
-    const { buildRouteBundle } = await import('./api-domain.module');
+    const { buildRouteBundle, buildHistoricalGrantIssuerProviders } = await import('./api-domain.module');
     const bundle = buildRouteBundle(['recordings']);
     const controllerNames = bundle.controllers.map(
       (controller) => controller.name,
@@ -140,15 +161,23 @@ describe('ApiDomainModule route wiring', () => {
     const providerNames = bundle.providers.map((provider) => provider.name);
 
     expect(controllerNames).toEqual(
-      expect.arrayContaining(['RecordingsController', 'MediaController']),
+      expect.arrayContaining(['RecordingsController', 'GatewayRecordingCatalogController', 'HistoricalSessionsController', 'HistoricalDeviceSessionsController', 'MediaController']),
     );
     expect(providerNames).toEqual(
       expect.arrayContaining([
         'RecordingsService',
+        'GatewayRecordingCatalogService',
+        'HistoricalSessionsService',
+        'HistoricalDeviceSessionsService',
+        'RtspAuthService',
         'MediaService',
         'StorageService',
       ]),
     );
+    const issuers = buildHistoricalGrantIssuerProviders(['recordings']);
+    expect(issuers).toHaveLength(1);
+    expect(issuers[0]?.useExisting.name).toBe('RtspAuthService');
+    expect(buildHistoricalGrantIssuerProviders(['alerts'])).toEqual([]);
   });
 
   it('registers the internal Reports-to-Forensics bridge with the Forensics service', async () => {

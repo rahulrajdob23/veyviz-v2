@@ -156,6 +156,7 @@ export class ForensicsDispatchOutboxStore {
 
     let committedId = validatedSearch.id;
     await this.store.withTransaction(async (client) => {
+      await this.store.assertTenantWritableTx(client, validatedSearch.tenantId);
       if (retry) {
         const previous = await this.store.getSearchForUpdateTx(client, validatedSearch.tenantId, retry.predecessorId);
         if (!previous) throw new NotFoundException('Forensics predecessor search not found');

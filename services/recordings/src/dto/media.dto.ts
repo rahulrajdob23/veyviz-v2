@@ -1,3 +1,5 @@
+import type { RecordingUploadMedia } from '@veyviz/contracts/dist/recording-upload-grant';
+
 export type NamedReference = {
   id?: string;
   name?: string;
@@ -26,7 +28,7 @@ export type RecordingIngestInput = {
     start: number;
     end: number;
   };
-  media: MediaObject;
+  media: MediaObject | RecordingUploadMedia;
   metadata?: Record<string, unknown>;
 };
 

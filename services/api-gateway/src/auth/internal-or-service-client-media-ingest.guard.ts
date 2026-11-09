@@ -16,6 +16,7 @@ import {
 } from './permissions-resolver.service';
 import type { RequestUser } from './types';
 import { MeasurementFrameBatchSchema, MeasurementFrameBatchItemSchema } from '../api/topology/measurement-frame-batch';
+import { resolveRequestSourceIp } from '../common/request-audit';
 
 type HeaderValue = string | string[] | undefined;
 type IngestScopeRequest = Pick<Request, 'path' | 'body' | 'headers'> & { user?: RequestUser };
@@ -66,6 +67,11 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
 
     if(this.isAlertIngestPath(req.path)){if(req.user.authnMethod!=='service-client-mtls')throw new ForbiddenException('alert_ingest_forbidden');this.assertNoMaskedAlertIdentity(req.body);const tenantId=req.user.tenantId,principalId=req.user.sub;if(!tenantId?.trim()||!principalId?.trim())throw new ForbiddenException('alert_ingest_forbidden');alertIngestModes.set(req,Object.freeze({kind:'client',tenantId,principalId}));return true;}
 
+    if (this.isScopedCaptureMediaPath(req.path)) {
+      await this.assertCaptureMediaAllowed(req, requiredPermission);
+      return true;
+    }
+
     if ((req.path ?? '').toLowerCase().replace(/\/+$/, '').endsWith('/api/topology/measurement-frames/v2/batch')) {
       if (req.user.authnMethod !== 'service-client-mtls') throw new ForbiddenException('Measurement batches require current machine authentication');
       const batch = MeasurementFrameBatchSchema.safeParse(req.body);
@@ -115,6 +121,29 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
       permissionContext,
     );
 
+  }
+
+  private isScopedCaptureMediaPath(path: string | undefined): boolean {
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
+    return ['/api/media/alerts/upload-url', '/api/media/recordings/upload-url', '/api/media/recordings'].some(route => normalized.endsWith(route));
+  }
+
+  private async assertCaptureMediaAllowed(req: IngestScopeRequest, requiredPermission: string) {
+    const user = req.user;
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' || !user.tenantId?.trim() || !user.sub?.trim())
+      throw new ForbiddenException('current service client mTLS media authority required');
+    const body = this.asRecord(req.body), camera = this.asRecord(body?.camera), cameraId = this.firstNonEmptyString(camera?.id);
+    if (!cameraId || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/.test(cameraId)) throw new BadRequestException('canonical media camera.id required');
+    for (const value of [body?.registryId, body?.cameraId, camera?.cameraId]) {
+      const alias = this.firstNonEmptyString(value);
+      if (alias && alias !== cameraId) throw new BadRequestException('media camera identity conflict');
+    }
+    const sourceIp = resolveRequestSourceIp(req, 'auth');
+    const context = { cameraId, ...(sourceIp ? { sourceIp } : {}) };
+    const permissions = await this.permissionsResolver.resolvePermissions(user.tenantId, 'client', user.sub, context, undefined, { operation: 'mutation' });
+    if (!expandPermissionAliases(permissions).has(requiredPermission)) throw new ForbiddenException('service client media permission denied');
+    const cameras = await this.permissionsResolver.resolveAllowedCameraIds(user.tenantId, 'client', [user.sub], requiredPermission, sourceIp, undefined, { operation: 'mutation' });
+    if (!cameras.includes(cameraId)) throw new ForbiddenException('service client media camera scope denied');
   }
 
   private hasTrustedServiceClientIngress(

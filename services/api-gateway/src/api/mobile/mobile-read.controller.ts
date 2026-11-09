@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Head,
   Header,
@@ -472,6 +473,15 @@ export class MobileReadController {
     return mobileEnvelope(result.rows, req, pageMeta(query, result.meta));
   }
 
+  @Delete('recordings/:id')
+  @Roles('admin')
+  @RequirePermission('recording.files.delete')
+  @Header('Cache-Control', 'no-store')
+  async deleteRecording(@Tenant() tenantId: string, @Param('id') id: string, @Req() req: MobileRequest) {
+    return mobileEnvelope(await this.mobileRead.deleteRecording(tenantId, id, req.user, requestIp(req),
+      typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'] : undefined), req);
+  }
+
   @Get('recordings/:id')
   @Roles('admin', 'viewer')
   @RequirePermission('recording.files.read')
@@ -512,6 +522,7 @@ export class MobileReadController {
         req.user,
         requestIp(req),
         req.id,
+        input.selectedInterval,
       ),
       req,
     );

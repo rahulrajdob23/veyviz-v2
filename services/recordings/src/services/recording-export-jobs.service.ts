@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -15,6 +16,8 @@ import {
   type RecordingExportOutput,
 } from '../models/recording-export-job.model';
 import { RecordingsService } from './recordings.service';
+import { RecordingCleanupAuthorizer } from '../retention/recording-cleanup-authorizer.service';
+import type { StoredRecordingObject } from '../storage/object-storage';
 import {
   PrivateObjectNotFoundError,
   StorageService,
@@ -27,6 +30,7 @@ export type RequestRecordingExportInput = {
   recordingId: string;
   idempotencyKey: string;
   allowedCameraIds?: string[];
+  selectedInterval?: { from: number; to: number };
 };
 
 export type ReadRecordingExportInput = {
@@ -49,13 +53,18 @@ export type ClaimRecordingExportInput = {
   workerId: string;
 };
 
+export type RecordingNativeWriteState = 'not_started' | 'confirmed' | 'unknown';
+
 export type CompleteRecordingExportInput = {
   tenantId: string;
   workerId: string;
   jobId: string;
   claimToken: string;
+  nativeWriteState?: RecordingNativeWriteState;
   sizeBytes: number;
   checksumSha256?: string;
+  actualFrameBounds?: { from: number; to: number };
+  durationMs?: number;
 };
 
 export type RenewRecordingExportInput = {
@@ -71,6 +80,7 @@ export type FailRecordingExportInput = {
   jobId: string;
   claimToken: string;
   retryable: boolean;
+  nativeWriteState?: RecordingNativeWriteState;
   code?: string;
   message?: string;
 };
@@ -87,9 +97,13 @@ type RecordingMediaMetadata = {
   id: string;
   tenantId: string;
   cameraId?: string;
-  bucket: string;
+  bucket?: string;
   objectKey: string;
   contentType: string;
+  storedObject?: StoredRecordingObject;
+  sizeBytes?: number;
+  captureFrom?: number;
+  captureTo?: number;
 };
 
 const OUTPUT_CONTENT_TYPE = 'video/mp4' as const;
@@ -101,6 +115,7 @@ export class RecordingExportJobsService {
     private readonly jobModel: Model<RecordingExportJobEntity>,
     private readonly recordings: RecordingsService,
     private readonly storage: StorageService,
+    @Optional() private readonly cleanupAuthorizer?: RecordingCleanupAuthorizer,
   ) {}
 
   async request(input: RequestRecordingExportInput, now = new Date()) {
@@ -108,6 +123,7 @@ export class RecordingExportJobsService {
     const principalId = this.requireBoundValue(input.principalId, 'principalId', 512);
     const recordingId = this.requireBoundValue(input.recordingId, 'recordingId', 512);
     const idempotencyKey = this.requireBoundValue(input.idempotencyKey, 'idempotencyKey', 512);
+    await this.assertWriteAllowed(tenantId);
     const source = (await this.recordings.getMediaMetadata(
       recordingId,
       tenantId,
@@ -116,6 +132,13 @@ export class RecordingExportJobsService {
     if (!source.cameraId) {
       throw new BadRequestException('recording camera binding is required for export');
     }
+    const sourceReference: StoredRecordingObject = source.storedObject ?? { tenantId, cameraId: source.cameraId, bucketName: source.bucket, objectKey: source.objectKey };
+    const sourceMetadata = await this.storage.readStoredObjectMetadata(sourceReference);
+    if (!sourceMetadata.version || !sourceMetadata.immutableVersion || sourceMetadata.contentType !== OUTPUT_CONTENT_TYPE || !Number.isSafeInteger(sourceMetadata.sizeBytes) || sourceMetadata.sizeBytes <= 0) throw new ServiceUnavailableException('recording export source is not version bound');
+    sourceReference.version = sourceMetadata.version;
+    const sourceCapture = Number.isSafeInteger(source.captureFrom) && Number.isSafeInteger(source.captureTo) && source.captureTo! > source.captureFrom! ? { from: source.captureFrom!, to: source.captureTo! } : undefined;
+    const selectedInterval = input.selectedInterval;
+    if (selectedInterval && (!Number.isSafeInteger(selectedInterval.from) || !Number.isSafeInteger(selectedInterval.to) || selectedInterval.to <= selectedInterval.from || selectedInterval.to - selectedInterval.from > 900000 || !sourceCapture || selectedInterval.from < sourceCapture.from || selectedInterval.to > sourceCapture.to)) throw new BadRequestException('selected export interval is outside the authoritative capture');
 
     const principalBindingHash = this.hashBinding('principal', tenantId, principalId);
     const idempotencyKeyHash = this.hashBinding(
@@ -130,6 +153,7 @@ export class RecordingExportJobsService {
       principalBindingHash,
       recordingId,
       OUTPUT_CONTENT_TYPE,
+      JSON.stringify(selectedInterval ?? null),
     );
     const identityFilter = {
       tenantId,
@@ -139,11 +163,11 @@ export class RecordingExportJobsService {
     const existing = await this.findOne(identityFilter);
     if (existing) {
       this.assertIdempotentMatch(existing, requestFingerprint);
-      return this.toPrincipalView(existing);
+      return this.toPrincipalView(existing, now);
     }
 
     const id = randomUUID();
-    const outputBucket = this.requireOutputBucket();
+    const outputBucket = sourceReference.bindingId ? '' : this.requireOutputBucket();
     const outputObjectKey = this.buildOutputObjectKey(tenantId, id, recordingId);
     const expiresAt = new Date(now.getTime() + this.jobLifetimeMs());
     const row: RecordingExportJobRecord = {
@@ -155,11 +179,17 @@ export class RecordingExportJobsService {
       cameraId: source.cameraId,
       idempotencyKeyHash,
       requestFingerprint,
-      sourceBucket: source.bucket,
+      sourceBucket: source.bucket ?? '',
       sourceObjectKey: source.objectKey,
+      sourceReference,
+      sourceSizeBytes: sourceMetadata.sizeBytes,
+      sourceCapture,
+      selectedInterval,
+      outputReference: sourceReference.bindingId ? { ...sourceReference, objectKey: outputObjectKey, version: undefined, purpose: 'recording-export', exportJobId: id } : { tenantId, cameraId: source.cameraId, bucketName: outputBucket, objectKey: outputObjectKey, purpose: 'recording-export', exportJobId: id },
       outputBucket,
       outputObjectKey,
       status: 'queued',
+      nativeWriteState: 'not_started',
       attemptCount: 0,
       maxAttempts: this.maxAttempts(),
       availableAt: now,
@@ -169,16 +199,21 @@ export class RecordingExportJobsService {
       createdAt: now,
       updatedAt: now,
     };
+    if (!this.storage.storedObjectCapabilities(row.outputReference!).verifiedUpload) throw new ServiceUnavailableException('recording export output provider does not support verified create-only writes');
 
     try {
       const created = await this.jobModel.create(row);
-      return this.toPrincipalView(this.toPlain(created));
+      try { await this.assertWriteAllowed(tenantId); } catch (error) {
+        await this.exec(this.jobModel.updateOne({ tenantId, id, status: 'queued' }, { $set: { expiresAt: now, outputCleanup: { state: 'pending', reference: row.outputReference }, updatedAt: now } }));
+        throw error;
+      }
+      return this.toPrincipalView(this.toPlain(created), now);
     } catch (error) {
       if (!this.isDuplicateKeyError(error)) throw error;
       const duplicate = await this.findOne(identityFilter);
       if (!duplicate) throw new ConflictException('idempotencyKey is already bound to an unverified historical recording export');
       this.assertIdempotentMatch(duplicate, requestFingerprint);
-      return this.toPrincipalView(duplicate);
+      return this.toPrincipalView(duplicate, now);
     }
   }
 
@@ -188,14 +223,12 @@ export class RecordingExportJobsService {
     const jobId = this.requireBoundValue(input.jobId, 'jobId', 128);
     const principalBindingHash = this.hashBinding('principal', tenantId, principalId);
     const filter = { tenantId, id: jobId, principalBindingHash };
-    let job = await this.findOne(filter);
+    const job = await this.findOne(filter);
     if (!job) throw new NotFoundException('recording export job not found');
     this.ensureCameraAllowed(job.cameraId, input.allowedCameraIds);
 
-    if (job.status !== 'expired' && job.expiresAt.getTime() <= now.getTime()) {
-      job = (await this.expireRecord(job, now)) ?? (await this.findOne(filter)) ?? job;
-    }
-    return this.toPrincipalView(job);
+    // Reads project expiry; the existing owner worker commands dispose output.
+    return this.toPrincipalView(job, now);
   }
 
   async openDownload(
@@ -211,14 +244,10 @@ export class RecordingExportJobsService {
 
     const principalBindingHash = this.hashBinding('principal', tenantId, principalId);
     const job = await this.findOne({ tenantId, id: jobId, principalBindingHash });
-    if (!job) throw notFound();
-    if (job.expiresAt.getTime() <= now.getTime()) {
-      await this.expireRecord(job, now);
-      throw notFound();
-    }
+    if (!job || !allowedCameraIds.has(job.cameraId) || job.expiresAt.getTime() <= now.getTime()) throw notFound();
     if (
       job.status !== 'completed' ||
-      !allowedCameraIds.has(job.cameraId) ||
+      Boolean(job.purgeId || job.outputCleanup) ||
       !job.output ||
       !this.isApprovedOutput(job, job.output) ||
       job.output.contentType !== OUTPUT_CONTENT_TYPE ||
@@ -229,6 +258,7 @@ export class RecordingExportJobsService {
     }
 
     try {
+      if (job.output.reference) return await this.storage.openStoredObjectRead(job.output.reference, { expectedContentType: job.output.contentType, expectedSizeBytes: job.output.sizeBytes, rangeHeader: input.rangeHeader });
       return await this.storage.openPrivateObjectRead({
         bucketName: job.output.bucket,
         objectKey: job.output.objectKey,
@@ -245,21 +275,17 @@ export class RecordingExportJobsService {
   async nextWorkerTenant(now = new Date()) {
     const row = await this.jobModel
       .findOne({
+        purgeId: { $exists: false },
         $or: [
           {
-            $and: [{ status: { $ne: 'expired' } }, { expiresAt: { $lte: now } }],
+            $and: [{ status: { $ne: 'expired' } }, { expiresAt: { $lte: now } }, { $or: [{ 'outputCleanup.nextAttemptAt': { $exists: false } }, { 'outputCleanup.nextAttemptAt': { $lte: now } }] }],
           },
           {
             $and: [
               { identityVersion: 1 },
               { expiresAt: { $gt: now } },
               { $expr: { $lt: ['$attemptCount', '$maxAttempts'] } },
-              {
-                $or: [
-                  { status: 'queued', availableAt: { $lte: now } },
-                  { status: 'running', leaseExpiresAt: { $lte: now } },
-                ],
-              },
+              { status: 'queued', nativeWriteState: { $in: ['not_started', 'confirmed'] }, availableAt: { $lte: now } },
             ],
           },
           {
@@ -268,7 +294,6 @@ export class RecordingExportJobsService {
               { status: 'running' },
               { leaseExpiresAt: { $lte: now } },
               { expiresAt: { $gt: now } },
-              { $expr: { $gte: ['$attemptCount', '$maxAttempts'] } },
             ],
           },
         ],
@@ -286,6 +311,7 @@ export class RecordingExportJobsService {
     const workerId = this.requireBoundValue(input.workerId, 'workerId', 256);
     const workerHash = this.hashBinding('worker', tenantId, workerId);
     await this.expire({ tenantId, workerId, limit: 25 }, now);
+    await this.assertWriteAllowed(tenantId);
     await this.failExhaustedLeases(tenantId, now);
 
     const claimToken = randomBytes(32).toString('base64url');
@@ -296,23 +322,23 @@ export class RecordingExportJobsService {
         {
           tenantId,
           identityVersion: 1,
+          purgeId: { $exists: false },
+          outputCleanup: { $exists: false },
           expiresAt: { $gt: now },
           $expr: { $lt: ['$attemptCount', '$maxAttempts'] },
-          $or: [
-            { status: 'queued', availableAt: { $lte: now } },
-            { status: 'running', leaseExpiresAt: { $lte: now } },
-          ],
+          status: 'queued', nativeWriteState: { $in: ['not_started', 'confirmed'] }, availableAt: { $lte: now },
         },
         {
           $set: {
             status: 'running',
+            nativeWriteState: 'unknown',
             leaseTokenHash,
             leaseOwnerHash: workerHash,
             leaseExpiresAt,
             updatedAt: now,
           },
           $inc: { attemptCount: 1 },
-          $unset: { failureCode: '', failureMessage: '', failedAt: '' },
+          $unset: { failureCode: '', failureMessage: '', failedAt: '', writerDrainedAt: '' },
           $push: {
             auditTrail: this.auditEvent('claimed', 'worker', now, workerHash),
           },
@@ -324,6 +350,7 @@ export class RecordingExportJobsService {
 
     const job = this.toPlain(claimed);
     try {
+      await this.assertWriteAllowed(tenantId);
       this.assertWorkerObjectBindings(job);
     } catch (error) {
       await this.rejectInvalidClaim(job, now);
@@ -344,12 +371,17 @@ export class RecordingExportJobsService {
           bucket: job.sourceBucket,
           objectKey: job.sourceObjectKey,
           contentType: OUTPUT_CONTENT_TYPE,
+          reference: job.sourceReference,
+          capture: job.sourceCapture,
+          sizeBytes: job.sourceSizeBytes,
         },
         outputTarget: {
           bucket: job.outputBucket,
           objectKey: job.outputObjectKey,
           contentType: OUTPUT_CONTENT_TYPE,
+          reference: job.outputReference,
         },
+        selectedInterval: job.selectedInterval,
       },
     };
   }
@@ -358,11 +390,21 @@ export class RecordingExportJobsService {
     const binding = this.requireWorkerMutationBinding(input);
     const sizeBytes = this.requirePositiveInteger(input.sizeBytes, 'sizeBytes');
     const checksumSha256 = this.optionalChecksum(input.checksumSha256);
+    const nativeWriteState = this.nativeWriteState(input.nativeWriteState);
+    if (nativeWriteState !== 'confirmed') {
+      await this.recordUnknownWriter(binding, now);
+      throw new ConflictException('recording export native writer disposition unknown');
+    }
+    if (await this.acknowledgeDrainedWriter(binding, nativeWriteState, now)) return { id: binding.jobId, status: 'failed' as const };
     const job = await this.findActiveClaim(binding, now);
     this.assertWorkerObjectBindings(job);
-    if (!(await this.storage.hasObject(job.outputBucket, job.outputObjectKey))) {
-      throw new BadRequestException('recording export output object is not available');
-    }
+    const reference = this.outputObjectReference(job);
+    const metadata = await this.storage.readStoredObjectMetadata(reference);
+    if (!metadata.version || !metadata.immutableVersion || metadata.sizeBytes !== sizeBytes || metadata.contentType !== OUTPUT_CONTENT_TYPE) throw new BadRequestException('recording export output object is not available');
+    if (job.selectedInterval && (!checksumSha256 || metadata.checksumSha256 !== checksumSha256)) throw new BadRequestException('selected export output checksum is not verified');
+    if (job.outputReference && checksumSha256 && metadata.checksumSha256 !== checksumSha256) throw new BadRequestException('recording export output checksum is not verified');
+    reference.version = metadata.version;
+    if (job.selectedInterval && (!input.actualFrameBounds || !Number.isSafeInteger(input.actualFrameBounds.from) || !Number.isSafeInteger(input.actualFrameBounds.to) || input.actualFrameBounds.from < job.selectedInterval.from || input.actualFrameBounds.to >= job.selectedInterval.to || input.actualFrameBounds.to < input.actualFrameBounds.from || !Number.isFinite(input.durationMs) || input.durationMs! <= 0 || input.durationMs! > job.selectedInterval.to - job.selectedInterval.from + 1000)) throw new BadRequestException('selected export frame bounds are not verified');
 
     const output: RecordingExportOutput = {
       bucket: job.outputBucket,
@@ -371,6 +413,9 @@ export class RecordingExportJobsService {
       sizeBytes,
       checksumSha256,
       createdAt: now,
+      reference,
+      actualFrameBounds: input.actualFrameBounds,
+      durationMs: input.durationMs,
     };
     const completed = await this.exec(
       this.jobModel.findOneAndUpdate(
@@ -379,6 +424,8 @@ export class RecordingExportJobsService {
           identityVersion: 1,
           id: binding.jobId,
           status: 'running',
+          purgeId: { $exists: false },
+          outputCleanup: { $exists: false },
           leaseTokenHash: binding.leaseTokenHash,
           leaseOwnerHash: binding.workerHash,
           leaseExpiresAt: { $gt: now },
@@ -387,7 +434,10 @@ export class RecordingExportJobsService {
         {
           $set: {
             status: 'completed',
+            nativeWriteState: 'confirmed',
             output,
+            outputReference: reference,
+            writerDrainedAt: now,
             completedAt: now,
             updatedAt: now,
           },
@@ -420,6 +470,8 @@ export class RecordingExportJobsService {
           identityVersion: 1,
           id: binding.jobId,
           status: 'running',
+          purgeId: { $exists: false },
+          outputCleanup: { $exists: false },
           leaseTokenHash: binding.leaseTokenHash,
           leaseOwnerHash: binding.workerHash,
           leaseExpiresAt: { $gt: now },
@@ -444,6 +496,9 @@ export class RecordingExportJobsService {
 
   async fail(input: FailRecordingExportInput, now = new Date()) {
     const binding = this.requireWorkerMutationBinding(input);
+    const nativeWriteState = this.nativeWriteState(input.nativeWriteState);
+    if (nativeWriteState === 'unknown') return this.recordUnknownWriter(binding, now);
+    if (input.code === 'writer_drained' && await this.acknowledgeDrainedWriter(binding, nativeWriteState, now)) return { id: binding.jobId, status: 'failed' as const, attemptCount: 0, maxAttempts: 0 };
     const job = await this.findActiveClaim(binding, now);
     const failureCode = this.sanitizeFailureCode(input.code);
     const failureMessage = sanitizeRecordingExportAuditText(input.message);
@@ -460,6 +515,8 @@ export class RecordingExportJobsService {
           identityVersion: 1,
           id: binding.jobId,
           status: 'running',
+          purgeId: { $exists: false },
+          outputCleanup: { $exists: false },
           leaseTokenHash: binding.leaseTokenHash,
           leaseOwnerHash: binding.workerHash,
           leaseExpiresAt: { $gt: now },
@@ -468,9 +525,11 @@ export class RecordingExportJobsService {
         {
           $set: {
             status,
+            nativeWriteState,
             availableAt,
             failureCode,
             failureMessage,
+            writerDrainedAt: now,
             ...(retryable ? {} : { failedAt: now }),
             updatedAt: now,
           },
@@ -507,6 +566,7 @@ export class RecordingExportJobsService {
         tenantId,
         status: { $ne: 'expired' },
         expiresAt: { $lte: now },
+        $or: [{ 'outputCleanup.nextAttemptAt': { $exists: false } }, { 'outputCleanup.nextAttemptAt': { $lte: now } }],
       })
       .sort({ expiresAt: 1, createdAt: 1 })
       .limit(limit)
@@ -514,7 +574,8 @@ export class RecordingExportJobsService {
       .exec();
     let expired = 0;
     for (const row of jobs) {
-      if (await this.expireRecord(this.toPlain(row), now, workerHash)) expired += 1;
+      const result = await this.expireRecord(this.toPlain(row), now, workerHash);
+      if (result?.status === 'expired') expired += 1;
     }
     return { expired };
   }
@@ -527,6 +588,8 @@ export class RecordingExportJobsService {
       tenantId: binding.tenantId,
       id: binding.jobId,
       status: 'running',
+      purgeId: { $exists: false },
+      outputCleanup: { $exists: false },
       leaseTokenHash: binding.leaseTokenHash,
       leaseOwnerHash: binding.workerHash,
       leaseExpiresAt: { $gt: now },
@@ -563,28 +626,25 @@ export class RecordingExportJobsService {
           status: 'running',
           leaseExpiresAt: { $lte: now },
           expiresAt: { $gt: now },
-          $expr: { $gte: ['$attemptCount', '$maxAttempts'] },
         },
         {
           $set: {
             status: 'failed',
-            failureCode: 'lease_attempts_exhausted',
-            failureMessage: 'Worker lease expired and retry attempts were exhausted',
+            nativeWriteState: 'unknown',
+            failureCode: 'writer_not_drained',
+            failureMessage: 'Worker lease expired before its writer acknowledged completion',
             failedAt: now,
             updatedAt: now,
           },
-          $unset: {
-            leaseTokenHash: '',
-            leaseOwnerHash: '',
-            leaseExpiresAt: '',
-          },
+          $unset: { writerDrainedAt: '' },
+          // Keep the saved token hashes for the eventual settled writer acknowledgement.
           $push: {
             auditTrail: this.auditEvent(
               'failed',
               'system',
               now,
               undefined,
-              'lease_attempts_exhausted',
+              'writer_not_drained',
             ),
           },
         },
@@ -599,6 +659,8 @@ export class RecordingExportJobsService {
         {
           $set: {
             status: 'failed',
+            nativeWriteState: 'not_started',
+            writerDrainedAt: now,
             failureCode: 'invalid_object_binding',
             failureMessage: 'Export object metadata is outside the recording owner boundary',
             failedAt: now,
@@ -625,9 +687,8 @@ export class RecordingExportJobsService {
 
   private async expireRecord(job: RecordingExportJobRecord, now: Date, workerHash?: string) {
     if (job.status === 'expired' || job.expiresAt.getTime() > now.getTime()) return job;
-    if (this.isApprovedOutputTarget(job)) {
-      await this.storage.deleteObject(job.outputBucket, job.outputObjectKey);
-    }
+    const disposed = await this.disposeOutput(job, now);
+    if (!disposed) return undefined;
     const expired = await this.exec(
       this.jobModel.findOneAndUpdate(
         {
@@ -637,7 +698,7 @@ export class RecordingExportJobsService {
           expiresAt: { $lte: now },
         },
         {
-          $set: { status: 'expired', expiredAt: now, updatedAt: now },
+          $set: { status: 'expired', expiredAt: now, updatedAt: now, outputCleanup: { state: 'completed', reference: disposed.reference, completedAt: now } },
           $unset: {
             leaseTokenHash: '',
             leaseOwnerHash: '',
@@ -658,13 +719,117 @@ export class RecordingExportJobsService {
     return expired ? this.toPlain(expired) : undefined;
   }
 
+  /** Tenant purge never discards the only recovery pointer to bytes that may still exist. */
+  async purgeTenant(tenantId: string, purgeId?: string): Promise<{ deleted: number; complete: boolean }> {
+    this.requireObjectSegment(tenantId, 'tenantId');
+    if (!this.cleanupAuthorizer) throw new ServiceUnavailableException('export purge authority unavailable');
+    await this.cleanupAuthorizer.assertPurgeAllowed(tenantId, purgeId);
+    const now = new Date();
+    await this.exec(this.jobModel.updateMany({ tenantId, identityVersion: 1 }, { $set: { purgeId, expiresAt: now, updatedAt: now } }));
+    const deadline = Date.now() + 5000;
+    const rows = await this.jobModel.find({ tenantId, identityVersion: 1 }).sort({ createdAt: 1 }).limit(10).lean().exec();
+    let deleted = 0;
+    for (const row of rows) {
+      if (Date.now() >= deadline) break;
+      const job = this.toPlain(row);
+      await this.cleanupAuthorizer.assertPurgeAllowed(tenantId, purgeId);
+      const disposition = await this.disposeOutput(job, now, purgeId);
+      if (!disposition) continue;
+      await this.cleanupAuthorizer.assertPurgeAllowed(tenantId, purgeId);
+      const result = await this.exec(this.jobModel.deleteOne({ tenantId, id: job.id, identityVersion: 1, purgeId, 'outputCleanup.state': 'completed' }));
+      deleted += result.deletedCount ?? 0;
+    }
+    const remaining = await this.jobModel.findOne({ tenantId }).select({ _id: 1 }).lean().exec();
+    return { deleted, complete: !remaining };
+  }
+
+  private async assertWriteAllowed(tenantId: string) {
+    if (!this.cleanupAuthorizer) throw new ServiceUnavailableException('export admission authority unavailable');
+    await this.cleanupAuthorizer.assertTenantWriteAllowed(tenantId);
+  }
+
+  private outputObjectReference(job: RecordingExportJobRecord): StoredRecordingObject {
+    if (!this.isApprovedOutputTarget(job)) throw new ServiceUnavailableException('recording export output binding is invalid');
+    const reference = job.output?.reference ?? job.outputCleanup?.reference ?? job.outputReference ?? { tenantId: job.tenantId, cameraId: job.cameraId, bucketName: job.outputBucket, objectKey: job.outputObjectKey };
+    if (reference.tenantId !== job.tenantId || reference.cameraId !== job.cameraId || reference.objectKey !== job.outputObjectKey) throw new ServiceUnavailableException('recording export output binding is invalid');
+    this.storage.storedObjectCapabilities(reference); // Exact historical binding must remain registered.
+    return { ...reference };
+  }
+
+  private async disposeOutput(job: RecordingExportJobRecord, now: Date, purgeId?: string): Promise<{ reference?: StoredRecordingObject } | undefined> {
+    const filter = { tenantId: job.tenantId, id: job.id, identityVersion: 1 };
+    const block = async (reasonCode: string, reference?: StoredRecordingObject) => {
+      await this.exec(this.jobModel.updateOne(filter, { $set: { outputCleanup: { state: 'blocked', reference, reasonCode, nextAttemptAt: new Date(now.getTime() + 60000) }, updatedAt: now } }));
+      return undefined;
+    };
+    if (job.nativeWriteState !== 'not_started' && job.nativeWriteState !== 'confirmed') return block('native_write_unknown', job.outputCleanup?.reference ?? job.outputReference);
+    // A timed-out lease is not evidence that an SDK copy/upload has stopped.
+    if ((job.status === 'running' || job.failureCode === 'lease_attempts_exhausted' || job.failureCode === 'writer_not_drained') && !job.writerDrainedAt) return block('writer_not_drained', job.outputCleanup?.reference);
+    let reference: StoredRecordingObject | undefined;
+    try {
+      reference = this.outputObjectReference(job);
+      if (job.outputCleanup?.state === 'completed') return { reference };
+      if (!reference.version) {
+        try {
+          const metadata = await this.storage.readStoredObjectMetadata(reference);
+          if (!metadata.version || !metadata.immutableVersion) return block('immutable_version_unavailable', reference);
+          reference.version = metadata.version;
+        } catch (error) {
+          if ((error as { code?: string })?.code !== 'STORAGE_OBJECT_MISSING') throw error;
+          await this.exec(this.jobModel.updateOne(filter, { $set: { outputCleanup: { state: 'completed', reference, completedAt: now }, updatedAt: now } }));
+          return { reference };
+        }
+      }
+      // Persist the exact native version before crossing the provider deletion boundary.
+      const persisted = await this.exec(this.jobModel.updateOne(filter, { $set: { outputCleanup: { state: 'pending', reference }, updatedAt: now } }));
+      if (!persisted.matchedCount) return undefined;
+      const retention = await this.storage.inspectStoredObjectRetention(reference);
+      if (retention.state !== 'clear') return block(retention.reasonCode ?? 'provider_hold_unknown', reference);
+      if (purgeId) await this.cleanupAuthorizer!.assertPurgeAllowed(job.tenantId, purgeId);
+      await this.storage.deleteStoredObject(reference);
+      await this.exec(this.jobModel.updateOne(filter, { $set: { outputCleanup: { state: 'completed', reference, completedAt: now }, updatedAt: now } }));
+      return { reference };
+    } catch (error) {
+      if (purgeId) await this.cleanupAuthorizer!.assertPurgeAllowed(job.tenantId, purgeId);
+      return block((error as { code?: string })?.code ?? 'provider_disposal_unavailable', reference);
+    }
+  }
+
+  private nativeWriteState(value: unknown): RecordingNativeWriteState {
+    if (value === undefined || value === 'unknown') return 'unknown';
+    if (value === 'not_started' || value === 'confirmed') return value;
+    throw new BadRequestException('recording export native writer state is invalid');
+  }
+
+  private async recordUnknownWriter(binding: ReturnType<RecordingExportJobsService['requireWorkerMutationBinding']>, now: Date) {
+    // An expired lease may report its own uncertainty; it cannot renew or transfer ownership.
+    const updated = await this.exec(this.jobModel.findOneAndUpdate({ tenantId: binding.tenantId, id: binding.jobId, identityVersion: 1,
+      status: { $in: ['running', 'failed'] }, leaseTokenHash: binding.leaseTokenHash, leaseOwnerHash: binding.workerHash },
+    { $set: { nativeWriteState: 'unknown', status: 'failed', failureCode: 'native_write_unknown',
+      failureMessage: 'Native write completion is not established', failedAt: now, updatedAt: now }, $unset: { writerDrainedAt: '' } }, { new: true }));
+    if (!updated) throw new NotFoundException('recording export claim binding not found');
+    const job = this.toPlain(updated);
+    return { id: job.id, status: 'failed' as const, attemptCount: job.attemptCount, maxAttempts: job.maxAttempts };
+  }
+
+  private async acknowledgeDrainedWriter(binding: ReturnType<RecordingExportJobsService['requireWorkerMutationBinding']>, nativeWriteState: Exclude<RecordingNativeWriteState, 'unknown'>, now: Date) {
+    const job = await this.findOne({ tenantId: binding.tenantId, id: binding.jobId, leaseTokenHash: binding.leaseTokenHash, leaseOwnerHash: binding.workerHash });
+    if (!job || (!job.purgeId && !job.outputCleanup && job.expiresAt.getTime() > now.getTime() && (!job.leaseExpiresAt || job.leaseExpiresAt.getTime() > now.getTime()))) return false;
+    const drained = await this.exec(this.jobModel.findOneAndUpdate({ tenantId: binding.tenantId, id: binding.jobId, identityVersion: 1, leaseTokenHash: binding.leaseTokenHash, leaseOwnerHash: binding.workerHash, $or: [{ purgeId: { $exists: true } }, { outputCleanup: { $exists: true } }, { expiresAt: { $lte: now } }, { leaseExpiresAt: { $lte: now } }] }, { $set: { nativeWriteState, writerDrainedAt: now, status: 'failed', failureCode: 'writer_drained', updatedAt: now }, $unset: { leaseTokenHash: '', leaseOwnerHash: '', leaseExpiresAt: '' } }, { new: true }));
+    return Boolean(drained);
+  }
+
   private assertWorkerObjectBindings(job: RecordingExportJobRecord) {
+    if (job.sourceReference) {
+      if (job.sourceReference.tenantId !== job.tenantId || job.sourceReference.cameraId !== job.cameraId || job.sourceReference.objectKey !== job.sourceObjectKey || !job.sourceReference.version) throw new ServiceUnavailableException('recording export source binding is invalid');
+      this.storage.storedObjectCapabilities(job.sourceReference);
+    }
     if (!this.isTenantScopedRecordingKey(job.tenantId, job.sourceObjectKey)) {
       throw new ServiceUnavailableException('recording export source binding is invalid');
     }
     const expectedPrefix = this.outputPrefix(job.tenantId);
     if (
-      job.outputBucket !== this.requireOutputBucket() ||
+      !this.isApprovedOutputTarget(job) ||
       !job.outputObjectKey.startsWith(expectedPrefix)
     ) {
       throw new ServiceUnavailableException('recording export output binding is invalid');
@@ -680,19 +845,25 @@ export class RecordingExportJobsService {
   }
 
   private isApprovedOutputTarget(job: RecordingExportJobRecord) {
-    return (
-      job.outputBucket === this.requireOutputBucket() &&
-      job.outputObjectKey.startsWith(this.outputPrefix(job.tenantId))
-    );
+    if (!job.outputObjectKey.startsWith(`${this.outputPrefix(job.tenantId)}${job.id}/`)) return false;
+    if (job.outputReference) {
+      const reference = job.outputReference;
+      if (reference.objectKey !== job.outputObjectKey || reference.tenantId !== job.tenantId || reference.cameraId !== job.cameraId || (reference.purpose && (reference.purpose !== 'recording-export' || reference.exportJobId !== job.id))) return false;
+      try { this.storage.storedObjectCapabilities(reference); return true; } catch { return false; }
+    }
+    return /^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(job.outputBucket);
   }
 
-  private toPrincipalView(job: RecordingExportJobRecord) {
+  private toPrincipalView(job: RecordingExportJobRecord, now = new Date()) {
+    const status = job.expiresAt.getTime() <= now.getTime() || job.purgeId ? 'expired' as const : job.status;
     const output =
-      job.status === 'completed' && job.output && this.isApprovedOutput(job, job.output)
+      status === 'completed' && !job.outputCleanup && job.output && this.isApprovedOutput(job, job.output)
         ? {
             contentType: job.output.contentType,
             sizeBytes: job.output.sizeBytes,
             checksumSha256: job.output.checksumSha256,
+            actualFrameBounds: job.output.actualFrameBounds,
+            durationMs: job.output.durationMs,
             createdAt: job.output.createdAt,
           }
         : undefined;
@@ -701,7 +872,9 @@ export class RecordingExportJobsService {
       tenantId: job.tenantId,
       recordingId: job.recordingId,
       cameraId: job.cameraId,
-      status: job.status,
+      selectedInterval: job.selectedInterval,
+      status,
+      ...(job.outputCleanup ? { cleanupDisposition: { state: job.outputCleanup.state, reasonCode: job.outputCleanup.reasonCode } } : {}),
       attemptCount: job.attemptCount,
       maxAttempts: job.maxAttempts,
       ...(job.status === 'queued' ? { availableAt: job.availableAt } : {}),

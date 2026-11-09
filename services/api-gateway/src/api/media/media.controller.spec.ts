@@ -1,3 +1,5 @@
+import { Readable, Writable } from 'node:stream';
+import { EventEmitter } from 'node:events';
 import {Test} from '@nestjs/testing';
 import type {INestApplication} from '@nestjs/common';
 import type {Request,Response,NextFunction} from 'express';
@@ -11,7 +13,8 @@ import { MediaController } from './media.controller';
 
 describe('MediaController', () => {
   it('streams LPR snapshots through the tenant-scoped Product media service', async () => {
-    const stream = { pipe: jest.fn() };
+    const stream = Readable.from('abc');
+    const output: Buffer[] = [];
     const mediaService = {
       streamLprVisitSnapshot: jest.fn().mockResolvedValue({
         statusCode: 200,
@@ -23,20 +26,13 @@ describe('MediaController', () => {
       }),
     };
     const controller = new MediaController(mediaService as never);
-    const res = {
-      status: jest.fn().mockReturnThis(),
-      setHeader: jest.fn(),
-    };
+    const res = Object.assign(new Writable({ write(chunk, _encoding, done) { output.push(Buffer.from(chunk)); done(); } }), { status: jest.fn().mockReturnThis(), setHeader: jest.fn() });
 
     await controller.streamLprVisitSnapshot(
       'visit-1',
       'exit',
       'tenant-a',
-      {
-        user: { id: 'operator-1' } as never,
-        ip: '127.0.0.1',
-        headers: {},
-      } as never,
+      Object.assign(new EventEmitter(), { user: { id: 'operator-1' }, ip: '127.0.0.1', headers: {} }) as never,
       res as never,
     );
 
@@ -46,6 +42,7 @@ describe('MediaController', () => {
       tenantId: 'tenant-a',
       user: { id: 'operator-1' },
       sourceIp: '127.0.0.1',
+      signal: expect.any(AbortSignal),
     });
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
@@ -53,7 +50,7 @@ describe('MediaController', () => {
       'Content-Disposition',
       'inline; filename=snapshot.jpg',
     );
-    expect(stream.pipe).toHaveBeenCalledWith(res);
+    expect(Buffer.concat(output).toString()).toBe('abc');
   });
 
   it('rejects unsupported snapshot kinds instead of selecting entry evidence', async () => {

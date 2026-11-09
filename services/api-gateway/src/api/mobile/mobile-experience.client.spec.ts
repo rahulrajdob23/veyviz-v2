@@ -298,7 +298,7 @@ describe('MobileExperienceClient', () => {
     );
     expect(payload.principal.accessRevision).toMatch(/^[a-f0-9]{64}$/);
     expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(
-      14,
+      15,
     );
   });
 
@@ -327,6 +327,28 @@ describe('MobileExperienceClient', () => {
     ]);
   });
 
+  it('projects fresh explicit scoped recording delete cameras and removes them after revoke without trusting a token or old projection map', async () => {
+    let revoked = false;
+    permissionsResolver.resolvePermissions.mockResolvedValue([]);
+    permissionsResolver.resolveScopedPermissionsInAnyScope.mockImplementation(async () => revoked ? [] : ['recording.files.delete']);
+    permissionsResolver.resolveAllowedCameraIds.mockImplementation(async (_tenant, _type, _ids, permission) => permission === 'recording.files.delete' && !revoked ? ['camera-delete'] : []);
+    send.mockImplementation((_command, payload) => of({ principalType: 'user', principalIds: payload.principal.principalIds,
+      permissions: payload.principal.permissions, scopedPermissions: payload.principal.scopedPermissions,
+      accessRevision: payload.principal.accessRevision, permissionCameraIds: { 'recording.files.delete': ['stale-camera'] } }));
+    const client = new MobileExperienceClient(permissionsResolver as never);
+    const actor = { ...user, raw: { permissionCameraIds: { 'recording.files.delete': ['token-camera'] } } };
+    const granted = await client.me(actor, '127.0.0.1', 'delete-grant') as Record<string, unknown>;
+    expect(granted.scopedPermissions).toEqual(['recording.files.delete']);
+    expect(granted.permissionCameraIds).toEqual(expect.objectContaining({ 'recording.files.delete': ['camera-delete'] }));
+    expect(permissionsResolver.resolveScopedPermissionsInAnyScope).toHaveBeenCalledWith('tenant-a', 'user', 'user-a', expect.arrayContaining(['recording.files.delete']), '127.0.0.1', 'delete-grant');
+    revoked = true;
+    const denied = await client.me(actor, '127.0.0.1', 'delete-revoke') as Record<string, unknown>;
+    expect(denied.scopedPermissions).toEqual([]);
+    expect(denied.permissionCameraIds).toEqual(expect.objectContaining({ 'recording.files.delete': [] }));
+    expect(denied.accessRevision).not.toBe(granted.accessRevision);
+    expect(JSON.stringify(denied)).not.toContain('token-camera'); expect(JSON.stringify(denied)).not.toContain('stale-camera');
+  });
+
   describe('/me display name', () => {
     const meFor = async (raw: RequestUser['raw']) => {
       send.mockReturnValue(of({ id: 'user-a', email: 'user@example.com' }));
@@ -345,6 +367,7 @@ describe('MobileExperienceClient', () => {
         id: 'user-a',
         email: 'user@example.com',
         displayName: 'Rajan Mehta',
+        permissionCameraIds: expect.objectContaining({ 'recording.files.delete': ['camera-a'] }),
       });
     });
 

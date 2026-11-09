@@ -110,6 +110,18 @@ describe('AppService.create re-drives notification for an already-stored alert',
       options.incidentModel,
       options.incidentJournal,
     );
+    // This suite isolates catalog/redrive behavior. Native grant verification and
+    // transactional consumption are exercised by alert-media-upload-grant.mongo.spec.
+    const mediaUploads = {
+      verify: jest.fn(async (tenantId: string, alertId: string, cameraId: string, siteId?: string) => ({
+        grant: { id: '00000000-0000-4000-8000-000000000001', tenantId, alertId, cameraId, siteId: siteId ?? 'site-a' },
+        reference: { owner: 'alerts', provider: 'gcs', tenantId, cameraId, bucketName: 'owned-alerts',
+          objectKey: `tenants/${tenantId}/alerts/${alertId}/grant/snapshot.jpg`, version: '1' },
+        fingerprint: 'fixture-owner-capture', contentType: 'image/jpeg', sizeBytes: 3, md5Base64: 'kAFQmDzST7DWlj99KOF/cg==',
+      })),
+      consume: jest.fn(async (_upload: unknown, _session: unknown) => undefined),
+    };
+    Reflect.set(service, 'mediaUploads', mediaUploads);
 
     const handleAlert = jest
       .spyOn(service, 'handleAlert')
@@ -126,6 +138,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
       saveOperations,
       saveDocuments,
       alertTypes,
+      mediaUploads,
     };
   };
 
@@ -137,19 +150,28 @@ describe('AppService.create re-drives notification for an already-stored alert',
       type: 'intrusion',
       payload: { note: 'incoming payload' },
     }) as never;
+  const ownerMedia = { snapshotUpload: { uploadGrantId: '00000000-0000-4000-8000-000000000001' } };
 
   beforeEach(() => {
     process.env.WATCHLIST_REDIS_URL = '';
     process.env.NODE_ENV = 'test';
   });
 
+  it('rejects external media without an owner pointer before reading or writing alert facts', async () => {
+    const f = buildService({ findOneResults: [null] });
+    await expect(f.service.create(dto(), 'tenant-a', undefined, 'external')).rejects.toThrow('external alert media requires an owner upload reference');
+    expect(f.findOne).not.toHaveBeenCalled(); expect(f.mediaUploads.verify).not.toHaveBeenCalled();
+    expect(f.saved).toHaveLength(0); expect(f.dailyUpdateOne).not.toHaveBeenCalled();
+  });
+
   it('rejects conflicting external AI-rule catalog mappings before an alert is written', async () => {
     const f = buildService({ findOneResults: [null] });
-    await expect(f.service.create({ ...(dto() as any), type:'custom', alertTypeKey:'custom',
+    await expect(f.service.create({ ...(dto() as any), ...ownerMedia, type:'custom', alertTypeKey:'custom',
       payload:{aiRule:{alertTypeKey:'different'}} }, 'tenant-a', undefined, 'external'))
       .rejects.toThrow('Alert type does not match the saved AI rule mapping');
     expect(f.saved).toHaveLength(0);
     expect(f.dailyUpdateOne).not.toHaveBeenCalled();
+    expect(f.mediaUploads.verify).not.toHaveBeenCalled();
   });
 
   it('passes the selected raw revision for a camera-admitted external custom event with matching AI metadata', async () => {
@@ -163,11 +185,12 @@ describe('AppService.create re-drives notification for an already-stored alert',
     const capture={captureInSession:jest.fn().mockResolvedValue({status:'captured',trigger:{kind:'fixture'}}),process:jest.fn().mockResolvedValue(undefined)};
     (f.service as any).notificationSourceCapture=capture;
     jest.spyOn(f.service as any,'linkAlertToIncident').mockResolvedValue({id:'incident',groupOpened:true,shouldNotify:false});
-    const input={...(dto() as any),type:'custom',alertTypeKey:'custom',payload:{aiRule:{alertTypeKey:'custom'}}};
+    const input={...(dto() as any),...ownerMedia,type:'custom',alertTypeKey:'custom',payload:{aiRule:{alertTypeKey:'custom'}}};
     const preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64));
     await f.service.create(input,'tenant-a',undefined,'external',undefined,{...preflight,principalType:'client',principalId:'client-a'});
     expect(resolveCatalogSelection).toHaveBeenCalledWith('tenant-a','custom',{cameraId:'cam-1',siteId:'site-a'});
     expect(capture.captureInSession).toHaveBeenCalledWith(session,expect.objectContaining({tenantId:'tenant-a',eventId:'alert-1',incidentId:'incident'}),{eligible:true,selection});
+    expect(f.mediaUploads.consume).toHaveBeenCalledWith(expect.objectContaining({ fingerprint: 'fixture-owner-capture' }), session);
     expect(f.saved[0].type).toBe('custom');expect(f.saved[0].category).toBe('operational');
   });
 
@@ -181,8 +204,8 @@ describe('AppService.create re-drives notification for an already-stored alert',
   });
 
   it.each([undefined, 'external'] as const)('does not let a new %s create body classify itself as a queue incident', async source => {
-    const f = buildService({ findOneResults: [null] });
-    await f.service.create({ ...(dto() as any), type: 'ai_rule_queue_threshold', payload: {
+    const f = buildService({ findOneResults: [null], ...(source === 'external' ? { camera: { siteId: 'site-a' }, connection: { transaction: async (operation: (session: object) => Promise<unknown>) => operation({}) } } : {}) });
+    await f.service.create({ ...(dto() as any), ...(source === 'external' ? ownerMedia : {}), type: 'ai_rule_queue_threshold', payload: {
       aiRule: { thresholdType: 'ai_rule_queue_threshold', metrics: { queueDepth: 6 } },
       queueProvenance: { version: 1, classification: 'verified_queue', evidenceSource: 'legacy_marker' },
     } }, 'tenant-a', undefined, source);
@@ -483,10 +506,14 @@ describe('AppService.create re-drives notification for an already-stored alert',
   it('keeps one admitted alert, counter and SOURCE after a controlled transaction retry',async()=>{
     const failure=Object.assign(new Error('fixture retry'),{hasErrorLabel:(label:string)=>label==='TransientTransactionError'}),session={withTransaction:jest.fn(async(operation:()=>Promise<unknown>)=>{try{return await operation();}catch(error){if((error as {hasErrorLabel?:(label:string)=>boolean}).hasErrorLabel?.('TransientTransactionError'))return operation();throw error;}})};
     let saved:Array<Record<string,any>>=[],operations:string[]=[],committed=0;const connection={transaction:jest.fn(async(operation:(session:unknown)=>Promise<unknown>)=>session.withTransaction(async()=>{const first=saved.length,start=operations.length;try{const value=await operation(session);committed+=operations.slice(start).filter(value=>value==='insert').length;return value;}catch(error){for(const doc of saved.slice(first))doc.isNew=true;throw error;}}))};
-    const f=buildService({findOneResults:[null],connection});saved=f.saveDocuments;operations=f.saveOperations;let counterAttempts=0;f.dailyUpdateOne.mockImplementation(async()=>{if(++counterAttempts===1)throw failure;});
+    const f=buildService({findOneResults:[null],connection,camera:{siteId:'site-a'}});saved=f.saveDocuments;operations=f.saveOperations;let counterAttempts=0;f.dailyUpdateOne.mockImplementation(async()=>{if(++counterAttempts===1)throw failure;});
+    const selection={definition:{tenantId:'tenant-a',key:'intrusion',label:'Intrusion',category:'suspicious',defaultSeverity:'high',
+      alertTags:[],thresholds:{},notifications:{email:['taxonomy-today@example.com']}},revision:'b'.repeat(64),context:{cameraId:'cam-1',siteId:'site-a'}};
+    const resolveCatalogSelection=jest.fn().mockResolvedValue(selection);Object.assign(f.alertTypes,{resolveCatalogSelection});
     const source={captureUnlinkedInSession:jest.fn().mockResolvedValue({status:'captured',trigger:{kind:'fixture'}}),process:jest.fn().mockResolvedValue(undefined)};(f.service as any).notificationSourceCapture=source;
-    const input=dto() as any,preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64)),admission={...preflight,principalType:'client' as const,principalId:'client-a'};
+    const input={...(dto() as any),...ownerMedia},preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64)),admission={...preflight,principalType:'client' as const,principalId:'client-a'};
     await expect(f.service.create(input,'tenant-a',undefined,'external',undefined,admission)).resolves.toEqual({id:'alert-1'});expect(counterAttempts).toBe(2);expect(committed).toBe(1);expect(source.captureUnlinkedInSession).toHaveBeenCalledTimes(1);expect(source.process).toHaveBeenCalledTimes(1);expect(f.handleAlert).toHaveBeenCalledTimes(1);
+    expect(resolveCatalogSelection).toHaveBeenCalledTimes(1);expect(resolveCatalogSelection).toHaveBeenCalledWith('tenant-a','intrusion',selection.context);
   });
 
   describe('same-owner late media arrival', () => {

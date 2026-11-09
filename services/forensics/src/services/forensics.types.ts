@@ -18,6 +18,7 @@ const SecureUrlSchema = z
       return false;
     }
   }, 'https url required');
+const EvidenceUrlSchema = z.union([SecureUrlSchema, z.string().max(MAX_URL_LEN).regex(/^veyviz-evidence:\/\/object\/[A-Za-z0-9._%:-]+\/tenants\/[A-Za-z0-9._-]+\/forensics\/uploads\//)]);
 
 export const ForensicsStatusSchema = z.enum([
   'queued',
@@ -105,7 +106,7 @@ export const ForensicsEvidenceMetadataSchema = z
       'rawPayload',
     ]),
     label: z.string().trim().min(1).max(200).optional(),
-    url: SecureUrlSchema.optional(),
+    url: EvidenceUrlSchema.optional(),
     storageKey: z.string().trim().min(1).max(1_000).optional(),
     contentType: z.string().trim().min(1).max(200).optional(),
     checksum: z.string().trim().min(1).max(200).optional(),
@@ -115,7 +116,7 @@ export const ForensicsEvidenceMetadataSchema = z
     resultId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     personId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     faceRefId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
-    snapshotUrl: SecureUrlSchema.optional(),
+    snapshotUrl: EvidenceUrlSchema.optional(),
     notes: z.string().trim().max(MAX_TEXT_LEN).optional(),
   })
   .strict();
@@ -146,8 +147,8 @@ export const ForensicsSourceSnapshotSchema = z
     zoneId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     siteId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     capturedAt: z.string().trim().min(1).max(1_000).optional(),
-    frameUrl: SecureUrlSchema.optional(),
-    snippetUrl: SecureUrlSchema.optional(),
+    frameUrl: EvidenceUrlSchema.optional(),
+    snippetUrl: EvidenceUrlSchema.optional(),
     recordingUrl: SecureUrlSchema.optional(),
     sourceId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
   })
@@ -309,8 +310,8 @@ export const ForensicsResultSchema = z
     cameraName: z.string().trim().min(1).max(200).optional(),
     zoneId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     siteId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
-    frameUrl: SecureUrlSchema.optional(),
-    snippetUrl: SecureUrlSchema.optional(),
+    frameUrl: EvidenceUrlSchema.optional(),
+    snippetUrl: EvidenceUrlSchema.optional(),
     recordingUrl: SecureUrlSchema.optional(),
     description: z.string().trim().max(MAX_TEXT_LEN).optional(),
     evidenceRefs: z.array(ForensicsEvidenceMetadataSchema).optional(),
@@ -333,8 +334,8 @@ export const ForensicsCallbackResultSchema = z
     cameraName: z.string().trim().min(1).max(200).optional(),
     zoneId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     siteId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
-    frameUrl: SecureUrlSchema.optional(),
-    snippetUrl: SecureUrlSchema.optional(),
+    frameUrl: EvidenceUrlSchema.optional(),
+    snippetUrl: EvidenceUrlSchema.optional(),
     recordingUrl: SecureUrlSchema.optional(),
     description: z.string().trim().max(MAX_TEXT_LEN).optional(),
     evidenceRefs: z.array(ForensicsEvidenceMetadataSchema).optional(),

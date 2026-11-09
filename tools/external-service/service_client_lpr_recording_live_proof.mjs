@@ -2,9 +2,10 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import https from 'node:https';
-import { resolve } from 'node:path';
+import { resolve, basename } from 'node:path';
+import { STAGING_INGEST_BASE, stagingIngestBase, canonicalCameraFromTopology, prepareNativeMedia, putNativeMedia } from './native-media-upload.mjs';
 
-const DEFAULT_INGEST_BASE = 'https://hubingest.veyviz.com/ingest-api';
+const DEFAULT_INGEST_BASE = STAGING_INGEST_BASE;
 
 function env(name, fallback = undefined) {
   const value = process.env[name]?.trim();
@@ -68,7 +69,7 @@ function redactBody(json, text) {
             type: typeof json.type === 'string' ? json.type : undefined,
             title: typeof json.title === 'string' ? json.title : undefined,
             status: typeof json.status === 'number' ? json.status : undefined,
-            detail: typeof json.detail === 'string' ? json.detail.slice(0, 500) : undefined,
+            detailDigest: typeof json.detail === 'string' ? sha256(json.detail) : undefined,
           }
         : undefined;
     return {
@@ -135,18 +136,7 @@ function requestJson(urlValue, { method = 'GET', certPath, keyPath, body } = {})
 }
 
 function chooseCamera(topology) {
-  const cameras = topology?.data?.cameras;
-  if (!Array.isArray(cameras) || cameras.length === 0) {
-    throw new Error('topology snapshot did not include any cameras');
-  }
-  const requested = env('VEYVIZ_PROOF_CAMERA_ID');
-  const selected = requested
-    ? cameras.find((camera) => camera.id === requested || camera.cameraId === requested)
-    : (cameras.find((camera) => camera.permitted !== false) ?? cameras[0]);
-  if (!selected) {
-    throw new Error(`camera ${requested} was not present in topology snapshot`);
-  }
-  return selected;
+  return canonicalCameraFromTopology(topology, env('VEYVIZ_PROOF_CAMERA_ID'));
 }
 
 function chooseZone(topology, camera) {
@@ -167,7 +157,9 @@ async function main() {
   const certPath = resolve(requiredEnv('VEYVIZ_SERVICE_CLIENT_CERT_PATH'));
   const keyPath = resolve(requiredEnv('VEYVIZ_SERVICE_CLIENT_KEY_PATH'));
   const tenantId = requiredEnv('VEYVIZ_PROOF_TENANT_ID');
-  const ingestBase = env('VEYVIZ_INGEST_BASE_URL', DEFAULT_INGEST_BASE).replace(/\/$/, '');
+  const ingestBase = stagingIngestBase(env('VEYVIZ_INGEST_BASE_URL', DEFAULT_INGEST_BASE));
+  const recordingMediaPath = resolve(requiredEnv('VEYVIZ_RECORDING_MEDIA_FILE'));
+  const recordingFacts = prepareNativeMedia(readFileSync(recordingMediaPath), 'video/mp4');
   const outputPath = resolve(
     env(
       'VEYVIZ_PROOF_OUTPUT',
@@ -190,12 +182,7 @@ async function main() {
   }
 
   const camera = chooseCamera(topology.json);
-  const agentId = env('VEYVIZ_PROOF_AGENT_ID', camera.agentId);
-  if (!agentId) {
-    throw new Error(
-      'selected camera does not have an agentId and VEYVIZ_PROOF_AGENT_ID was not set',
-    );
-  }
+  const agentId = camera.agentId;
   const zone = chooseZone(topology.json, camera);
   const now = Date.now();
   const runId = env('VEYVIZ_PROOF_RUN_ID', `external-service-proof-${now}`);
@@ -204,8 +191,8 @@ async function main() {
   const lprPayload = {
     timestamp: now,
     camera: {
-      id: env('VEYVIZ_LPR_PAYLOAD_CAMERA_ID', camera.cameraId ?? camera.id),
-      name: camera.name ?? camera.cameraId ?? camera.id,
+      id: camera.id,
+      name: camera.name ?? camera.id,
     },
     agent: {
       id: agentId,
@@ -217,7 +204,7 @@ async function main() {
       confidence: Number(env('VEYVIZ_PROOF_PLATE_CONFIDENCE', '0.94')),
     },
     snapshot: {
-      publicUrl: env('VEYVIZ_PROOF_SNAPSHOT_PUBLIC_URL', 'https://hub.veyviz.com/pwa-512x512.png'),
+      publicUrl: 'https://staging.veyviz.com/pwa-512x512.png',
     },
     metadata: {
       source: 'codex-external-service-live-proof',
@@ -233,17 +220,22 @@ async function main() {
     body: lprPayload,
   });
 
-  const recordingBucket = requiredEnv('VEYVIZ_RECORDING_BUCKET');
-  const recordingObjectKey = requiredEnv('VEYVIZ_RECORDING_OBJECT_KEY');
   const recordingId = env('VEYVIZ_RECORDING_ID', `${runId}-recording`);
   const recordingStart = Number(env('VEYVIZ_RECORDING_START_MS', String(now - 10000)));
   const recordingEnd = Number(env('VEYVIZ_RECORDING_END_MS', String(now)));
+  const uploadDecision = await requestJson(`${ingestBase}/api/media/recordings/upload-url`, {
+    method: 'POST', certPath, keyPath, body: { recordingId, camera: { id: camera.id }, contentType: 'video/mp4', fileName: basename(recordingMediaPath), ttlSeconds: 300,
+      sizeBytes: recordingFacts.sizeBytes, md5Base64: recordingFacts.md5Base64 },
+  });
+  if (!okStatus(uploadDecision.status)) throw new Error(`Recording upload grant failed HTTP ${uploadDecision.status}`);
+  const uploaded = await putNativeMedia(uploadDecision.json, recordingFacts, { mediaKind: 'recording' });
   const recordingPayload = {
     recordingId,
     camera: {
-      id: env('VEYVIZ_RECORDING_PAYLOAD_CAMERA_ID', camera.cameraId ?? camera.id),
-      name: camera.name ?? camera.cameraId ?? camera.id,
+      id: camera.id,
+      name: camera.name ?? camera.id,
     },
+    site: { id: camera.siteId },
     floor: {
       id: agentId,
       name: env('VEYVIZ_PROOF_FLOOR_NAME', agentId),
@@ -254,8 +246,7 @@ async function main() {
       end: recordingEnd,
     },
     media: {
-      bucket: recordingBucket,
-      objectKey: recordingObjectKey,
+      ...uploaded.media,
       durationSeconds: Number(env('VEYVIZ_RECORDING_DURATION_SECONDS', '10')),
     },
     metadata: {
@@ -263,7 +254,7 @@ async function main() {
       runId,
       sourceAlertId: env('VEYVIZ_RECORDING_SOURCE_ALERT_ID'),
       registryId: camera.id,
-      sourceCameraId: camera.cameraId ?? camera.id,
+      canonicalCameraId: camera.id,
       agentId,
     },
   };
@@ -277,7 +268,7 @@ async function main() {
 
   const artifact = {
     suite: 'external-service-lpr-recording-live-proof',
-    ok: okStatus(lpr.status) && okStatus(recording.status),
+    ok: okStatus(lpr.status) && okStatus(uploadDecision.status) && okStatus(uploaded.status) && okStatus(recording.status),
     generatedAt: new Date().toISOString(),
     tenantId,
     ingestBase,
@@ -305,6 +296,14 @@ async function main() {
         sourceEventIdOmittedOnPurpose: true,
       },
       {
+        id: 'recording-native-upload',
+        ok: okStatus(uploadDecision.status) && okStatus(uploaded.status),
+        grantStatus: uploadDecision.status,
+        putStatus: uploaded.status,
+        uploadGrantId: uploaded.media.uploadGrantId,
+        bytes: recordingFacts.sizeBytes,
+      },
+      {
         id: 'recording-ingest-clean',
         ok: okStatus(recording.status),
         status: recording.status,
@@ -318,8 +317,9 @@ async function main() {
       lprPlateText: plateText,
       recordingId,
       recordingCameraId: recordingPayload.camera.id,
-      recordingBucket,
-      recordingObjectKey,
+      uploadGrantId: uploaded.media.uploadGrantId,
+      recordingSizeBytes: recordingFacts.sizeBytes,
+      recordingSha256: recordingFacts.sha256,
     },
     rawSecretMaterialPrinted: false,
   };

@@ -6,6 +6,7 @@ export type CanonicalAccess = {
   roles: string[];
   permissions: string[];
   scopedPermissions: string[];
+  permissionCameraIds?: Record<string, string[]>;
   accessRevision?: string;
   /** Human name from the caller's own token. Absent on older gateways. Never an email. */
   displayName?: string;

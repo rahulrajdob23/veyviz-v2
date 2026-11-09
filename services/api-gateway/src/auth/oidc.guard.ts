@@ -1,3 +1,4 @@
+import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import {
   CanActivate,
   ExecutionContext,
@@ -100,6 +101,7 @@ const INTERNAL_BYPASS_PATHS = new Set([
   '/api/internal/reports/forensics/site-summary',
   '/api/internal/reports/camera-status',
   '/api/internal/reports/generation-authority',
+  '/api/internal/forensics/evidence-disposal',
   '/api/internal/live/ai-sessions/revoke',
   '/api/internal/audit',
   '/api/internal/iam/demo-access-bootstrap',
@@ -121,6 +123,9 @@ const MTLS_DEVICE_PATHS = [
   '/api/device/csr',
   '/api/device/rotate-cert',
   '/api/device/publish-ticket',
+  '/api/device/recording-historical/capabilities',
+  '/api/device/recording-historical/acknowledgements',
+  '/api/device/recording-historical/commands',
 ];
 const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/ai-jobs',
@@ -144,6 +149,9 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/forensics/evidence/upload-url',
   '/api/forensics/evidence/upload-complete',
 ];
+const FRESH_MEDIA_CAPTURE_PATHS = new Set([
+  '/api/media/alerts', '/api/media/alerts/upload-url', '/api/media/recordings', '/api/media/recordings/upload-url',
+]);
 
 @Injectable()
 export class OidcGuard implements CanActivate {
@@ -274,7 +282,8 @@ export class OidcGuard implements CanActivate {
     }
 
     if (this.isMtlsServiceClientPath(path, req.headers)) {
-      if (path === '/api/topology/crossing-observations/v1' && !this.certificateStatus) {
+      const freshMediaCapture = FRESH_MEDIA_CAPTURE_PATHS.has(path.toLowerCase().replace(/\/+$/, ''));
+      if ((path === '/api/topology/crossing-observations/v1' || freshMediaCapture) && !this.certificateStatus) {
         throw new UnauthorizedException('Current service client certificate status is required');
       }
       const identity = resolveServiceClientMtlsIdentity(req.headers);
@@ -310,7 +319,7 @@ export class OidcGuard implements CanActivate {
           tenantId,
           clientId,
           identity.fingerprint,
-          path === '/api/live/ai-sessions' ||
+          freshMediaCapture || path === '/api/live/ai-sessions' ||
             path.startsWith('/api/live/ai-sessions/'),
         )) ?? [];
       req.user = {
@@ -471,7 +480,7 @@ export class OidcGuard implements CanActivate {
 
     const tenantId = this.resolveTenantId(payload as ClaimsSource);
     const roles = this.resolveRoles(payload as ClaimsSource);
-    const permissions = this.resolvePermissions(payload as ClaimsSource);
+    const permissions = this.resolvePermissions(payload as ClaimsSource).filter(permission => !isExplicitOnlyPermission(permission));
     const email = this.resolveEmail(payload as ClaimsSource);
     const principalType = this.resolvePrincipalType(payload as ClaimsSource);
     const principalIds = this.resolvePrincipalIds(
@@ -1000,7 +1009,8 @@ export class OidcGuard implements CanActivate {
     if (!url) return false;
     const path = url.split('?')[0]?.toLowerCase() ?? '';
     if (path === '/internal/policy-coverage/observe') return method?.toUpperCase() === 'POST';
-    if (path === '/api/internal/reports/generation-authority') return method?.toUpperCase() === 'POST';
+    if (path === '/api/internal/reports/generation-authority' || path === '/api/internal/forensics/evidence-disposal')
+      return method?.toUpperCase() === 'POST';
     return INTERNAL_BYPASS_PATHS.has(path);
   }
 

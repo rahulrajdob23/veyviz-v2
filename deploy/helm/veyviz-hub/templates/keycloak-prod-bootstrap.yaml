@@ -295,7 +295,8 @@ data:
     // a CUSTOMER realm now fails this Job outright. The catalog rows themselves are still seeded
     // below under the 'platform' governance tenant, where they belong.
     function tenantGrantableKeys(keys) {
-      return keys.filter((key) => !key.startsWith('platform.'));
+      const { isExplicitOnlyPermission } = require('@veyviz/shared/dist/domain/explicit-permission-policy');
+      return keys.filter((key) => !key.startsWith('platform.') && !isExplicitOnlyPermission(key));
     }
 
     async function sleep(ms) {

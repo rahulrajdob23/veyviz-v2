@@ -1,16 +1,21 @@
+import { RecordingThumbnailService } from '../../thumbnails/recording-thumbnail.service';
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
-import { reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest,
+import { parseApiGatewayCommandPayload, reportOwnerSummaryRequestSchema, type ReportOwnerSummaryRequest,
   RecordingsSiteArchiveRequestSchema, RecordingsSiteArchiveReplySchema } from '@veyviz/contracts';
 import { resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { RpcException } from '@nestjs/microservices';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { RecordingIngestInput } from '../../dto/media.dto';
+import type { RecordingManualActionActor } from '../../retention/recording-cleanup-authorizer.service';
 import { RecordingsService } from '../../services/recordings.service';
 import { resolveRecordingWriteCamera } from '../../services/recording-write-scope';
 import { RecordingSiteWriteBarrierService } from '../../services/recording-site-write-barrier.service';
+import { HistoricalSessionService } from '../../historical/historical-session.service';
+import { RecordingExportJobsService } from '../../services/recording-export-jobs.service';
+import { RecordingUploadGrantService, RecordingSourceDeletePendingError } from '../../uploads/recording-upload-grant.service';
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 
 type RecordingsListMessage = InternalMessage & {
@@ -21,6 +26,8 @@ type RecordingsListMessage = InternalMessage & {
     cameraId?: string;
     cameraResourceId?: string;
     siteId?: string;
+    floorId?: string;
+    zoneId?: string;
     order?: 'startedAt_desc' | 'startedAt_asc';
     cameraIds?: string[];
     from?: number;
@@ -47,6 +54,7 @@ type RecordingsMediaMetadataMessage = InternalMessage & {
 
 type RecordingsDeleteMessage = InternalMessage & {
   id: string;
+  actor?: RecordingManualActionActor;
   allowedCameraIds?: string[];
 };
 
@@ -63,7 +71,11 @@ export class RecordingsDomainService {
   private readonly logger = new Logger(RecordingsDomainService.name);
 
   constructor(private readonly recordings: RecordingsService, @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
-    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService) {
+    @Optional() private readonly siteWrites?: RecordingSiteWriteBarrierService,
+    @Optional() private readonly historical?: HistoricalSessionService,
+    @Optional() private readonly exports?: RecordingExportJobsService,
+    @Optional() private readonly uploadGrants?: RecordingUploadGrantService,
+    @Optional() private readonly thumbnails?: RecordingThumbnailService) {
     this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
   }
@@ -82,19 +94,13 @@ export class RecordingsDomainService {
   async list(payload: RecordingsListMessage) {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
+    const parsed = parseApiGatewayCommandPayload('recordings.list', {
+      ...payload,
+      tenantId,
+      query: { ...payload.query, page: Number(payload.query?.page ?? 1), limit: Math.min(Number(payload.query?.limit ?? 50), 100) },
+    }) as RecordingsListMessage;
     return this.recordings.list(
-      {
-        page: Number(payload.query?.page ?? 1),
-        limit: Number(payload.query?.limit ?? 50),
-        camera: payload.query?.camera,
-        cameraId: payload.query?.cameraId,
-        cameraResourceId: payload.query?.cameraResourceId,
-        siteId: payload.query?.siteId,
-        order: payload.query?.order,
-        cameraIds: Array.isArray(payload.query?.cameraIds) ? payload.query.cameraIds : undefined,
-        from: payload.query?.from,
-        to: payload.query?.to,
-      },
+      parsed.query,
       tenantId,
       payload.correlationId,
     );
@@ -173,6 +179,7 @@ export class RecordingsDomainService {
       payload.id,
       tenantId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
+      payload.actor,
     );
   }
 
@@ -213,19 +220,31 @@ export class RecordingsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     try {
-      const { deleted, complete } = await this.recordings.purgeTenant(tenantId);
+      const deadline = Date.now() + 20_000;
+      if (!this.siteWrites || !this.historical || !this.exports || !this.uploadGrants || !this.thumbnails) throw new ServiceUnavailableException('Recording purge owners unavailable');
+      await this.siteWrites.beginTenantPurge(tenantId, payload.purgeId);
+      await this.thumbnails.prepareTenantPurge(tenantId, payload.purgeId);
+      const historical = await this.historical.purgeTenant(tenantId, payload.purgeId);
+      const exports = await this.exports.purgeTenant(tenantId, payload.purgeId);
+      if (!exports.complete) return { ok: false, reason: 'recordings_export_purge_incomplete', retryable: true };
+      if (Date.now() >= deadline) return { ok: false, reason: 'recordings_purge_incomplete', retryable: true };
+      const { deleted, complete, deletedIntents = 0, deletedPolicies = 0 } = await this.recordings.purgeTenant(tenantId, payload.purgeId, deadline - Date.now());
       if (!complete) {
         this.logger.warn(
           `recordings.tenant.purge removed ${deleted} rows for tenant ${tenantId} and has more to do; answering retryable`,
         );
         return { ok: false, reason: 'recordings_purge_incomplete', retryable: true };
       }
-      return { ok: true, deleted: { recordings: deleted } };
+      const uploadGrants = await this.uploadGrants.purgeTenant(tenantId, payload.purgeId);
+      const thumbnailJobs = await this.thumbnails.finishTenantPurge(tenantId, payload.purgeId);
+      const barriers = await this.siteWrites.finishTenantPurge(tenantId, payload.purgeId);
+      return { ok: true, deleted: { recordings: deleted, recording_deletion_intents: deletedIntents, recording_retention_policies: deletedPolicies,
+        recording_historical_sessions: historical.sessions, recording_historical_sources: historical.sources,
+        recording_export_jobs: exports.deleted, recording_thumbnail_jobs: thumbnailJobs, recording_site_write_barriers: barriers, recording_upload_grants: uploadGrants } };
     } catch (error) {
+      if (error instanceof RecordingSourceDeletePendingError) return { ok: false, reason: 'recordings_upload_disposition_pending', retryable: true };
       this.logger.error(
-        `recordings.tenant.purge failed for tenant ${tenantId}: ${
-          error instanceof Error ? error.message : 'unknown error'
-        }`,
+        'recordings.tenant.purge incomplete; owner bindings preserved',
       );
       return { ok: false, reason: 'recordings_purge_store_unavailable', retryable: true };
     }

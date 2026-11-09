@@ -106,6 +106,16 @@ spec:
             - name: IAM_SERVICE_TLS_ENABLED
               value: 'true'
 {{- end }}
+            - name: FORENSICS_DISPOSAL_GATEWAY_BASE
+              value: http://api-gateway-core:3001
+            - name: TENANCY_SERVICE_HOST
+              value: tenancy-service
+            - name: TENANCY_SERVICE_PORT
+              value: '7015'
+            - name: TENANCY_SERVICE_TLS_ENABLED
+              value: 'true'
+            - name: INTERNAL_SERVICE_CA_CERT_FILE
+              value: /run/internal-http-pki/internal-http-ca.crt
             - name: REDIS_URL_FILE
               value: /run/secrets/veyviz/REDIS_URL
           envFrom:
@@ -203,6 +213,18 @@ spec:
       ports:
         - { port: 7013, protocol: TCP }
 {{- end }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tenancy-service
+      ports:
+        - { port: 7015, protocol: TCP }
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api-gateway-core
+      ports:
+        - { port: 3001, protocol: TCP }
 {{- if .Values.redisCore.enabled }}
     - to:
         - podSelector:

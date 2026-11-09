@@ -5,6 +5,7 @@ import {
   buildProviderLiveCanaryPlan,
   extractAlertMediaUploadData,
   redactProviderArtifact,
+  resolveProviderCanaryCamera,
 } from './vendor-provider-live-canary.mjs';
 
 const COMPLETE_TENANT = {
@@ -77,7 +78,7 @@ test('provider live canary plan does not require service-client CA as HTTPS serv
   assert.equal(plan.privateTenants[0].serverCaFile, '');
 });
 
-test('provider live canary plan scopes alert type to short and registry camera ids', () => {
+test('provider live canary plan uses only the configured canonical lookup ID', () => {
   const plan = buildProviderLiveCanaryPlan({
     tenants: [
       {
@@ -88,20 +89,29 @@ test('provider live canary plan scopes alert type to short and registry camera i
   });
 
   assert.deepEqual(plan.privateTenants[0].cameraScopeIds, [
-    'cam-03',
     'full-screen-cinemas-ground-cam-03',
   ]);
 });
 
-test('provider live canary plan derives registry camera id from floor plus short id', () => {
+test('provider live canary plan never fabricates camera IDs by concatenating a floor', () => {
   const plan = buildProviderLiveCanaryPlan({
     tenants: [COMPLETE_TENANT],
   });
 
   assert.deepEqual(plan.privateTenants[0].cameraScopeIds, [
     'cam-03',
-    'full-screen-cinemas-ground-cam-03',
   ]);
+});
+
+test('actual canary scope comes from authoritative canonical topology rather than local aliases or configured floor guesses', () => {
+  const plan = buildProviderLiveCanaryPlan({ tenants: [{ ...COMPLETE_TENANT, registryCameraId: 'canonical' }] });
+  const snapshot = { data: { cameras: [{ id: 'canonical', cameraId: 'cam-03', siteId: 'site', agentId: 'actual-agent', zoneId: 'actual-zone' }] } };
+  const resolved = resolveProviderCanaryCamera(plan.privateTenants[0], snapshot);
+  assert.equal(resolved.cameraId, 'canonical'); assert.deepEqual(resolved.cameraScopeIds, ['canonical']);
+  assert.equal(resolved.siteId, 'site'); assert.equal(resolved.floorId, 'actual-agent'); assert.equal(resolved.zoneId, 'actual-zone');
+  assert.throws(() => resolveProviderCanaryCamera(buildProviderLiveCanaryPlan({ tenants: [COMPLETE_TENANT] }).privateTenants[0], snapshot));
+  assert.equal(plan.baseURL, 'https://staging.veyviz.com'); assert.equal(plan.ingestBaseURL, 'https://ingest-staging.veyviz.com/ingest-api');
+  assert.throws(() => buildProviderLiveCanaryPlan({ baseURL: 'https://unapproved.invalid', tenants: [COMPLETE_TENANT] }));
 });
 
 test('provider live canary plan supports matrix recipient env indirection', () => {

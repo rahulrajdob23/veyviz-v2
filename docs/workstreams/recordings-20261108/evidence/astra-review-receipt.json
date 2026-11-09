@@ -1,0 +1,18 @@
+{
+  "reviewer": "gpt-6-astra",
+  "reasoning": "medium",
+  "userExplicitlyRequested": true,
+  "mode": "bounded independent read-only RCA and self-challenged completion plan",
+  "artifacts": [
+    {
+      "artifact": "ASTRA_RCA.md",
+      "sha256": "15dc0661525ae18ede3d4b5ee2087c50ac710b08c8817d85102e99ba41f2ffc8"
+    },
+    {
+      "artifact": "ASTRA_COMPLETION_PLAN.md",
+      "sha256": "48aabbd1f0e39095123f6ba6dc39e89cbcc9111df930d49efe73a353e62b33b5"
+    }
+  ],
+  "implementationOrRuntimeEffects": false,
+  "acceptanceAwarded": false
+}

@@ -694,7 +694,7 @@ const PLATFORM_LIFECYCLE_ACTION_MESSAGES_EN = {
   refusedDelete:
     'This operator account is not allowed to remove a customer. Ask an administrator for the “delete customers” permission.',
   refusedPurge:
-    'This operator account is not allowed to erase a customer’s data. Ask an administrator for the “delete customers” permission.',
+    'This operator account is not allowed to erase a customer’s data. Ask an administrator for the “erase customer data” permission.',
   refusedAcceptVerification:
     'This operator account is not allowed to accept a customer without the final check. Ask an administrator for the “verify customers” permission.',
   rejected: 'This customer cannot be changed this way right now. Nothing changed.',
@@ -809,7 +809,7 @@ const PLATFORM_LIFECYCLE_ACTION_MESSAGES_AR = {
   refusedDelete:
     'هذا الحساب التشغيلي غير مصرّح له بإزالة عميل. اطلب من المسؤول صلاحية «حذف العملاء».',
   refusedPurge:
-    'هذا الحساب التشغيلي غير مصرّح له بمحو بيانات عميل. اطلب من المسؤول صلاحية «حذف العملاء».',
+    'هذا الحساب التشغيلي غير مصرّح له بمحو بيانات عميل. اطلب من المسؤول صلاحية «محو بيانات العملاء».',
   refusedAcceptVerification:
     'هذا الحساب التشغيلي غير مصرّح له بقبول عميل دون الفحص النهائي. اطلب من المسؤول صلاحية «التحقّق من العملاء».',
   rejected: 'لا يمكن تغيير هذا العميل بهذه الطريقة الآن. لم يتغيّر شيء.',

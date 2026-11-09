@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Pool } from 'pg';
+import { openForensicsCloudFixture } from '../persistence/forensics-test-fixture';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { FORENSICS_DB_MIGRATIONS } from '../persistence/forensics-migrations';
 import { ForensicsStore } from '../services/forensics.store';
@@ -7,9 +8,9 @@ import { ForensicsDispatchOutboxStore } from './forensics-outbox.store';
 import { ForensicsDispatchWorker } from '../workers/forensics-dispatch.worker';
 import type { ForensicsSearchRecord } from '../services/forensics.types';
 
-// Run only against a job-owned loopback PostgreSQL instance and disposable database.
+// Run only against the marked, job-owned Cloud PostgreSQL fixture.
 const fixtureUrl = process.env.FORENSICS_TEST_POSTGRES_URL;
-const integration = fixtureUrl ? describe : describe.skip;
+const integration = process.env.RECORDINGS_CLOUD_FIXTURE === '1' || fixtureUrl ? describe : describe.skip;
 
 integration('forensics dispatch PostgreSQL isolation', () => {
   const originalMode = process.env.AI_SERVICE_DEPLOYMENT_MODE;
@@ -23,22 +24,7 @@ integration('forensics dispatch PostgreSQL isolation', () => {
   let outbox: ForensicsDispatchOutboxStore;
 
   beforeAll(async () => {
-    const url = new URL(fixtureUrl!);
-    if (url.protocol !== 'postgresql:' || url.hostname !== '127.0.0.1' || url.search || url.hash ||
-        !/^\/veyviz_e1_test_[a-f0-9]{16,}$/.test(url.pathname)) {
-      throw new Error('Forensics fixture requires a job-owned loopback database named veyviz_e1_test_<hex>');
-    }
-    admin = new Pool({ connectionString: fixtureUrl, max: 1 });
-    const identity = await admin.query<{ db: string; raw_address: string; address: string }>(
-      'SELECT current_database() AS db, inet_server_addr()::text AS raw_address, host(inet_server_addr()) AS address',
-    );
-    const actual = identity.rows[0];
-    console.info(JSON.stringify({ kind: 'forensics-owned-fixture-identity',
-      databaseMatches: actual?.db === url.pathname.slice(1), rawAddress: actual?.raw_address, host: actual?.address }));
-    if (actual?.db !== url.pathname.slice(1) || actual?.address !== '127.0.0.1' ||
-        !['127.0.0.1', '127.0.0.1/32'].includes(actual?.raw_address)) {
-      throw new Error('Forensics fixture database or server identity mismatch');
-    }
+    admin = await openForensicsCloudFixture();
     await admin.query(`CREATE SCHEMA "${schema}"`);
     createdSchema = true;
     pool = new Pool({ connectionString: fixtureUrl, max: 4, options: `-c search_path=${schema}` });

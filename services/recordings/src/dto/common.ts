@@ -5,6 +5,8 @@ export type RecordingListQuery = {
   cameraId?: string;
   cameraResourceId?: string;
   siteId?: string;
+  floorId?: string;
+  zoneId?: string;
   order?: 'startedAt_desc' | 'startedAt_asc';
   from?: number;
   to?: number;

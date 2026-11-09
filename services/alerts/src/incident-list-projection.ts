@@ -6,14 +6,23 @@ export type IncidentListEvent = Pick<
   AlertEntity,
   | 'id'
   | 'tenantId'
+  | 'cameraId'
   | 'ts'
   | 'payload'
   | 'snapshotUrl'
   | 'snapshotBucket'
   | 'snapshotObjectKey'
+  | 'snapshotStoredObject'
+  | 'snapshotUploadGrantId'
+  | 'snapshotContentType'
+  | 'snapshotSizeBytes'
   | 'alertRecordingUrl'
   | 'alertRecordingBucket'
   | 'alertRecordingObjectKey'
+  | 'alertRecordingStoredObject'
+  | 'alertRecordingUploadGrantId'
+  | 'alertRecordingContentType'
+  | 'alertRecordingSizeBytes'
   | 'watchlistPersonId'
   | 'alertTags'
 > & { mongoId: string };
@@ -102,13 +111,25 @@ export function incidentListEvent(
   const media = Object.fromEntries(
     mediaKeys.map((key) => [key, source[key] ?? payload[key]]),
   );
+  // Internal owner projection only. Public serializers emit authorized Gateway paths.
+  const retainedMedia: Partial<IncidentListEvent> = {};
+  for (const kind of ['snapshot', 'alertRecording'] as const) {
+    const reference = kind === 'snapshot' ? alert.snapshotStoredObject : alert.alertRecordingStoredObject;
+    if (!reference) continue;
+    Object.assign(retainedMedia, {
+      [kind + 'StoredObject']: pick(reference as unknown as Record<string, unknown>, ['owner', 'provider', 'bindingId', 'bindingRevision', 'tenantId', 'cameraId', 'bucketName', 'objectKey', 'version']),
+      ...pick(source, [kind + 'UploadGrantId', kind + 'ContentType', kind + 'SizeBytes']),
+    });
+  }
   return {
     id,
     tenantId: alert.tenantId,
+    cameraId: alert.cameraId,
     ts: alert.ts,
     mongoId: mongoId.toLowerCase(),
     payload: incidentListPayload(payload, alert.type, alert.typeLabel),
     ...pick(media, mediaKeys),
+    ...retainedMedia,
     ...pick(source, ['watchlistPersonId']),
     ...(alert.alertTags ? { alertTags: alert.alertTags } : {}),
   };

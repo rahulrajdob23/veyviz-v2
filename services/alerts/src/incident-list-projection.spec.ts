@@ -87,3 +87,16 @@ it('retains the Mongo identity needed for timestamp ties and existing media auth
     alertRecordingObjectKey: 'tenants/tenant-a/a.mp4',
   });
 });
+
+it('retains canonical camera and versioned provider facts internally without importing capability fields', () => {
+  const reference = { owner: 'alerts', provider: 's3', bindingId: 'archive', bindingRevision: 'r2', tenantId: 'tenant-a', cameraId: 'camera-a',
+    objectKey: 'tenants/tenant-a/alerts/event-a/grant-a/snapshot.jpg', version: 'version-a', nativeSession: { uploadId: 'private' }, sourceUrl: 'https://private.invalid' };
+  const event = incidentListEvent({ _id: new Types.ObjectId(), id: 'event-a', tenantId: 'tenant-a', cameraId: 'camera-a', ts: 123, type: 'intrusion',
+    snapshotStoredObject: reference, snapshotUploadGrantId: 'grant-a', snapshotContentType: 'image/jpeg', snapshotSizeBytes: 3 } as unknown as AlertEntity & { _id: Types.ObjectId }, 'event-a', {
+      snapshotStoredObject: { provider: 'caller-value' }, snapshotSizeBytes: 999,
+    });
+  expect(event).toMatchObject({ cameraId: 'camera-a', snapshotStoredObject: { owner: 'alerts', provider: 's3', bindingId: 'archive', bindingRevision: 'r2', version: 'version-a' },
+    snapshotUploadGrantId: 'grant-a', snapshotContentType: 'image/jpeg', snapshotSizeBytes: 3 });
+  expect(event?.snapshotStoredObject).not.toHaveProperty('nativeSession');
+  expect(event?.snapshotStoredObject).not.toHaveProperty('sourceUrl');
+});

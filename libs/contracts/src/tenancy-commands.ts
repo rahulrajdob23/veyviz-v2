@@ -93,11 +93,9 @@ export const PLATFORM_TENANT_ID = 'platform' as const;
  * at the door — the purge refuses when the tenant's own `tenant.delete` operation names the same
  * actor — so one operator cannot approve their own purge and no operation row is opened when they try.
  *
- * IT CARRIES NO NEW PERMISSION KEY. `platform.tenants.delete` gates both halves, deliberately: a new
- * key would need a catalogue entry, an IAM canonical entry and a grant on the operator role, so until
- * that whole chain deployed NOBODY could purge anything — including the customers already sitting in
- * `DELETION_REQUESTED`. The second-person rule is what makes the second half a distinct authorisation,
- * and it needs no deploy to be true.
+ * Physical purge requires the separately assignable explicit-only `platform.tenants.purge`.
+ * Nonphysical offboarding retains `platform.tenants.delete`. The Gateway and Tenancy owner
+ * bind the purge assertion to the command, target, principal and existing second-person control.
  *
  * WHAT IT ACTUALLY DOES is walk `TENANT_PURGE_COMMANDS` below, one owner service at a time, recording
  * each owner's answer as its own step on the operation timeline. That list still has almost no handler
@@ -141,12 +139,40 @@ export const TENANCY_OWNER_COMMANDS = [
   'tenancy.tenant.modules.compose',
   'tenancy.tenant.plan-features.get',
   'tenancy.tenant.purge',
+  'tenancy.tenant.purge_authorize_owner',
+  'tenancy.tenant.recording_write_authorize',
   'tenancy.tenant.reactivate',
   'tenancy.tenant.retry',
   'tenancy.tenant.suspend',
 ] as const;
 
 export type TenancyOwnerCommand = (typeof TENANCY_OWNER_COMMANDS)[number];
+
+/** Fresh owner admission for one persisted, approved physical purge operation. */
+export interface TenancyPurgeOwnerAuthorizationRequest {
+  tenantId: 'platform';
+  targetTenantId: string;
+  purgeId: string;
+  owner: 'recordings' | 'alerts' | 'forensics';
+  internalToken: string;
+}
+export interface TenancyPurgeOwnerAuthorizationResponse {
+  allowed: boolean;
+  reasonCode?: string;
+  authorizedUntil?: number;
+}
+export interface TenancyRecordingWriteAuthorizationRequest {
+  tenantId: 'platform';
+  targetTenantId: string;
+  internalToken: string;
+}
+export interface TenancyRecordingWriteAuthorizationResponse {
+  allowed: boolean;
+  state?: 'ACTIVE';
+  authorizedUntil?: number;
+}
+
+
 
 /**
  * The tenant lifecycle state machine, exactly as pack 01 WI-2 specifies it.
@@ -1186,6 +1212,9 @@ export const TENANT_PURGE_SURVIVORS = ['policy-audit', 'tenancy'] as const;
  * delegate fails. Do not hand-maintain this list against memory — the gate reads the authority file.
  */
 export const TENANT_PURGE_COMMANDS = [
+  // Drain recording readers/exports while their source mappings and device certificates
+  // can still authenticate physical closure. Certificate deletion must follow this owner.
+  'recordings.tenant.purge',
   'alerts.tenant.purge',
   'analytics.tenant.purge',
   'device-identity.tenant.purge',
@@ -1195,7 +1224,6 @@ export const TENANT_PURGE_COMMANDS = [
   'lpr.tenant.purge',
   'mobile-experience.tenant.purge',
   'operations-ledger.tenant.purge',
-  'recordings.tenant.purge',
   'reports.tenant.purge',
   'topology.tenant.purge',
   'watchlist.tenant.purge',
@@ -1248,7 +1276,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
   Record<TenantPurgeCommand, readonly string[]>
 > = {
   // Workspace fields are unset on retained incidents; the minimal tenant fence is retained, not counted as a document deletion.
-  'alerts.tenant.purge': ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords'],
+  'alerts.tenant.purge': ['alerts', 'alertTypes', 'taxonomyOperations', 'alertTriageReceipts', 'alertPreferences', 'alertPreferenceReceipts', 'alertsWorkflowOutbox', 'alertsResponsePolicyRecords', 'alert_media_upload_grants'],
   // 'analyticsRollups' was here until 2026-08-19 and had no model and no collection anywhere in
   // the analytics service; the handler returned a hard-coded 0 to satisfy the reply-shape check.
   // Declaration, purge list and handler now agree on something true (pack-14 ADR-009 decision 7).
@@ -1294,7 +1322,7 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'visits',
     'alertTriageTransitions',
   ],
-  'recordings.tenant.purge': ['recordings'],
+  'recordings.tenant.purge': ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions', 'recording_historical_sources', 'recording_export_jobs', 'recording_site_write_barriers', 'recording_upload_grants', 'recording_thumbnail_jobs'],
   'reports.tenant.purge': ['reportSettings', 'reports', 'reportRuns'],
   // THE LAST THREE ARE `runtime-config`'s, NOT TOPOLOGY'S, and they are here because that authority
   // declares `tenantPurgeDelegatedTo: 'topology'` — see the header on `TENANT_PURGE_COMMANDS`. The

@@ -1,3 +1,4 @@
+import { ForensicsEvidenceNativeInitializeSchema, ForensicsEvidenceNativeIssuedSchema, ForensicsEvidenceNativeBeginCompleteSchema, ForensicsEvidenceNativeReceiptSchema } from '@veyviz/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -62,7 +63,7 @@ import { requireInternalServiceJwt, type InternalMessage } from '../internal-ser
 import type { InternalServiceJwtClaims } from '../internal-service-jwt';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { ForensicsStore, retryablePersonIds } from '../../services/forensics.store';
-import { reserveEvidenceUpload, lookupEvidenceUpload, completeEvidenceUpload, assertUploadedCallbackEvidence } from '../../services/forensics-evidence-upload';
+import { reserveEvidenceUpload, lookupEvidenceUpload, completeEvidenceUpload, assertUploadedCallbackEvidence, initializeEvidenceNativeUpload, issueEvidenceNativeUpload, beginEvidenceNativeCompletion, settleEvidenceNativeCompletion, evidenceNativeMetadata } from '../../services/forensics-evidence-upload';
 import { AiInboxStore } from '../../services/ai-inbox.store';
 import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
 import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
@@ -558,7 +559,7 @@ export class ForensicsDomainService {
 
   async getSearch(
     payload: SearchLookupMessage,
-  ): Promise<{ data: ForensicsPublicProjection | null; media?: {tenantId: string; bucket: string; objectKey: string} }> {
+  ): Promise<{ data: ForensicsPublicProjection | null; media?: Awaited<ReturnType<ForensicsOwnerFacade['readEvidence']>> }> {
     const claims = await requireInternalServiceJwt(payload, {
       expectedPurpose: 'forensics.searches.get',
     });
@@ -646,31 +647,35 @@ export class ForensicsDomainService {
     return { data: publicStatus };
   }
 
-  async evidenceUpload(payload: CallbackMessage, operation: 'reserve' | 'lookup' | 'complete') {
+  async evidenceUpload(payload: CallbackMessage, operation: 'reserve' | 'lookup' | 'initialize' | 'issued' | 'begin-complete' | 'settle' | 'complete') {
     const claims = await requireInternalServiceJwt(payload, { expectedPurpose: `forensics.evidence-upload.${operation}` });
     const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
     this.rejectPrincipalMismatch(payload.authContext, principal);
     this.facade.assertCallbackIdentity(tenantId, principal);
     const clientId = this.facade.configuredCallbackClient(tenantId)!;
-    const raw = payload.body as { lookup?: unknown; metadata?: unknown } | undefined;
-    const request = operation === 'reserve' ? ForensicsEvidenceUploadRequestSchema.parse(payload.body) : undefined;
-    const lookup = request ?? ForensicsEvidenceUploadLookupSchema.parse(operation === 'complete' ? raw?.lookup : payload.body);
-    if (operation === 'complete') {
-      const completion = z.object({ lookup: ForensicsEvidenceUploadLookupSchema, metadata: ForensicsEvidenceObjectMetadataSchema }).strict().parse(payload.body);
-      let grant: ForensicsEvidenceUploadGrant | undefined;
-      const updated = await this.store.updateSearch(tenantId, lookup.searchId, (record) => {
-        grant = lookupEvidenceUpload(record, lookup, clientId);
-        completeEvidenceUpload(grant, completion.metadata);
-        return record;
-      });
-      if (!updated || !grant) throw new NotFoundException('Forensics search not found');
-      return { data: grant };
-    }
+    const parsed = operation === 'reserve' ? ForensicsEvidenceUploadRequestSchema.parse(payload.body) :
+      operation === 'lookup' ? ForensicsEvidenceUploadLookupSchema.parse(payload.body) :
+      operation === 'initialize' ? ForensicsEvidenceNativeInitializeSchema.parse(payload.body) :
+      operation === 'issued' ? ForensicsEvidenceNativeIssuedSchema.parse(payload.body) :
+      operation === 'begin-complete' ? ForensicsEvidenceNativeBeginCompleteSchema.parse(payload.body) : ForensicsEvidenceNativeReceiptSchema.parse(payload.body);
+    const lookup = 'lookup' in parsed ? parsed.lookup : parsed;
     let grant: ForensicsEvidenceUploadGrant | undefined;
-    const updated = await this.store.updateSearch(tenantId, lookup.searchId, (record) => {
-      grant = request ? reserveEvidenceUpload(record, request, clientId) : lookupEvidenceUpload(record, lookup, clientId);
+    const updated = await this.store.updateSearch(tenantId, lookup.searchId, record => {
+      grant = operation === 'reserve' ? reserveEvidenceUpload(record, ForensicsEvidenceUploadRequestSchema.parse(parsed), clientId)
+        : lookupEvidenceUpload(record, lookup, clientId);
+      if (operation === 'initialize') initializeEvidenceNativeUpload(grant, ForensicsEvidenceNativeInitializeSchema.parse(parsed).attemptId);
+      if (operation === 'issued') {
+        const input = ForensicsEvidenceNativeIssuedSchema.parse(parsed);
+        issueEvidenceNativeUpload(grant, input.attemptId, input.session);
+      }
+      if (operation === 'begin-complete') beginEvidenceNativeCompletion(grant, ForensicsEvidenceNativeBeginCompleteSchema.parse(parsed).operationId);
+      if (operation === 'settle' || operation === 'complete') {
+        const input = ForensicsEvidenceNativeReceiptSchema.parse(parsed);
+        settleEvidenceNativeCompletion(grant, input.operationId, input.receipt);
+        if (operation === 'complete') completeEvidenceUpload(grant, evidenceNativeMetadata(grant));
+      }
       return record;
-    });
+    }, { evidenceWrite: true });
     if (!updated || !grant) throw new NotFoundException('Forensics search not found');
     return { data: grant };
   }
@@ -839,7 +844,7 @@ export class ForensicsDomainService {
       expectedPurpose: 'forensics.tenant.purge',
     });
     const { tenantId } = this.bindVerifiedContext(payload, claims);
-    return this.tenantPurge.purgeTenant(tenantId);
+    return this.tenantPurge.purgeTenant(tenantId, payload.purgeId);
   }
 
   private buildTask(person: ForensicsSearchPerson, nowIso: string): ForensicsSearchTask {

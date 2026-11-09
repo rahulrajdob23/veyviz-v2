@@ -6,6 +6,7 @@ import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
  * Restated here on purpose: `readPurgeResult` on the driver side refuses a success reply that does
  * not name every one of these, so a handler that quietly stops reporting one goes red here first.
  */
+const authority = { send: jest.fn(async () => ({ allowed: true, authorizedUntil: Date.now() + 20000 })) };
 const OWNED_COLLECTIONS = [
   'forensicsAiJobs',
   'forensicsAiNotices',
@@ -39,7 +40,10 @@ function makeFakeDb(input: {
     const normalized = sql.replace(/\s+/g, ' ').trim();
     if (
       normalized.startsWith('SELECT pg_advisory_xact_lock') ||
-      normalized.startsWith('INSERT INTO forensics_ai_tenant_fences')
+      normalized.startsWith('INSERT INTO forensics_ai_tenant_fences') ||
+      normalized === 'SELECT search_id FROM forensics_searches WHERE tenant_id=$1 ORDER BY search_id FOR UPDATE' ||
+      normalized === 'SELECT search_id,task_id,task_json FROM forensics_search_tasks WHERE tenant_id=$1 ORDER BY task_id' ||
+      normalized.startsWith('SELECT result_json AS media_json FROM forensics_search_results WHERE tenant_id=$1')
     )
       return { rows: [], rowCount: 0 };
     const match = normalized.match(
@@ -73,7 +77,7 @@ describe('forensics.tenant.purge', () => {
       forensics_ai_notices: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
       forensics_ai_execution_configurations: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
     });
-    const result = await new ForensicsTenantPurgeService(db as never).purgeTenant('tenant-a');
+    const result = await new ForensicsTenantPurgeService(db as never, authority as never).purgeTenant('tenant-a', 'purge-test');
     expect(result).toEqual({
       ok: true,
       deleted: {
@@ -103,9 +107,9 @@ describe('forensics.tenant.purge', () => {
         { tenant_id: 'tenant-b' },
       ],
     });
-    const service = new ForensicsTenantPurgeService(db as never);
+    const service = new ForensicsTenantPurgeService(db as never, authority as never);
 
-    const result = await service.purgeTenant('tenant-a');
+    const result = await service.purgeTenant('tenant-a', 'purge-test');
 
     expect(result).toEqual({
       ok: true,
@@ -132,9 +136,9 @@ describe('forensics.tenant.purge', () => {
       forensics_dispatch_outbox: [{ tenant_id: 'tenant-a' }],
       forensics_searches: [],
     });
-    const service = new ForensicsTenantPurgeService(db as never);
+    const service = new ForensicsTenantPurgeService(db as never, authority as never);
 
-    const result = await service.purgeTenant('tenant-a');
+    const result = await service.purgeTenant('tenant-a', 'purge-test');
 
     expect(result.ok).toBe(true);
     expect(Object.keys((result as { deleted: Record<string, number> }).deleted).sort()).toEqual(
@@ -147,10 +151,10 @@ describe('forensics.tenant.purge', () => {
       forensics_dispatch_outbox: [{ tenant_id: 'tenant-a' }],
       forensics_searches: [{ tenant_id: 'tenant-a' }],
     });
-    const service = new ForensicsTenantPurgeService(db as never);
+    const service = new ForensicsTenantPurgeService(db as never, authority as never);
 
-    const first = await service.purgeTenant('tenant-a');
-    const second = await service.purgeTenant('tenant-a');
+    const first = await service.purgeTenant('tenant-a', 'purge-test');
+    const second = await service.purgeTenant('tenant-a', 'purge-test');
 
     expect(first).toEqual({
       ok: true,
@@ -177,7 +181,7 @@ describe('forensics.tenant.purge', () => {
 
   it('refuses rather than deletes when the tenant id is missing', async () => {
     const { db, query } = makeFakeDb({ forensics_dispatch_outbox: [], forensics_searches: [] });
-    const service = new ForensicsTenantPurgeService(db as never);
+    const service = new ForensicsTenantPurgeService(db as never, authority as never);
 
     await expect(service.purgeTenant('  ')).resolves.toEqual({
       ok: false,
@@ -192,11 +196,23 @@ describe('forensics.tenant.purge', () => {
         throw new Error('connection lost');
       }),
     };
-    const service = new ForensicsTenantPurgeService(db as never);
+    const service = new ForensicsTenantPurgeService(db as never, authority as never);
 
-    await expect(service.purgeTenant('tenant-a')).resolves.toEqual({
+    await expect(service.purgeTenant('tenant-a', 'purge-test')).resolves.toEqual({
       ok: false,
-      reason: 'forensics_purge_store_unavailable',
+      reason: 'forensics_purge_store_or_media_unavailable',
+      retryable: true,
     });
+  });
+});
+
+
+describe('Forensics purge authority', () => {
+  it('does not read or mutate SQL without a current persisted operator proof', async () => {
+    const { db, query } = makeFakeDb({ forensics_dispatch_outbox: [], forensics_searches: [] });
+    const denied = { send: jest.fn(async () => ({ allowed: false })) };
+    expect(await new ForensicsTenantPurgeService(db as never, denied as never).purgeTenant('tenant-a', 'purge-denied'))
+      .toEqual({ ok: false, reason: 'forensics_purge_not_authorized', retryable: true });
+    expect(query).not.toHaveBeenCalled();
   });
 });
