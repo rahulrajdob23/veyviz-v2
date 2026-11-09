@@ -9,7 +9,7 @@ const bounds=z.object({lower:time,upper:time}).strict().refine(value=>value.lowe
 const factSchema=z.object({id:ref,payloadHash:hash,selectorId:ref,occurrenceId:ref,tenantId:ref,registryId:ref,
   locationHash:hash,sourceId:ref,sourceKind:z.enum(['rule','alert_type','external_alert','ledger_overdue']),sourceRevision:ref,
   domainClass:z.enum(['operational','security','health']),ruleRevisionId:ref.optional(),predicateIndex:z.number().int().min(0).max(15).optional(),
-  entityKey:ref.optional(),caseCorrelationKey:ref.optional(),producerId:ref.optional(),onset:bounds,kind:z.enum(['point','state']),
+  entityKey:ref.optional(),caseCorrelationKey:ref.optional(),producerId:ref.optional(),onset:bounds.nullable(),kind:z.enum(['point','state']),
   stateCoverage:z.object({through:time,throughInclusive:z.boolean(),proofRef:ref}).strict().optional()}).strict();
 const completenessSchema=z.object({selectorId:ref,sourceId:ref,registryId:ref,scopeHash:hash,sourceContract:ref,sourceRevision:ref,
   epoch:ref,checkpointId:ref,proofRef:ref,entityKey:ref.optional(),caseCorrelationKey:ref.optional(),gapFree:z.literal(true),clockErrorMs:time,

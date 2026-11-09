@@ -4,6 +4,7 @@ import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import {policyHash} from './response-policy.contract';
 import { ResponsePolicyFollowUpAuthorizer } from './response-policy-follow-up-authorizer';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
+import {isV2GenericPointNoEffectShape} from './response-policy-v2-generic-shape';
 
 /** Configuration-only authority bound to the verified Gateway envelope for one request. */
 export class ResponsePolicyConfigAuthority implements PolicyAuthority {
@@ -25,9 +26,11 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
   }
   async validateFollowUpPublicationV2(_tx:PolicyTransaction,_actorRef:string,_policy:ResponsePolicyV2){return false;}
   async validatePublicationV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
-    return actorRef===this.scope.actorRef&&policy.tenantId===this.scope.tenantId&&policy.state==='published'&&
-      !!this.runtime&&typeof this.runtime.currentV2==='function'&&typeof this.topology.allowsNativeOccurrenceV2==='function'&&
-      await this.topology.allowsNativeOccurrenceV2(policy,this.scope.allowedCameraIds,actorRef,tx)&&
+    if(actorRef!==this.scope.actorRef||policy.tenantId!==this.scope.tenantId||policy.state!=='published'||!this.runtime||typeof this.runtime.currentV2!=='function')return false;
+    const allowed=isV2GenericPointNoEffectShape(policy)?
+      await this.topology.allowsGenericPointV2(policy,this.scope.allowedCameraIds,actorRef,tx):
+      typeof this.topology.allowsNativeOccurrenceV2==='function'&&await this.topology.allowsNativeOccurrenceV2(policy,this.scope.allowedCameraIds,actorRef,tx);
+    return allowed&&
       await this.runtime.currentV2(policy.tenantId,policy,tx,this.scope.allowedCameraIds);
   }
 

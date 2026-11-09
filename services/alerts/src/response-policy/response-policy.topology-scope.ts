@@ -1,3 +1,4 @@
+import {GENERIC_CAMERA_AUTHORITY_COMMANDS,GenericCameraAuthorityEnrollV1Schema,GenericCameraAuthorityAckV1Schema} from '@veyviz/contracts/dist/generic-camera-authority-v1';
 import {PolicyLocationMembershipResultV1Schema,PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 import { readFileSync } from 'node:fs';
 import type { ClientProxy } from '@nestjs/microservices';
@@ -11,6 +12,7 @@ import {POLICY_LOCATION_COMMANDS,PolicyLocationCurrentRequestV1Schema,PolicyLoca
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import type {PolicyTransaction} from './response-policy.contract';
+import {isV2GenericPointNoEffectShape} from './response-policy-v2-generic-shape';
 type Projection=z.infer<typeof MeasurementConfigProjectionV2Schema>;
 
 const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: z.string(), cameraId: z.string(),
@@ -31,7 +33,7 @@ export class ResponsePolicyTopologyScope {
 
   bindNotificationRoutes(routes:NonNullable<ResponsePolicyTopologyScope['routes']>){if(this.routes&&this.routes!==routes)throw new Error('response_policy_routes_already_bound');this.routes=routes;}
 
-  private async read(command: string, payload: Record<string, unknown>): Promise<unknown> {
+  private async read(command: string, payload: Record<string, unknown>, timeoutMs=5000): Promise<unknown> {
     const tokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
     let internalToken: string | undefined;
     try { internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : process.env.INTERNAL_SERVICE_TOKEN?.trim(); }
@@ -40,8 +42,17 @@ export class ResponsePolicyTopologyScope {
     this.client ??= createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'], defaultHost: 'topology-service' });
     try {
-      return await firstValueFrom(this.client.send<unknown>({ cmd: command }, { ...payload, internalToken }).pipe(timeout(5000)));
+      return await firstValueFrom(this.client.send<unknown>({ cmd: command }, { ...payload, internalToken }).pipe(timeout(timeoutMs)));
     } catch { throw new Error('response_policy_unavailable'); }
+  }
+
+  /** Controlled owner preflight; never called from a Mongo transaction or a read route. */
+  async enrollGenericCamera(tenantId:string,registryId:string,actorId:string,allowedCameraIds:ReadonlySet<string>){
+    const input=GenericCameraAuthorityEnrollV1Schema.parse({version:1,tenantId,registryId,actorType:'user',actorId,
+      permissionId:'alerts.response_policies.configure',allowedCameraIds:[...allowedCameraIds].sort()});
+    const ack=GenericCameraAuthorityAckV1Schema.parse(await this.read(GENERIC_CAMERA_AUTHORITY_COMMANDS.enroll,input,30000));
+    if(ack.tenantId!==tenantId||ack.requestHash!==ruleEpisodeHash(input)||ack.members.length!==1||ack.members[0].registryId!==registryId||ack.members[0].state!=='confirmed'||ack.members[0].result==='stale')throw new Error('response_policy_unavailable');
+    return ack;
   }
 
   currentSourceDefinition(policy:ResponsePolicyV1,sourceId:string,allowed:ReadonlySet<string>){return this.externalSources?.definition?.(policy.tenantId,sourceId,allowed)??Promise.resolve(null);}
@@ -240,8 +251,18 @@ export class ResponsePolicyTopologyScope {
     return !!second&&policyHash(first)===policyHash(second);
   }
 
+  /** Catalog identity and camera scope remain current; provider readiness is the runtime capability. */
+  async allowsGenericPointV2(policy:ResponsePolicyV2,allowedCameraIds:ReadonlySet<string>,actorRef:string,tx?:PolicyTransaction){
+    return isV2GenericPointNoEffectShape(policy)&&await this.allowsV2(policy,allowedCameraIds,true,actorRef,tx,false);
+  }
+
   /** Background current membership uses an actual stored published policy, never a human actor alias. */
-  async publishedSourceLocationCurrent(policy:ResponsePolicyV1,storedLocation?:unknown){
+  async publishedSourceLocationCurrent(policy:ResponsePolicyV1|ResponsePolicyV2,storedLocation?:unknown){
+    if(policy.schemaVersion==='responsePolicyV2'&&policy.location.kind==='camera'){
+      const camera=await this.currentCameraContext(policy.tenantId,policy.location.id);
+      return !!camera&&camera.siteId===policy.location.siteId&&policy.location.revision===`camera-scope:${ruleEpisodeHash(camera)}`&&
+        policy.selectors.every(selector=>selector.registryIds.every(id=>id===camera.registryId));
+    }
     if(policy.location.kind==='named_location'){
       const parsed=PolicyLocationV1Schema.safeParse(storedLocation);if(!parsed.success)return false;const location=parsed.data;
       const proof=PolicyLocationMembershipResultV1Schema.safeParse(await this.read(POLICY_LOCATION_COMMANDS.verify,{purpose:'published_policy_membership',tenantId:policy.tenantId,

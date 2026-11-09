@@ -14,6 +14,9 @@ import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy
 import {PolicyFactSchema,policyHash,type PolicyTransaction,type ResponsePolicyV1,type CaseState,type ActionableFact} from './response-policy.contract';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import type {ResponsePolicyV2EvidenceCut} from './response-policy-v2-evidence.owner';
+import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema} from './response-policy-v2-generic-admission';
+import {sourceControlPolicyId} from '../notification-decisions/source-owner/notification-source-owner.contract';
+import type {SourceActionableReference} from '../notification-decisions/notification-decisions.contract';
 
 const unavailable=()=>new ServiceUnavailableException('response_result_projection_unavailable');
 const displaySchema=z.object({eventName:z.string().min(1).max(200),locationName:z.string().max(200).optional(),
@@ -25,7 +28,7 @@ export class ResponsePolicyResultProjection{
   private readonly rows:Model<ResponsePolicyRecord>;private readonly incidents:Model<AlertIncidentEntity>;
   private readonly alerts:Model<AlertEntity>;private readonly generations:Model<AlertTriageGenerationEntity>;
   private readonly outbox:Model<AlertsWorkflowOutboxEntity>;
-  constructor(private readonly connection:Connection,private readonly source?:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>){
+  constructor(private readonly connection:Connection,private readonly source?:Pick<MongoNotificationSourceOwner,'readCurrentInSession'|'readRetainedGenericInSession'>){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);
     this.alerts=connection.model<AlertEntity>(AlertEntity.name);this.generations=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);this.outbox=connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL);
     if([this.rows,this.incidents,this.alerts,this.generations,this.outbox].some(model=>model.db!==connection))throw unavailable();
@@ -63,6 +66,26 @@ export class ResponsePolicyResultProjection{
       const selected:ResponseExplanationFact[]=[];
       const staffAnchors:Array<{fact:ReturnType<typeof PolicyFactSchema.parse>;source:AlertEntity;incident:AlertIncidentEntity}>=[];
       for(const id of actionable.factIds){
+        const generic=policy.schemaVersion==='responsePolicyV2'?cut?.context.facts.find(value=>value.id===id&&value.sourceKind==='alert_type'):undefined;
+        if(generic){
+          const mapped=cut!.facts.filter(value=>value.factId===id),accepted=state.v2?.acceptedFacts.filter(value=>value.id===id&&value.payloadHash===generic.payloadHash);
+          const row=await this.rows.findOne({tenantId:policy.tenantId,policyId:sourceControlPolicyId(policy.tenantId),kind:GENERIC_EVENT_ADMISSION_KIND,key:id}).session(session).lean().exec();
+          const receipt=GenericEventAdmissionReceiptSchema.safeParse(row?.data);
+          if(!this.source||!receipt.success||receipt.data.reference.kind!=='source_actionable'||mapped.length!==1||accepted?.length!==1||
+            receipt.data.reference.id!==id||receipt.data.reference.hash!==generic.payloadHash||!cut!.context.retainedFactHashes.has(generic.payloadHash)||
+            mapped[0].payloadHash!==generic.payloadHash||mapped[0].registryId!==generic.registryId||mapped[0].incidentId!==receipt.data.incidentId)throw unavailable();
+          const sourceFact=await this.source.readRetainedGenericInSession(session,receipt.data.reference as SourceActionableReference),admission=receipt.data.admission;
+          if(!sourceFact||sourceFact.origin||sourceFact.edge!=='exact_type'||sourceFact.eventId!==admission.eventId||
+            sourceFact.occurredAt!==admission.occurredAtMs||sourceFact.incidentId!==receipt.data.incidentId||sourceFact.registryId!==generic.registryId)throw unavailable();
+          const source=await this.alerts.findOne({tenantId:policy.tenantId,id:sourceFact.eventId,incidentId:sourceFact.incidentId,cameraId:sourceFact.registryId}).session(session).lean().exec();
+          const incident=await this.incidents.findOne({tenantId:policy.tenantId,id:sourceFact.incidentId,cameraId:sourceFact.registryId}).session(session).lean().exec();
+          if(!source||!incident||source.severity!==sourceFact.severity||admission.receivedAtMs<admission.occurredAtMs)throw unavailable();
+          const label=source.typeLabel?.trim()||source.type||incident.type;if(!label)throw unavailable();
+          selected.push({id,incidentId:sourceFact.incidentId,eventId:sourceFact.eventId,registryId:sourceFact.registryId,sourceId:generic.sourceId,
+            eventName:label,sourceAt:admission.occurredAtMs,confirmedAt:admission.receivedAtMs,receivedAt:admission.receivedAtMs,
+            sourceTimeAssurance:admission.assurance==='bounded'?'producer_reported_bounded':'producer_reported_unverified',originalSeverity:sourceFact.severity});
+          continue;
+        }
         const fact=PolicyFactSchema.parse(await tx.get('verified-fact',id));
         const retained=policy.schemaVersion==='responsePolicyV2'
           ? !!cut&&state.v2?.acceptedFacts.some(value=>value.id===id&&value.payloadHash===policyHash(fact))&&
@@ -88,7 +111,8 @@ export class ResponsePolicyResultProjection{
       if(policyHash(registryIds)!==policyHash([...actionable.registryIds].sort())||policyHash(incidentIds)!==policyHash([...actionable.incidentIds].sort()))throw unavailable();
       const severity=[actionable.severity,...selected.map(fact=>fact.originalSeverity)].sort((a,b)=>severityRank(b)-severityRank(a))[0];
       const view=ResponsePolicyResultV1Schema.parse({version:1,decisionId:actionable.id,tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,
-        caseId:state.id,stageId:actionable.stageId,state:'active',severity,occurredAt:actionable.occurredAt,policyName:policy.name??'Response policy',
+        caseId:state.id,stageId:actionable.stageId,state:'active',severity,occurredAt:actionable.occurredAt,
+        ...(policy.schemaVersion==='responsePolicyV2'&&state.v2?.committedStages[actionable.stageId]?.timeKind==='unknown'?{occurredAtAuthority:'owner_decision' as const}:{}),policyName:policy.name??'Response policy',
         ...(policy.staffInstruction?{staffInstruction:policy.staffInstruction}:{}),explanation:policy.schemaVersion==='responsePolicyV2'
           ? formatResponsePolicyV2Explanation(policy,actionable.stageId,selected,actionable.kind)
           : formatResponsePolicyExplanation(policy,actionable.stageId,selected,actionable.kind),registryIds,incidentIds,

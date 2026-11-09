@@ -46,4 +46,14 @@ describe('AgentsService ownership routing', () => {
       expect.objectContaining({ tenantId: 'tenant-a', thresholdMs: 15000 }),
     );
   });
+  it('forwards the real actor context with the operation-specific permission',async()=>{
+    const service=new AgentsService(),send=jest.fn().mockReturnValue(of({}));
+    (service as any).topologyClient={send};
+    const user={sub:'human-a',principalType:'user',principalIds:['group-a']} as never;
+    await firstValueFrom(service.register({id:'agent-a'},'tenant-a',user,'203.0.113.1'));
+    expect(send).toHaveBeenLastCalledWith({cmd:'agents.create'},expect.objectContaining({authContext:{principalType:'user',principalIds:['human-a','group-a'],permissionId:'topology.agents.write',sourceIp:'203.0.113.1'}}));
+    await firstValueFrom(service.remove('agent-a','tenant-a',user,'203.0.113.1'));
+    expect(send).toHaveBeenLastCalledWith({cmd:'agents.delete'},expect.objectContaining({authContext:{principalType:'user',principalIds:['human-a','group-a'],permissionId:'topology.agents.delete',sourceIp:'203.0.113.1'}}));
+  });
+
 });

@@ -17,6 +17,7 @@ import { AlertFilterSheet } from './components/AlertFilterSheet';
 import type { Dispatch, SetStateAction } from 'react';
 import { buildSeverityChips, NO_ALERT_FACETS, NO_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
 import { humanizeKey, resolveAlertSearchTypeAliases } from './alertProjection';
+import { projectPolicyResults } from './policyResultProjection';
 
 export type IncidentListParams = { view: 'incidents'; windowIntent?: 'today' | 'absolute'; entryRevision?: number; from?: number; to?: number; timeBasis?: 'detection_event_time' | 'last_seen'; status?: 'active'; siteId?: string; cameraId?: string; returnTab?: 'Home' };
 
@@ -89,11 +90,22 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
     <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={t('incidentUnavailable')} emptyBody={t('incidentOutsideScope')}>
       {incident => {
         const projected = projectIncident(incident, services.names, t, locale);
+        const policy = projectPolicyResults(incident, incidentId);
+        const uncertainOrder = policy.unavailable || policy.results.some(result => result.orderUncertain);
         return <View style={{ gap: theme.spacing.md }}>
         <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section }}>{projected?.alert.title ?? t('needsReview')}</Text>
         {projected?.originalDetails.map(text => <Text key={text} style={{ color: theme.color.text2 }}>{t('originalText', { text })}</Text>)}
-        <Text style={{ color: theme.color.text2 }}>{projected?.timeRange ?? t('incidentTimeUnavailable')}</Text>
+        <Text style={{ color: theme.color.text2 }}>{uncertainOrder ? t('policySourceOrderUnknown') : projected?.timeRange ?? t('incidentTimeUnavailable')}</Text>
         <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? t('detections', { count: incident.detectionCount }) : t('detectionCountUnavailable')}</Text>
+        {policy.unavailable ? <Text style={{ color: theme.color.text2 }}>{t('policyResultUnavailable')}</Text> : null}
+        {policy.results.map(result => <View key={result.decisionId} style={{ gap: theme.spacing.sm }}>
+          <Text style={{ color: theme.color.text }}>{t('policyResultName', { name: result.policyName })}</Text>
+          <Text style={{ color: theme.color.text2 }}>{t(result.ownerDecision ? 'policyDecisionTime' : 'policyResponseTime', { time: new Date(result.occurredAt).toLocaleString(locale) })}</Text>
+          {result.facts.map(fact => <View key={fact.id}>
+            <Text style={{ color: theme.color.text2 }}>{t(fact.assurance ? 'policySourceTime' : 'policyLegacySourceTime', { name: fact.eventName, time: new Date(fact.sourceAt).toLocaleString(locale) })}</Text>
+            <Text style={{ color: theme.color.text2 }}>{t(fact.assurance === 'producer_reported_unverified' ? 'policyTimeUnverified' : fact.assurance === 'producer_reported_bounded' ? 'policyTimeBounded' : 'policyTimeAssuranceMissing')}</Text>
+          </View>)}
+        </View>)}
         <Text style={{ color: theme.color.text2 }}>{t('incidentEvidenceHint')}</Text>
         {incident.sourceEvents.map((event, index) => <SecondaryButton key={event.id} label={index === 0 ? t('openDetection') : t('openDetectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) })} onPress={() => onOpenEvent(event.id)} />)}
       </View>; }}

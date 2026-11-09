@@ -1,4 +1,5 @@
 import { CamerasService } from './cameras.service';
+import { cameraScopeUnitBoundary, fixtureAuthority } from './__fixtures__/camera-scope-command.fixture';
 
 function createLeanExec<T>(value: T) {
   const exec = jest.fn().mockResolvedValue(value);
@@ -53,21 +54,20 @@ describe('CamerasService AI rule intent assignment', () => {
       record: jest.fn().mockResolvedValue(undefined),
     };
     const topologySyncOutbox = {
-      withTransaction: jest
-        .fn()
-        .mockImplementation(async (_label, operation) => operation(undefined)),
+      withTransaction: jest.fn().mockRejectedValue(new Error('unexpected unguarded transaction')),
       appendCameraUpsert: jest.fn().mockResolvedValue(undefined),
       appendCameraDelete: jest.fn().mockResolvedValue(undefined),
     };
     jest.spyOn(Date, 'now').mockReturnValue(1_717_171_717_000);
 
+    const boundary = cameraScopeUnitBoundary();
     const service = new CamerasService(
       cameraModel as unknown as ConstructorParameters<typeof CamerasService>[0],
       aiRegistry as unknown as ConstructorParameters<typeof CamerasService>[1],
       runtimeConfigRefresh as unknown as ConstructorParameters<typeof CamerasService>[2],
       policyAudit as unknown as ConstructorParameters<typeof CamerasService>[3],
       topologySyncOutbox as unknown as ConstructorParameters<typeof CamerasService>[4],
-     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never, undefined, undefined, undefined, boundary.commands as never, boundary.remote as never);
 
     await service.upsert(
       {
@@ -87,7 +87,7 @@ describe('CamerasService AI rule intent assignment', () => {
         sourceIp: '203.0.113.9',
         userAgent: 'jest',
       },
-      'admin@example.com',
+      'admin@example.com', undefined, { ...fixtureAuthority, actorId: 'admin-user' },
     );
 
     expect(cameraModel.findOneAndUpdate).toHaveBeenCalledWith(
@@ -123,7 +123,7 @@ describe('CamerasService AI rule intent assignment', () => {
       }),
     );
     expect(topologySyncOutbox.appendCameraUpsert).toHaveBeenCalledWith(
-      undefined,
+      boundary.session,
       'demo',
       updatedCamera,
     );

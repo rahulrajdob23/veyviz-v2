@@ -5,7 +5,7 @@ import type {NotificationService} from '../notification.service';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
 import type {ConfiguredCurrentAuthority} from './configured-current-authority';
 import {RuntimeSourceOutbox} from './notification-runtime-outbox';
-import {ClosedOccurrenceSchema,RecipientSchema,eligibleReasons,intentPayload,reasonDigest,type ClosedOccurrence,type NotificationDecision,type DispatchAuthorityReference,type RecipientOwner} from './notification-decisions.contract';
+import {ClosedOccurrenceSchema,RecipientSchema,eligibleReasons,intentPayload,reasonDigest,actionableReference,type ClosedOccurrence,type NotificationDecision,type DispatchAuthorityReference,type RecipientOwner} from './notification-decisions.contract';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 
 type Prepared={native:object;identity:string;input?:EnqueueDeliveryJobInput;reference?:unknown;source?:{cut:ClosedOccurrence;prepared:unknown}};
@@ -27,7 +27,9 @@ export class RuntimeConfiguredOutbox extends RuntimeSourceOutbox{
     let source:Prepared['source'],input:EnqueueDeliveryJobInput|undefined,reference:unknown;
     if(!policy.length){
       const branch=ClosedOccurrenceSchema.parse({...cut,reasons:selected,reasonCut:{...cut.reasonCut,expectedCount:selected.length,reasonDigest:reasonDigest(selected)}});
-      source={cut:branch,prepared:await this.prepareSourceIntent({decision,cut:branch},1)};
+      const refs=cut.reasons.map(reason=>actionableReference('sourceActionable' in reason?reason.sourceActionable:reason.actionable));
+      const generic=cut.reasonCut.ownerRef.startsWith('i3-generic-source-cut:')&&await this.current.isGeneric(cut.trigger,refs);
+      source={cut:branch,prepared:await this.prepareSourceIntent({decision,cut:branch},generic?undefined:1)};
     }else{
       const book=await this.routeBook.readVersioned(decision.tenantId),items=book?.recipients.filter(item=>item.id===decision.recipientKey&&item.channel===decision.channel)??[];
       const item=items[0];if(!book||items.length!==1||book.routingRevision!==recipient.revision||book.routingAuthorityRef!==recipient.authorityRef||

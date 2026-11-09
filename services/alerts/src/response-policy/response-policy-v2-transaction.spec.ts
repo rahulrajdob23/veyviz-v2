@@ -23,6 +23,15 @@ describe('V2 case transaction seam (model doubles; no real owner or Mongo proof)
   const ownerFor=(reader:()=>ResponsePolicyV2EvidenceCut|null)=>new ResponsePolicyV2EvidenceOwner({getClient:()=>token} as never,async()=>reader(),()=>clock);
   const service=(store:unknown,owner?:ResponsePolicyV2EvidenceOwner,capture?:jest.Mock,project?:jest.Mock)=>new ResponsePolicyService(store as never,{} as never,undefined,undefined,()=>clock,undefined,undefined,undefined,undefined,undefined,owner,capture,project);
   beforeEach(()=>{clock=t+1;});
+  it('joins an existing scoped transaction and rolls back when its caller aborts',async()=>{
+    const p=selected(),db=createStore(p),subject=service(db.store,ownerFor(()=>cutFor(p))),before=db.read('case','case-a');
+    await expect(db.store.transaction(p.tenantId,p.policyId,async tx=>{
+      expect(await subject.advanceV2CaseInSession(tx,p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0}))
+        .toMatchObject({status:'applied',version:1});
+      throw new Error('outer_transaction_abort');
+    })).rejects.toThrow('outer_transaction_abort');
+    expect(db.read('case','case-a')).toEqual(before);expect(db.read('v2.event-receipt',policyHash(['a1']))).toBeUndefined();
+  });
   it('retains A and its deadline, revalidates duplicate event, and consumes a later timer only with callbacks',async()=>{
     const p=selected(),db=createStore(p);let cut=cutFor(p);const owner=ownerFor(()=>cut),capture=jest.fn(async()=>undefined),project=jest.fn(async()=>undefined),subject=service(db.store,owner,capture,project);
     expect(await subject.advanceV2Case(p.tenantId,p.policyId,'case-a',{kind:'event',eventRef:'a1',expectedCaseVersion:0})).toMatchObject({status:'applied',version:1});

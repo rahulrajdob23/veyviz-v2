@@ -43,7 +43,9 @@ export class NotificationDecisionsService{
     const trigger=TriggerSchema.parse(triggerInput),id=occurrenceId(trigger);
     const head=await this.store.transaction(trigger.tenantId,id,tx=>tx.get<RoutingHead>('i4.intent','head'));
     if(!head)return {status:'held' as const,reason:'notification_original_trigger_unavailable'};
-    if(this.configured&&head.references.some(ref=>ref.kind==='i3_actionable')){
+    let generic=false;try{generic=head.references.some(ref=>ref.kind==='i3_actionable')&&this.authority?.isGeneric?await this.authority.isGeneric(trigger,head.references):false;}
+    catch{return this.hold(trigger,'notification_authority_or_recipient_owner_unavailable');}
+    if(this.configured&&head.references.some(ref=>ref.kind==='i3_actionable')&&!generic){
       if(head.status==='resolved'&&head.cut)return {status:'resolved' as const,occurrenceId:id,decisions:head.decisionKeys.length};
       try{return await this.configured.resolve(trigger,now);}catch{return this.hold(trigger,'notification_configured_cut_unavailable');}
     }

@@ -12,6 +12,7 @@ type ZonesCommandMessage = InternalMessage & {
   tenantId: string;
   id?: string;
   body?: Record<string, unknown>;
+  actorId?:string;
   authContext?: InternalAuthContext;
 };
 
@@ -55,6 +56,7 @@ export class ZonesService {
     const payload: ZonesCommandMessage = withInternalToken({
       tenantId,
       body,
+      actorId:user?.sub,
       authContext: principalIds.length ? {
         principalType: user?.principalType ?? 'user',
         principalIds,
@@ -67,10 +69,13 @@ export class ZonesService {
     );
   }
 
-  async remove(id: string, tenantId: string) {
+  async remove(id: string, tenantId: string, user?:RequestUser,sourceIp?:string) {
+    const principalIds=getPrincipalIds(user);
     const payload: ZonesCommandMessage = withInternalToken({
       tenantId,
       id,
+      actorId:user?.sub,
+      authContext:user&&principalIds.length?{principalType:user.principalType??'user',principalIds,permissionId:'topology.zones.delete',sourceIp:sourceIp?.trim()||undefined}:undefined,
     });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'zones.delete' }, payload),

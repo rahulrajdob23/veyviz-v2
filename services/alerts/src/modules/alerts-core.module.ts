@@ -1,4 +1,6 @@
 import {AlertsMeasurementProjectionController} from '../notification-decisions/alerts-measurement-projection.controller';
+import {GenericCameraAuthorityController} from '../response-policy/generic-camera-authority.controller';
+import {GenericCameraScopeProjection} from '../response-policy/response-policy-v2-generic-camera-authority';
 import {MongoModule} from '../config/mongo.module';
 import {ConfiguredCountReaderReleaseAuthority} from '../response-policy/count-reader-release.authority';
 import {CountReaderReleaseController,D4_COUNT_READER_OWNER} from '../response-policy/count-reader-release.controller';
@@ -33,6 +35,7 @@ import {NATIVE_POLICY_TIMER_EVIDENCE} from '../notification-decisions/native-pol
 import {PreparedPolicyTimer} from '../notification-decisions/prepared-policy-timer';
 import { AlertsLedgerFactsService } from '../services/alerts-ledger-facts.service';
 import { Module } from '@nestjs/common';
+import {ModuleRef} from '@nestjs/core';
 import { TaxonomyOperationService } from '../services/taxonomy-operation.service';
 import { MetaDeliveryCallbackController } from '../domains/meta-delivery-callback.controller';
 import { AppService } from '../app.service';
@@ -75,6 +78,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    GenericCameraAuthorityController,
     AlertsMeasurementProjectionController,
     CountReaderReleaseController,
     SourceCutoverReleaseController,
@@ -91,6 +95,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    {provide:GenericCameraScopeProjection,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new GenericCameraScopeProjection(connection)},
     {provide:ConfiguredCountReaderReleaseAuthority,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new ConfiguredCountReaderReleaseAuthority(connection)},
     {provide:D4_COUNT_READER_OWNER,inject:[getConnectionToken(),ConfiguredCountReaderReleaseAuthority],useFactory:(connection:Connection,authority:ConfiguredCountReaderReleaseAuthority)=>new CountReaderCompatibilityOwner(connection,authority)},
     {provide:'D4_COUNT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.D4_COUNT_PATH_QUALIFIED??'false')},
@@ -105,6 +110,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:'I3_HEALTH_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_HEALTH_PATH_QUALIFIED)},
     {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},
     {provide:'I3_PREDICATE_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_PREDICATE_PATH_QUALIFIED??'false')},
+    {provide:'I3_GENERIC_POINT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_GENERIC_POINT_PATH_QUALIFIED??'false')},
     ResponsePolicyStaffOutboxDispatcher,
     {provide:'I4_TASK_CLOSURE_OWNER',inject:[getConnectionToken(),NotificationRuntime],
       useFactory:(connection:Connection,runtime:NotificationRuntime)=>{const capability=runtime.resolutionExecutionCapability();return capability?new ResponsePolicyTaskClosureOwner(connection,capability):undefined;}},
@@ -148,9 +154,10 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:ResponsePolicyTopologyScope,useFactory:()=>new ResponsePolicyTopologyScope()},
     {provide:PolicyNotificationTypes,inject:[getConnectionToken(),ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope)=>new PolicyNotificationTypes(connection,topology)},
-    {provide:ResponsePolicySourceOwner,inject:[getConnectionToken(),ResponsePolicyTopologyScope,'I4_CONFIGURED_PATH_QUALIFIED','I3_HEALTH_PATH_QUALIFIED'],
-      useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope,configured:boolean,health:boolean)=>
-        new ResponsePolicySourceOwner(connection,topology,{supports:kind=>configured===true&&health===true&&kind==='coverage_observation'})},
+    {provide:ResponsePolicySourceOwner,inject:[getConnectionToken(),ResponsePolicyTopologyScope,'I4_CONFIGURED_PATH_QUALIFIED','I3_HEALTH_PATH_QUALIFIED',ModuleRef],
+      useFactory:(connection:Connection,topology:ResponsePolicyTopologyScope,configured:boolean,health:boolean,modules:ModuleRef)=>
+        new ResponsePolicySourceOwner(connection,topology,{supports:kind=>configured===true&&health===true&&kind==='coverage_observation'},
+          {supportsAlertType:()=>!!modules.get(NotificationRuntime,{strict:false}).v2GenericPointCapability()})},
     {provide:HealthCoverageCreateOwner,inject:[getConnectionToken(),AppService,ResponsePolicySourceOwner,NotificationRuntime],
       useFactory:(connection:Connection,app:AppService,approvals:ResponsePolicySourceOwner,runtime:NotificationRuntime)=>new HealthCoverageCreateOwner(connection,app,approvals,runtime.healthSourceOwner())},
     {provide:HealthCoverageEvidenceOwner,inject:[getConnectionToken(),ResponsePolicySourceOwner,NotificationRuntime],
@@ -166,7 +173,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner,ResponsePolicyTopologyScope,NotificationRuntime],
       useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner,topology:ResponsePolicyTopologyScope,runtime:NotificationRuntime)=>{
         const ledger=runtime.ledgerPolicyCapability();topology.bindLedgerSources(ledger);
-        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability(),()=>hasMountedPredicateOwner(runtime),()=>runtime.v2NativeOccurrenceCapability());
+        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability(),()=>hasMountedPredicateOwner(runtime),()=>runtime.v2NativeOccurrenceCapability(),()=>runtime.v2GenericPointCapability());
       }},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{

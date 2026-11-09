@@ -63,7 +63,7 @@ export class ZonesController {
   @Delete(':id')
   @Roles('admin')
   @RequirePermission('topology.zones.delete')
-  async remove(@Param('id') id: string, @Tenant() tenantId: string) {
-    return this.zonesService.remove(id, tenantId);
+  async remove(@Param('id') id: string, @Tenant() tenantId: string,@Req() req:Request & {user?:RequestUser}) {
+    return this.zonesService.remove(id,tenantId,req.user,resolveRequestSourceIp(req,'auth'));
   }
 }

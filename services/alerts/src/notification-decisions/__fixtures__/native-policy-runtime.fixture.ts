@@ -39,7 +39,14 @@ export class NativePolicyRuntimeWriterFixture {
     for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await this.connection.model(name,schema).createIndexes();
     this.projector=new MeasurementConfigProjectionService(config);await this.projector.onModuleInit();
     this.handoff=await configuredHandoffOwnerFixture(uri,this.projector);
-    await this.handoff.reset();
+    // The nested owner fixture must not replace the caller's shared RPC identity on reopen.
+    const callerToken=process.env.INTERNAL_SERVICE_TOKEN,callerTokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    try{await this.handoff.reset();}finally{
+      if(callerToken!==undefined||callerTokenFile!==undefined){
+        if(callerToken===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=callerToken;
+        if(callerTokenFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=callerTokenFile;
+      }
+    }
     const raw=projectionFixture(),rule=raw.rules[0];
     this.projection=MeasurementConfigProjectionV2Schema.parse({...raw,
       bindings:raw.bindings.map(binding=>({...binding,currentAnalyticsEnabled:false,historyAnalyticsEnabled:false})),

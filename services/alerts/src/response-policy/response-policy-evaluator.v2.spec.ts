@@ -17,6 +17,23 @@ describe('V2 owner-evidence evaluation',()=>{
     const selector=p.selectors.find(s=>s.id===selectorId)!;return {id,payloadHash:policyHash(['fixture',id]),selectorId,occurrenceId:id,tenantId:p.tenantId,registryId:'camera-a',locationHash:locationKey(p.location),sourceId:selector.sourceId,sourceKind:selector.kind,sourceRevision:selector.sourceRevision!,domainClass:selector.domainClass,onset:{lower:at,upper:at},kind:'point',...patch};
   };
   const context=(p:ResponsePolicyV2,facts:ResponseV2OwnerFact[]):ResponseV2OwnerContext=>({tenantId:p.tenantId,policyId:p.policyId,policyRevision:p.revision,policyHash:policyHash(p),locationHash:locationKey(p.location),sourceRevisions:Object.fromEntries(p.selectors.map(s=>[s.id,s.sourceRevision??'revision'])),facts,completeness:[],orderProofs:[],retainedFactHashes:new Set(facts.map(f=>f.payloadHash))});
+  it('keeps unknown clock accuracy distinct while evaluating only untimed point relationships',()=>{
+    const root={kind:'all' as const,timing:unrestricted,children:[occurrence('a'),occurrence('b')]},p=makePolicy(root);
+    const a=fact(p,'a1','a',t,{onset:null}),b=fact(p,'b1','b',t,{onset:null}),ctx=context(p,[a,b]);
+    const result=evaluateResponsePolicy(p,state(p),t+1,ctx);expect(result.decisions).toHaveLength(1);
+    expect(result.state.v2?.committedStages.medium).toMatchObject({timeKind:'unknown',start:null,completion:null,decisionAt:t+1});
+    expect(result.state.stages.medium.at).toBe(t+1);
+    expect(evaluateResponsePolicy(p,result.state,t+2,ctx).decisions).toHaveLength(0);
+    const any=makePolicy({kind:'any',children:[occurrence('a'),occurrence('b')]});
+    expect(evaluateResponsePolicy(any,state(any),t+1,context(any,[fact(any,'a1','a',t,{onset:null})])).decisions).toHaveLength(1);
+    for(const condition of [
+      {kind:'sequence' as const,timing:unrestricted,children:[occurrence('a'),occurrence('b')]},
+      {kind:'all' as const,timing:{kind:'within' as const,durationMs:1000},children:[occurrence('a'),occurrence('b')]},
+      {kind:'absence' as const,triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within' as const,durationMs:1000}},
+      {kind:'overlapping_states' as const,selectorIds:['a','b'],timing:unrestricted},
+    ]){const q=makePolicy(condition),facts=[fact(q,'a1','a',t,{onset:null}),fact(q,'b1','b',t,{onset:null})];
+      expect(evaluateResponsePolicy(q,state(q),t+2000,context(q,facts)).decisions).toHaveLength(0);}
+  });
   it.each([['custom-alpha','custom-beta'],['vehicle','gate']])('uses the same unrestricted evaluator for %s and %s after more than one minute',(a,b)=>{
     const p=makePolicy({kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('b')]},[a,b]);
     const facts=[fact(p,'a1','a',t),fact(p,'b1','b',t+120_000)];const result=evaluateResponsePolicy(p,state(p),t+120_001,context(p,facts));

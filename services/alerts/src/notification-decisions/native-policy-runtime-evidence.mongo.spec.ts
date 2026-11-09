@@ -1213,6 +1213,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
   });
   it('retains an expired opening grant while requiring fresh current work for SOURCE delivery',async()=>{
     await closeNative();native=new NativePolicyRuntimeWriterFixture(start,value=>{now=value;});await native.initialize(analyticsUri!,false,false,5000);
+    expect(process.env.INTERNAL_SERVICE_TOKEN).toBe('fixture-token');expect(process.env.INTERNAL_SERVICE_TOKEN_FILE).toBeUndefined();
     await useOwnedDriverSessions(native.connection,native.name,/^i4_runtime_native_[a-f0-9]{32}$/);
     Reflect.set(native.writer,'rulePinAlerts',{send:(_pattern:unknown,input:Parameters<PreparedPolicyOperation['status']>[0])=>from(operations.status(input)),close:()=>undefined});
     await setup('drawing','occurrence',undefined,false,false,true,false,true);

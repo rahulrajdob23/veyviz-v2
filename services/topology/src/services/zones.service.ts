@@ -12,6 +12,10 @@ import { CameraEntity } from '../models/camera.model';
 import type { ZoneBounds } from '../models/zone.model';
 import { ZoneEntity } from '../models/zone.model';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import {GenericCameraScopeCommandService} from './generic-camera-scope-command.service';
+import {GenericCameraAuthorityClient} from './generic-camera-authority.client';
+import type {CameraScopeAuthorization} from './cameras.service';
+import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
 import { SitesService } from './sites.service';
 
 type ZoneRegistryPayload = {
@@ -41,6 +45,8 @@ export class ZonesService {
     private readonly agentModel: Model<AgentEntity> = undefined!,
     @InjectModel(SiteEntity.name)
     private readonly siteModel: Model<SiteEntity> = undefined!,
+    private readonly scopeCommands:GenericCameraScopeCommandService = undefined!,
+    private readonly scopeAuthority:GenericCameraAuthorityClient = undefined!,
   ) {}
 
   async list(tenantId: string): Promise<ZoneRegistryPayload[]> {
@@ -85,7 +91,7 @@ export class ZonesService {
     } } : {}) };
   }
 
-  async upsert(input: Record<string, unknown>, tenantId: string, authorizedScope?: ZoneUpsertScope) {
+  async upsert(input: Record<string, unknown>, tenantId: string, authorizedScope?: ZoneUpsertScope,authority?:CameraScopeAuthorization) {
     const target = this.upsertTarget(input);
     const payload = {
       ...target,
@@ -96,13 +102,14 @@ export class ZonesService {
     await this.assertNoOverlap(tenantId, payload.floorId, payload.bounds, target.id);
     let doc: ZoneEntity | null;
     try {
-      doc = await this.topologySyncOutbox.withTransaction('zone upsert', async (session) => {
+      doc = await this.guardZoneMutation(tenantId,[target.id],'zone.upsert',ruleEpisodeHash({tenantId,input,actorId:authority?.actorId}),authority,async session => {
         if (authorizedScope) {
           if (!session) throw new ServiceUnavailableException('Zone authorization requires an owner transaction');
           const currentScope = await this.resolveUpsertScope(input, tenantId, session);
           if (JSON.stringify(currentScope) !== JSON.stringify(authorizedScope))
             throw new ConflictException('Zone parent or target changed; reload the zone');
         }
+        await this.assertNoOverlap(tenantId,payload.floorId,payload.bounds,target.id,session);
         // Site fences serialize official floor moves/deletes with this authorization snapshot.
         await this.sites.assertActiveAgent(payload.floorId, tenantId, session);
         await this.sites.assertActiveZone(target.id, tenantId, true, session);
@@ -119,7 +126,7 @@ export class ZonesService {
           await this.topologySyncOutbox.appendZoneUpsert(session, tenantId, updated);
         }
         return updated;
-      });
+      },!!authorizedScope?.current&&authorizedScope.current.floorId!==target.floorId);
     } catch (error) {
       if (authorizedScope && error && typeof error === 'object' && 'code' in error && error.code === 11000)
         throw new ConflictException('Zone parent or target changed; reload the zone');
@@ -129,11 +136,12 @@ export class ZonesService {
     return { ...doc };
   }
 
-  async delete(id: string, tenantId: string) {
+  async delete(id: string, tenantId: string, authority?:CameraScopeAuthorization) {
     const normalized = this.normalizeId(id);
     const zoneIds = normalized === id ? [normalized] : [normalized, id];
-    const result = await this.topologySyncOutbox.withTransaction('zone delete', async (session) => {
-      await this.sites.assertActiveZone(normalized, tenantId, false, session);
+    const result = await this.guardZoneMutation(tenantId,zoneIds,'zone.delete',ruleEpisodeHash({tenantId,id:normalized,actorId:authority?.actorId}),authority,async session => {
+      const current=await this.sites.assertActiveZone(normalized, tenantId, false, session);
+      if(!current||current.floorId!==authority?.expectedZoneFloor)throw new ConflictException('Zone scope changed; reload the zone');
       const cameras = await this.cameraModel
         .find({ tenantId, zoneId: { $in: zoneIds } })
         .session(session)
@@ -157,6 +165,20 @@ export class ZonesService {
     return { id };
   }
 
+  private async guardZoneMutation<T>(tenantId:string,zoneIds:string[],operation:string,requestHash:string,
+    authority:CameraScopeAuthorization|undefined,mutation:(session:ClientSession)=>Promise<T>,moving=false):Promise<T>{
+    if(!authority?.actorId||!this.scopeCommands||!this.scopeAuthority)throw new ServiceUnavailableException('Zone authority unavailable');
+    const ids=async(session:ClientSession)=>{const rows=await this.cameraModel.find({tenantId,zoneId:{$in:zoneIds}}).select({id:1}).limit(5001).session(session).lean<CameraEntity[]>().exec();
+      if(rows.length>5000)throw new ServiceUnavailableException('Zone camera cohort exceeds limit');
+      if(moving&&rows.length)throw new ConflictException('Move cameras before moving their zone');return rows.map(row=>row.id).sort();};
+    const block=await this.scopeCommands.reserve({tenantId,operation,targetId:zoneIds[0],requestHash,
+      actor:{principalType:authority.principalType,principalId:authority.actorId,requiredPermission:operation==='zone.delete'?'topology.zones.delete':'topology.zones.write'}},
+      async session=>{const values=[];for(const id of await ids(session))values.push(await this.scopeCommands.canonical(session,tenantId,id));return values;});
+    let result!:T;try{await this.scopeCommands.block(block,this.scopeAuthority);await this.scopeCommands.apply(block,authority.authorize,ids,async session=>{result=await mutation(session);});}
+    catch(error){try{await this.scopeCommands.cancel(block);}catch{/* Preserve unresolved command. */}try{await this.scopeCommands.deliver(tenantId,block.commandId,this.scopeAuthority);}catch{/* Recover the committed outbox. */}throw error;}
+    try{await this.scopeCommands.deliver(tenantId,block.commandId,this.scopeAuthority);}catch{/* Recover the committed outbox. */}return result;
+  }
+
   private normalizeId(value: string) {
     return value.trim().toLowerCase().replace(/\s+/g, '-');
   }
@@ -174,12 +196,13 @@ export class ZonesService {
     floorId: string,
     bounds: ZoneBounds,
     excludeId?: string,
+    session?:ClientSession|null,
   ) {
     const filter: FilterQuery<ZoneEntity> = { tenantId, floorId };
     if (excludeId) {
       filter.id = { $ne: excludeId };
     }
-    const zones = await this.zoneModel.find(filter).lean<ZoneEntity[]>().exec();
+    const zones = await this.zoneModel.find(filter).session(session??null).lean<ZoneEntity[]>().exec();
     const overlapping = zones.find((zone) => this.rectanglesOverlap(zone.bounds, bounds));
     if (overlapping) {
       throw new BadRequestException(

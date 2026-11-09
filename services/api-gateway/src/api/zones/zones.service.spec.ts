@@ -20,7 +20,7 @@ describe('zone upsert owner authority forwarding', () => {
     const body = { id: 'zone-a', floorId: 'floor-a', name: 'Zone', authContext: { principalIds: ['forged'] } };
     await expect(service.upsert(body, 'tenant-a', user, ' 203.0.113.10 ')).resolves.toEqual({ data: { id: 'zone-a' } });
     expect(send).toHaveBeenCalledWith({ cmd: 'zones.upsert' }, {
-      tenantId: 'tenant-a', body, internalToken: 'zone-fixture-token',
+      tenantId: 'tenant-a', body, actorId:'user-a', internalToken: 'zone-fixture-token',
       authContext: { principalType: 'user', principalIds: ['user-a', 'group-a'], permissionId: 'topology.zones.write', sourceIp: '203.0.113.10' },
     });
     await service.upsert(body, 'tenant-a');
@@ -37,4 +37,10 @@ describe('zone upsert owner authority forwarding', () => {
     await controller.update('path-zone', body as never, 'tenant-a', req);
     expect(upsert).toHaveBeenLastCalledWith({ ...body, id: 'path-zone' }, 'tenant-a', user, '203.0.113.10');
   });
+  it('forwards the authenticated subject for zone deletion',async()=>{
+    const service=new ZonesService(),send=jest.fn().mockReturnValue(of({id:'zone-a'}));Object.assign(service,{alertsClient:{send}});
+    await service.remove('zone-a','tenant-a',user,'203.0.113.10');
+    expect(send).toHaveBeenCalledWith({cmd:'zones.delete'},expect.objectContaining({actorId:'user-a',authContext:{principalType:'user',principalIds:['user-a','group-a'],permissionId:'topology.zones.delete',sourceIp:'203.0.113.10'}}));
+  });
+
 });

@@ -60,7 +60,8 @@ export class ResponsePolicyV2ActionableCapture {
         enrollment.factId!==id||enrollment.factHash!==mapped[0].payloadHash||enrollment.registryId!==mapped[0].registryId||enrollment.incidentId!==mapped[0].incidentId)throw unavailable();
       const reference:SourceActionableReference={kind:'source_actionable',contractVersion:'alerts.source-actionable.v1',tenantId:policy.tenantId,
         registryId:enrollment.registryId,id,hash:enrollment.factHash};
-      const source=await this.source.readCurrentInSession(tx.session!,reference);
+      const source=id===operation.eventRef?await this.source.readCurrentInSession(tx.session!,reference):
+        await this.source.readRetainedGenericInSession(tx.session!,reference);
       if(!source||source.edge!=='exact_type'||source.origin||source.incidentId!==enrollment.incidentId)throw unavailable();
       const rows=this.connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL),scope={tenantId:policy.tenantId,policyId:sourceControlPolicyId(policy.tenantId)};
       const stored=await rows.findOne({...scope,kind:SOURCE_FACT_KIND,key:id}).session(tx.session!).lean().exec();
@@ -79,6 +80,10 @@ export class ResponsePolicyV2ActionableCapture {
     if(contributors.some(value=>!value)||unique(fact.registryIds)!==unique(contributors.map(value=>value!.registryId))||
       unique(fact.incidentIds)!==unique(contributors.map(value=>value!.incidentId)))throw unavailable();
     const cause=await read(operation.eventRef);if(!cause)throw unavailable();
+    await tx.append('i3.generic-actionable-origin',fact.id,{version:1,tenantId:policy.tenantId,policyId:policy.policyId,
+      policyRevision:policy.revision,policyHash:policyHash(policy),caseId:fact.caseId,stageId:fact.stageId,
+      causalActionId:cause.causalActionId,sourceEventId:cause.eventId,sourceFactId:cause.id,sourceFactHash:policyHash(cause),
+      actionableHash:policyHash(fact),caseHash:policyHash(after)});
     const trigger=TriggerSchema.parse({version:1,tenantId:policy.tenantId,causalActionId:cause.causalActionId,
       kind:'source_event',triggerEventId:cause.eventId,registryIds:[cause.registryId]});
     return this.decisions.captureInSession(tx.session,fact,trigger);

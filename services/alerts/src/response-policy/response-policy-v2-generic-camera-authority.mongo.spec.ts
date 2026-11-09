@@ -1,0 +1,60 @@
+import {randomUUID} from 'node:crypto';
+import {createConnection,type ClientSession,type Connection} from 'mongoose';
+import {policyHash} from './response-policy.contract';
+import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema} from './response-policy.store';
+import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
+import {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+
+const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
+const dbName=`veyviz_generic_camera_${randomUUID().replaceAll('-','')}`;
+(uri?describe:describe.skip)('generic camera projection local transaction fence',()=>{
+  let connection:Connection,projection:GenericCameraScopeProjection;
+  const camera={tenantId:'tenant-a',registryId:'camera-a',siteId:'site-a',cameraId:'camera-a',agentId:'agent-a'};
+  const block={version:1 as const,tenantId:camera.tenantId,commandId:'command-1',requestHash:'c'.repeat(64),cohortDigest:'a'.repeat(64),members:[{registryId:camera.registryId,generation:1}]};
+  const confirmation={...block,outcome:'applied' as const,members:[{...block.members[0],canonicalScope:camera,enabled:true,semanticHash:policyHash({...camera,enabled:true})}]};
+  const use=(session:ClientSession)=>projection.usePolicyInSession(session,camera.tenantId,camera.registryId,camera.siteId,`camera-scope:${policyHash(camera)}`);
+  const transact=async<T>(body:(session:ClientSession)=>Promise<T>)=>{
+    const session=await connection.startSession();try{
+      let value!:T;await session.withTransaction(async()=>{value=await body(session);});return value;
+    }finally{await session.endSession();}
+  };
+  beforeAll(async()=>{
+    if(!/^veyviz_generic_camera_[a-f0-9]{32}$/.test(dbName))throw new Error('invalid fixture database');
+    connection=await createConnection(uri!,{dbName}).asPromise();
+    connection.model(RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema);
+    connection.model(AlertTriageGenerationEntity.name,AlertTriageGenerationSchema);
+    await connection.model(RESPONSE_POLICY_MODEL).init();projection=new GenericCameraScopeProjection(connection);
+  });
+  afterAll(async()=>{if(connection)try{
+    if(connection.name!==dbName||!/^veyviz_generic_camera_[a-f0-9]{32}$/.test(dbName))throw new Error('fixture cleanup refused');
+    await connection.dropDatabase();
+  }finally{await connection.close();}});
+  beforeEach(async()=>{await connection.model(RESPONSE_POLICY_MODEL).deleteMany({});});
+  it('creates a tombstone and prevents reordered messages from re-enabling a blocked camera',async()=>{
+    await expect(transact(use)).rejects.toThrow();
+    await expect(transact(s=>projection.confirmInSession(s,confirmation))).rejects.toThrow();
+    expect((await transact(s=>projection.blockInSession(s,block))).members[0].state).toBe('blocked');
+    await expect(transact(use)).rejects.toThrow();
+    await transact(s=>projection.confirmInSession(s,confirmation));
+    await expect(transact(s=>projection.confirmInSession(s,{...confirmation,outcome:'cancelled'}))).rejects.toThrow();
+    expect((await transact(s=>projection.blockInSession(s,block))).members[0].state).toBe('confirmed');
+    await transact(use);
+    const newer={...block,commandId:'command-2',cohortDigest:'d'.repeat(64),members:[{registryId:camera.registryId,generation:2}]};
+    await transact(s=>projection.blockInSession(s,newer));
+    expect((await transact(s=>projection.confirmInSession(s,confirmation))).members[0].result).toBe('stale');
+    await expect(transact(use)).rejects.toThrow();
+    await transact(s=>projection.confirmInSession(s,{...newer,outcome:'applied',members:[{...newer.members[0],canonicalScope:null,enabled:false,semanticHash:policyHash({tenantId:camera.tenantId,registryId:camera.registryId,enabled:false})}]}));
+    await expect(transact(use)).rejects.toThrow();
+  });
+  it('rolls back an aborted block and rejects a stale transaction snapshot',async()=>{
+    await expect(transact(async s=>{await projection.blockInSession(s,block);throw new Error('abort');})).rejects.toThrow('abort');
+    expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({})).toBe(0);
+    await transact(s=>projection.blockInSession(s,block));await transact(s=>projection.confirmInSession(s,confirmation));
+    const old=await connection.startSession();try{
+      old.startTransaction({readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+      await connection.model(RESPONSE_POLICY_MODEL).findOne({tenantId:camera.tenantId,kind:'i3.generic-camera-scope'}).session(old).lean().exec();
+      await transact(s=>projection.blockInSession(s,{...block,commandId:'command-2',members:[{registryId:camera.registryId,generation:2}]}));
+      await expect(use(old)).rejects.toThrow();await old.abortTransaction();
+    }finally{if(old.inTransaction())await old.abortTransaction();await old.endSession();}
+  },60000);
+});

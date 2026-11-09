@@ -1,3 +1,4 @@
+import {isV2GenericPointNoEffectShape} from './response-policy-v2-generic-shape';
 import type {ResolutionExecutionCapability} from '../notification-decisions/policy-resolution-capability';
 import type {ResponsePolicyRuntimeAdmission} from './response-policy-runtime-admission';
 import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
@@ -35,8 +36,10 @@ export class ResponsePolicyOwner {
   }
   private async available(tenantId:string,policy:ResponsePolicy,allowed:ReadonlySet<string>,actorRef:string){
     if(policy.schemaVersion==='responsePolicyV1')return this.runtime?.current(tenantId,policy,undefined,allowed)??false;
-    try{return !!this.runtime&&typeof this.runtime.currentV2==='function'&&typeof this.topology.allowsNativeOccurrenceV2==='function'&&
-      await this.topology.allowsNativeOccurrenceV2(policy,allowed,actorRef)&&await this.runtime.currentV2(tenantId,policy,undefined,allowed);}
+    try{if(!this.runtime||typeof this.runtime.currentV2!=='function')return false;
+      const allowedPolicy=isV2GenericPointNoEffectShape(policy)?await this.topology.allowsGenericPointV2(policy,allowed,actorRef):
+        typeof this.topology.allowsNativeOccurrenceV2==='function'&&await this.topology.allowsNativeOccurrenceV2(policy,allowed,actorRef);
+      return allowedPolicy&&await this.runtime.currentV2(tenantId,policy,undefined,allowed);}
     catch{return false;}
   }
 
@@ -114,6 +117,11 @@ export class ResponsePolicyOwner {
   async save(payload: PolicyRequest & { policy: unknown; expectedRevision: number; commandId: string }) {
     const scope = this.actor(payload, 'alerts.response_policies.configure'), policy = ResponsePolicySchema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId) throw new ForbiddenException('response_policy_denied');
+    if(policy.schemaVersion==='responsePolicyV2'&&policy.state==='published'&&isV2GenericPointNoEffectShape(policy)){
+      if(policy.location.kind!=='camera'||!this.runtime||!await this.runtime.currentV2(scope.tenantId,policy,undefined,scope.allowedCameraIds)||
+        !await this.topology.allowsGenericPointV2(policy,scope.allowedCameraIds,scope.actorRef))throw new Error('response_policy_unavailable');
+      await this.topology.enrollGenericCamera(scope.tenantId,policy.location.id,scope.actorRef,scope.allowedCameraIds);
+    }
     return { data: await this.service(scope).savePolicy(policy, payload.expectedRevision, scope.actorRef, ref.parse(payload.commandId)),
       runtimeAvailable: await this.available(scope.tenantId,policy,scope.allowedCameraIds,scope.actorRef),supportedPolicySchemas:this.supportedPolicySchemas };
   }

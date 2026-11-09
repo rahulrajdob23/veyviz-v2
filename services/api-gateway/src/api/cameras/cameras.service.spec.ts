@@ -22,6 +22,12 @@ describe('CamerasService stream policy owner command', () => {
         permissionId: 'camera.registry.write', sourceIp: '203.0.113.9' },
     }));
   });
+  it('forwards the authenticated actor and delete permission separately from the camera id',async()=>{
+    process.env.INTERNAL_SERVICE_TOKEN='test-internal-token';mockSend.mockReturnValue(of({deleted:true}));
+    await new CamerasService().remove('camera-a','tenant-a',{sub:'human-a',principalType:'user',principalIds:['group-a']} as never,'203.0.113.1');
+    expect(mockSend).toHaveBeenCalledWith({cmd:'cameras.delete'},expect.objectContaining({tenantId:'tenant-a',id:'camera-a',
+      authContext:{principalType:'user',principalIds:['human-a','group-a'],permissionId:'camera.registry.delete',sourceIp:'203.0.113.1'}}));
+  });
   const originalEnv = { ...process.env };
   const originalFetch = global.fetch;
 

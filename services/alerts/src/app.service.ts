@@ -1,4 +1,5 @@
 import type {AlertIngestCameraAdmission} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
+import type {GenericHttpAdmissionInput} from './response-policy/response-policy-v2-generic-admission';
 import {responsePolicyResultStages} from './response-policy/response-policy-result';
 import type {ResponsePolicyResultV1} from '@veyviz/contracts/dist/response-policy-result-v1';
 import {
@@ -615,9 +616,9 @@ export class AppService {
     private readonly notificationSourceCapture?: {
       captureInSession(session: ClientSession, input: {
         tenantId: string; eventId: string; incidentId: string; groupOpened: boolean;
-      }, catalog?:CatalogCaptureSelection): Promise<{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}>;
+      }, catalog?:CatalogCaptureSelection, admission?:GenericHttpAdmissionInput): Promise<{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}>;
       captureUnlinkedInSession(session:ClientSession,input:{tenantId:string;eventId:string}):Promise<{status:'legacy';admissionEventId:string}>;
-      classifyReplay(tenantId:string,eventId:string,registryId:string):Promise<{status:'captured';trigger:unknown}|{status:'legacy'}|{status:'unavailable'}>;
+      classifyReplay(tenantId:string,eventId:string,registryId:string,admission?:GenericHttpAdmissionInput):Promise<{status:'captured';trigger:unknown}|{status:'legacy'}|{status:'unavailable'}>;
       process(trigger:unknown):Promise<unknown>;
       completeLegacyAdmission(tenantId:string,eventId:string):Promise<unknown>;
     },
@@ -1423,6 +1424,11 @@ export class AppService {
     );
     const ordinaryCatalogEvent=eligibleCatalogEvent({source,cameraAdmitted:!!cameraAdmission,canonical:!!canonical,health:!!healthAdmission,
       watchlistId:normalizedWatchlistId,type:normalizedType,payload});
+    const genericAdmission:GenericHttpAdmissionInput|undefined=ordinaryCatalogEvent&&cameraAdmission&&dto.id?{
+      tenantId,registryId:resolvedCameraId,eventId:dto.id,principalType:cameraAdmission.principalType,
+      principalId:cameraAdmission.principalId,inputHash:cameraAdmission.inputHash,cameraIdentityHash:cameraAdmission.resolutionIdentityHash,
+      occurredAtMs:dto.ts,receivedAtMs:Date.now(),
+    }:undefined;
     let catalogCapture:CatalogCaptureSelection|undefined;
     if(ordinaryCatalogEvent){
       const authoritative={cameraId:resolvedCameraId,siteId:cameraSiteId,agentId:cameraAgentId,
@@ -1558,6 +1564,7 @@ export class AppService {
       }
       if (canonical)
         return this.replayRuleEpisodeDetection(existing, canonical);
+      await this.assertGenericReplayInput(existing,genericAdmission);
       existing = await this.fillMissingAlertMedia(
         existing,
         dto,
@@ -1580,7 +1587,7 @@ export class AppService {
         | Awaited<ReturnType<AppService['linkAlertToIncident']>>
         | undefined;
       if (existingId) {
-        const ownership=await this.replaySourceDisposition(existing,existingId);
+        const ownership=await this.replaySourceDisposition(existing,existingId,genericAdmission);
         existingIncident = await this.linkAlertToIncident(
           existing,
           existingId,
@@ -1719,9 +1726,14 @@ export class AppService {
           },
           session,
         );
-        const source=this.notificationSourceCapture?(linked?await this.notificationSourceCapture.captureInSession(session!, {
-          tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true,
-        },catalogCapture):await this.notificationSourceCapture.captureUnlinkedInSession(session!,{tenantId,eventId:alertId})):undefined;
+        const captureInput=linked?{tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true}:undefined;
+        let source:typeof sourceResult;
+        if(this.notificationSourceCapture){
+          if(captureInput)source=genericAdmission?
+            await this.notificationSourceCapture.captureInSession(session!,captureInput,catalogCapture,genericAdmission):
+            await this.notificationSourceCapture.captureInSession(session!,captureInput,catalogCapture);
+          else source=await this.notificationSourceCapture.captureUnlinkedInSession(session!,{tenantId,eventId:alertId});
+        }
         if (healthAdmission && source?.status !== 'captured')
           throw new ServiceUnavailableException('health_source_capture_unavailable');
         if(source?.status==='held'&&source.reason!=='notification_test_replay'&&source.reason!=='notification_historical_count_projection')
@@ -1756,6 +1768,7 @@ export class AppService {
           }
           if (canonical)
             return this.replayRuleEpisodeDetection(duplicate, canonical);
+          await this.assertGenericReplayInput(duplicate,genericAdmission);
           duplicate = await this.fillMissingAlertMedia(
             duplicate,
             dto,
@@ -1772,7 +1785,7 @@ export class AppService {
             | Awaited<ReturnType<AppService['linkAlertToIncident']>>
             | undefined;
           if (duplicateId) {
-            const ownership=await this.replaySourceDisposition(duplicate,duplicateId);
+            const ownership=await this.replaySourceDisposition(duplicate,duplicateId,genericAdmission);
             duplicateIncident = await this.linkAlertToIncident(
               duplicate,
               duplicateId,
@@ -1854,9 +1867,17 @@ export class AppService {
   private async processSourceAfterCommit(trigger:unknown){
     try{await this.notificationSourceCapture?.process(trigger);}catch{this.logger.warn('Notification source processing deferred');}
   }
-  private async replaySourceDisposition(alert:AlertEntity,eventId:string){
+  private async assertGenericReplayInput(alert:AlertEntity,admission?:GenericHttpAdmissionInput){
+    if(!admission||!this.notificationSourceCapture)return;
+    const result=await this.notificationSourceCapture.classifyReplay(alert.tenantId,admission.eventId,alert.cameraId,admission);
+    if(result.status==='unavailable')throw new ServiceUnavailableException('generic_event_admission_replay_unavailable');
+  }
+
+  private async replaySourceDisposition(alert:AlertEntity,eventId:string,admission?:GenericHttpAdmissionInput){
     if(!this.notificationSourceCapture)return {status:'legacy' as const};
-    const result=await this.notificationSourceCapture.classifyReplay(alert.tenantId,eventId,alert.cameraId);
+    const result=admission?
+      await this.notificationSourceCapture.classifyReplay(alert.tenantId,eventId,alert.cameraId,admission):
+      await this.notificationSourceCapture.classifyReplay(alert.tenantId,eventId,alert.cameraId);
     if(result.status==='unavailable')throw new ServiceUnavailableException('notification_source_replay_unavailable');
     if(result.status==='captured')await this.processSourceAfterCommit(result.trigger);
     return result;

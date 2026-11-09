@@ -20,6 +20,10 @@ import { CameraEntity } from '../models/camera.model';
 import { SiteEntity } from '../models/site.model';
 import { ZoneEntity } from '../models/zone.model';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import {GenericCameraScopeCommandService} from './generic-camera-scope-command.service';
+import {GenericCameraAuthorityClient} from './generic-camera-authority.client';
+import type {CameraScopeAuthorization} from './cameras.service';
+import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
 import { AiCameraRegistryService } from './ai-camera-registry.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
 import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
@@ -51,6 +55,8 @@ export class SitesService implements OnModuleDestroy {
     private readonly topologySyncOutbox: TopologySyncOutboxService,
     @Optional() private readonly aiRegistry?: AiCameraRegistryService,
     @Optional() private readonly runtimeConfig?: RuntimeConfigRefreshService,
+    @Optional() private readonly scopeCommands?:GenericCameraScopeCommandService,
+    @Optional() private readonly scopeAuthority?:GenericCameraAuthorityClient,
   ) {}
 
   async onModuleDestroy() { await this.recordingsClient?.close(); }
@@ -153,11 +159,18 @@ export class SitesService implements OnModuleDestroy {
     };
   }
 
+  async getForWrite(tenantId:string,id:string){
+    const rows=await this.siteModel.find({tenantId,id}).limit(2).lean<SiteEntity[]>().exec();
+    if(rows.length>1)throw new ServiceUnavailableException('Site scope is ambiguous');
+    const row=rows[0];return row?{exists:true,groupId:row.groupId,status:row.status}:{exists:false};
+  }
+
   async upsert(
     input: Record<string, unknown>,
     tenantId: string,
     actor?: SitePolicyActor,
     pathId?: string,
+    authority?:CameraScopeAuthorization,
   ) {
     if (!tenantId?.trim()) throw new BadRequestException('tenantId is required');
     if (
@@ -206,7 +219,9 @@ export class SitesService implements OnModuleDestroy {
       groupId: typeof input.groupId === 'string' ? input.groupId.trim() : undefined,
     };
     try {
-      const doc = await this.topologySyncOutbox.withTransaction('site upsert', async (session) => {
+      const doc = await this.guardSiteMutation(tenantId,id,'site.upsert',ruleEpisodeHash({tenantId,id,input,actorId:authority?.actorId}),authority,async session => {
+        const scoped=await this.siteModel.findOne({tenantId,id}).session(session).lean<SiteEntity|null>().exec();
+        if(!authority?.expectedSite||ruleEpisodeHash(scoped?{exists:true,groupId:scoped.groupId,status:scoped.status}:{exists:false})!==ruleEpisodeHash(authority.expectedSite))throw new ConflictException('Site scope changed; reload the site');
         const filter: Record<string, unknown> = { tenantId, id, status: { $ne: 'archived' } };
         let policy: SiteEntity['reportingTimePolicy'];
         let upsert = pathId === undefined;
@@ -316,12 +331,14 @@ export class SitesService implements OnModuleDestroy {
     const rows = await this.cameraModel.find({ tenantId, $or: [{ id: cameraId }, { cameraId }] }).limit(2).lean<CameraEntity[]>().exec();
     if (rows.length !== 1) throw new ConflictException('Camera is unavailable or ambiguous');
     await this.assertActive(rows[0].siteId, tenantId);
+    return rows[0];
   }
 
   async assertActiveAgent(agentId: string, tenantId: string, session?: ClientSession | null) {
     const agent = await this.agentModel.findOne({ tenantId, id: agentId }).session(session ?? null).lean<AgentEntity | null>().exec();
     if (!agent) throw new ConflictException('Agent is unavailable');
     await this.assertActive(agent.siteId, tenantId, session);
+    return agent;
   }
 
   async assertActiveZone(zoneId: string, tenantId: string, allowMissing = false, session?: ClientSession | null) {
@@ -329,15 +346,16 @@ export class SitesService implements OnModuleDestroy {
     if (!zone && allowMissing) return;
     if (!zone) throw new ConflictException('Zone is unavailable');
     await this.assertActiveAgent(zone.floorId, tenantId, session);
+    return zone;
   }
 
   // The legacy removal command now archives. It never deletes historical topology.
-  async delete(id: string, tenantId: string, actor?: SitePolicyActor) {
+  async delete(id: string, tenantId: string, actor?: SitePolicyActor,authority?:CameraScopeAuthorization) {
     const trimmed = id.trim();
     if (!trimmed) throw new BadRequestException('id is required');
     if (!actor || actor.principalType !== 'user' || actor.tenantId !== tenantId || !actor.id?.trim())
       throw new ForbiddenException('Site archive requires an authenticated user');
-    const result = await this.topologySyncOutbox.withTransaction('site archive', async (session) => {
+    const result = await this.guardSiteMutation(tenantId,trimmed,'site.archive',ruleEpisodeHash({tenantId,id:trimmed,actorId:authority?.actorId}),authority,async session => {
       if (!session) throw new ServiceUnavailableException('Site archive requires owner transactions');
       const [site, agents] = await Promise.all([
         this.siteModel
@@ -352,6 +370,7 @@ export class SitesService implements OnModuleDestroy {
           .exec(),
       ]);
       if (!site) throw new NotFoundException('Site not found');
+      if(!authority?.expectedSite||ruleEpisodeHash({exists:true,groupId:site.groupId,status:site.status})!==ruleEpisodeHash(authority.expectedSite))throw new ConflictException('Site scope changed; reload the site');
       const agentIds = agents.map((agent) => agent.id).filter(Boolean);
       const cameraFilter =
         agentIds.length > 0
@@ -431,6 +450,25 @@ export class SitesService implements OnModuleDestroy {
   private recordingsStopped(receipt?: NonNullable<SiteEntity['archiveRuntime']>['recordings']) {
     return receipt?.state === 'applied' && Number.isSafeInteger(receipt.uploadsExpireAt) &&
       receipt.uploadsExpireAt >= 0 && receipt.uploadsExpireAt <= Date.now();
+  }
+
+  private async guardSiteMutation<T>(tenantId:string,siteId:string,operation:string,requestHash:string,
+    authority:CameraScopeAuthorization|undefined,mutation:(session:ClientSession)=>Promise<T>):Promise<T>{
+    if(!authority?.actorId||!this.scopeCommands||!this.scopeAuthority)throw new ServiceUnavailableException('Site authority unavailable');
+    const ids=async(session:ClientSession)=>{
+      const agents=await this.agentModel.find({tenantId,siteId}).select({id:1}).limit(5001).session(session).lean<AgentEntity[]>().exec();
+      if(agents.length>5000)throw new ServiceUnavailableException('Site agent cohort exceeds limit');
+      const agentIds=agents.map(agent=>agent.id),filter=agentIds.length?{tenantId,$or:[{siteId},{agentId:{$in:agentIds}}]}:{tenantId,siteId};
+      const cameras=await this.cameraModel.find(filter).select({id:1}).limit(5001).session(session).lean<CameraEntity[]>().exec();
+      if(cameras.length>5000)throw new ServiceUnavailableException('Site camera cohort exceeds limit');return cameras.map(camera=>camera.id).sort();
+    };
+    const commands=this.scopeCommands,remote=this.scopeAuthority;
+    const block=await commands.reserve({tenantId,operation,targetId:siteId,requestHash,
+      actor:{principalType:authority.principalType,principalId:authority.actorId,requiredPermission:operation==='site.archive'?'topology.sites.delete':'topology.sites.write'}},
+      async session=>{const values=[];for(const id of await ids(session))values.push(await commands.canonical(session,tenantId,id));return values;});
+    let result!:T;try{await commands.block(block,remote);await commands.apply(block,authority.authorize,ids,async session=>{result=await mutation(session);});}
+    catch(error){try{await commands.cancel(block);}catch{/* Preserve unresolved command. */}try{await commands.deliver(tenantId,block.commandId,remote);}catch{/* Recover committed outbox. */}throw error;}
+    try{await commands.deliver(tenantId,block.commandId,remote);}catch{/* Recover committed outbox. */}return result;
   }
 
   private async archiveRecordings(tenantId: string, siteId: string) {

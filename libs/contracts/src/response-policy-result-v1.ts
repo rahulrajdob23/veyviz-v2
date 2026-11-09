@@ -6,12 +6,13 @@ export const ResponsePolicySeveritySchema=z.enum(['low','medium','high','critica
 export const ResponsePolicyResultFactV1Schema=z.object({
   id:ref,incidentId:ref,eventId:ref,registryId:ref,eventName:z.string().min(1).max(200),
   sourceAt:time,confirmedAt:time,receivedAt:time.optional(),originalSeverity:ResponsePolicySeveritySchema,
+  sourceTimeAssurance:z.enum(['producer_reported_unverified','producer_reported_bounded']).optional(),
   value:z.number().finite().optional(),unit:z.string().max(80).optional(),locationName:z.string().max(200).optional(),
 }).strict().refine(fact=>fact.confirmedAt>=fact.sourceAt,'confirmation precedes source');
 export const ResponsePolicyResultV1Schema=z.object({
   version:z.literal(1),decisionId:ref,tenantId:ref,policyId:ref,policyRevision:z.number().int().positive().safe(),
   caseId:ref,stageId:ref,state:z.enum(['active','resolved','withdrawn']),severity:ResponsePolicySeveritySchema,
-  occurredAt:time,policyName:z.string().min(1).max(120),staffInstruction:z.string().max(2000).optional(),
+  occurredAt:time,occurredAtAuthority:z.literal('owner_decision').optional(),policyName:z.string().min(1).max(120),staffInstruction:z.string().max(2000).optional(),
   explanation:z.string().min(1).max(4000),registryIds:z.array(ref).min(1).max(64),incidentIds:z.array(ref).min(1).max(64),
   facts:z.array(ResponsePolicyResultFactV1Schema).min(1).max(64),
   notification:z.object({occasion:z.enum(['initial','escalation','reminder','resolution']),

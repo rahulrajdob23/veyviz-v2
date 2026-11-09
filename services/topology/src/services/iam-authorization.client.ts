@@ -35,8 +35,20 @@ export class IamAuthorizationClient implements OnModuleDestroy {
     return this.hasSitePermission({ ...input, principalType: 'user' }, 'topology.sites.delete');
   }
 
+  async hasAgentWritePermission(input: {tenantId:string;siteId:string;principalIds:string[];sourceIp?:string;requestId?:string}):Promise<boolean> {
+    return this.hasSitePermission({...input,principalType:'user'},'topology.agents.write');
+  }
+
+  async hasAgentDeletePermission(input: {tenantId:string;siteId:string;principalIds:string[];sourceIp?:string;requestId?:string}):Promise<boolean> {
+    return this.hasSitePermission({...input,principalType:'user'},'topology.agents.delete');
+  }
+
   async hasZoneWritePermission(input: { tenantId: string; siteId: string; principalIds: string[]; sourceIp?: string; requestId?: string }): Promise<boolean> {
     return this.hasSitePermission({ ...input, principalType: 'user' }, 'topology.zones.write');
+  }
+
+  async hasZoneDeletePermission(input: {tenantId:string;siteId:string;principalIds:string[];sourceIp?:string;requestId?:string}):Promise<boolean> {
+    return this.hasSitePermission({...input,principalType:'user'},'topology.zones.delete');
   }
 
   private async hasSitePermission(
@@ -49,7 +61,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
       sourceIp?: string;
       requestId?: string;
     },
-    permissionId: 'topology.sites.read' | 'topology.sites.write' | 'topology.sites.delete' | 'topology.zones.write',
+    permissionId: 'topology.sites.read' | 'topology.sites.write' | 'topology.sites.delete' | 'topology.zones.write' | 'topology.zones.delete' | 'topology.agents.write' | 'topology.agents.delete',
   ): Promise<boolean> {
     const responses = await Promise.all(
       [...new Set(input.principalIds)].map(async (principalId) => {
@@ -90,6 +102,18 @@ export class IamAuthorizationClient implements OnModuleDestroy {
     tenantId: string; siteId: string; zoneId?: string; cameraId?: string;
     principalIds: string[]; sourceIp?: string; requestId?: string;
   }): Promise<boolean> {
+    return this.hasCameraPermission(input,'camera.registry.write');
+  }
+
+  async hasCameraDeletePermission(input: {tenantId:string;siteId:string;zoneId?:string;cameraId?:string;principalIds:string[];sourceIp?:string;requestId?:string}):Promise<boolean> {
+    return this.hasCameraPermission(input,'camera.registry.delete');
+  }
+
+  async hasPolicyConfigurePermission(input: {tenantId:string;siteId:string;zoneId?:string;cameraId?:string;principalIds:string[];sourceIp?:string;requestId?:string}):Promise<boolean> {
+    return this.hasCameraPermission(input,'alerts.response_policies.configure');
+  }
+
+  private async hasCameraPermission(input: {tenantId:string;siteId:string;zoneId?:string;cameraId?:string;principalIds:string[];sourceIp?:string;requestId?:string},permissionId:'camera.registry.write'|'camera.registry.delete'|'alerts.response_policies.configure'):Promise<boolean> {
     const responses = await Promise.all([...new Set(input.principalIds)].map(async (principalId) => {
       const response: unknown = await firstValueFrom(this.getClient().send(
         { cmd: 'iam.permissions.resolve' }, {
@@ -103,7 +127,7 @@ export class IamAuthorizationClient implements OnModuleDestroy {
       const data = (response as { data?: unknown } | null)?.data;
       if (!Array.isArray(data) || data.some((permission) => typeof permission !== 'string'))
         throw new Error('Invalid IAM permission response');
-      return data.includes('camera.registry.write');
+      return data.includes(permissionId);
     }));
     return responses.some(Boolean);
   }

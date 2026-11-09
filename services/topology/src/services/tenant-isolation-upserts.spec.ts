@@ -4,6 +4,9 @@ import { CamerasService } from './cameras.service';
 import { SitesService } from './sites.service';
 import { ZonesService } from './zones.service';
 import { BadRequestException } from '@nestjs/common';
+import { cameraScopeUnitBoundary, fixtureAuthority } from './__fixtures__/camera-scope-command.fixture';
+
+const emptyCohort = () => ({ find: jest.fn(() => ({ select: jest.fn().mockReturnThis(), limit: jest.fn().mockReturnThis(), session: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) })) });
 
 function createFindOneAndUpdateModel(result: Record<string, unknown> = {}) {
   const exec = jest.fn().mockResolvedValue(result);
@@ -28,9 +31,7 @@ function createFindOneAndUpdateModel(result: Record<string, unknown> = {}) {
 
 describe('Tenant-safe upsert filters', () => {
   const topologySyncOutbox = {
-    withTransaction: jest
-      .fn()
-      .mockImplementation(async (_label, operation) => operation(undefined)),
+    withTransaction: jest.fn().mockRejectedValue(new Error('unexpected unguarded transaction')),
     appendCameraUpsert: jest.fn().mockResolvedValue(undefined),
     appendCameraDelete: jest.fn().mockResolvedValue(undefined),
     appendSiteUpsert: jest.fn().mockResolvedValue(undefined),
@@ -41,15 +42,17 @@ describe('Tenant-safe upsert filters', () => {
 
   it('sites upsert uses { tenantId, id } filter', async () => {
     const siteStore = createFindOneAndUpdateModel({ id: 'site-1' });
+    const boundary = cameraScopeUnitBoundary();
     const service = new SitesService(
       siteStore.model as any,
-      {} as any,
-      {} as any,
+      emptyCohort() as any,
+      emptyCohort() as any,
       {} as any,
       topologySyncOutbox as any,
+      undefined, undefined, boundary.commands as never, boundary.remote as never,
     );
 
-    await service.upsert({ id: 'site-1', name: 'HQ' }, 'tenant-a');
+    await service.upsert({ id: 'site-1', name: 'HQ' }, 'tenant-a', undefined, undefined, { ...fixtureAuthority, expectedSite: { exists: false } });
 
     expect(siteStore.findOneAndUpdate).toHaveBeenCalledWith(
       { tenantId: 'tenant-a', id: 'site-1', status: { $ne: 'archived' } },
@@ -60,9 +63,10 @@ describe('Tenant-safe upsert filters', () => {
 
   it('agents create uses { tenantId, id } filter', async () => {
     const agentStore = createFindOneAndUpdateModel({ id: 'agent-1' });
-    const service = new AgentsService(agentStore.model as any, {} as any, {} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
+    const boundary = cameraScopeUnitBoundary();
+    const service = new AgentsService(agentStore.model as any, emptyCohort() as any, {} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, topologySyncOutbox as never, boundary.commands as never, boundary.remote as never);
 
-    await service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a');
+    await service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a', { ...fixtureAuthority, expectedAgentSite: null });
 
     expect(agentStore.findOneAndUpdate).toHaveBeenCalledWith(
       { tenantId: 'tenant-a', id: 'agent-1' },
@@ -77,10 +81,11 @@ describe('Tenant-safe upsert filters', () => {
       id: 'agent-1',
       tenantId: 'tenant-b',
     });
-    const service = new AgentsService(agentStore.model as any, {} as any, {} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, { withTransaction: jest.fn((_label, operation) => operation(null)) } as never);
+    const boundary = cameraScopeUnitBoundary();
+    const service = new AgentsService(agentStore.model as any, emptyCohort() as any, {} as any, { assertActive: jest.fn().mockResolvedValue(undefined) } as never, topologySyncOutbox as never, boundary.commands as never, boundary.remote as never);
 
     await expect(
-      service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a'),
+      service.create({ id: 'agent-1', name: 'Floor 1', siteId: 'site-1' }, 'tenant-a', { ...fixtureAuthority, expectedAgentSite: null }),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(agentStore.findOne).toHaveBeenCalledWith(
@@ -92,6 +97,7 @@ describe('Tenant-safe upsert filters', () => {
 
   it('cameras upsert uses { tenantId, id } filter', async () => {
     const cameraStore = createFindOneAndUpdateModel({ id: 'cam-1' });
+    const boundary = cameraScopeUnitBoundary();
     const service = new CamerasService(
       cameraStore.model as any,
       {
@@ -106,7 +112,7 @@ describe('Tenant-safe upsert filters', () => {
         record: jest.fn().mockResolvedValue(undefined),
       } as any,
       topologySyncOutbox as any,
-     { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
+     { assertActive: jest.fn().mockResolvedValue(undefined) } as never, undefined, undefined, undefined, boundary.commands as never, boundary.remote as never);
 
     await service.upsert(
       {
@@ -115,7 +121,7 @@ describe('Tenant-safe upsert filters', () => {
         siteId: 'site-1',
         name: 'Cam 1',
       },
-      'tenant-a',
+      'tenant-a', 'system', {}, undefined, undefined, { ...fixtureAuthority, actorId: 'system' },
     );
 
     expect(cameraStore.findOneAndUpdate).toHaveBeenCalledWith(
@@ -127,12 +133,14 @@ describe('Tenant-safe upsert filters', () => {
 
   it('zones upsert uses { tenantId, id } filter', async () => {
     const zoneStore = createFindOneAndUpdateModel({ id: 'zone-1' });
+    const boundary = cameraScopeUnitBoundary();
     (zoneStore.model as any).find = jest.fn().mockReturnValue({
+      session: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnValue({
         exec: jest.fn().mockResolvedValue([]),
       }),
     });
-    const service = new ZonesService(zoneStore.model as any, {} as any, topologySyncOutbox as any, { assertActiveAgent: jest.fn().mockResolvedValue(undefined), assertActiveZone: jest.fn().mockResolvedValue(undefined) } as never);
+    const service = new ZonesService(zoneStore.model as any, emptyCohort() as any, topologySyncOutbox as any, { assertActiveAgent: jest.fn().mockResolvedValue(undefined), assertActiveZone: jest.fn().mockResolvedValue(undefined) } as never, undefined, undefined, boundary.commands as never, boundary.remote as never);
 
     await service.upsert(
       {
@@ -141,7 +149,7 @@ describe('Tenant-safe upsert filters', () => {
         name: 'Zone 1',
         bounds: { x: 0, y: 0, width: 1, height: 1 },
       },
-      'tenant-a',
+      'tenant-a', undefined, fixtureAuthority,
     );
 
     expect(zoneStore.findOneAndUpdate).toHaveBeenCalledWith(

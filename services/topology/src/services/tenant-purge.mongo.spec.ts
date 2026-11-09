@@ -19,6 +19,9 @@ import { SupervisionConfigurationHead, SupervisionConfigurationHeadSchema, Super
 import { TenantPurgeService } from './tenant-purge.service';
 import { POLICY_LOCATION_HEAD, POLICY_LOCATION_REVISION, PolicyLocationHeadSchema, PolicyLocationRevisionSchema } from '../models/policy-location.model';
 import { PolicyLocationService } from './policy-location.service';
+import { GenericCameraScopeTenantGuardEntity, GenericCameraScopeTenantGuardSchema, GenericCameraScopeHeadEntity, GenericCameraScopeHeadSchema, GenericCameraScopeCommandEntity, GenericCameraScopeCommandSchema } from '../models/generic-camera-scope.model';
+import { GenericCameraScopeCommandService } from './generic-camera-scope-command.service';
+import { TopologySyncOutboxService } from './topology-sync-outbox.service';
 
 // Job-owned loopback Mongo only; this never targets an existing tenant or staging database.
 describe('topology tenant calibration-frame purge with real Mongo', () => {
@@ -27,6 +30,7 @@ describe('topology tenant calibration-frame purge with real Mongo', () => {
   let connection: Connection;
   let owner: TenantPurgeService;
   let delegate: { purgeTenant: jest.Mock };
+  let alertsAuthority: { purgeState: jest.Mock };
   beforeAll(async () => {
     const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     if (!uri) throw new Error('OPERATOR_FIRST_TEST_MONGO_URI is required');
@@ -46,13 +50,39 @@ describe('topology tenant calibration-frame purge with real Mongo', () => {
     const fences=connection.model(TaxonomyFenceEntity.name,TaxonomyFenceSchema), readiness=connection.model(CameraCalibrationAssignmentReadinessEntity.name,CameraCalibrationAssignmentReadinessSchema);
     const heads=connection.model(SupervisionConfigurationHead.name,SupervisionConfigurationHeadSchema), revisions=connection.model(SupervisionConfigurationRevision.name,SupervisionConfigurationRevisionSchema);
     const policyLocationHeads=connection.model(POLICY_LOCATION_HEAD,PolicyLocationHeadSchema),policyLocationRevisions=connection.model(POLICY_LOCATION_REVISION,PolicyLocationRevisionSchema);
+    const scopeGuards=connection.model(GenericCameraScopeTenantGuardEntity.name,GenericCameraScopeTenantGuardSchema),scopeHeads=connection.model(GenericCameraScopeHeadEntity.name,GenericCameraScopeHeadSchema),scopeCommands=connection.model(GenericCameraScopeCommandEntity.name,GenericCameraScopeCommandSchema);
+    const commandOwner=new GenericCameraScopeCommandService(scopeGuards,scopeHeads,scopeCommands,cameras,sites,agents,zones,counters,new TopologySyncOutboxService(events,counters,agents));
+    alertsAuthority={purgeState:jest.fn(async (tenantId:string)=>({version:1,tenantId,generation:1,purgedAt:1234}))};
     await policyLocationHeads.createIndexes();await policyLocationRevisions.createIndexes();
     await Promise.all(Object.values(connection.models).map(model => model.init()));
     delegate={purgeTenant:jest.fn().mockResolvedValue({ok:true,deleted:{}})}; // External runtime-config owner boundary only.
     owner=new TenantPurgeService(agents,cameras,sites,siteFacts,zones,calibrations,criteria,reports,events,geometries,bindings,rules,outbox,counters,
-      delegate as never,fences,readiness,heads,revisions,frames,policyLocationHeads,policyLocationRevisions);
+      delegate as never,fences,readiness,heads,revisions,frames,policyLocationHeads,policyLocationRevisions,scopeHeads,scopeCommands,alertsAuthority as never,commandOwner);
   }, 30000);
-  beforeEach(()=>{delegate.purgeTenant.mockClear();});
+  beforeEach(()=>{delegate.purgeTenant.mockClear();alertsAuthority.purgeState.mockReset().mockImplementation(async (tenantId:string)=>({version:1,tenantId,generation:1,purgedAt:1234}));});
+  it('requires the Alerts tombstone, fences the local guard and removes only owned scope records on replay',async()=>{
+    const tenantId='tenant-purge-scope-a',other='tenant-purge-scope-b';
+    const guards=connection.model(GenericCameraScopeTenantGuardEntity.name),heads=connection.model(GenericCameraScopeHeadEntity.name),commands=connection.model(GenericCameraScopeCommandEntity.name),counters=connection.model(SyncCounterEntity.name);
+    for(const tenant of [tenantId,other]){
+      await guards.create({tenantId:tenant,version:1,activeCommandId:'pending-command'});
+      await heads.create({tenantId:tenant,registryId:'camera-a',generation:1});
+      await commands.create({tenantId:tenant,commandId:'pending-command',requestHash:'a'.repeat(64),operation:'update',targetId:'camera-a',phase:'reserved',cohortDigest:'b'.repeat(64),members:[],createdAt:1});
+      await counters.create({_id:`tenant:${tenant}:generic-camera-confirm`,nextSeq:1,updatedAt:new Date()});
+    }
+    alertsAuthority.purgeState.mockResolvedValueOnce({version:1,tenantId,generation:1,purgedAt:null});
+    expect(await owner.purgeTenant(tenantId)).toEqual({ok:false,reason:'topology_purge_alerts_tombstone_missing',retryable:true});
+    expect(await heads.countDocuments({tenantId})).toBe(1);expect(await commands.countDocuments({tenantId})).toBe(1);
+    expect((await guards.findOne({tenantId}).lean().exec())?.activeCommandId).toBe('pending-command');
+    const result=await owner.purgeTenant(tenantId);expect(result.ok).toBe(true);if(!result.ok)throw new Error('owned_scope_purge_failed');
+    expect(result.deleted).toMatchObject({generic_camera_scope_heads:1,generic_camera_scope_commands:1,generic_camera_scope_tenant_guards:0,syncCounters:1});
+    const guard=await guards.findOne({tenantId}).lean().exec();expect(guard?.purgedAt).toBeInstanceOf(Date);expect(guard?.activeCommandId).toBeUndefined();
+    expect(await heads.countDocuments({tenantId})).toBe(0);expect(await commands.countDocuments({tenantId})).toBe(0);
+    expect(await counters.countDocuments({_id:`tenant:${tenantId}:generic-camera-confirm`})).toBe(0);
+    expect(await heads.countDocuments({tenantId:other})).toBe(1);expect(await commands.countDocuments({tenantId:other})).toBe(1);
+    const retry=await owner.purgeTenant(tenantId);expect(retry.ok).toBe(true);if(!retry.ok)throw new Error('owned_scope_purge_retry_failed');
+    expect(retry.deleted).toMatchObject({generic_camera_scope_heads:0,generic_camera_scope_commands:0,generic_camera_scope_tenant_guards:0,syncCounters:0});
+    expect(await guards.countDocuments({tenantId})).toBe(1);
+  },30000);
   it('purges both named-location ownership collections through the actual coordinator and retains the foreign tenant',async()=>{
     const heads=connection.model(POLICY_LOCATION_HEAD),revisions=connection.model(POLICY_LOCATION_REVISION);
     const locationOwner=new PolicyLocationService(connection),previousToken=process.env.INTERNAL_SERVICE_TOKEN,previousFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;

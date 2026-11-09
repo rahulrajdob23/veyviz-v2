@@ -118,8 +118,8 @@ export class CamerasController {
   @Delete(':id')
   @Roles('admin')
   @RequirePermission('camera.registry.delete')
-  async remove(@Param('id') id: string, @Tenant() tenantId: string) {
-    return this.camerasService.remove(id, tenantId);
+  async remove(@Param('id') id: string, @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.camerasService.remove(id, tenantId, req.user, resolveRequestSourceIp(req, 'auth'));
   }
 
   @Get(':id/stream-policy/history')

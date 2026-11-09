@@ -69,6 +69,19 @@ test('grouped incident ports reject raw rows and mismatched detail identity', as
   assert.equal((await api.getIncident(session, 'incident-1')).ok, false);
 });
 
+test('incident detail preserves old and additive response timing fields through the real port', async () => {
+  for (const policy of [
+    { version: 1, decisionId: 'old', occurredAt: 2000, facts: [{ sourceAt: 1000 }] },
+    { version: 1, decisionId: 'new', occurredAt: 2000, occurredAtAuthority: 'owner_decision', facts: [{ sourceAt: 1000, sourceTimeAssurance: 'producer_reported_unverified' }] },
+  ]) {
+    const { api } = createHarness({ handler: url => url.pathname === '/api/alerts/incidents/incident-1'
+      ? json({ data: { id: 'incident-1', sourceEvents: [], policyResponses: [policy] } }) : undefined });
+    const result = await api.getIncident(session, 'incident-1');
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.data.policyResponses, [policy]);
+  }
+});
+
 test('plate readers preserve paging metadata without inventing completeness when owner omits it', async () => {
   const { api, calls } = createHarness({ handler: (url) => url.pathname === '/api/mobile/v1/lpr/visits/search'
     ? json({ data: [{ id: 'visit-1' }], meta: { page: 3, limit: 10, total: 21 } }) : undefined });

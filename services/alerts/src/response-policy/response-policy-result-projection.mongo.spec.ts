@@ -11,6 +11,8 @@ import {externalFact,policy,T0} from './response-policy.test-fixtures';
 import {policyHash,type ActionableFact,type CaseState,type PolicyTransaction} from './response-policy.contract';
 import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 import type {ResponsePolicyV2EvidenceCut} from './response-policy-v2-evidence.owner';
+import {genericEventAdmissionReceipt,GENERIC_EVENT_ADMISSION_KIND} from './response-policy-v2-generic-admission';
+import {sourceControlPolicyId} from '../notification-decisions/source-owner/notification-source-owner.contract';
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
 (uri?describe:describe.skip)('same-owner committed result projection - real disposable Mongo',()=>{
  let connection:Connection,store:MongoResponsePolicyStore,projection:ResponsePolicyResultProjection;
@@ -55,6 +57,30 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
   await expect(store.transaction(p.tenantId,p.policyId,async tx=>{const second={...e.action,id:'another-decision'};await tx.append('actionable',second.id,second);
     await projection.recordV2(tx,p,e.state,[second],changed);})).rejects.toThrow('response_result_projection_unavailable');
   expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({kind:'response-result-decision'})).toBe(1);
+ });
+ it('projects reported SOURCE time separately from an owner decision time',async()=>{
+  const e=example();await seed(e);const {windowMs:unused,...base}=e.p;void unused;
+  const p=ResponsePolicyV2Schema.parse({...base,schemaVersion:'responsePolicyV2',clear:'manual',selectors:[{id:'entry',kind:'alert_type',sourceId:'entry',sourceRevision:'a'.repeat(64),domainClass:'operational',registryIds:['camera-b']}],
+    stages:[{...base.stages[0],condition:{kind:'expression',version:2,root:{kind:'occurrence',selectorId:'entry'}}}]});
+  const sourceFact={contractVersion:'alerts.source-actionable.v1' as const,id:'source-fact',tenantId:p.tenantId,registryId:'camera-b',eventId:'event-b',incidentId:'incident-b',
+    typeKey:'entry',severity:'medium' as const,occurredAt:T0,edge:'exact_type' as const,causalActionId:'cause',sourceRevision:1,routingAuthorityRef:'route',routingRevision:1};
+  const hash=policyHash(sourceFact),reference={kind:'source_actionable',contractVersion:'alerts.source-actionable.v1',tenantId:p.tenantId,registryId:'camera-b',id:sourceFact.id,hash};
+  const receipt=genericEventAdmissionReceipt({tenantId:p.tenantId,registryId:'camera-b',eventId:'event-b',principalType:'client',principalId:'producer',inputHash:'b'.repeat(64),
+    cameraIdentityHash:'d'.repeat(64),occurredAtMs:T0,receivedAtMs:T0+20},undefined,reference,'incident-b','catalog-id','c'.repeat(64));if(!receipt)throw new Error('fixture receipt unavailable');
+  e.action={...e.action,factIds:[sourceFact.id],occurredAt:T0+30};e.state={...e.state,facts:[],stages:{[e.action.stageId]:{at:T0+30,factIds:[sourceFact.id],lastReminderAt:T0+30}},
+    v2:{version:2,policyRevision:p.revision,policyHash:policyHash(p),acceptedFacts:[{id:sourceFact.id,payloadHash:hash}],contestedStages:[],absenceDeadlines:[],
+      committedStages:{[e.action.stageId]:{path:'0',nodePaths:['0'],factIds:[sourceFact.id],factHashes:[hash],start:null,completion:null,timeKind:'unknown',decisionAt:T0+30}}}};
+  const cut:ResponsePolicyV2EvidenceCut={validUntil:T0+10000,facts:[{factId:sourceFact.id,payloadHash:hash,incidentId:'incident-b',registryId:'camera-b'}],
+    context:{tenantId:p.tenantId,policyId:p.policyId,policyRevision:p.revision,policyHash:policyHash(p),locationHash:e.state.locationKey,sourceRevisions:{entry:'a'.repeat(64)},
+      facts:[{id:sourceFact.id,payloadHash:hash,selectorId:'entry',occurrenceId:'event-b',tenantId:p.tenantId,registryId:'camera-b',locationHash:e.state.locationKey,
+        sourceId:'entry',sourceKind:'alert_type',sourceRevision:'a'.repeat(64),domainClass:'operational',onset:null,kind:'point'}],completeness:[],orderProofs:[],retainedFactHashes:new Set([hash])}};
+  // SOURCE owner is a deliberate test double; real current-source authority is qualified separately.
+  const subject=new ResponsePolicyResultProjection(connection,{readRetainedGenericInSession:async()=>sourceFact} as never);
+  await connection.model(RESPONSE_POLICY_MODEL).create({tenantId:p.tenantId,policyId:sourceControlPolicyId(p.tenantId),kind:GENERIC_EVENT_ADMISSION_KIND,key:sourceFact.id,data:receipt});
+  await store.transaction(p.tenantId,p.policyId,async tx=>{await tx.put('revision',String(p.revision),p);await tx.put('case',e.state.id,e.state);
+    await tx.append('actionable',e.action.id,e.action);await subject.recordV2(tx,p,e.state,[e.action],cut);});
+  const row=await connection.model<ResponsePolicyRecord<{view:unknown}>>(RESPONSE_POLICY_MODEL).findOne({kind:'incident-response'}).lean();
+  expect(ResponsePolicyResultV1Schema.parse(row?.data.view)).toMatchObject({occurredAt:T0+30,occurredAtAuthority:'owner_decision',facts:[{sourceAt:T0,confirmedAt:T0+20,sourceTimeAssurance:'producer_reported_unverified'}]});
  });
  it('commits one immutable decision/view and durable notice without rewriting original evidence or resending on replay',async()=>{const e=example();await seed(e);
   await store.transaction(e.p.tenantId,e.p.policyId,tx=>committed(e,tx));const rows=connection.model<ResponsePolicyRecord<{incidentId:string;view:unknown}>>(RESPONSE_POLICY_MODEL),outbox=connection.model(ALERTS_OUTBOX_MODEL);

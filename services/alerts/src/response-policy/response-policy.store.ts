@@ -35,7 +35,7 @@ export function validateV2CaseProgress(state:Partial<CaseState>):boolean {
   if(progress.absenceDeadlines.some(deadline=>deadline.finalized&&!stageIds.includes(deadline.stageId)))return false;
   for(const [id,witness] of Object.entries(progress.committedStages)){
     const stage=state.stages[id];if(!stage||!Array.isArray(stage.factIds)||!Number.isSafeInteger(stage.at)||
-      stage.at!==witness.completion.upper||policyHash(stage.factIds)!==policyHash([...new Set(witness.factIds)]))return false;
+      stage.at!==(witness.completion?.upper??('decisionAt' in witness?witness.decisionAt:undefined))||policyHash(stage.factIds)!==policyHash([...new Set(witness.factIds)]))return false;
   }
   return true;
 }

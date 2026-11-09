@@ -41,7 +41,7 @@ export class PolicyNotificationRoutes implements RecipientOwner{
   private readonly rows:Model<ResponsePolicyRecord>;private readonly policies:MongoResponsePolicyStore;
   private readonly proofs=new Map<string,Proof>();
   constructor(private readonly connection:Connection,private readonly routing:NotificationRoutingService,private readonly iam:NotificationRecipientAuthority,
-    private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'>,private readonly sourceRecipients?:RecipientOwner,private readonly typeDefaults?:PolicyNotificationTypes){
+    private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'|'readRetainedGenericInSession'>,private readonly sourceRecipients?:RecipientOwner,private readonly typeDefaults?:PolicyNotificationTypes){
     this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.policies=new MongoResponsePolicyStore(connection);
   }
   private routeScope(tenantId:string,routeRef:string){return {tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i4.policy-route',key:routeRef};}
@@ -150,6 +150,28 @@ export class PolicyNotificationRoutes implements RecipientOwner{
           state.tenantId!==fact.tenantId||state.policyId!==fact.policyId||state.id!==fact.caseId||policy.tenantId!==fact.tenantId||policy.policyId!==fact.policyId||policy.revision!==fact.policyRevision||
           state.revision!==fact.policyRevision||state.revision<=policyWithdrawalCutoff(head)||!stage||
           ruleEpisodeHash(stage.routeRefs)!==ruleEpisodeHash(fact.routeRefs)||!state.stages[fact.stageId])throw unavailable();
+        const genericOrigin=policy.schemaVersion==='responsePolicyV2'?await tx.get<{version:number;tenantId:string;policyId:string;policyRevision:number;policyHash:string;caseId:string;stageId:string;causalActionId:string;sourceFactId:string;sourceFactHash:string;actionableHash:string}>('i3.generic-actionable-origin',fact.id):null;
+        if(genericOrigin){
+          const progress=state.v2,witness=progress?.committedStages[fact.stageId];
+          if(policy.schemaVersion!=='responsePolicyV2'||policy.selectors.some(s=>s.kind!=='alert_type')||policy.followUp||
+            policy.notifications&&policy.notifications.mode!=='disabled'||fact.kind!=='stage'||fact.routeRefs.length||
+            genericOrigin.version!==1||genericOrigin.tenantId!==fact.tenantId||genericOrigin.policyId!==fact.policyId||
+            genericOrigin.policyRevision!==policy.revision||genericOrigin.policyHash!==policyHash(policy)||genericOrigin.caseId!==state.id||
+            genericOrigin.stageId!==fact.stageId||genericOrigin.causalActionId!==cut.trigger.causalActionId||genericOrigin.actionableHash!==policyHash(fact)||
+            !progress||!witness||progress.policyHash!==policyHash(policy)||progress.contestedStages.includes(fact.stageId)||
+            ruleEpisodeHash([...new Set(witness.factIds)].sort())!==ruleEpisodeHash([...fact.factIds].sort()))throw unavailable();
+          const completionRow=await this.rows.findOne({tenantId:fact.tenantId,policyId:sourceControlPolicyId(fact.tenantId),kind:SOURCE_COMPLETION_KIND,key:genericOrigin.causalActionId}).session(tx.session!).lean().exec();
+          const completion=SourceProducerCompletionSchema.parse(completionRow?.data);
+          if(!completion.references.some(ref=>ref.kind==='source_actionable'&&ref.id===genericOrigin.sourceFactId&&ref.hash===genericOrigin.sourceFactHash))throw unavailable();
+          for(let i=0;i<witness.factIds.length;i++){
+            const enrollment=await tx.get<{registryId:string;factHash:string;caseId:string;revision:number}>('v2.source-enrollment',witness.factIds[i]);
+            if(!enrollment||enrollment.caseId!==state.id||enrollment.revision!==policy.revision||enrollment.factHash!==witness.factHashes[i]||
+              !progress.acceptedFacts.some(item=>item.id===witness.factIds[i]&&item.payloadHash===witness.factHashes[i]))throw unavailable();
+            const reference={kind:'source_actionable' as const,contractVersion:'alerts.source-actionable.v1' as const,tenantId:fact.tenantId,registryId:enrollment.registryId,id:witness.factIds[i],hash:enrollment.factHash};
+            if(!await this.source.readRetainedGenericInSession(tx.session!,reference))throw unavailable();
+          }
+          return {reasonId:reason.id,fact,routes:[],typeKeys:[],purposes:[],head,state,policy,defaultsHash:null};
+        }
         const parentId=fact.kind==='stage'?fact.id:`response-occurrence:${policyHash([fact.caseId,fact.stageId,null])}`;
         const origin=await tx.get<any>('i4.policy-actionable-origin',parentId),identity=PolicyProgressIdentitySchema.parse(origin?.identity);
         const parent=ActionableFactSchema.parse(await tx.get('actionable',parentId));

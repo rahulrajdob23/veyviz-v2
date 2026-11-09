@@ -204,4 +204,16 @@ describe('IamAuthorizationClient exact site-write resolution', () => {
     send.mockReturnValue(of({ data: ['topology.sites.write'] }));
     await expect(client.hasCameraWritePermission(input)).resolves.toBe(false);
   });
+  it('requires the exact delete or agent permission from the current IAM response',async()=>{
+    const client=new IamAuthorizationClient();
+    send.mockReturnValue(of({data:['camera.registry.write','topology.agents.write']}));
+    await expect(client.hasCameraDeletePermission({...input,cameraId:'stable-a'})).resolves.toBe(false);
+    await expect(client.hasAgentDeletePermission(input)).resolves.toBe(false);
+    await expect(client.hasAgentWritePermission(input)).resolves.toBe(true);
+    send.mockReturnValue(of({data:['camera.registry.delete','topology.agents.delete']}));
+    await expect(client.hasCameraDeletePermission({...input,cameraId:'stable-a'})).resolves.toBe(true);
+    await expect(client.hasAgentDeletePermission(input)).resolves.toBe(true);
+    await expect(client.hasAgentWritePermission(input)).resolves.toBe(false);
+  });
+
 });

@@ -30,7 +30,7 @@ function v2ProgressMatchesPolicy(policy:ResponsePolicyV2,state:CaseState,cut:Res
       if('children' in value.node)value.node.children.forEach((node,index)=>stack.push({node,path:`${value.path}.${index}`}));}
     if(!selected||selected.kind!=='absence'||selected.timing.kind!=='within'||selected.missingSelectorId!==deadline.missingSelectorId)return false;
     const trigger=cut.context.facts.find(fact=>fact.id===deadline.triggerId);
-    if(!trigger||trigger.selectorId!==selected.triggerSelectorId||trigger.payloadHash!==deadline.triggerHash)return false;
+    if(!trigger||!trigger.onset||trigger.selectorId!==selected.triggerSelectorId||trigger.payloadHash!==deadline.triggerHash)return false;
     const lower=trigger.onset.lower+selected.timing.durationMs,upper=trigger.onset.upper+selected.timing.durationMs,dueAt=upper+policy.allowedLatenessMs;
     if(!Number.isSafeInteger(lower)||!Number.isSafeInteger(upper)||!Number.isSafeInteger(dueAt)||deadline.lower!==lower||deadline.upper!==upper||deadline.dueAt!==dueAt)return false;
   }
@@ -48,8 +48,15 @@ export class ResponsePolicyService {
     private readonly predicateProofs?: (tx:PolicyTransaction,policy:ResponsePolicyV1,facts:PolicyFact[])=>Promise<ReadonlyMap<string,PredicateTransitionProof>>,
     private readonly v2EvidenceOwner?:ResponsePolicyV2EvidenceOwner,private readonly captureV2?:V2Capture,private readonly projectV2?:V2Project) {}
 
+  hasV2Execution(owner:ResponsePolicyV2EvidenceOwner){return this.v2EvidenceOwner===owner&&typeof this.captureV2==='function'&&typeof this.projectV2==='function';}
+
   /** Existing cases only: the separately authorized owner creates and associates new cases. */
   async advanceV2Case(tenantId:string,policyId:string,caseId:string,operation:V2Operation,now=this.clock()){
+    return this.store.transaction(tenantId,policyId,tx=>this.advanceV2CaseInSession(tx,tenantId,policyId,caseId,operation,now));
+  }
+
+  /** The caller must have obtained this scoped transaction from the existing policy store. */
+  async advanceV2CaseInSession(tx:PolicyTransaction,tenantId:string,policyId:string,caseId:string,operation:V2Operation,now=this.clock()){
     this.scope(tenantId,policyId);ref.parse(caseId);
     const observed=this.clock();
     if(!operation||typeof operation!=='object'||!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(observed)||now>observed||!Number.isSafeInteger(operation.expectedCaseVersion)||operation.expectedCaseVersion<0)throw new Error('response_policy_v2_unavailable');
@@ -60,7 +67,6 @@ export class ResponsePolicyService {
     }else throw new Error('response_policy_v2_unavailable');
     if(!(this.v2EvidenceOwner instanceof ResponsePolicyV2EvidenceOwner))throw new Error('response_policy_v2_owner_unavailable');
     const owner=this.v2EvidenceOwner;
-    return this.store.transaction(tenantId,policyId,async tx=>{
       if(!tx.session?.inTransaction())throw new Error('response_policy_v2_unavailable');
       const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',caseId);
       if(!head?.enabled||!state||state.id!==caseId||state.tenantId!==tenantId||state.policyId!==policyId||state.status!=='active'||
@@ -118,7 +124,6 @@ export class ResponsePolicyService {
       if(appended.length){for(const fact of appended)await this.captureV2!(tx,policy,state,result.state,fact,cut,operation);await this.projectV2!(tx,policy,state,result.state,appended,cut);}
       if(!await current())throw new Error('response_policy_v2_authority_changed');
       return {status:'applied' as const,caseId,version:result.state.version};
-    });
   }
 
   async savePolicy(raw: unknown, expectedRevision: number, actorRef: string, commandId: string) {
@@ -452,11 +457,31 @@ export class ResponsePolicyService {
 
   async currentActionable(tenantId: string, policyId: string, occurrenceId: string, now = Date.now()) {
     this.scope(tenantId, policyId); ref.parse(occurrenceId);
-    return this.store.transaction(tenantId, policyId, async tx => {
+    return this.store.transaction(tenantId, policyId, tx=>this.currentActionableInSession(tx,tenantId,policyId,occurrenceId,now));
+  }
+
+  async currentActionableInSession(tx:PolicyTransaction,tenantId:string,policyId:string,occurrenceId:string,now=Date.now()){
+      this.scope(tenantId,policyId);ref.parse(occurrenceId);
       const head = await tx.get<Head>('head', 'head');
       const fact = await tx.get<ActionableFact>('actionable', occurrenceId);
       if (!head?.enabled || !fact) return null;
       const state = await tx.get<CaseState>('case', fact.caseId);
+      const rawPolicy=state&&await tx.get<unknown>('revision',String(state.revision)),generic=ResponsePolicyV2Schema.safeParse(rawPolicy);
+      if(generic.success){
+        const policy=generic.data,origin=await tx.get<{version:number;tenantId:string;policyId:string;policyRevision:number;policyHash:string;caseId:string;stageId:string;sourceFactId:string;actionableHash:string}>('i3.generic-actionable-origin',fact.id);
+        if(!state||state.status!=='active'||state.revision<=policyWithdrawalCutoff(head)||policy.tenantId!==tenantId||policy.policyId!==policyId||
+          policy.revision!==state.revision||!validateV2CaseProgress(state)||!state.v2||state.v2.policyHash!==policyHash(policy)||
+          !origin||origin.version!==1||origin.tenantId!==tenantId||origin.policyId!==policyId||origin.policyRevision!==policy.revision||
+          origin.policyHash!==policyHash(policy)||origin.caseId!==state.id||origin.stageId!==fact.stageId||origin.actionableHash!==policyHash(fact)||
+          !(this.v2EvidenceOwner instanceof ResponsePolicyV2EvidenceOwner))return null;
+        const witness=state.v2.committedStages[fact.stageId];if(!witness||state.v2.contestedStages.includes(fact.stageId)||
+          policyHash([...new Set(witness.factIds)].sort())!==policyHash([...fact.factIds].sort()))return null;
+        const request:ResponsePolicyV2EvidenceRequest={policy,caseId:state.id,caseVersion:state.version,caseHash:policyHash(state),operation:'event',eventRef:origin.sourceFactId};
+        const capability=await this.v2EvidenceOwner.prepareInSession(tx,request);if(!capability)return null;
+        const cut=this.v2EvidenceOwner.inspect(capability);if(!cut||!v2ProgressMatchesPolicy(policy,state,cut)||
+          !await this.v2EvidenceOwner.currentInSession(tx,capability,request))return null;
+        return fact;
+      }
       const policy = state && await this.policy(tx, state.revision);
       if(fact.kind==='resolution'){
         if(!state||!policy||state.revision<=policyWithdrawalCutoff(head)||now<policy.effectiveFrom||
@@ -475,7 +500,24 @@ export class ResponsePolicyService {
       if (Math.max(now, this.clock()) - fact.occurredAt > policy.allowedLatenessMs ||
         policy.effectiveUntil !== undefined && Math.max(now, this.clock()) >= policy.effectiveUntil) return null;
       return fact;
-    });
+  }
+
+  /** A committed generic event may be pending a later point without producing an action. */
+  async currentGenericEventInSession(tx:PolicyTransaction,tenantId:string,policyId:string,caseId:string,eventRef:string,eventHash:string){
+    this.scope(tenantId,policyId);ref.parse(caseId);ref.parse(eventRef);
+    if(!tx.session?.inTransaction()||!(this.v2EvidenceOwner instanceof ResponsePolicyV2EvidenceOwner))return false;
+    const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',caseId);
+    if(!head?.enabled||!state||state.status!=='active'||state.tenantId!==tenantId||state.policyId!==policyId||
+      state.id!==caseId||state.revision<=policyWithdrawalCutoff(head)||!validateV2CaseProgress(state))return false;
+    const policy=ResponsePolicyV2Schema.safeParse(await tx.get('revision',String(state.revision)));
+    const receipt=await tx.get<{caseId:string;revision:number;factId:string;payloadHash:string;resultVersion:number}>('v2.event-receipt',policyHash([eventRef]));
+    if(!policy.success||policy.data.tenantId!==tenantId||policy.data.policyId!==policyId||policy.data.revision!==state.revision||
+      !receipt||receipt.caseId!==caseId||receipt.revision!==state.revision||receipt.factId!==eventRef||receipt.payloadHash!==eventHash||
+      !Number.isSafeInteger(receipt.resultVersion)||receipt.resultVersion>state.version)return false;
+    const request:ResponsePolicyV2EvidenceRequest={policy:policy.data,caseId,caseVersion:state.version,caseHash:policyHash(state),operation:'event',eventRef};
+    const capability=await this.v2EvidenceOwner.prepareInSession(tx,request);if(!capability)return false;
+    const cut=this.v2EvidenceOwner.inspect(capability);return !!cut&&v2ProgressMatchesPolicy(policy.data,state,cut)&&
+      !!await this.v2EvidenceOwner.currentInSession(tx,capability,request);
   }
 
   async preview(raw: unknown, facts: unknown[], now: number) {

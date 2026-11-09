@@ -6,6 +6,9 @@ import { AiCameraRegistryService } from './ai-camera-registry.service';
 import { PolicyAuditService } from './policy-audit.service';
 import { RuntimeConfigRefreshService } from './runtime-config-refresh.service';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { GenericCameraScopeCommandService } from './generic-camera-scope-command.service';
+import { GenericCameraAuthorityClient } from './generic-camera-authority.client';
+import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
 import { SitesService } from './sites.service';
 import { AgentEntity } from '../models/agent.model';
 import { ZoneEntity } from '../models/zone.model';
@@ -39,6 +42,8 @@ type CameraAiRuleIntentChange = {
   previousIntents: CameraAiRuleIntent[];
   nextIntents: CameraAiRuleIntent[];
 };
+
+export type CameraScopeAuthorization = {principalType:'user'|'client'|'device';actorId:string;authorize:()=>Promise<boolean>;expectedCamera?:{id:string;siteId:string;agentId:string;cameraId:string;zoneId?:string};expectedAgentSite?:string|null;expectedZoneFloor?:string;expectedSite?:{exists:boolean;groupId?:string;status?:string}};
 
 type CameraAuditMetadata = {
   requestId?: string;
@@ -80,6 +85,8 @@ export class CamerasService {
     @InjectModel(AgentEntity.name) private readonly agentModel: Model<AgentEntity> = undefined!,
     @InjectModel(ZoneEntity.name) private readonly zoneModel: Model<ZoneEntity> = undefined!,
     @InjectModel(SiteEntity.name) private readonly siteModel: Model<SiteEntity> = undefined!,
+    private readonly scopeCommands:GenericCameraScopeCommandService = undefined!,
+    private readonly scopeAuthority:GenericCameraAuthorityClient = undefined!,
   ) {}
 
   async resolveWriteScope(input: Record<string, unknown>, tenantId: string, session?: ClientSession | null): Promise<CameraWriteScope> {
@@ -166,6 +173,7 @@ export class CamerasService {
     audit: CameraAuditMetadata = {},
     actorDisplayName?: string,
     authorizedScope?: CameraWriteScope,
+    cameraAuthority?:CameraScopeAuthorization,
   ) {
     const id =
       typeof input.id === 'string' && input.id.trim()
@@ -285,7 +293,7 @@ export class CamerasService {
 
     let doc: CameraEntity | null;
     try {
-    doc = await this.topologySyncOutbox.withTransaction('camera upsert', async (session) => {
+    doc = await this.guardCameraMutation(tenantId,id,'camera.upsert',ruleEpisodeHash({tenantId,id,input,actorId:cameraAuthority?.actorId}),cameraAuthority,async (session) => {
       if (authorizedScope) {
         if (!session) throw new ServiceUnavailableException('Camera authorization requires an owner transaction');
         const currentScope = await this.resolveWriteScope(input, tenantId, session);
@@ -382,7 +390,7 @@ export class CamerasService {
     return doc;
   }
 
-  async delete(id: string, tenantId: string) {
+  async delete(id: string, tenantId: string, cameraAuthority?:CameraScopeAuthorization) {
     const camera = await this.cameraModel
       .findOne({
         tenantId,
@@ -398,14 +406,15 @@ export class CamerasService {
       };
     }
 
-    const result = await this.topologySyncOutbox.withTransaction(
-      'camera delete',
+    const expected=cameraAuthority?.expectedCamera;
+    if(!expected||expected.id!==camera.id||expected.siteId!==camera.siteId||expected.agentId!==camera.agentId||expected.cameraId!==camera.cameraId||expected.zoneId!==camera.zoneId)throw new ConflictException('Camera scope changed; reload the camera');
+    const result = await this.guardCameraMutation(tenantId,camera.id,'camera.delete',ruleEpisodeHash({tenantId,id:camera.id,actorId:cameraAuthority?.actorId}),cameraAuthority,
       async (session) => {
         await this.sites.assertActive(camera.siteId, tenantId, session);
         const deleted = await this.cameraModel
           .deleteOne({
             tenantId,
-            $or: [{ id: camera.id }, { cameraId: camera.cameraId }],
+            id:expected.id,siteId:expected.siteId,agentId:expected.agentId,cameraId:expected.cameraId,zoneId:expected.zoneId??{$exists:false},
           })
           .session(session)
           .exec();
@@ -435,6 +444,26 @@ export class CamerasService {
       id,
       deleted: (result.deletedCount ?? 0) > 0,
     };
+  }
+
+  /** All scope writes reserve and block before their existing Topology transaction. */
+  private async guardCameraMutation<T>(tenantId:string,registryId:string,operation:string,requestHash:string,
+    authority:CameraScopeAuthorization|undefined,mutation:(session:ClientSession)=>Promise<T>):Promise<T>{
+    if(!authority?.actorId||!this.scopeCommands||!this.scopeAuthority)throw new ServiceUnavailableException('Camera authority is unavailable');
+    const block=await this.scopeCommands.reserve({tenantId,operation,targetId:registryId,requestHash,
+      actor:{principalType:authority.principalType,principalId:authority.actorId,requiredPermission:operation==='camera.delete'?'camera.registry.delete':'camera.registry.write'}},
+      async session=>[await this.scopeCommands.canonical(session,tenantId,registryId)]);
+    let result!:T;
+    try{
+      await this.scopeCommands.block(block,this.scopeAuthority);
+      await this.scopeCommands.apply(block,authority.authorize,async()=>[registryId],async session=>{result=await mutation(session);});
+    }catch(error){
+      try{await this.scopeCommands.cancel(block);}catch{/* A committed apply or a changed scope remains a durable recovery obligation. */}
+      try{await this.scopeCommands.deliver(tenantId,block.commandId,this.scopeAuthority);}catch{/* Retain the confirmation outbox for recovery. */}
+      throw error;
+    }
+    try{await this.scopeCommands.deliver(tenantId,block.commandId,this.scopeAuthority);}catch{/* Retain the confirmation outbox for recovery. */}
+    return result;
   }
 
   private toRegistry(camera: CameraEntity): CameraRegistryItem {

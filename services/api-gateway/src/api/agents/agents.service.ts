@@ -17,7 +17,9 @@ type AgentsCommandMessage = InternalMessage & {
   tenantId?: string;
   id?: string;
   body?: Record<string, unknown>;
+  actorId?: string;
   thresholdMs?: number | string;
+  authContext?: InternalAuthContext;
 };
 
 @Injectable()
@@ -59,18 +61,24 @@ export class AgentsService {
     return this.topologyClient.send<unknown>({ cmd: 'agents.list' }, payload);
   }
 
-  register(input: Record<string, unknown>, tenantId: string) {
+  register(input: Record<string, unknown>, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principalIds=getPrincipalIds(user);
     const payload: AgentsCommandMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
       body: input,
+      actorId:user?.sub,
+      authContext:user&&principalIds.length?{principalType:user.principalType ?? 'user',principalIds,permissionId:'topology.agents.write',sourceIp:sourceIp?.trim()||undefined}:undefined,
     });
     return this.topologyClient.send<unknown>({ cmd: 'agents.create' }, payload);
   }
 
-  remove(id: string, tenantId: string) {
+  remove(id: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principalIds=getPrincipalIds(user);
     const payload: AgentsCommandMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
       id,
+      actorId:user?.sub,
+      authContext:user&&principalIds.length?{principalType:user.principalType ?? 'user',principalIds,permissionId:'topology.agents.delete',sourceIp:sourceIp?.trim()||undefined}:undefined,
     });
     return this.topologyClient.send<unknown>({ cmd: 'agents.delete' }, payload);
   }

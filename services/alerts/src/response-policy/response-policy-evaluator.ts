@@ -8,7 +8,7 @@ export type ResponseV2OwnerFact = {
   locationHash: string; sourceId: string; sourceKind: 'rule'|'alert_type'|'external_alert'|'ledger_overdue'; sourceRevision: string; domainClass: ResponsePolicyV2['selectors'][number]['domainClass'];
   ruleRevisionId?:string; predicateIndex?:number;
   entityKey?: string; caseCorrelationKey?: string; producerId?:string;
-  onset: ResponseV2TimeBounds; kind: 'point' | 'state';
+  onset: ResponseV2TimeBounds | null; kind: 'point' | 'state';
   stateCoverage?: { through: number; throughInclusive: boolean; proofRef: string };
 };
 export type ResponseV2Completeness = {
@@ -18,9 +18,9 @@ export type ResponseV2Completeness = {
   lower: number; upper: number; lowerInclusive: boolean; upperInclusive: boolean; watermark: number;
 };
 export type ResponseV2OrderProof = { beforeOccurrenceId: string; afterOccurrenceId: string; producerId:string; proofRef: string };
-export type ResponseV2Witness = {
-  path: string; nodePaths: string[]; factIds: string[]; factHashes: string[]; start: ResponseV2TimeBounds; completion: ResponseV2TimeBounds;
-};
+export type ResponseV2Witness = {path:string;nodePaths:string[];factIds:string[];factHashes:string[]} &
+  ({start:ResponseV2TimeBounds;completion:ResponseV2TimeBounds;timeKind?:never;decisionAt?:never}|
+   {start:null;completion:null;timeKind:'unknown';decisionAt:number});
 export type ResponseV2Progress = {
   version: 2; policyRevision: number; policyHash: string;
   acceptedFacts: Array<{id:string;payloadHash:string}>;
@@ -415,8 +415,9 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
       selector.ruleRevisions!==undefined&&(!fact.ruleRevisionId||!selector.ruleRevisions.includes(fact.ruleRevisionId))||
       selector.predicateIndex!==undefined&&selector.predicateIndex!==fact.predicateIndex||
       !ref.safeParse(fact.id).success||!ref.safeParse(fact.occurrenceId).success||!/^[a-f0-9]{64}$/.test(fact.payloadHash)||
-      fact.entityKey!==undefined&&!ref.safeParse(fact.entityKey).success||fact.caseCorrelationKey!==undefined&&!ref.safeParse(fact.caseCorrelationKey).success||fact.producerId!==undefined&&!ref.safeParse(fact.producerId).success||!Number.isSafeInteger(fact.onset.lower)||!Number.isSafeInteger(fact.onset.upper)||
-      fact.onset.lower<0||fact.onset.lower>fact.onset.upper||fact.onset.upper>now||!['point','state'].includes(fact.kind))return unavailable('owner_evidence_unavailable');
+      fact.entityKey!==undefined&&!ref.safeParse(fact.entityKey).success||fact.caseCorrelationKey!==undefined&&!ref.safeParse(fact.caseCorrelationKey).success||fact.producerId!==undefined&&!ref.safeParse(fact.producerId).success||
+      fact.onset===null&&fact.kind!=='point'||fact.onset!==null&&(!Number.isSafeInteger(fact.onset.lower)||!Number.isSafeInteger(fact.onset.upper)||
+      fact.onset.lower<0||fact.onset.lower>fact.onset.upper||fact.onset.upper>now)||!['point','state'].includes(fact.kind))return unavailable('owner_evidence_unavailable');
     const old=byId.get(fact.id);if(old&&policyHash(old)!==policyHash(fact))return unavailable('conflicting_evidence');byId.set(fact.id,fact);
     const occurrence=occurrenceKey(fact),oldHash=occurrences.get(occurrence);
     if(oldHash&&oldHash!==fact.payloadHash)return unavailable('conflicting_evidence');occurrences.set(occurrence,fact.payloadHash);
@@ -438,20 +439,20 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
   if(prior)for(const deadline of prior.absenceDeadlines.filter(d=>d.finalized)){
     const trigger=byId.get(deadline.triggerId);if(!trigger)return unavailable('evidence_unavailable');
     if([...byId.values()].some(f=>f.selectorId===deadline.missingSelectorId&&occurrenceKey(f)!==occurrenceKey(trigger)&&
-      !priorAcceptedIds.has(f.id)&&f.onset.upper>=trigger.onset.lower&&f.onset.lower<=deadline.upper))contested.add(deadline.stageId);
+      !priorAcceptedIds.has(f.id)&&(!f.onset||!trigger.onset||f.onset.upper>=trigger.onset.lower&&f.onset.lower<=deadline.upper)))contested.add(deadline.stageId);
   }
   const progress:ResponseV2Progress=prior??{version:2,policyRevision:policy.revision,policyHash:context.policyHash,acceptedFacts:[],contestedStages:[],committedStages:{},absenceDeadlines:[]};
   progress.contestedStages=[...contested].sort();
   progress.acceptedFacts=[...byId.values()].map(f=>({id:f.id,payloadHash:f.payloadHash})).sort((a,b)=>a.id.localeCompare(b.id));
-  type Option={facts:ResponseV2OwnerFact[];nodePaths:string[];absences:string[];start:ResponseV2TimeBounds;completion:ResponseV2TimeBounds;path:string};
+  type Option={facts:ResponseV2OwnerFact[];nodePaths:string[];absences:string[];start:ResponseV2TimeBounds|null;completion:ResponseV2TimeBounds|null;path:string};
   let searches=0,exhausted=false,progressInvalid=false,unknown='source_unknown',absenceAttempts=0,absencePrevented=0;const due:number[]=[];
   let currentStageId='';
   const spend=()=>{if(++searches>256){exhausted=true;unknown='bounded_evidence_search_exhausted';return false;}return true;};
   const add=(a:number,b:number)=>{const n=a+b;return Number.isSafeInteger(n)&&n>=0?n:null;};
   const point=(f:ResponseV2OwnerFact,path:string):Option=>({facts:[f],nodePaths:[path],absences:[],start:f.onset,completion:f.onset,path});
   const combine=(parts:Option[],path:string):Option=>({facts:parts.flatMap(p=>p.facts),nodePaths:parts.flatMap(p=>p.nodePaths),absences:parts.flatMap(p=>p.absences),path,
-    start:{lower:Math.min(...parts.map(p=>p.start.lower)),upper:Math.min(...parts.map(p=>p.start.upper))},
-    completion:{lower:Math.max(...parts.map(p=>p.completion.lower)),upper:Math.max(...parts.map(p=>p.completion.upper))}});
+    start:parts.some(p=>!p.start)?null:{lower:Math.min(...parts.map(p=>p.start!.lower)),upper:Math.min(...parts.map(p=>p.start!.upper))},
+    completion:parts.some(p=>!p.completion)?null:{lower:Math.max(...parts.map(p=>p.completion!.lower)),upper:Math.max(...parts.map(p=>p.completion!.upper))}});
   const compatible=(parts:Option[])=>{
     const facts=parts.flatMap(p=>p.facts);
     for(let i=0;i<facts.length;i++)for(let j=i+1;j<facts.length;j++)if(facts[i].domainClass!==facts[j].domainClass&&
@@ -466,7 +467,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     if(!spend())return [];
     if(node.kind==='occurrence')return factOptions(node.selectorId,path);
     if(node.kind==='duration')return factOptions(node.selectorId,path).flatMap(option=>{
-      const f=option.facts[0],proof=f.stateCoverage;
+      const f=option.facts[0],proof=f.stateCoverage;if(!f.onset){unknown='source_time_unavailable';return [];}
       const duration=node.timing.kind==='active_for'?node.timing.durationMs:0,lower=add(f.onset.lower,duration),upper=add(f.onset.upper,duration);
       if(lower===null||upper===null){unknown='time_unrepresentable';return [];}
       if(f.kind!=='state'||!proof?.proofRef||!Number.isSafeInteger(proof.through)||proof.through>now) {if(f.kind==='state'&&upper>now)due.push(upper);unknown='certified_coverage_unavailable';return [];}
@@ -476,7 +477,8 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     if(node.kind==='absence')return factOptions(node.triggerSelectorId,path).flatMap(option=>{
       absenceAttempts++;
       if(node.timing.kind==='unrestricted'){unknown='absence_deadline_unrestricted';return [];}
-      const f=option.facts[0],lower=add(f.onset.lower,node.timing.durationMs),upper=add(f.onset.upper,node.timing.durationMs);
+      const f=option.facts[0];if(!f.onset){unknown='source_time_unavailable';return [];}
+      const lower=add(f.onset.lower,node.timing.durationMs),upper=add(f.onset.upper,node.timing.durationMs);
       const at=upper===null?null:add(upper,policy.allowedLatenessMs);
       if(lower===null||upper===null||at===null){unknown='time_unrepresentable';return [];}
       const existing=progress.absenceDeadlines.find(d=>d.path===path&&d.triggerId===f.id&&d.triggerHash===f.payloadHash);
@@ -486,13 +488,13 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
         progress.absenceDeadlines.push({path,stageId:currentStageId,missingSelectorId:node.missingSelectorId,triggerId:f.id,triggerHash:f.payloadHash,lower,upper,dueAt:at});
       }
       const other=factOptions(node.missingSelectorId,path).map(x=>x.facts[0]).filter(b=>occurrenceKey(b)!==occurrenceKey(f));
-      if(other.some(b=>b.onset.lower>=f.onset.upper&&b.onset.upper<=lower)){absencePrevented++;unknown='absence_prevented';return [];}
-      if(other.some(b=>b.onset.upper>=f.onset.lower&&b.onset.lower<=upper)){unknown='absence_order_unproven';return [];}
+      if(other.some(b=>b.onset&&b.onset.lower>=f.onset!.upper&&b.onset.upper<=lower)){absencePrevented++;unknown='absence_prevented';return [];}
+      if(other.some(b=>!b.onset||b.onset.upper>=f.onset!.lower&&b.onset.lower<=upper)){unknown='absence_order_unproven';return [];}
       if(now<at){due.push(at);unknown='absence_pending';return [];}
       const source=policy.selectors.find(selector=>selector.id===node.missingSelectorId);
       const proofs=context.completeness.filter(p=>p.selectorId===node.missingSelectorId&&p.sourceId===source?.sourceId&&p.scopeHash===context.locationHash&&
         p.entityKey===f.entityKey&&p.caseCorrelationKey===f.caseCorrelationKey&&p.epoch&&p.watermark<=now&&p.clockErrorMs<=policy.maxClockErrorMs&&p.sourceRevision===context.sourceRevisions[node.missingSelectorId]);
-      const complete=source?.registryIds.every(registryId=>{const groups=new Map<string,ResponseV2Completeness[]>();for(const p of proofs.filter(proof=>proof.registryId===registryId)){const key=policyHash([p.sourceContract,p.sourceRevision,p.epoch]);groups.set(key,[...(groups.get(key)??[]),p]);}return [...groups.values()].some(group=>v2CompleteInterval(group,f.onset.lower,upper));});
+      const complete=source?.registryIds.every(registryId=>{const groups=new Map<string,ResponseV2Completeness[]>();for(const p of proofs.filter(proof=>proof.registryId===registryId)){const key=policyHash([p.sourceContract,p.sourceRevision,p.epoch]);groups.set(key,[...(groups.get(key)??[]),p]);}return [...groups.values()].some(group=>v2CompleteInterval(group,f.onset!.lower,upper));});
       if(!complete){if(Number.isSafeInteger(context.nextEvidenceRetryAt)&&context.nextEvidenceRetryAt!>now)due.push(context.nextEvidenceRetryAt!);unknown='negative_completeness_unavailable';return [];}
       return [{...option,absences:[policyHash([path,f.id,f.payloadHash])],completion:{lower,upper}}];
     });
@@ -500,31 +502,34 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
       const choices=node.selectorIds.map((id,i)=>factOptions(id,`${path}.${i}`).filter(p=>p.facts[0].kind==='state'));
       return combinations(choices,path).filter(option=>{
         const facts=option.facts,proofs=facts.map(f=>f.stateCoverage);if(proofs.some(p=>!p?.proofRef||!Number.isSafeInteger(p.through)||p.through>now)){unknown='certified_coverage_unavailable';return false;}
-        const lower=Math.max(...facts.map(f=>f.onset.lower)),upper=Math.max(...facts.map(f=>f.onset.upper));
+        if(facts.some(f=>!f.onset)){unknown='source_time_unavailable';return false;}
+        const lower=Math.max(...facts.map(f=>f.onset!.lower)),upper=Math.max(...facts.map(f=>f.onset!.upper));
         if(proofs.some(p=>p!.through<upper||p!.through===upper&&!p!.throughInclusive)){unknown='state_overlap_unproven';return false;}
-        if(node.timing.kind==='within'&&Math.max(...facts.map(f=>f.onset.upper))-Math.min(...facts.map(f=>f.onset.lower))>node.timing.durationMs){unknown='overlap_window_unproven';return false;}
+        if(node.timing.kind==='within'&&Math.max(...facts.map(f=>f.onset!.upper))-Math.min(...facts.map(f=>f.onset!.lower))>node.timing.durationMs){unknown='overlap_window_unproven';return false;}
         option.start={lower,upper};option.completion={lower,upper};return true;
       });
     }
     if(node.kind==='recurrences'){
       const facts=factOptions(node.selectorId,path),groups:Option[][]=[];
       const choose=(start:number,chosen:Option[])=>{if(!spend())return;if(chosen.length===node.minimum){groups.push(chosen);return;}for(let i=start;i<facts.length&&!exhausted;i++)choose(i+1,[...chosen,facts[i]]);};choose(0,[]);
-      return groups.filter(parts=>compatible(parts)&&new Set(parts.flatMap(part=>part.facts.map(occurrenceKey))).size===parts.flatMap(part=>part.facts).length).map(parts=>combine(parts,path)).filter(o=>node.timing.kind==='unrestricted'||o.completion.upper-Math.min(...o.facts.map(f=>f.onset.lower))<=node.timing.durationMs);
+      return groups.filter(parts=>compatible(parts)&&parts.every(part=>part.start&&part.completion)&&new Set(parts.flatMap(part=>part.facts.map(occurrenceKey))).size===parts.flatMap(part=>part.facts).length).map(parts=>combine(parts,path)).filter(o=>node.timing.kind==='unrestricted'||o.completion!.upper-Math.min(...o.facts.map(f=>f.onset!.lower))<=node.timing.durationMs);
     }
     if(node.kind==='any')return node.children.flatMap((child,i)=>options(child,`${path}.${i}`));
     const choices=node.children.map((child,i)=>options(child,`${path}.${i}`));
     const result:Option[]=[];const visit=(index:number,parts:Option[])=>{
       if(!spend())return;if(index===choices.length){if(!compatible(parts))return;
+        if(parts.some(part=>!part.start||!part.completion)&&parts.some(part=>part.facts.some(f=>f.kind!=='point'))){unknown='source_time_unavailable';return;}
         if(node.kind==='sequence'){
-          for(let i=1;i<parts.length;i++){const a=parts[i-1],b=parts[i];const equal=a.completion.lower===a.completion.upper&&a.completion.upper===b.start.lower&&b.start.lower===b.start.upper;
+          if(parts.some(part=>!part.start||!part.completion)){unknown='source_time_unavailable';return;}
+          for(let i=1;i<parts.length;i++){const a=parts[i-1],b=parts[i];const equal=a.completion!.lower===a.completion!.upper&&a.completion!.upper===b.start!.lower&&b.start!.lower===b.start!.upper;
             if(a.facts.some(x=>b.facts.some(y=>occurrenceKey(x)===occurrenceKey(y)))){unknown='sequence_order_unproven';return;}
             const proved=equal&&a.facts.length===1&&b.facts.length===1&&a.facts[0].kind==='point'&&b.facts[0].kind==='point'&&
               !!a.facts[0].producerId&&a.facts[0].producerId===b.facts[0].producerId&&a.facts[0].sourceId===b.facts[0].sourceId&&a.facts[0].registryId===b.facts[0].registryId&&context.orderProofs.some(p=>p.proofRef&&p.producerId===a.facts[0].producerId&&p.beforeOccurrenceId===a.facts[0].occurrenceId&&p.afterOccurrenceId===b.facts[0].occurrenceId);
-            if(a.completion.upper>=b.start.lower&&!proved){unknown='sequence_order_unproven';return;}}
-          const first=parts[0].completion,last=parts[parts.length-1].start;
+            if(a.completion!.upper>=b.start!.lower&&!proved){unknown='sequence_order_unproven';return;}}
+          const first=parts[0].completion!,last=parts[parts.length-1].start!;
           if(node.timing.kind==='within'&&last.upper-first.lower>node.timing.durationMs){unknown='sequence_window_unproven';return;}
           if(node.timing.kind==='after_at_least'&&last.lower-first.upper<node.timing.durationMs){unknown='sequence_delay_unproven';return;}
-        }else if(node.timing.kind==='within'&&Math.max(...parts.map(p=>p.completion.upper))-Math.min(...parts.map(p=>p.completion.lower))>node.timing.durationMs){unknown='all_window_unproven';return;}
+        }else if(node.timing.kind==='within'&&(parts.some(p=>!p.completion)||Math.max(...parts.map(p=>p.completion!.upper))-Math.min(...parts.map(p=>p.completion!.lower))>node.timing.durationMs)){unknown='all_window_unproven';return;}
         result.push(combine(parts,path));return;}
       for(const choice of choices[index]){visit(index+1,[...parts,choice]);if(exhausted)return;}
     };visit(0,[]);return result;
@@ -539,7 +544,7 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     if(progress.committedStages[stage.id]){
       const committed=progress.committedStages[stage.id],existing=state.stages[stage.id];
       const committedFactIds=dedupeIds(committed.factIds);
-      if(!existing||existing.at!==committed.completion.upper||policyHash(existing.factIds)!==policyHash(committedFactIds))return unavailable('pinned_progress_unavailable');
+      if(!existing||existing.at!==(committed.completion?.upper??committed.decisionAt)||policyHash(existing.factIds)!==policyHash(committedFactIds))return unavailable('pinned_progress_unavailable');
       if(contested.has(stage.id)){reasons.push({stageId:stage.id,state:'unknown',code:'late_evidence_contested',factIds:committedFactIds});continue;}
       reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds:committedFactIds});
       if(stage.reminderMs&&!(state.acknowledged&&policy.acknowledgement==='stop_reminders')){
@@ -552,8 +557,12 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     if(stage.requires.some(id=>!progress.committedStages[id])){reasons.push({stageId:stage.id,state:'unknown',code:'prerequisite_unmet',factIds:[]});continue;}
     const dueStart=due.length;
     const choices=options(stage.condition.root,JSON.stringify([stage.id])).filter(option=>stage.requires.every(id=>{
-      const prerequisite=progress.committedStages[id];if(prerequisite.completion.upper>option.start.lower){unknown='prerequisite_order_unproven';return false;}return true;
-    })).sort((a,b)=>a.completion.upper-b.completion.upper||a.completion.lower-b.completion.lower||a.start.upper-b.start.upper||a.start.lower-b.start.lower||policyHash(a.facts.map((f,i)=>[a.nodePaths[i],f.occurrenceId]).sort()).localeCompare(policyHash(b.facts.map((f,i)=>[b.nodePaths[i],f.occurrenceId]).sort())));
+      const prerequisite=progress.committedStages[id];if(!prerequisite.completion||!option.start||prerequisite.completion.upper>option.start.lower){unknown='prerequisite_order_unproven';return false;}return true;
+    })).sort((a,b)=>(a.completion?.upper??Number.MAX_SAFE_INTEGER)-(b.completion?.upper??Number.MAX_SAFE_INTEGER)||
+      (a.completion?.lower??Number.MAX_SAFE_INTEGER)-(b.completion?.lower??Number.MAX_SAFE_INTEGER)||
+      (a.start?.upper??Number.MAX_SAFE_INTEGER)-(b.start?.upper??Number.MAX_SAFE_INTEGER)||
+      (a.start?.lower??Number.MAX_SAFE_INTEGER)-(b.start?.lower??Number.MAX_SAFE_INTEGER)||
+      policyHash(a.facts.map((f,i)=>[a.nodePaths[i],f.occurrenceId]).sort()).localeCompare(policyHash(b.facts.map((f,i)=>[b.nodePaths[i],f.occurrenceId]).sort())));
     if(progressInvalid)return unavailable('pinned_progress_unavailable');
     if(exhausted)return unavailable('bounded_evidence_search_exhausted');
     if(!choices.length){const prevented=stage.condition.root.kind==='absence'&&absenceAttempts>0&&absencePrevented===absenceAttempts;
@@ -562,9 +571,11 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
     if(factHashes.some(hash=>!context.retainedFactHashes.has(hash))){reasons.push({stageId:stage.id,state:'unknown',code:'evidence_unavailable',factIds:[]});continue;}
     due.splice(dueStart);
     progress.absenceDeadlines=progress.absenceDeadlines.filter(d=>d.stageId!==stage.id||d.finalized||chosen.absences.includes(policyHash([d.path,d.triggerId,d.triggerHash])));
-    progress.committedStages[stage.id]={path:chosen.path,nodePaths:chosen.nodePaths,factIds:witnessFactIds,factHashes,start:chosen.start,completion:chosen.completion};
+    const witness={path:chosen.path,nodePaths:chosen.nodePaths,factIds:witnessFactIds,factHashes};
+    progress.committedStages[stage.id]=chosen.start&&chosen.completion?{...witness,start:chosen.start,completion:chosen.completion}:
+      {...witness,start:null,completion:null,timeKind:'unknown',decisionAt:now};
     for(const deadline of progress.absenceDeadlines)if(chosen.absences.includes(policyHash([deadline.path,deadline.triggerId,deadline.triggerHash])))deadline.finalized=true;
-    state.stages[stage.id]={at:chosen.completion.upper,factIds,lastReminderAt:now};reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds});decisions.push({stageId:stage.id,factIds,reason:'nested_condition',kind:'stage'});
+    state.stages[stage.id]={at:chosen.completion?.upper??now,factIds,lastReminderAt:now};reasons.push({stageId:stage.id,state:'qualified',code:'nested_condition',factIds});decisions.push({stageId:stage.id,factIds,reason:'nested_condition',kind:'stage'});
     if(stage.reminderMs&&!(state.acknowledged&&policy.acknowledgement==='stop_reminders')){const reminder=add(now,stage.reminderMs);if(reminder===null)return unavailable('time_unrepresentable');due.push(reminder);}
   }
   state.v2=progress;state.dueAt=due.length?Math.min(...due.filter(t=>t>now)):undefined;if(!Number.isFinite(state.dueAt))state.dueAt=undefined;

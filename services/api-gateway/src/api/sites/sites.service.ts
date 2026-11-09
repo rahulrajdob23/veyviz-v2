@@ -73,8 +73,7 @@ export class SitesService {
         }
       : undefined;
     if (
-      body.reportingTime !== undefined &&
-      (!actor || actor.tenantId !== tenantId || actor.principalType !== 'user')
+      !actor || actor.tenantId !== tenantId || actor.principalType !== 'user'
     ) {
       throw new ForbiddenException(
         'Reporting time requires an authenticated user in this tenant',
@@ -85,16 +84,7 @@ export class SitesService {
       id,
       body,
       actor,
-      ...(body.reportingTime !== undefined
-        ? {
-            authContext: {
-              principalType: 'user' as const,
-              principalIds: getPrincipalIds(user),
-              permissionId: 'topology.sites.write',
-              sourceIp: sourceIp?.trim() || undefined,
-            },
-          }
-        : {}),
+      authContext: {principalType:'user' as const,principalIds:getPrincipalIds(user),permissionId:'topology.sites.write',sourceIp:sourceIp?.trim()||undefined},
     });
     return firstValueFrom(
       this.alertsClient.send<unknown>({ cmd: 'sites.upsert' }, payload),

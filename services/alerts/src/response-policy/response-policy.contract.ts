@@ -86,9 +86,11 @@ export type ActionableFact = { id: string; tenantId: string; policyId: string; p
   registryIds: string[]; routeRefs: string[]; reason: string; kind: 'stage' | 'reminder' | 'resolution'; resolution?:ResolutionClosureProof };
 const hash256=z.string().regex(/^[a-f0-9]{64}$/),pathRef=z.string().min(1).max(1024);
 const v2Bounds=z.object({lower:time,upper:time}).strict().refine(value=>value.lower<=value.upper);
-const v2Witness=z.object({path:pathRef,nodePaths:z.array(pathRef).max(256),factIds:z.array(ref).max(256),factHashes:z.array(hash256).max(256),
-  start:v2Bounds,completion:v2Bounds}).strict().refine(value=>value.factIds.length>0&&value.factIds.length===value.factHashes.length&&
-    value.factIds.length===value.nodePaths.length&&value.start.lower<=value.completion.lower&&value.start.upper<=value.completion.upper);
+const v2WitnessBase=z.object({path:pathRef,nodePaths:z.array(pathRef).max(256),factIds:z.array(ref).max(256),factHashes:z.array(hash256).max(256)});
+const v2Witness=z.union([
+  v2WitnessBase.extend({start:v2Bounds,completion:v2Bounds}).strict().refine(value=>value.start.lower<=value.completion.lower&&value.start.upper<=value.completion.upper),
+  v2WitnessBase.extend({start:z.null(),completion:z.null(),timeKind:z.literal('unknown'),decisionAt:time}).strict(),
+]).refine(value=>value.factIds.length>0&&value.factIds.length===value.factHashes.length&&value.factIds.length===value.nodePaths.length);
 export const ResponseV2ProgressSchema=z.object({version:z.literal(2),policyRevision:z.number().int().positive().safe(),policyHash:hash256,
   acceptedFacts:z.array(z.object({id:ref,payloadHash:hash256}).strict()).max(256),contestedStages:z.array(ref).max(4),
   committedStages:z.record(ref,v2Witness).refine(value=>Object.keys(value).length<=4),

@@ -2,7 +2,8 @@ import {randomUUID} from 'node:crypto';
 import type {ClientSession} from 'mongoose';
 import {RuleActionableOperationV1Schema,ruleActionableOperationHash,type RuleActionablePinV1,type RuleActionableOperationV1,type RuleActionableCutOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
-import {ClosedOccurrenceSchema,type Trigger,type ActionableReference,type ClosedOccurrence,type OwnerActionableFact,type NotificationTransaction,type NotificationDecision,type OccurrenceAuthority} from './notification-decisions.contract';
+import {ClosedOccurrenceSchema,occurrenceId,type Trigger,type ActionableReference,type ClosedOccurrence,type OwnerActionableFact,type NotificationTransaction,type NotificationDecision,type OccurrenceAuthority} from './notification-decisions.contract';
+import type {MongoNotificationDecisionStore} from './notification-decisions.store';
 import type {ConfiguredPolicyCut} from './configured-policy-cut';
 import type {PreparedPolicyOperation} from './prepared-policy-operation';
 import type {HistoricalConfiguredExecution} from './historical-configured-execution';
@@ -19,9 +20,12 @@ type CurrentLease=Admission|ProviderLease;
 export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
   private readonly currents=new Map<string,Current>();private readonly admissions=new WeakMap<object,Admission>();private readonly active=new Map<string,CurrentLease>();
   private readonly providerCurrents=new WeakMap<object,Current>();
+  private readonly genericCuts=new Map<string,ClosedOccurrence>();
+  private readonly genericAdmissions=new WeakMap<object,{cut:ClosedOccurrence;decisionKey:string;used:boolean}>();
   constructor(private readonly owner:ConfiguredPolicyCut,private readonly operations:PreparedPolicyOperation,
     private readonly source:OccurrenceAuthority,private readonly retained:(trigger:Trigger)=>Promise<ClosedOccurrence|null>,
-    private readonly historical?:HistoricalConfiguredExecution){
+    private readonly historical?:HistoricalConfiguredExecution,private readonly sourceStore?:MongoNotificationDecisionStore,
+    private readonly genericProbe?:(trigger:Trigger,references:ActionableReference[])=>Promise<boolean>){
     if(historical)this.operations.registerHistoricalAdmissionOwner({assertInSession:async(tx,operation,decisionKey,cut)=>{
       const admission=this.active.get(hash(cut));
       if(admission?.kind!=='admission'||!admission.used||!admission.check||!tx.session||admission.decisionKey!==decisionKey||
@@ -32,8 +36,15 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     }});
   }
   assertTriggerInSession(tx:NotificationTransaction,fact:OwnerActionableFact,trigger:Trigger){return this.source.assertTriggerInSession(tx,fact,trigger);}
+  supportsGeneric(){return !!this.sourceStore&&!!this.genericProbe;}
+  async isGeneric(trigger:Trigger,references:ActionableReference[]){return !!this.genericProbe&&await this.genericProbe(trigger,references);}
   async current(trigger:Trigger,references:ActionableReference[],now:number):Promise<ClosedOccurrence|null>{
     if(!references.some(ref=>ref.kind==='i3_actionable')){const source=ClosedOccurrenceSchema.safeParse(await this.source.current(trigger,references,now));return source.success?source.data:null;}
+    const generic=this.genericProbe&&await this.genericProbe(trigger,references)?ClosedOccurrenceSchema.safeParse(await this.source.current(trigger,references,now)):null;
+    if(generic?.success&&generic.data.authorityRef.startsWith('i3-generic-source-cut:')&&generic.data.validUntil>Math.max(now,Date.now())){
+      for(const [key,value] of this.genericCuts)if(value.validUntil<=Date.now())this.genericCuts.delete(key);
+      if(this.genericCuts.size>=128)return null;this.genericCuts.set(hash(generic.data),generic.data);return generic.data;
+    }
     const active=[...this.active.values()].find(value=>ruleEpisodeHash(value.cut.trigger)===ruleEpisodeHash(trigger));
     if(active)return active.cut.validUntil>Math.max(now,Date.now())?active.cut:null;
     try{
@@ -44,11 +55,15 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     }catch{return null;}
   }
   async assertCutInSession(tx:NotificationTransaction,cut:ClosedOccurrence){
-    if(!cut.reasons.some(reason=>'actionable' in reason))return this.source.assertCutInSession(tx,cut);
+    if(!cut.reasons.some(reason=>'actionable' in reason)||cut.authorityRef.startsWith('i3-generic-source-cut:'))return this.source.assertCutInSession(tx,cut);
     const admission=this.active.get(hash(cut));if(!admission?.check||(admission.session&&admission.session!==tx.session))return false;
     admission.session??=tx.session;return this.owner.assertCurrentInSession(tx,admission.current,cut,admission.check);
   }
   async prepareDispatch(decision:NotificationDecision,cut:ClosedOccurrence){
+    if(cut.authorityRef.startsWith('i3-generic-source-cut:')){
+      const current=this.genericCuts.get(hash(cut));if(!this.sourceStore||!current||current.validUntil<=Date.now()||decision.tenantId!==cut.trigger.tenantId)throw new Error('notification_current_dispatch_unavailable');
+      const token={};this.genericAdmissions.set(token,{cut:current,decisionKey:decision.key,used:false});return token;
+    }
     const current=this.currents.get(hash(cut)),fact=cut.reasons.find(reason=>'actionable' in reason);
     if(!current||!fact||!('actionable' in fact)||current.cut.validUntil<=Date.now())throw new Error('notification_current_dispatch_unavailable');
     let operation:RuleActionableOperationV1|RuleActionableCutOperationV1;
@@ -82,6 +97,9 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     });}finally{this.active.delete(key);this.currents.delete(key);}
   }
   async withAdmission<T>(token:object,work:()=>Promise<T>):Promise<T>{
+    const generic=this.genericAdmissions.get(token);
+    if(generic){if(generic.used||generic.cut.validUntil<=Date.now())throw new Error('notification_current_dispatch_lease_unavailable');
+      generic.used=true;try{return await work();}finally{this.genericAdmissions.delete(token);this.genericCuts.delete(hash(generic.cut));}}
     const admission=this.admissions.get(token),key=admission&&hash(admission.cut);
     if(!admission||!key||admission.used)throw new Error('notification_current_dispatch_lease_unavailable');
     if(this.active.has(key)){
@@ -98,6 +116,12 @@ export class ConfiguredCurrentAuthority implements OccurrenceAuthority{
     }
   }
   async consumeAdmission<T>(token:object,session:ClientSession,decisionKey:string,work:()=>Promise<T>){
+    const generic=this.genericAdmissions.get(token);
+    if(generic){if(!generic.used||!this.sourceStore||generic.decisionKey!==decisionKey||generic.cut.validUntil<=Date.now())throw new Error('notification_current_dispatch_lease_unavailable');
+      return this.sourceStore.inSession(generic.cut.trigger.tenantId,occurrenceId(generic.cut.trigger),session,async tx=>{
+        if(!await this.source.assertCutInSession(tx,generic.cut))throw new Error('notification_current_dispatch_changed');
+        const value=await work();if(!await this.source.assertCutInSession(tx,generic.cut))throw new Error('notification_current_dispatch_changed');return value;
+      });}
     const admission=this.admissions.get(token);if(!admission?.check||!admission.used||admission.decisionKey!==decisionKey||
       this.active.get(hash(admission.cut))!==admission||(admission.session&&admission.session!==session)||!await admission.check(session))throw new Error('notification_current_dispatch_lease_unavailable');
     admission.session??=session;let result:T|undefined;

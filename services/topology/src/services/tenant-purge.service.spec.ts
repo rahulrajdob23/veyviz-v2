@@ -35,6 +35,8 @@ const TENANT_FILTERED_COLLECTIONS = [
   'cameraCalibrationFrames',
   'policyLocationHeads',
   'policyLocationRevisions',
+  'generic_camera_scope_heads',
+  'generic_camera_scope_commands',
 ];
 
 /**
@@ -47,7 +49,7 @@ const TENANT_FILTERED_COLLECTIONS = [
  * purge that deletes one id and not the other leaves a row keyed to a customer who no longer exists
  * â€” reporting a count that looks correct, because the count it reports is of the row it did delete.
  */
-const SYNC_COUNTER_IDS = ['tenant:tenant-a:topology', 'tenant:tenant-a:measurement-config'];
+const SYNC_COUNTER_IDS = ['tenant:tenant-a:topology', 'tenant:tenant-a:measurement-config', 'tenant:tenant-a:generic-camera-confirm'];
 
 /** What the runtime-config owner reports back, relayed unedited. See the service header. */
 const DELEGATED_COLLECTIONS = [
@@ -77,10 +79,14 @@ function buildService({
   deletedCount = 2,
   counterCount = 1,
   runtimeConfig = runtimeConfigReturning(1),
+  authority = { purgeState: jest.fn(async (tenantId: string) => ({ version: 1, tenantId, generation: 1, purgedAt: 1234 })) },
+  commands = { markTenantPurged: jest.fn().mockResolvedValue(undefined) },
 }: {
   deletedCount?: number;
   counterCount?: number;
   runtimeConfig?: { purgeTenant: jest.Mock };
+  authority?: { purgeState: jest.Mock };
+  commands?: { markTenantPurged: jest.Mock };
 } = {}) {
   const models = TENANT_FILTERED_COLLECTIONS.map(() => deletingModel(deletedCount));
   const syncCounters = deletingModel(counterCount);
@@ -111,8 +117,12 @@ function buildService({
     models[17] as never,
     models[18] as never,
     models[19] as never,
+    models[20] as never,
+    models[21] as never,
+    authority as never,
+    commands as never,
   );
-  return { service, models, syncCounters, runtimeConfig };
+  return { service, models, syncCounters, runtimeConfig, authority, commands };
 }
 
 function deletedOf(result: unknown) {
@@ -133,8 +143,53 @@ describe('topology.tenant.purge', () => {
       [...TENANT_PURGE_OWNED_COLLECTIONS['topology.tenant.purge']].sort(),
     );
     expect(Object.keys(deletedOf(result)).sort()).toEqual(
-      [...TENANT_FILTERED_COLLECTIONS, 'syncCounters', ...DELEGATED_COLLECTIONS].sort(),
+      [...TENANT_FILTERED_COLLECTIONS, 'syncCounters', 'generic_camera_scope_tenant_guards', ...DELEGATED_COLLECTIONS].sort(),
     );
+    expect(deletedOf(result).generic_camera_scope_tenant_guards).toBe(0);
+  });
+
+  it.each([
+    ['missing tombstone', { version: 1, tenantId: 'tenant-a', generation: 1, purgedAt: null }, 'topology_purge_alerts_tombstone_missing'],
+    ['foreign proof', { version: 1, tenantId: 'tenant-b', generation: 1, purgedAt: 1234 }, 'topology_purge_alerts_state_unavailable'],
+    ['malformed proof', { version: 1, tenantId: 'tenant-a', generation: 1, purgedAt: '1234' }, 'topology_purge_alerts_state_unavailable'],
+  ])('refuses %s before any deletion', async (_name, proof, reason) => {
+    const { service, models, syncCounters, runtimeConfig, commands } = buildService({ authority: { purgeState: jest.fn().mockResolvedValue(proof) } });
+    expect(await service.purgeTenant('tenant-a')).toEqual({ ok: false, reason, retryable: true });
+    for (const model of models) expect(model.deleteMany).not.toHaveBeenCalled();
+    expect(syncCounters.deleteMany).not.toHaveBeenCalled();
+    expect(commands.markTenantPurged).not.toHaveBeenCalled();
+    expect(runtimeConfig.purgeTenant).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on unavailable Alerts owner or local fence before deleting anything', async () => {
+    for (const overrides of [
+      { authority: { purgeState: jest.fn().mockRejectedValue(new Error('unavailable')) } },
+      { commands: { markTenantPurged: jest.fn().mockRejectedValue(new Error('unavailable')) } },
+    ]) {
+      const { service, models, syncCounters, runtimeConfig } = buildService(overrides);
+      expect((await service.purgeTenant('tenant-a')).ok).toBe(false);
+      for (const model of models) expect(model.deleteMany).not.toHaveBeenCalled();
+      expect(syncCounters.deleteMany).not.toHaveBeenCalled();
+      expect(runtimeConfig.purgeTenant).not.toHaveBeenCalled();
+    }
+  });
+
+  it('checks the Alerts tombstone and commits the local fence before any owned cleanup', async () => {
+    const { service, models, syncCounters, authority, commands } = buildService();
+    expect((await service.purgeTenant('tenant-a')).ok).toBe(true);
+    expect(authority.purgeState).toHaveBeenCalledWith('tenant-a');
+    expect(commands.markTenantPurged).toHaveBeenCalledWith('tenant-a');
+    expect(authority.purgeState.mock.invocationCallOrder[0]).toBeLessThan(commands.markTenantPurged.mock.invocationCallOrder[0]);
+    for (const model of [...models, syncCounters]) expect(commands.markTenantPurged.mock.invocationCallOrder[0]).toBeLessThan(model.deleteMany.mock.invocationCallOrder[0]);
+  });
+
+  it('old direct constructors without the new owner dependencies cannot delete', async () => {
+    const { models, syncCounters, runtimeConfig } = buildService();
+    const service = Reflect.construct(TenantPurgeService, [...models.slice(0, 13), syncCounters, runtimeConfig]) as TenantPurgeService;
+    expect(await service.purgeTenant('tenant-a')).toEqual({ ok: false, reason: 'topology_purge_alerts_state_unavailable', retryable: true });
+    for (const model of models) expect(model.deleteMany).not.toHaveBeenCalled();
+    expect(syncCounters.deleteMany).not.toHaveBeenCalled();
+    expect(runtimeConfig.purgeTenant).not.toHaveBeenCalled();
   });
 
   it('refuses an empty tenant id without touching any collection or the delegate', async () => {
@@ -239,6 +294,35 @@ describe('topology.tenant.purge', () => {
 
     expect(result.ok).toBe(true);
     expect(Object.values(deletedOf(result))).toEqual(Object.values(deletedOf(result)).map(() => 0));
+  });
+
+  it('removes scoped heads, commands and confirmation counter once while retaining the guard on retry', async () => {
+    const { service, models, syncCounters, commands } = buildService({ deletedCount: 0, counterCount: 0, runtimeConfig: runtimeConfigReturning(0) });
+    const heads = [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }];
+    const commandRows = [{ tenantId: 'tenant-a' }, { tenantId: 'tenant-b' }];
+    for (const [model, rows] of [[models[20], heads], [models[21], commandRows]] as const) {
+      model.deleteMany.mockImplementation((filter: { tenantId: string }) => ({ exec: jest.fn(async () => {
+        const before = rows.length;
+        for (let i = rows.length - 1; i >= 0; i--) if (rows[i].tenantId === filter.tenantId) rows.splice(i, 1);
+        return { deletedCount: before - rows.length };
+      }) }));
+    }
+    const counters = ['tenant:tenant-a:generic-camera-confirm', 'tenant:tenant-b:generic-camera-confirm'];
+    syncCounters.deleteMany.mockImplementation((filter: { _id: { $in: string[] } }) => ({ exec: jest.fn(async () => {
+      const before = counters.length;
+      for (let i = counters.length - 1; i >= 0; i--) if (filter._id.$in.includes(counters[i])) counters.splice(i, 1);
+      return { deletedCount: before - counters.length };
+    }) }));
+    const first = await service.purgeTenant('tenant-a');
+    expect(first.ok).toBe(true);
+    expect(deletedOf(first)).toMatchObject({ generic_camera_scope_heads: 1, generic_camera_scope_commands: 1, generic_camera_scope_tenant_guards: 0, syncCounters: 1 });
+    const second = await service.purgeTenant('tenant-a');
+    expect(second.ok).toBe(true);
+    expect(deletedOf(second)).toMatchObject({ generic_camera_scope_heads: 0, generic_camera_scope_commands: 0, generic_camera_scope_tenant_guards: 0, syncCounters: 0 });
+    expect(heads).toEqual([{ tenantId: 'tenant-b' }]);
+    expect(commandRows).toEqual([{ tenantId: 'tenant-b' }]);
+    expect(counters).toEqual(['tenant:tenant-b:generic-camera-confirm']);
+    expect(commands.markTenantPurged).toHaveBeenCalledTimes(2);
   });
 
   // Terminal, not retryable-by-default: a `deleteMany` that throws is either a database this service

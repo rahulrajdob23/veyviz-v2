@@ -4,6 +4,7 @@ import type { CameraEntity } from '../models/camera.model';
 import { SiteEntity } from '../models/site.model';
 import type { ZoneEntity } from '../models/zone.model';
 import { SitesService } from './sites.service';
+import { cameraScopeUnitBoundary, fixtureAuthority } from './__fixtures__/camera-scope-command.fixture';
 import type { TopologySyncOutboxService } from './topology-sync-outbox.service';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { of, throwError } from 'rxjs';
@@ -161,7 +162,8 @@ describe('SitesService reporting-time policy', () => {
   });
 
   function setup(existing: SiteEntity | null = null) {
-    const session = { fixture: 'owner-session' };
+    const boundary = cameraScopeUnitBoundary();
+    const { session } = boundary;
     const read = {
       session: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
@@ -184,22 +186,33 @@ describe('SitesService reporting-time policy', () => {
       withTransaction: jest.fn().mockImplementation((_label, action) => action(session)),
       appendSiteUpsert: jest.fn().mockResolvedValue(undefined),
     };
+    const emptyCohort = { find: jest.fn(() => ({ select: jest.fn().mockReturnThis(), limit: jest.fn().mockReturnThis(), session: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([]) })) };
     const service = new SitesService(
       siteModel as unknown as Model<SiteEntity>,
-      {} as Model<AgentEntity>,
-      {} as Model<CameraEntity>,
+      emptyCohort as unknown as Model<AgentEntity>,
+      emptyCohort as unknown as Model<CameraEntity>,
       {} as Model<ZoneEntity>,
       outbox as unknown as TopologySyncOutboxService,
+      undefined, undefined, boundary.commands as never, boundary.remote as never,
     );
-    return { service, siteModel, read, write, session, outbox };
+    const authorizedUpsert = (value: Parameters<SitesService['upsert']>[0], tenantId: string, actor?: Parameters<SitesService['upsert']>[2], pathId?: string) =>
+      service.upsert(value, tenantId, actor, pathId, { ...fixtureAuthority, actorId: actor?.id || fixtureAuthority.actorId, expectedSite: existing ? { exists: true, groupId: existing.groupId, status: existing.status } : { exists: false } });
+    return { service, siteModel, read, write, session, outbox, boundary, authorizedUpsert };
   }
 
   afterEach(() => jest.useRealTimers());
 
+  it('refuses a valid site write when current scope authority is missing', async () => {
+    const { service, siteModel, boundary } = setup();
+    await expect(service.upsert(input(), 'tenant-a', actor)).rejects.toThrow('Site authority unavailable');
+    expect(boundary.commands.reserve).not.toHaveBeenCalled();
+    expect(siteModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
   it('creates the first strict policy with owner time, trusted actor and version one in the owner transaction', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-09-06T00:00:00Z'));
-    const { service, siteModel, read, session, outbox } = setup();
-    const result = await service.upsert(input(), 'tenant-a', actor);
+    const { service, authorizedUpsert, siteModel, read, session, outbox } = setup();
+    const result = await authorizedUpsert(input(), 'tenant-a', actor);
     expect(result.reportingTimePolicy).toEqual({
       contractVersion: 'site.business-time.v1',
       tenantId: 'tenant-a',
@@ -228,13 +241,13 @@ describe('SitesService reporting-time policy', () => {
   });
 
   it('increments an existing policy only with its expected version and returns the current timezone alias', async () => {
-    const { service, siteModel } = setup({
+    const { service, authorizedUpsert, siteModel } = setup({
       id: 'site-a',
       tenantId: 'tenant-a',
       name: 'Site A',
       reportingTimePolicy: oldPolicy,
     });
-    const result = await service.upsert(
+    const result = await authorizedUpsert(
       input({ ...settings, expectedPolicyVersion: 4 }),
       'tenant-a',
       actor,
@@ -256,8 +269,8 @@ describe('SitesService reporting-time policy', () => {
       name: 'Old name',
       reportingTimePolicy: oldPolicy,
     };
-    const { service, siteModel } = setup(existing);
-    const result = await service.upsert(
+    const { service, authorizedUpsert, siteModel } = setup(existing);
+    const result = await authorizedUpsert(
       { id: 'site-a', name: 'Renamed' },
       'tenant-a',
       undefined,
@@ -265,7 +278,7 @@ describe('SitesService reporting-time policy', () => {
     );
     expect(result.reportingTimePolicy).toEqual(oldPolicy);
     expect(result.timezone).toBe('UTC');
-    expect(siteModel.findOne).not.toHaveBeenCalled();
+    expect(siteModel.findOne).toHaveBeenCalledTimes(1);
     expect(siteModel.findOneAndUpdate.mock.calls[0][1].$set).not.toHaveProperty(
       'reportingTimePolicy',
     );
@@ -277,13 +290,13 @@ describe('SitesService reporting-time policy', () => {
   it.each(['Site A', 'Renamed'])(
     'preserves policy attribution and version when saving unchanged settings with name %s',
     async (name) => {
-      const { service, siteModel } = setup({
+      const { service, authorizedUpsert, siteModel } = setup({
         id: 'site-a',
         tenantId: 'tenant-a',
         name: 'Site A',
         reportingTimePolicy: oldPolicy,
       });
-      const result = await service.upsert(
+      const result = await authorizedUpsert(
         {
           id: 'site-a',
           name,
@@ -313,21 +326,23 @@ describe('SitesService reporting-time policy', () => {
     { ...actor, tenantId: 'tenant-b' },
     { ...actor, principalType: 'device' as const },
   ])('rejects a missing, wrong-tenant or machine actor before writing', async (candidate) => {
-    const { service, outbox } = setup();
-    await expect(service.upsert(input(), 'tenant-a', candidate)).rejects.toBeInstanceOf(
+    const { service, authorizedUpsert, outbox, boundary } = setup();
+    await expect(authorizedUpsert(input(), 'tenant-a', candidate)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     expect(outbox.withTransaction).not.toHaveBeenCalled();
+    expect(boundary.commands.reserve).not.toHaveBeenCalled();
   });
 
   it.each(['confirmedBy', 'effectiveFrom', 'version', 'source', 'tenantId', 'siteId'])(
     'rejects client-owned %s attribution in reporting input',
     async (field) => {
-      const { service, outbox } = setup();
+      const { service, authorizedUpsert, outbox, boundary } = setup();
       await expect(
-        service.upsert(input({ ...settings, [field]: 'forged' }), 'tenant-a', actor),
+        authorizedUpsert(input({ ...settings, [field]: 'forged' }), 'tenant-a', actor),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(outbox.withTransaction).not.toHaveBeenCalled();
+      expect(boundary.commands.reserve).not.toHaveBeenCalled();
     },
   );
 
@@ -337,21 +352,22 @@ describe('SitesService reporting-time policy', () => {
     { expectedPolicyVersion: -1 },
     { expectedPolicyVersion: Number.MAX_SAFE_INTEGER },
   ])('rejects invalid time settings or unsafe version without persistence', async (patch) => {
-    const { service, outbox } = setup();
+    const { service, authorizedUpsert, outbox, boundary } = setup();
     await expect(
-      service.upsert(input({ ...settings, ...patch }), 'tenant-a', actor),
+      authorizedUpsert(input({ ...settings, ...patch }), 'tenant-a', actor),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(outbox.withTransaction).not.toHaveBeenCalled();
+    expect(boundary.commands.reserve).not.toHaveBeenCalled();
   });
 
   it('rejects stale edits without changing the site or writing an outbox event', async () => {
-    const { service, siteModel, outbox } = setup({
+    const { service, authorizedUpsert, siteModel, outbox } = setup({
       id: 'site-a',
       tenantId: 'tenant-a',
       name: 'Site A',
       reportingTimePolicy: oldPolicy,
     });
-    await expect(service.upsert(input(), 'tenant-a', actor)).rejects.toBeInstanceOf(
+    await expect(authorizedUpsert(input(), 'tenant-a', actor)).rejects.toBeInstanceOf(
       ConflictException,
     );
     expect(siteModel.findOneAndUpdate).not.toHaveBeenCalled();
@@ -359,7 +375,7 @@ describe('SitesService reporting-time policy', () => {
   });
 
   it('rejects a concurrent compare-and-set loss instead of inserting another policy', async () => {
-    const { service, siteModel, outbox } = setup({
+    const { service, authorizedUpsert, siteModel, outbox } = setup({
       id: 'site-a',
       tenantId: 'tenant-a',
       name: 'Site A',
@@ -370,58 +386,58 @@ describe('SitesService reporting-time policy', () => {
       exec: jest.fn().mockResolvedValue(null),
     });
     await expect(
-      service.upsert(input({ ...settings, expectedPolicyVersion: 4 }), 'tenant-a', actor),
+      authorizedUpsert(input({ ...settings, expectedPolicyVersion: 4 }), 'tenant-a', actor),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(siteModel.findOneAndUpdate.mock.calls[0][0]['reportingTimePolicy.version']).toBe(4);
     expect(outbox.appendSiteUpsert).not.toHaveBeenCalled();
   });
 
   it('maps a competing first-create unique-key failure to a conflict', async () => {
-    const { service, siteModel } = setup();
+    const { service, authorizedUpsert, siteModel } = setup();
     siteModel.findOneAndUpdate.mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockRejectedValue({ code: 11000 }),
     });
-    await expect(service.upsert(input(), 'tenant-a', actor)).rejects.toBeInstanceOf(
+    await expect(authorizedUpsert(input(), 'tenant-a', actor)).rejects.toBeInstanceOf(
       ConflictException,
     );
   });
 
   it('does not upsert an absent PUT target or accept a different body id', async () => {
-    const { service, siteModel } = setup();
-    await expect(service.upsert(input(), 'tenant-a', actor, 'missing-site')).rejects.toBeInstanceOf(
+    const { service, authorizedUpsert, siteModel } = setup();
+    await expect(authorizedUpsert(input(), 'tenant-a', actor, 'missing-site')).rejects.toBeInstanceOf(
       BadRequestException,
     );
-    await expect(service.upsert(input(), 'tenant-a', actor, 'site-a')).rejects.toBeInstanceOf(
+    await expect(authorizedUpsert(input(), 'tenant-a', actor, 'site-a')).rejects.toBeInstanceOf(
       NotFoundException,
     );
     expect(siteModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
   it('rejects body tenant or stored policy scope substitution', async () => {
-    const { service, siteModel } = setup({
+    const { service, authorizedUpsert, siteModel } = setup({
       id: 'site-a',
       tenantId: 'tenant-a',
       name: 'Site A',
       reportingTimePolicy: { ...oldPolicy, tenantId: 'tenant-b' },
     });
     await expect(
-      service.upsert({ ...input(), tenantId: 'tenant-b' }, 'tenant-a', actor),
+      authorizedUpsert({ ...input(), tenantId: 'tenant-b' }, 'tenant-a', actor),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      service.upsert(input({ ...settings, expectedPolicyVersion: 4 }), 'tenant-a', actor),
+      authorizedUpsert(input({ ...settings, expectedPolicyVersion: 4 }), 'tenant-a', actor),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(siteModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
   it('requires a transaction and does not return success when outbox commit fails', async () => {
-    const { service, outbox, siteModel } = setup();
-    outbox.withTransaction.mockImplementationOnce((_label, action) => action(null));
-    await expect(service.upsert(input(), 'tenant-a', actor)).rejects.toBeInstanceOf(
+    const { authorizedUpsert, outbox, siteModel, boundary } = setup();
+    boundary.commands.apply.mockImplementationOnce(async (_block, _authorize, _cohort, mutation) => { await mutation(null as never); });
+    await expect(authorizedUpsert(input(), 'tenant-a', actor)).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
     expect(siteModel.findOneAndUpdate).not.toHaveBeenCalled();
     outbox.appendSiteUpsert.mockRejectedValueOnce(new Error('outbox failure'));
-    await expect(service.upsert(input(), 'tenant-a', actor)).rejects.toThrow('outbox failure');
+    await expect(authorizedUpsert(input(), 'tenant-a', actor)).rejects.toThrow('outbox failure');
   });
 });
