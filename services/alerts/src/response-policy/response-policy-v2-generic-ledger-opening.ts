@@ -27,8 +27,8 @@ export class ResponsePolicyV2GenericLedgerOpening {
   constructor(private readonly connection:Connection,private readonly workspace:AlertsWorkspaceStore,
     private readonly source:Pick<MongoNotificationSourceOwner,'readRetainedGenericInSession'>,private readonly camera:Pick<GenericCameraScopeProjection,'useCurrentInSession'>,
     private readonly media?:Pick<AlertsMediaOwnerService,'retainedSnapshotObjectKey'>){
-    this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model(AlertEntity.name);
-    this.incidents=connection.model(AlertIncidentEntity.name);this.generations=connection.model(AlertTriageGenerationEntity.name);
+    this.rows=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);
+    this.incidents=connection.model<AlertIncidentEntity>(AlertIncidentEntity.name);this.generations=connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
     if(!workspace.sharesConnection(connection)||[this.rows,this.alerts,this.incidents,this.generations].some(model=>model.db!==connection))throw unavailable();
   }
   usesConnection(connection:Connection){return this.connection===connection&&this.workspace.sharesConnection(connection);}

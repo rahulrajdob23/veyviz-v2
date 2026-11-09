@@ -148,6 +148,8 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const attendance=await outbox.findOne({tenantId:'tenant',eventId:assigned.eventId,eventType:'operations.ledger.action.overdue.v1'}).lean().exec();
     expect(attendance?.envelope).toMatchObject({sourceKind:'generic_alert',taskCycleId:assigned.taskCycleId,taskPolicyRevision:'r1'});
     expect(await domain.readCurrentStaffTask('tenant',{eventId:assigned.eventId,taskCycleId:assigned.taskCycleId,registryId:'camera'})).toMatchObject({available:true,dueAt:0,overdueAt:expect.any(Number)});
+    await events.updateOne({tenantId:'tenant',id:assigned.eventId},{$set:{'task.dueAt':{malformed:true}}});
+    expect(await domain.readCurrentStaffTask('tenant',{eventId:assigned.eventId,taskCycleId:assigned.taskCycleId,registryId:'camera'})).toEqual({available:false});
   });
 
   it('rechecks the exact assignee against the current canonical camera and policy before a human assignment', async () => {

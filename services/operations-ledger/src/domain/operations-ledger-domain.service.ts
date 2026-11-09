@@ -1530,13 +1530,14 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const result=await this.withActiveTenantFence(tenantId,async session=>{
         const event=await this.eventModel.findOne({tenantId,id:body.eventId}).session(session).lean().exec();
         if(!event||this.taskCameraId(event)!==body.registryId||event.task?.cycleId!==body.taskCycleId)return {available:false as const};
+        const taskTime=(value:unknown)=>value instanceof Date?value.getTime():typeof value==='string'||typeof value==='number'?new Date(value).getTime():NaN;
         const parsed=StaffTaskCurrentReadResultSchema.safeParse({available:true,tenantId,registryId:body.registryId,eventId:event.id,
           taskCycleId:event.task.cycleId,taskVersion:event.version,state:event.task.state,assigneeId:event.task.assigneeId,
           ...(event.task.backupId===undefined?{}:{backupId:event.task.backupId}),workflowId:event.task.workflowId,revision:event.task.policyRevision,
-          ...(event.task.acceptanceDueAt==null?{}:{acceptanceDueAt:new Date(event.task.acceptanceDueAt).getTime()}),
-          ...(event.task.acceptanceOverdueAt==null?{}:{acceptanceOverdueAt:new Date(event.task.acceptanceOverdueAt).getTime()}),
-          ...(event.task.dueAt==null?{}:{dueAt:new Date(event.task.dueAt).getTime()}),
-          ...(event.task.overdueAt==null?{}:{overdueAt:new Date(event.task.overdueAt).getTime()})});
+          ...(event.task.acceptanceDueAt==null?{}:{acceptanceDueAt:taskTime(event.task.acceptanceDueAt)}),
+          ...(event.task.acceptanceOverdueAt==null?{}:{acceptanceOverdueAt:taskTime(event.task.acceptanceOverdueAt)}),
+          ...(event.task.dueAt==null?{}:{dueAt:taskTime(event.task.dueAt)}),
+          ...(event.task.overdueAt==null?{}:{overdueAt:taskTime(event.task.overdueAt)})});
         return parsed.success?parsed.data:{available:false as const};
       },true);
       return result??{available:false as const};
