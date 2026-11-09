@@ -18,7 +18,9 @@ after(()=>{const allowed=new Set(['manifest.json','image.jpg','key.pem','passphr
   assert(allowed.has(name));const file=dir+'/'+name,stat=fs.lstatSync(file);assert(stat.isFile()&&!stat.isSymbolicLink()&&stat.nlink===1);fs.unlinkSync(file);}fs.rmdirSync(dir);});
 test('creates a same-job private encrypted key and public CSR without replacing it',()=>{
   const enrolled=prepare(cfg);assert.match(enrolled.csr,/^-----BEGIN CERTIFICATE REQUEST-----/);assert.match(enrolled.publicKeySha256,/^[a-f0-9]{64}$/);
-  const before=fs.readFileSync(cfg.keyPath);assert.match(before.toString(),/^-----BEGIN ENCRYPTED PRIVATE KEY-----/);assert.throws(()=>prepare(cfg),/enrollment_already_started/);assert.deepEqual(fs.readFileSync(cfg.keyPath),before);
+  const before=fs.readFileSync(cfg.keyPath),marker=Buffer.from('-----BEGIN ENCRYPTED PRIVATE KEY-----');assert.equal(before.subarray(0,marker.length).equals(marker),true,'encrypted private key required');
+  const beforeHash=crypto.createHash('sha256').update(before).digest('hex');assert.throws(()=>prepare(cfg),/enrollment_already_started/);
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(cfg.keyPath)).digest('hex'),beforeHash);
 });
 test('rejects a forged certificate envelope and cannot send without an installed certificate',async()=>{
   assert.throws(()=>install(cfg,{data:{}},'a'.repeat(64)),/certificate_unavailable/);
