@@ -76,7 +76,10 @@ import {ruleEpisodeEventId,RuleEpisodeOpenSchema} from '../dto/rule-episode.dto'
 import {from,of} from 'rxjs';
 import {RuleMilestoneV1Schema,type RuleMilestoneV1} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {ConfiguredPolicyCut} from './configured-policy-cut';
+import {nativeEvidenceHash} from './native-policy-evidence';
 import type {PreparedNativePolicyEvidenceSet} from './native-policy-evidence';
+import {MeasurementConfigProjectionV2Schema} from '@veyviz/shared/dist/domain/measurement-v2';
+import {RuleCheckpointV1Schema} from '@veyviz/contracts/dist/rule-milestone-v1';
 import {HistoricalConfiguredExecution} from './historical-configured-execution';
 import {PreparedPolicyMilestone} from './prepared-policy-milestone';
 import {openPolicyFacts,prepareOpenClock} from './open-policy-clock';
@@ -1224,7 +1227,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
     await native.fresh(6020,12);expect(Date.now()).toBeGreaterThan(oldExpiry);expect(Date.now()).toBeLessThan(Date.parse(native.fence.expiresAt));
     const actual={version:1 as const,tenantId,causalActionId:sourceOrigin.causalActionId,kind:'source_event' as const,
       triggerEventId:ruleEpisodeEventId(opening.open,'open'),registryIds:[registryId]};
-    expect((await notifications.resolve(actual)).status).toBe('resolved');
+    const cutPhases:{phase:string;outcome:string}[]=[];
+    const originalPrepare=owner.prepare,originalConsume=owner.consume;
+    Reflect.set(owner,'prepare',async(...args:unknown[])=>{try{const value=await Reflect.apply(originalPrepare,owner,args);cutPhases.push({phase:'prepare',outcome:'returned'});return value;}
+      catch(error){cutPhases.push({phase:'prepare',outcome:error instanceof Error?'error':'non_error'});throw error;}});
+    Reflect.set(owner,'consume',async(...args:unknown[])=>{try{const value=await Reflect.apply(originalConsume,owner,args);cutPhases.push({phase:'consume',outcome:'returned'});return value;}
+      catch(error){cutPhases.push({phase:'consume',outcome:error instanceof Error?'error':'non_error'});throw error;}});
+    let resolved:Awaited<ReturnType<typeof notifications.resolve>>;
+    try{resolved=await notifications.resolve(actual);}finally{Reflect.set(owner,'prepare',originalPrepare);Reflect.set(owner,'consume',originalConsume);}
+    if(resolved.status==='held'){const reason='reason' in resolved&&typeof resolved.reason==='string'&&/^notification_[a-z_]+$/.test(resolved.reason)?resolved.reason:'other';
+      console.error('NATIVE_HELD_DIAGNOSTIC',JSON.stringify({reason,cutPhases}));}
+    expect(resolved.status).toBe('resolved');
     const workScope={tenantId,policyId:policyCatalogFenceScope(tenantId).policyId,kind:'i4.work-head',key:workHeadKey(registryId,'crowd')};
     await rows().updateOne(workScope,{$set:{'data.fence.state':'revoked'}});await notifications.dispatch(actual);expect(await jobs().countDocuments()).toBe(0);
     await rows().updateOne(workScope,{$set:{data:{...install,payloadHash:ruleEpisodeHash(install)}}});await notifications.dispatch(actual);
@@ -2275,7 +2288,25 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,analyticsUri=process.env.ANAL
 
   it('retains the immutable Ledger point and its private lineage through a genuine native timer',async()=>{
     const {stage,evaluation}=await ledgerStage(true);const due=(await state()).dueAt;if(!due)throw new Error('fixture_mixed_ledger_due_missing');
-    await native.fresh(3020);now=Math.max(now,due+1);await timer();
+    const priorWall=Date.now();await native.fresh(3020);const wallMovedBackwards=Date.now()<priorWall;now=Math.max(now,due+1);
+    const nativeRead=native.read.bind(native),heads:unknown[]=[],pages:unknown[]=[];
+    const readSpy=jest.spyOn(native,'read').mockImplementation(async(cmd,input)=>{const value=await nativeRead(cmd,input);
+      if(cmd==='analytics.rule-readback.checkpoint.v1')heads.push(value);if(cmd==='analytics.rule-readback.evidence.v1')pages.push(value);return value;});
+    try{await timer();}catch(error){try{
+      const object=(value:unknown):Record<string,unknown>|undefined=>value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:undefined;
+      const head=object(object(heads.at(-1))?.data),latest=RuleCheckpointV1Schema.safeParse(head?.checkpoint);
+      const rawRows=pages.flatMap(value=>{const data=object(object(value)?.data);return Array.isArray(data?.items)?data.items:[];});
+      const cuts=rawRows.map(value=>RuleCheckpointV1Schema.safeParse(object(value)?.checkpoint));
+      const row=await native.model('MeasurementConfigProjectionEntity').findOne({tenantId,registryId}).lean().exec(),projection=MeasurementConfigProjectionV2Schema.safeParse(row?.projection);
+      if(!latest.success||!projection.success||!cuts.length||cuts.some(cut=>!cut.success))throw new Error('diagnostic_unavailable');
+      const rule=projection.data.rules.find(value=>value.ruleId===latest.data.ruleId&&value.ruleRevisionId===latest.data.ruleRevisionId&&value.ruleHash===latest.data.ruleHash&&value.active&&value.enabled&&value.reviewStatus==='approved');
+      if(!rule)throw new Error('diagnostic_unavailable');const checkpoints=cuts.flatMap(cut=>cut.success?[cut.data]:[]);
+      console.error('NATIVE_TIMER_DIAGNOSTIC',JSON.stringify({wallMovedBackwards,revisionMatches:checkpoints.every(cut=>cut.ruleRevisionId===rule.ruleRevisionId),
+        ruleHashMatches:checkpoints.every(cut=>cut.ruleHash===rule.ruleHash),geometryMatches:checkpoints.every(cut=>nativeEvidenceHash(cut.geometry)===nativeEvidenceHash(latest.data.geometry)),
+        operatorMatches:checkpoints.every(cut=>cut.condition.operator===rule.condition.operator),predicateCountMatches:checkpoints.every(cut=>cut.predicates.length===rule.condition.predicates.length),
+        notFuture:checkpoints.every(cut=>Date.parse(cut.occurredAt)<=now)}));
+      }catch{console.error('NATIVE_TIMER_DIAGNOSTIC',JSON.stringify({wallMovedBackwards,diagnosticReadFailed:true}));}throw error;
+    }finally{readSpy.mockRestore();}
     const reminder=ActionableFactSchema.parse((await rows().findOne({tenantId,policyId:selected.policyId,kind:'actionable','data.kind':'reminder'}).lean().exec())?.data);
     const operation=await rows().findOne({tenantId,kind:'i4.actionable-operation','data.operation.purpose':'policy_timer','data.state':'committed'}).lean().exec();
     expect(operation?.data.operation.auxiliaryProofHash).toMatch(/^[a-f0-9]{64}$/);
