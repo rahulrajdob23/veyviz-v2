@@ -40,13 +40,17 @@ export function prepare(cfg){
 }
 export function install(cfg,packet,caFingerprint){
   const c=context(cfg),e=load(path.join(c.directory,'enrollment.public.json')),d=packet?.data;
-  assert(exact(packet,['data'])&&exact(d,['version','tenantId','clientId','csrSha256','certificatePem','certificateChainPem','fingerprint','validFrom','validTo'])&&d.version===1&&
-    e.manifestHash===c.manifestHash&&e.configHash===c.configHash&&d.tenantId===c.manifest.tenantId&&d.clientId===c.manifest.clientId&&d.csrSha256===e.csrSha256&&
+  assert(exact(packet,['data'])&&exact(d,['serial','issuer','tenantId','clientId','csrFingerprint','publicKeyFingerprint','certificatePem','certificateChainPem','fingerprint','validFrom','validTo'])&&
+    typeof d.serial==='string'&&d.serial.length>0&&typeof d.issuer==='string'&&d.issuer.length>0&&
+    e.manifestHash===c.manifestHash&&e.configHash===c.configHash&&d.tenantId===c.manifest.tenantId&&d.clientId===c.manifest.clientId&&
+    d.csrFingerprint===e.csrSha256&&d.publicKeyFingerprint===e.publicKeySha256&&
     /^[a-f0-9]{64}$/.test(caFingerprint)&&Array.isArray(d.certificateChainPem)&&d.certificateChainPem.length===1,'certificate_unavailable');
   const leaf=new crypto.X509Certificate(d.certificatePem),ca=new crypto.X509Certificate(d.certificateChainPem[0]);
   const sans=(leaf.subjectAltName??'').split(/,\s*/).filter(x=>/^URI:urn:veyviz:(device|service-client):/.test(x));
-  assert(hash(ca.raw)===caFingerprint&&ca.ca&&!leaf.ca&&leaf.checkIssued(ca)&&leaf.verify(ca.publicKey)&&sans.length===1&&sans[0]===`URI:urn:veyviz:service-client:${d.tenantId}:${d.clientId}`&&
-    leaf.keyUsage?.includes('1.3.6.1.5.5.7.3.2')&&hash(leaf.raw)===d.fingerprint&&new Date(leaf.validFrom).toISOString()===d.validFrom&&new Date(leaf.validTo).toISOString()===d.validTo&&
+  const ownerFrom=Date.parse(d.validFrom),ownerTo=Date.parse(d.validTo);
+  assert(Number.isFinite(ownerFrom)&&Number.isFinite(ownerTo)&&Math.floor(ownerFrom/1000)*1000===Date.parse(leaf.validFrom)&&Math.floor(ownerTo/1000)*1000===Date.parse(leaf.validTo)&&
+    hash(ca.raw)===caFingerprint&&ca.ca&&!leaf.ca&&leaf.checkIssued(ca)&&leaf.verify(ca.publicKey)&&sans.length===1&&sans[0]===`URI:urn:veyviz:service-client:${d.tenantId}:${d.clientId}`&&
+    leaf.keyUsage?.includes('1.3.6.1.5.5.7.3.2')&&hash(leaf.raw)===d.fingerprint&&
     Date.parse(leaf.validFrom)<=Date.now()&&Date.parse(leaf.validTo)>=c.manifest.expiresAt&&Date.parse(ca.validFrom)<=Date.now()&&Date.parse(ca.validTo)>=c.manifest.expiresAt,'certificate_unavailable');
   const key=readPrivate(cfg.keyPath),pass=readPrivate(cfg.passphrasePath);try{const spki=crypto.createPublicKey(crypto.createPrivateKey({key,passphrase:pass})).export({type:'spki',format:'der'});
     assert(hash(spki)===e.publicKeySha256&&hash(leaf.publicKey.export({type:'spki',format:'der'}))===e.publicKeySha256,'certificate_unavailable');

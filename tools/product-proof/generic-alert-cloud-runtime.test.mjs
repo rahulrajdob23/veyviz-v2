@@ -35,9 +35,18 @@ test('synthetic owner certificate, controlled upload and lost ingest preserve a 
   leaf.setSubject(csr.subject.attributes);leaf.setIssuer(ca.subject.attributes);leaf.setExtensions([{name:'basicConstraints',cA:false},{name:'keyUsage',digitalSignature:true,keyEncipherment:true},
     {name:'extKeyUsage',clientAuth:true},{name:'subjectAltName',altNames:[{type:6,value:'urn:veyviz:service-client:tenant:client'}]}]);leaf.sign(keys.privateKey,forge.md.sha256.create());
   const pem=forge.pki.certificateToPem(leaf),x509=new crypto.X509Certificate(pem),caPem=forge.pki.certificateToPem(ca),caHash=crypto.createHash('sha256').update(new crypto.X509Certificate(caPem).raw).digest('hex');
-  const packet={data:{version:1,tenantId:'tenant',clientId:'client',csrSha256:enrollment.csrSha256,certificatePem:pem,certificateChainPem:[caPem],
-    fingerprint:x509.fingerprint256.replaceAll(':','').toLowerCase(),validFrom:new Date(x509.validFrom).toISOString(),validTo:new Date(x509.validTo).toISOString()}};
+  // Mirror the owner: normalized PEM plus one newline, and forge DER SubjectPublicKeyInfo.
+  const normalizedCsr=enrollment.csr.replace(/^\uFEFF/,'').replace(/\\r\\n|\\n|\\r/g,'\n').trim()+'\n';
+  const ownerSpki=Buffer.from(forge.asn1.toDer(forge.pki.publicKeyToAsn1(csr.publicKey)).getBytes(),'binary');
+  const packet={data:{serial:leaf.serialNumber,issuer:'SYNTHETIC-CLOUD-TEST-CA',tenantId:'tenant',clientId:'client',
+    csrFingerprint:crypto.createHash('sha256').update(normalizedCsr).digest('hex'),publicKeyFingerprint:crypto.createHash('sha256').update(ownerSpki).digest('hex'),
+    certificatePem:pem,certificateChainPem:[caPem],fingerprint:x509.fingerprint256.replaceAll(':','').toLowerCase(),
+    validFrom:new Date(Date.parse(x509.validFrom)+123).toISOString(),validTo:new Date(Date.parse(x509.validTo)+456).toISOString()}};
+  assert.throws(()=>install(cfg,{data:{...packet.data,csrFingerprint:'0'.repeat(64)}},caHash),/certificate_unavailable/);
+  assert.throws(()=>install(cfg,{data:{...packet.data,publicKeyFingerprint:'0'.repeat(64)}},caHash),/certificate_unavailable/);
+  assert.throws(()=>install(cfg,{data:{...packet.data,validFrom:new Date(Date.parse(packet.data.validFrom)+1000).toISOString()}},caHash),/certificate_unavailable/);
   assert.throws(()=>install(cfg,packet,'f'.repeat(64)),/certificate_unavailable/);install(cfg,packet,caHash);
+  assert.deepEqual(JSON.parse(fs.readFileSync(dir+'/certificate.public-receipt.json','utf8')).packet,packet);
   let calls=0,failIngest=false,firstBody;const requestFn=async(url,options,body)=>{calls++;const text=String(url);
     if(text.endsWith('/upload-url')){const input=JSON.parse(body),md5=crypto.createHash('md5').update(image).digest('base64');assert.equal(input.sizeBytes,image.length);assert.equal(input.md5Base64,md5);return Buffer.from(JSON.stringify({uploadGrantId:'00000000-0000-4000-8000-000000000001',method:'PUT',uploadUrl:'https://storage.googleapis.com/test-object?upload_id=fixture',expiresAt:Date.now()+60000,headers:{'Content-Type':'image/jpeg','Content-Length':String(image.length),'Content-MD5':md5,'Content-Range':`bytes 0-${image.length-1}/${image.length}`}}));}
     if(text.startsWith('https://storage.googleapis.com/')){assert.equal(options.method,'PUT');return Buffer.alloc(0);}
