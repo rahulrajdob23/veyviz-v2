@@ -184,10 +184,17 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI,dbName=`veyviz_v2_enrollment_
     }
     await liveEnrollment.recoverPending(tenantId,keys[order[0]]);
     expect(await records().countDocuments({tenantId,policyId:policy.policyId,kind:'actionable'})).toBe(0);
+    let genericEventCalled=false,genericEventPassed=false;
     const cut=new MongoSourceOnlyCut(connection,new MongoNotificationDecisionStore(connection),liveOwner,
       async(session,tenant,pid,id)=>!!await policyStore.inSession(tenant,pid,session,tx=>evaluator.currentActionableInSession(tx,tenant,pid,id)),
-      async(session,tenant,pid,caseId,id,hash)=>policyStore.inSession(tenant,pid,session,tx=>evaluator.currentGenericEventInSession(tx,tenant,pid,caseId,id,hash)));
-    expect(await cut.current(captured[order[0]].trigger,captured[order[0]].facts.map(actionableReference),Date.now())).not.toBeNull();
+      async(session,tenant,pid,caseId,id,hash)=>{genericEventCalled=true;const result=await policyStore.inSession(tenant,pid,session,tx=>evaluator.currentGenericEventInSession(tx,tenant,pid,caseId,id,hash));genericEventPassed=result===true;return result;});
+    const initialCut=await cut.current(captured[order[0]].trigger,captured[order[0]].facts.map(actionableReference),Date.now());
+    if(!initialCut){try{const exactRef=captured[order[0]].facts.find(fact=>fact.edge==='exact_type');
+      const eventReceipt=exactRef?await records().findOne({tenantId,policyId:policy.policyId,kind:'v2.event-receipt',key:policyHash([exactRef.id])}).lean().exec():null;
+      const writeSet=exactRef?await records().findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:'i3.generic-case-write-set',key:policyHash([exactRef.id,policy.policyId])}).lean().exec():null;
+      console.error('C1_PENDING_CUT_DIAGNOSTIC',JSON.stringify({exactSource:!!exactRef,eventReceipt:!!eventReceipt,writeSet:!!writeSet,genericEventCalled,genericEventPassed}));
+      }catch{console.error('C1_PENDING_CUT_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
+    expect(initialCut).not.toBeNull();
     const beforeC=await records().findOne({tenantId,policyId:policy.policyId,kind:'case'}).lean();if(!beforeC)throw new Error('fixture A case unavailable');
     const selectionC=await serviceTypes.resolveCatalogSelection(tenantId,'custom-unrelated',{cameraId,siteId:'site'});if(!selectionC)throw new Error('fixture C selection unavailable');
     const unrelated=await transact(async session=>{const eventId='generic-c',incidentId='generic-incident-c',occurredAt=base+200;

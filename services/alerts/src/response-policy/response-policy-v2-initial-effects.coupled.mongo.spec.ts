@@ -2,6 +2,9 @@ let mockPrivateBridge:(command:string,body:unknown)=>Promise<unknown>=async()=>{
 jest.mock('../common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
 jest.mock('../../../operations-ledger/src/common/internal-tcp-client',()=>({createInternalTcpClient:()=>({send:({cmd}:{cmd:string},body:unknown)=>jest.requireActual('rxjs').from(mockPrivateBridge(cmd,body)),close:()=>undefined})}));
 import {randomUUID} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
+import {policyHash,type PolicyTransaction,type CaseState} from './response-policy.contract';
+import type {ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
 import {mkdtempSync,writeFileSync,unlinkSync,rmdirSync,lstatSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -261,6 +264,24 @@ describe('generic Initial effects through real owners',()=>{
       expect(await alerts.model(RESPONSE_POLICY_MODEL).findOne({tenantId,kind:'i3.generic-camera-scope','data.registryId':registryId}).lean().exec()).toMatchObject({data:{state:'confirmed',enabled:true}});
       factDispatcher.onModuleInit();const captured:Array<{id:string;objectKey:string;input:{id:string;cameraId:string;siteId:string;agentId:string;ts:number;type:string;snapshotUpload:{uploadGrantId:string};payload:Record<string,unknown>}}>=[];
       const source=Reflect.get(runtime,'v2Source'),records=alerts.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
+      // Diagnostic wrappers retain the real owner calls and return values; only guard booleans leave the fixture.
+      const evaluator=Reflect.get(source,'evaluator'),evidenceOwner=Reflect.get(evaluator,'v2EvidenceOwner');
+      const originalReader=Reflect.get(evidenceOwner,'readCurrent'),originalEvent=Reflect.get(evidenceOwner,'currentEvent');
+      const observedReads:unknown[]=[],observedEvents:boolean[]=[];
+      Reflect.set(evidenceOwner,'readCurrent',async(...args:unknown[])=>{const result=await Reflect.apply(originalReader,evidenceOwner,args);observedReads.push(result);return result;});
+      const hasCurrentEvent=typeof originalEvent==='function';
+      if(hasCurrentEvent)Reflect.set(evidenceOwner,'currentEvent',async(...args:unknown[])=>{const result=await Reflect.apply(originalEvent,evidenceOwner,args);observedEvents.push(result===true);return result;});
+      const originalAfter=evidenceOwner.currentAfterTransitionInSession.bind(evidenceOwner);
+      Reflect.set(evidenceOwner,'currentAfterTransitionInSession',async(tx:PolicyTransaction,capability:Readonly<object>,request:ResponsePolicyV2EvidenceRequest,after:CaseState)=>{
+        const result=await originalAfter(tx,capability,request,after);
+        if(!result){try{const issued=Reflect.get(evidenceOwner,'issued').get(capability),persisted=await tx.get('case',request.caseId),head=await tx.get('head','head'),revision=await tx.get('revision',String(request.policy.revision));
+          console.error('C1_OWNER_DIAGNOSTIC',JSON.stringify({persistedMatches:!!persisted&&policyHash(persisted)===policyHash(after),headEnabled:Reflect.get(head??{},'enabled')===true,
+            revisionMatches:!!revision&&policyHash(revision)===policyHash(request.policy),leaseCurrent:!!issued&&issued.cut.validUntil>Date.now(),
+            readCount:observedReads.length,latestReadPresent:!!observedReads.at(-1),readsEqual:observedReads.length>=2&&isDeepStrictEqual(observedReads.at(-2),observedReads.at(-1)),
+            hasCurrentEvent,eventCalled:observedEvents.length>0,eventPassed:observedEvents.at(-1)===true}));
+          }catch{console.error('C1_OWNER_DIAGNOSTIC',JSON.stringify({diagnosticReadFailed:true}));}}
+        return result;
+      });
       for(const [index,type] of ['custom-a','custom-b'].entries()){
         const id=`fixture-event-${index}`;
         const grant=await mediaUploads.issue(tenantId,{alertId:id,kind:'snapshot',camera:{id:registryId},contentType:'image/jpeg'});
