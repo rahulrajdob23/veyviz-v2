@@ -45,6 +45,19 @@ test('synthetic owner certificate, controlled upload and lost ingest preserve a 
   assert.throws(()=>install(cfg,{data:{...packet.data,csrFingerprint:'0'.repeat(64)}},caHash),/certificate_unavailable/);
   assert.throws(()=>install(cfg,{data:{...packet.data,publicKeyFingerprint:'0'.repeat(64)}},caHash),/certificate_unavailable/);
   assert.throws(()=>install(cfg,{data:{...packet.data,validFrom:new Date(Date.parse(packet.data.validFrom)+1000).toISOString()}},caHash),/certificate_unavailable/);
+  const bff={data:{version:1,tenantId:'tenant',clientId:'client',csrSha256:enrollment.csrSha256,certificatePem:pem,certificateChainPem:[caPem],
+    fingerprint:x509.fingerprint256.replaceAll(':','').toLowerCase(),validFrom:new Date(x509.validFrom).toISOString(),validTo:new Date(x509.validTo).toISOString()}};
+  assert.throws(()=>install(cfg,{data:{...bff.data,csrSha256:'0'.repeat(64)}},caHash),/certificate_unavailable/);
+  assert.throws(()=>install(cfg,{data:{...bff.data,validTo:new Date(Date.parse(bff.data.validTo)+1000).toISOString()}},caHash),/certificate_unavailable/);
+  assert.throws(()=>install(cfg,bff,'f'.repeat(64)),/certificate_unavailable/);
+  const altered=(change)=>{const cert=forge.pki.certificateFromPem(pem);change(cert);cert.sign(keys.privateKey,forge.md.sha256.create());const value=forge.pki.certificateToPem(cert);
+    return {data:{...bff.data,certificatePem:value,fingerprint:crypto.createHash('sha256').update(new crypto.X509Certificate(value).raw).digest('hex')}};};
+  assert.throws(()=>install(cfg,altered(cert=>{cert.publicKey=keys.publicKey;}),caHash),/certificate_unavailable/);
+  assert.throws(()=>install(cfg,altered(cert=>{cert.setExtensions([{name:'basicConstraints',cA:false},{name:'keyUsage',digitalSignature:true,keyEncipherment:true},
+    {name:'extKeyUsage',clientAuth:true},{name:'subjectAltName',altNames:[{type:6,value:'urn:veyviz:service-client:tenant:foreign'}]}]);}),caHash),/certificate_unavailable/);
+  install(cfg,bff,caHash);assert.deepEqual(JSON.parse(fs.readFileSync(dir+'/certificate.public-receipt.json','utf8')).packet,bff);
+  // Reset only the two synthetic public certificate artifacts to exercise the independent raw-owner branch.
+  fs.unlinkSync(cfg.certificatePath);fs.unlinkSync(dir+'/certificate.public-receipt.json');
   assert.throws(()=>install(cfg,packet,'f'.repeat(64)),/certificate_unavailable/);install(cfg,packet,caHash);
   assert.deepEqual(JSON.parse(fs.readFileSync(dir+'/certificate.public-receipt.json','utf8')).packet,packet);
   let calls=0,failIngest=false,firstBody;const requestFn=async(url,options,body)=>{calls++;const text=String(url);

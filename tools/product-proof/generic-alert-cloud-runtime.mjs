@@ -40,10 +40,12 @@ export function prepare(cfg){
 }
 export function install(cfg,packet,caFingerprint){
   const c=context(cfg),e=load(path.join(c.directory,'enrollment.public.json')),d=packet?.data;
-  assert(exact(packet,['data'])&&exact(d,['serial','issuer','tenantId','clientId','csrFingerprint','publicKeyFingerprint','certificatePem','certificateChainPem','fingerprint','validFrom','validTo'])&&
-    typeof d.serial==='string'&&d.serial.length>0&&typeof d.issuer==='string'&&d.issuer.length>0&&
+  const ownerPacket=exact(d,['serial','issuer','tenantId','clientId','csrFingerprint','publicKeyFingerprint','certificatePem','certificateChainPem','fingerprint','validFrom','validTo']);
+  const bffPacket=exact(d,['version','tenantId','clientId','csrSha256','certificatePem','certificateChainPem','fingerprint','validFrom','validTo']);
+  assert(exact(packet,['data'])&&(ownerPacket||bffPacket)&&
+    (ownerPacket?typeof d.serial==='string'&&d.serial.length>0&&typeof d.issuer==='string'&&d.issuer.length>0&&d.csrFingerprint===e.csrSha256&&d.publicKeyFingerprint===e.publicKeySha256:
+      d.version===1&&d.csrSha256===e.csrSha256)&&
     e.manifestHash===c.manifestHash&&e.configHash===c.configHash&&d.tenantId===c.manifest.tenantId&&d.clientId===c.manifest.clientId&&
-    d.csrFingerprint===e.csrSha256&&d.publicKeyFingerprint===e.publicKeySha256&&
     /^[a-f0-9]{64}$/.test(caFingerprint)&&Array.isArray(d.certificateChainPem)&&d.certificateChainPem.length===1,'certificate_unavailable');
   const leaf=new crypto.X509Certificate(d.certificatePem),ca=new crypto.X509Certificate(d.certificateChainPem[0]);
   const sans=(leaf.subjectAltName??'').split(/,\s*/).filter(x=>/^URI:urn:veyviz:(device|service-client):/.test(x));
