@@ -1,8 +1,12 @@
-> Current maintenance — 9 November 2026: this remains the canonical RCA. Its original 56 findings and historical annexes below are preserved. The user authorized one additional read-only lane for Luna → Terra → Astra to collect the 22 supplied chats, this chat and local RCA documents, consolidate evidence here, and establish prevention controls. Collection found 35 distinct local RCA documents; oversized chat API gaps were recovered from existing local session archives. Collection, deduplication and prevention verification are still in progress; no complete forensic coverage or prevention guarantee is claimed. Current delivery layers are separated in [DELIVERY_BASELINE_20261109.md](DELIVERY_BASELINE_20261109.md).
+> Current consolidation — 2026-11-09T11:11:19.179224+00:00. This is the same canonical RCA, extended in place. Its original 56-finding body below is preserved byte for byte. The appendices retain all 70 Recordings episodes and map the available local RCA versions and selected chat evidence. Overlapping episodes, findings and claims are not additive counts of unique defects.
 >
-> Recurrences already confirmed in the current run include release preparation displacing completed user outcomes (RCA-02/04), non-atomic encoding failure truncating the operational ledger (RCA-10), incomplete fixture/query contracts discovered in Cloud (RCA-26/27), and shell quoting failure (RCA-50). These are recurrences of recorded problems, not newly discovered lessons. Root owns the ledger truncation and the source-freeze/staging race that briefly committed a duplicate import; the import was removed before any Cloud submission on that source. Ledger recovery is reconstructed from retained snapshots/receipts, not byte-identical to its pre-error state. Exact episodes, repairs, remaining proof and enforceable controls are being joined below without erasing the original failure record.
+> Coverage: 22 supplied chats plus this coordinator chat; 36 distinct local content versions from 507 matching locations; 453 selected records dispositioned. This is a bounded consolidation of available documents and chat statements. Broad directions and question wrappers are conservatively classified; selected excerpts, missing tool-output replay and the unrepeated historical 282/139 index audit limit completeness. Unverified claims remain unverified. Source patches, Cloud qualification, installation and actual user-flow proof remain separate.
+>
+> Current delivery: renderer/Helm c602 PASS (19 selected cases and exact two-profile parity), Web preflight fcf48 PASS; 27-image job 2bb18668 is in progress on release source 905e/config5569. Generic source e6ccd509 contains unqualified case-transition and receipt-body repairs, with a further current-SOURCE follow-up under review. No new whole feature/final pack is awarded and no successor installation is claimed. Frozen snapshot tables in the appendices are historical, superseded by current receipts and the operational ledger.
+>
+> Prevention: Astra's bounded decision is implemented as two controller helpers with 12 focused self-checks. Root adopted the atomic state writer on the actual ledger, roster and mock submission journal. The serialized Mongo request guard is ready for adoption by the next successor constructor/submission; no queued operation was rewritten. [Adoption and limits](rca/20261109/README.md) distinguish executable controls from manual guidance. Historical writers and other recipes are not all covered. No zero-bug guarantee is claimed. Raw excerpts, private values and copied source documents stay outside Git.
 
-> Historical Git reconciliation status: this RCA contains **56 original findings**. The revised R2 transfer contains this exact file plus the original282-entry failure index, source-gap reviews and recovered custody limits. The original53-finding archive is retained only as history. No additional application qualification or deployment is claimed by that transfer.
+Supporting provenance: [source and claim coverage](rca/20261109/coverage-register.json), [reference-only claim dispositions](rca/20261109/claim-ledger.json), and [baseline](DELIVERY_BASELINE_20261109.md). Sanitized local source copies are available in `artifacts/rca-centralization-20261109/intake/local-originals/`; original archive paths/hashes are retained without copying raw session logs into the repository.
 
 # Veyviz delivery failure — root-cause analysis and mistake register
 
@@ -304,3 +308,459 @@ The active Alerts workspace has a caller for POST /web-api/operations-ledger/v1/
 ### RCA-56 — Earlier evidence custody was not re-established by the initial handoff
 
 The October25 consolidation and Alerts/notification evidence directories, and some November1 Dashboard/Reports evidence directories, are absent from the current checkout. Initial ZIP member-name lookup found no original directory names. A subsequent archive-index review recovered compact custody/retention/cleanup metadata through reference-records-20261103.zip/reference-paths.jsonl, whose content is hash-addressed under objects/. The custody record covers 6589 files / 1307309033 bytes; 5243 have matching-size object members. The remaining1346 entries use55 hashes marked43git,10container_duplicate,1container_contents_preserved and1unlocated by the archive index. Recovered compact receipts were hash-verified; all original payloads were not extracted or independently checked. Full original content custody is therefore not newly established. Initial path-only absence must not be described as proof of total loss. Preserve archive/index and recover the exact required originals through their recorded locations if acceptance depends on them. The point of any actual loss and recoverability of immutable Cloud copies remain unestablished.
+
+
+# Consolidated available evidence — proposed addendum
+
+The 70 Recordings episodes overlap the existing findings; counts are not additive. Source dispositions and selected-claim classifications follow; historical observations are not independently replayed.
+
+<!-- BEGIN RECORDINGS_R3_RCA_20261109 -->
+
+## Recordings R3: complete issue, repair and prevention register — 9 November 2026
+
+This section is for the existing `context/DELIVERY_RCA_20261108.md`. It supplements its original 56 findings and historical annexes; the numbered entries below overlap some earlier findings and must not be added to 56 as a count of unique programme defects. It consolidates the available Recordings workstream's source history, independent Astra assessment, repair ledger, authenticated results and current continuation. It does not claim a forensic replay of unretained chats or recover missing evidence.
+
+The Recordings coordinator owns the omissions and implementation/controller mistakes attributed to this lane below. Inherited defects, an existing engineering owner's fixes, test defects, correctly refusing guards, missing external proof and later prepared repairs are identified separately. A committed repair is not a passing test or an installed fix.
+
+### Current baselines and acceptance
+
+| Layer | Actual state at this update | Evidence and limit |
+|---|---|---|
+| Application composition | `7731c32063b5e06285247c4461ce21d77ffe11a4`, tree `46923736faa6f6ae01591bd04af7c045b231caff`, qualified in Cloud `e74bb34b-2650-47ee-a912-fb56c36268d5` | Eleven compilation checks; 171 files/14 groups; 2,487 assertions passed, zero failures/skips. Eight controlled retained-volume database recovery assertions also passed. Application/dependency/recovery inputs are unchanged by the subsequent profile/generator repairs. This is source and isolated recovery evidence, not staging acceptance. |
+| Staging target profile | `4fb13ff55429fe5b45d3af8cca5bfda048d9b4a0`; Cloud `dd632b83-dfcd-4289-b337-380f3df57190` SUCCESS | All 32 renderer cases passed without skips. Backend, TFvars and Helm values were byte-equal and semantically equal to canonical outputs. Six originals were downloaded at exact generations and checked for MD5, length, SHA-256 and internal report hashes. |
+| First complete runtime-generator diagnostic | `b77dc9a30d55c99952e497bc45ad29d2a5605c79`; Cloud `54413fca-7887-4a89-aad1-0afb47905685` FAILURE | Two focused guard cases passed and both strict profiles rendered; mandatory exact parity failed with 25 affected resource identities per profile. Nine originals and 565 scoped log entries were authenticated. Classified drift was not accepted. |
+| Full owner-preservation repair | `be32504b4d0949581ed23848483f88a0f1a1c2ff`; Cloud `88161963-28fc-4e3a-ae38-d558ce41d554` FAILURE | Six focused cases actually executed: four passed, two failed. Both full renders stopped on the new `data:` marker defect. Seven produced objects were retained and downloaded at exact generations; no generated YAML was produced. Capture/retention success is not application success. |
+| Latest prepared source | `532ad43c406d4952b40c8d037a71df23768c8ca0`, tree `91aee2e805adec16b3f0c3fa399b5e66b6f236d6` | Published on `codex/recordings-runtime-bindings-20261109`. Includes root-line marker repair and regression tests. Seven-case Cloud request SHA `0803f1264b9197bc8e259f6598430f113bad70da312be9d9725e1d0c96536e54` is prepared; no pass is awarded before its actual result. Earlier unsubmitted `3ddf8e706` preparation is superseded. |
+| Config identity | `sha256:56bab0c76e9760cd2b6fbd5beaa80d4bf335675aaf2587e0c589aff54a987b0b`, 140 canonical inputs | Recomputed using the canonical file-reading snapshot function. Generator/test source is separately bound by revision; an unchanged config snapshot does not prove unchanged application or generator source. |
+| Installed baseline | Release owner's last authenticated installation is Home-only Helm 272 | No Recordings image set has been installed by this lane. Home 272 and phone version 32 do not prove the Recordings candidate or its new UI. Fresh installation/recovery identities remain the release owner's responsibility. |
+| Runtime acceptance | NOT COMPLETE | Matching staging UI → backend → persistence/readback → UI, private HTTP playback, phone, real-provider, activation/migration and applicable recovery scenarios remain open. Connector/NVR is explicitly PAUSED by the human. The whole archive remains IN_PROGRESS. |
+
+### Primary causal explanation
+
+The largest avoidable failure was closing source increments before closing the complete delivery path. Changed callers, dependency declarations, fixture contracts, image packaging and deployment regeneration were not reconciled early enough. The most recent concrete example is that manually maintained Helm files contained Recordings settings that their generator could not recreate. Component tests and the target-profile renderer could pass while runtime-bundle regeneration still removed required credentials, service addresses, storage registries and feature controls.
+
+The deployment guard correctly stopped that rollout. The mistake was the incomplete implementation/integration closure and late execution of that guard, not the guard's refusal. Serial field-by-field diagnosis, custom controller defects, stale current-state summaries and repeated handoff boundaries amplified the delay. Existing isolation, authorization, retention and recovery requirements remain valid; they do not justify presenting source qualification as a completed customer journey.
+
+### A. Application, authorization, data and UX repairs
+
+“Source qualified” below refers to the matching recorded source campaign and subsequent unchanged-input joins, culminating in e74. It never means that staging, a real provider or a phone was tested.
+
+| ID | Issue or implementation gap and cause | Fix and provenance | Verification / remaining obligation |
+|---|---|---|---|
+| REC-RCA-01 | The first UI increment was only a bounded still-browser/explicit-playback increment, not the complete archive. Treating that increment as the whole workstream would omit catalog, provider, export, retention, native and historical requirements. | `065525f8c`, `333367bd7`; later full-plan work and explicit scope matrix. Preserve the original TSX and archive hashes. | Initial 119 selected assertions and separate Web qualification are narrower evidence. Whole archive remains open. Completion statements must name their layer and exact scope. |
+| REC-RCA-02 | Passive browsing could inherit playback or perform work that should require explicit intent; changing source/camera/time/permission could retain the previous Play state. | Explicit Play, keyed source/availability/permission sessions, release/reset on context change and same-source manual retry in `333367bd7` and subsequent Web/native changes. | Source browser/player regressions passed. Actual browser media start/stop, context changes and phone lifecycle remain required. |
+| REC-RCA-03 | Thumbnail GET performed derivation rather than a cache-only query; the first cache-only fix did not itself supply background derivation. | Existing engineering owner `da8caebbe` supplied cached-only GET. Later `84247cc1b` added durable ingest-admitted thumbnail jobs, bounded FFmpeg/native single-use completion and settled-version publication. | Source tests qualify the implemented paths. Thumbnail worker remains OFF until actual designated future-ingest/provider proof; no passive GET admission or mass backfill is authorized. |
+| REC-RCA-04 | Filtering after paging and insufficient cursor authority could misstate complete results or retain a cursor after its scope changed. | Server-side filtering/stable bounded paging and owner-bound cursors in `e5de9e9c9`, `5450e230e`, `71d1a3df7`; honest coverage/count and source identity handling. | Matching catalog/query/source tests passed. Verify full filter restoration, counts, paging and cross-scope denial through the deployed UI. |
+| REC-RCA-05 | Item lookup, camera-window events and Alert/Recording composition needed real owner reads rather than inferred ownership or client-only selection. | Scoped item/window contracts `d1f56e954`, catalog registrations `0318d4ea9`, event paging `caad812e4` and current-owner admission `e5244b873`. | Source qualified. Actual mixed catalog/event/UTC-seek and authorization cases remain staging gates. |
+| REC-RCA-06 | Native DELETE caller supplied an unsupported headers option; compilation alone could conceal loss of the actual idempotency key. | `4d38cdf66` added the supported typed request option through the real client, canonical route and emitted headers, retaining private authentication and no automatic mutation retry. | Direct client/caller tests selected in source campaign. Actual phone confirmation/delete/revoke and no-duplicate behavior remain open. |
+| REC-RCA-07 | Native retained-file deletion and stale callbacks could survive switching Saved clip versus historical source mode. | `d63635edb` restricts retained-file deletion to Saved clip and invalidates stale Play/delete/confirmation/completion callbacks on mode change. | Matching native render cases passed in integrated source. Actual phone mode-switch and background/resume checks remain required; NVR work is paused. |
+| REC-RCA-08 | Export endpoints accepted a tenant-valid machine/device principal through a helper intended for humans. | `1cbdaf3bc` requires a human bearer on request, status, content and HEAD before owner/reader calls. | Source positive/negative authority assertions passed. Real admin/viewer/custom grant and machine-denial tests remain required after deployment. |
+| REC-RCA-09 | Export status/content reads could trigger physical expiry disposal; one expired-download path reached cleanup before complete camera authorization. | `01fb308b8` makes queries project expiry or deny without disposal. Scheduled owner cleanup/explicit expiry commands retain cleanup, holds and uncertain-writer recovery. `e28d987c2` uses value snapshots for the negative mutation oracle. | New regressions passed in e74. Preserve documented security/audit exceptions for historical closure and Forensics; do not claim universal side-effect-free queries or a universal Saga bus. |
+| REC-RCA-10 | Private HEAD could open video; abort/range/header behavior had incomplete implementation/type closure. | `3bc0a432d`, `13da54275`, `066847883`; mandatory private 200/206/416/HEAD/abort result typing retained in `632a84b` and `89b3cb417`. | Source assertions passed. Actual private HTTP range/seek/HEAD/abort and current authority remain deployed-provider checks. |
+| REC-RCA-11 | Selected export needed an exact bounded requested interval and verified actual output frame bounds rather than an unverified whole-file substitute. | `715e20293`, `030ee0d20`, `d8c3ba9a1`; UI validates recording/camera/interval identity, checksum and verified frame bounds. | Source/selected-media fixture assertions passed. Real provider output, download and resulting frame bounds remain open. |
+| REC-RCA-12 | Catalog/UI actions could advertise a provider operation the native backend does not support. | `66e7ffd0d` capability-gates catalog actions; `728005d1a` uses fresh historical Play intent and retains unsupported native-export limitations. | Source qualified. B2/NAS/SSD and unsupported native export must remain explicitly capability-limited until their own proof. |
+| REC-RCA-13 | Active UTC playback needed bounded continuation across authorized files while preserving genuine gaps; continuation originally did not always load the authorized media at its offset. | `3a4968cd9`, `e0255900b`; bounded owner lookup/continuation, actual seekable range checks, explicit stopped/gap behavior. | Source player/coverage cases passed. Actual saved-file gap/seek/continuation proof remains open. |
+| REC-RCA-14 | Sensitive actions needed fresh human/current role authority, not a stale admin label or an implicit destructive default. | Default-empty assignable delete/purge permissions, explicit grant/revoke, current actor ceiling, signed purpose/request-bound proofs; `51a0de5ec`, `e12143d1f`, `4446c4501` and IAM/catalog closure. | Source positive/negative cases passed. No default destructive permission was added to make a fixture pass. Actual actor/grant/revoke/tenant/camera negatives remain required. |
+| REC-RCA-15 | Human-proof verifier selected an incompatible jose key/resolver overload. | `07fe0096e` narrows the concrete key/resolver overload while retaining issuer, audience, RS256, zero tolerance, lifetime and request binding. | Compiler and blocked source suites subsequently passed. No signature or freshness guard was weakened. |
+| REC-RCA-16 | Automatic export-job TTL could erase durable recovery pointers before uncertain writer/provider settlement. Removing a model declaration does not remove an existing database index. | `07fe0096e` forbids unsafe recovery TTL; exact inspection/removal migration `20261108-recording-export-recovery-ttl.mjs` guards index key/TTL/shape and rereads state. | Migration/source cases passed. Actual installed index inspection/removal is not yet proven; never restore that unsafe TTL during rollback. |
+| REC-RCA-17 | Ambiguous native export outcomes, replacement heads and in-flight writers could lose their durable fences or be treated as settled. | `12feefbd9`, `f52eb0e05`, `e12143d1f` retain uncertainty, exact native versions/heads and recovery fences; `4f56895eb` correctly models a lost exact delete before replacement recovery. | Source and controlled recovery cases passed with instrumented providers. Real native replacement/hold/unknown-outcome/reconciliation remains a provider gate. |
+| REC-RCA-18 | Source deletion/purge could race an outstanding upload capability or treat grant expiry as proof that a native upload was closed. | `71d21031f`, `afa00b8d4`, `e7c09806a`, `ae41da625`, `51e6477f8`; serialize completion/abort/purge, retain live/unknown capability fences and report known pending state truthfully. `2c588d1a9` documents grant deadline versus native GCS lifetime. | Matching source cases passed. Provider lifecycle, uncertain completion and restart behavior need real designated objects; expiry/HEAD404/cancellation never imply writer settlement. |
+| REC-RCA-19 | Native completion/abort needed terminal session descriptors and durable recovery rather than repeating an uncertain provider mutation. | `78acd649a`, `7c58bc6ca`, `ba49dcb9b`, `90d8db960` and `eabed3b72` bind owner grants, atomic consumption and native settlement/recovery. | Source and isolated owner recovery qualified. Actual provider-native effects remain unqualified. |
+| REC-RCA-20 | Purge takeover could lose pinned storage bindings, and tenant cleanup could delete certificate authority before historical sessions were closed. | `ad3e5a162` preserves pinned binding revisions; `4446c4501` drains owner work; `56c912b01` proves historical closure ordering before certificate deletion. | Source qualified. Preserve compatible recovery readers and pending journals across actual migration/rollback. |
+| REC-RCA-21 | Forensics could discard native-upload/disposition state before settlement, and old return typing described only a bucket result. | `f7db6ef1f`, integration type closure and additive `native_disposition_journal` migration preserve actual native descriptors and durable dispositions. | Marked PostgreSQL source and controlled process-recovery tests passed. Actual ordered migration/hook and already-expired authorized retained-fixture disposal remain open. |
+| REC-RCA-22 | Provider union/factory code read filesystem-only fields without narrowing; SDK/auth/interceptor types and camera-binding callback typing did not match qualified dependencies. | `ef9ad9182`, `4ec1df588` and shared data-authority closure reject unsupported/non-filesystem branches before field access, preserve validation and use exact SDK types. | Early 7dc8 compiler failure remains failed; later eleven-compiler/source campaigns passed. Actual image/runtime/provider packaging still requires its own evidence. |
+| REC-RCA-23 | Reassigned upload cleanup state was inferred as Mongo identity instead of the domain entity. | `123a26a05` keeps cleanup state typed independently of Mongoose IDs without dropping persisted fields. | Subsequent compiler and affected owner/Mongo suites passed. |
+| REC-RCA-24 | Historical discovery/transport could expose revoked or untrusted source observations; presented frame UTC needed actual source-signed epochs rather than a synthetic clock. | `e64d1e507`, `1e70796e1`, `ab0fcb597`, `0cdc79ad5`; bound source proof, revocation and signed frame-clock mapping. End-of-range is reported truthfully by `ef2fd2e2e`. | Historical source fixtures passed at their recorded revisions. No current NVR/direct/TURN/phone/hardware/load proof is awarded. This scope is now PAUSED, not complete. |
+| REC-RCA-25 | Alerts private media needed a verified owner pointer/session and transactional consume/disposal; old inline-media paths and fixtures bypassed the intended owner. | `af3471dee`, Defaults `b277557ac` and source admission closure require owner pointers, reject early without them, reject inline media on both entries and preserve transactional consumption. | Source cases passed. Real Alerts owner/media/provider and current actor proof remain required. |
+
+### B. Build, caller, configuration and fixture closure
+
+| ID | Issue and cause | Fix and provenance | Verification / prevention |
+|---|---|---|---|
+| REC-RCA-26 | Recording tests directly imported provider SDKs absent from that package's declaration. | `943e5796a`, root `4e3be60` and reviewed lock importer closure declare direct test dependencies while preserving exact qualified `3.1164.0` resolutions. | Frozen Cloud installs/compilers subsequently passed. Trigger an importer/dependency closure check for every new direct import, including tests. |
+| REC-RCA-27 | New data-authority workspace was omitted from image packaging/dependency closure. Code tests alone did not exercise built images. | Three Docker/manifest corrections add the already declared data-authority workspace to the affected Gateway/Alerts packaging and image-input manifest. | Source/preparation proof only; actual image builds are still required. `pnpm-lock.yaml` differs from installed inputs, so unchanged global rules require all 27 first-party images unless the release owner has an already-approved matching reuse path. |
+| REC-RCA-28 | Duplicate Topology host/port keys in SMTP-bearing rendered ConfigMaps could be silently accepted by a permissive parser. | Integration `bb6775b31` fixes both profiles; strict unique-key parsing is retained. | Do not turn off duplicate-key rejection. Recheck actual final generated files, not only an environment declaration. |
+| REC-RCA-29 | Thumbnail collection was absent from the declared authority/tenant receipt catalog. | Integration registers `recording_thumbnail_jobs`; nine owned Recordings collections are covered. `5fbfe5dfc` updates ownership fixtures rather than discarding collections. | Contracts/source cases passed. Migration/purge must retain unresolved job/journal references. |
+| REC-RCA-30 | The first source run's Web typecheck failed on eight unchanged engineering-baseline errors although 119 selected assertions passed. | Reuse the engineering owner's `f0647cca6` fixes through merge, preserving exclusive source ownership; run only matching changed Web qualification. | `1bcc0b7e` remains FAILURE. Separate `3e465f6a` Web typecheck passed; unchanged 119 assertions retained by exact input comparison. No installed UI proof follows. |
+| REC-RCA-31 | Broad source qualification was launched before prerequisite compiler/caller/schema/importer closure, causing compile-blocked suites to appear as many test failures. | Astra's finite repair ledger, compiler-first ordering and explicit eleven-compiler gate before application groups. Root owns complete assembly; each lane closes its callers/tests/configuration. | 7dc8/9edb remain failed. Compiler-blocked assertions are NOT_RUN, not failed runtime assertions or passes. Reuse valid unchanged groups rather than create repeated broad campaigns. |
+| REC-RCA-32 | Gateway scoped unit callers omitted the authenticated actor, entering the deliberate internal/no-user branch. | `c9933aff9` fixes those two fixtures after tracing the HTTP controller/service; actual actor/camera authority and forged-camera denial remain. | Fixture correction, not ACL relaxation. Source passed. |
+| REC-RCA-33 | Old IAM/default/schema expectations contradicted deliberate new commands, explicit empty destructive permissions and manual grant/revoke rules. | Catalog `0ca7f5247`/`ecc87243e` update reviewed exact sets while preserving current actor ceilings and schema validation. | Updating an expected set mechanically from actual output is not an independent oracle; owner justification is required. |
+| REC-RCA-34 | Fresh certificate/trace positives lacked required current certificate authority and expected no generated correlation ID. | Historical `b865547ee` updates fixtures while retaining `requireFresh`, revocation negatives and exact stable trace/session/permission assertions. | Source passed. Current installed certificate/client proof remains separate. |
+| REC-RCA-35 | Web/native event, timing, seek and model fixtures did not match actual contracts; native AppState mock lacked a real subscription shape. | Browser `4d38cdf66`; `9778ead98` restores subscription/remove behavior; Tenancy `52c25107c` fixes test typing. | Fixture-only changes where established by owner contract; no semantic accessibility or media bound is removed. Actual phone/browser remains mandatory. |
+| REC-RCA-36 | Jest-realm fixture copies and incomplete redrive catalog selection caused test failures unrelated to product authorization changes. | `e3981c873` keeps copies in the Jest realm; `76ea25e44` supplies the required catalog selection in the retry fixture. | Later source groups passed. Preserve transaction retry, current ownership and no-repeat assertions. |
+| REC-RCA-37 | Root's migration fixture chose an 89-byte database name, exceeding Mongo's 63-byte limit before assertions could run. | `632a84b` uses a unique 48-byte name with a bound assertion. | Controller preparation error, not database instability. Keep name/argument/size checks before paid submission. |
+| REC-RCA-38 | Optional Forensics WASM environment permitted 20 required cases to skip. Client-pool reopen was also at risk of being described as a database restart. | `1c148cce1` requires the marked Cloud PostgreSQL fixture and removes optional skips. Titles/scope distinguish pool reopen from server process restart. | Later source passed without skips; actual controlled server restart/crash proof is recorded separately. |
+| REC-RCA-39 | Mongo fixture's real soft descriptor limit was 1,024; errno24/WiredTiger panic/SIGABRT caused 93 downstream Alerts failures. Startup success did not prove end-state health. | `8315efd68` sets 64,000 descriptors and adds pre-teardown writable-primary/server-health proof; memory/cache/tmpfs and product settings unchanged. | f48/bccf verified healthy Mongo. Do not count the 93 cascades as independently established product defects. |
+| REC-RCA-40 | Configured-provider admission wait could remain unresolved when the worker completed/rejected early; timeout did not cancel unfinished work and cleanup began too late. | `ba38bfd9` races admission against completion/rejection and a cleared monotonic watchdog; both callers enter cleanup before waiting. Two regression cases added. Only identified multistage fixture budgets changed. | bccf passed all 22 focused cases; observed final phases about 4,111/2,403/3,860 ms. Product deadlines, permits and retries unchanged. Another unresolved phase requires diagnosis, not another blind timeout increase. |
+
+### C. Recovery controller and evidence failures
+
+| ID | Issue and cause | Fix and provenance | Actual result / prevention |
+|---|---|---|---|
+| REC-RCA-41 | Isolated recovery incorrectly depended on an unrelated main-source aggregate, so one Alerts timeout blocked all eight independent recovery cases. | After b27, shell and Node admission share the same actual 34 source/setup/owner/fixture prerequisites; final aggregate still requires all source, recovery and custody statuses. | b27 remains FAILURE and eight cases NOT_RUN. Dependency independence does not waive final acceptance. |
+| REC-RCA-42 | Fresh recovery Node containers lacked the Corepack/pnpm shim installed in an earlier container; `spawnSync` returned ENOENT. | Enable the existing shim in each recovery phase and retain bootstrap/spawn errors. | 67ae executed zero recovery assertions. Corrected bootstrap reached later assertions; no restart/crash claim is transferred onto 67ae. |
+| REC-RCA-43 | Cached Mongoose models in recovery tests inferred incompatible types, stopping Mongo assertions at compilation. | `1366d6481` types cached models at their declarations; preserve the replacement/lost-delete scenario rather than change expected semantics. | 823a passed two PostgreSQL preparation cases but did not execute Mongo/restart/crash cases. Later b5d4/e74 qualify matching recovery source. |
+| REC-RCA-44 | Recovery-only request retained an internal-rpc compiler but omitted that workspace from its frozen install closure. | Explicit `--filter @veyviz/internal-rpc...` in the existing request; verify install closure for every built workspace. | 7c5 remains FAILURE at TS2307 before recovery assertions. No product dependency was changed for this controller error. |
+| REC-RCA-45 | Detached Mongo probe did not create its ready marker and its stdout/stderr/exit phase were not retained, leaving the cause unknown. PostgreSQL recreation was incorrectly coupled to Mongo crash success. | Retain bounded detached diagnostics before the next distinguishing attempt; recreate each engine from its own successful crash/identity, retain all-eight final gate. | 6725's Mongo cause remains UNKNOWN. Its actual PG SIGKILL is not a full recovery pass. |
+| REC-RCA-46 | Stopped PostgreSQL capture/cleanup required live SQL, and never-created resources could produce false cleanup errors. | Separate failure diagnostics from successful-recovery assertions; prove exact stopped owner via labels/image/mount/retained marker. Successful inventory may record NOT_CREATED only for exact absent resources; ambiguous inventory refuses mutation. | Later ccf3/5b02 capture and physical/private cleanup passed. Missing/unrun recovery still remains NOT_RUN, not accepted cleanup-only recovery. |
+| REC-RCA-47 | Mongo `--eval` probe used top-level await in a non-async body. | `bc4cfbc08` wraps the entire existing body in an explicit async IIFE; validate the exact shell-expanded JavaScript and Bash. | ccf3 remained failed before Mongo SIGKILL. Syntax preparation alone is not application recovery proof. |
+| REC-RCA-48 | Probe called unsupported `Session.getSessionId()`. | `da9f27b1a` uses validated public `Session.id`, EJSON and the exact same-session transaction proof; no private driver access. | 5b02 failed before crash verification; later corrected recovery passed. Verify an actual pinned API before a paid diagnostic. |
+| REC-RCA-49 | Mongo transaction observation could quit before writing valid JSON; strict sealing then had an invalid/empty producer hazard. f4e5's exact private sealer exception was not recovered. | Valid NOT_PROVEN JSON initialized before observer; exact currentOp/idle-session/lsid and `autocommit:false` required before SIGKILL; atomic validated success publication; approved bounded raw staging diagnostic retained. Strict sealer unchanged. | f4e5 retains only 36 authenticated public generations and MISSING private originals/cleanup receipts. Later success does not repair that historical custody gap or establish its precise thrown exception. |
+| REC-RCA-50 | Stopping a tmpfs-backed fixture cannot establish retained-data crash recovery; pool reconnect also cannot prove server crash rollback. | Dedicated build-labelled retained volumes, exact engine/database/volume markers, real graceful restart and forced process interruption, a genuinely uncommitted transaction, rollback and no-repeat owner effects. | b5d4 on a226 and composed e74 passed all eight controlled cases. Scope excludes host/disk loss, replica failover, backup restore, durability SLA and a real externally committed provider mutation. |
+| REC-RCA-51 | Test/controller capture wrappers could be mistaken for successful assertions; missing, skipped, zero-test and queued phases risked optimistic summaries. | Actual provider status, named case counts, numeric status gates, immutable original reports and scoped derivation receipts are checked independently. Required phases remain nonzero/NOT_RUN on absence. | Keep every failed build failed even if independent groups passed. Capture/retention success never overrides an inner failure. |
+| REC-RCA-52 | Rebuilding controller/receipt variants and diagnosing one field per paid run amplified avoidable qualification time. | Reuse existing runner, exact consumed-request validators and private custody helpers; one complete diagnostic/inventory before a finite repair batch. Use bounded Astra alternative after repeated/no-new-evidence failure. | This is a method correction, not a waiver of tests, source identity, cleanup or recovery requirements. Do not invent time/cost totals absent measured records. |
+
+### D. Deployment, communication and follow-through
+
+| ID | Issue and cause | Fix and provenance | Current evidence / prevention |
+|---|---|---|---|
+| REC-RCA-53 | Target-profile renderer could not recreate approved Forensics upload policy/30-day bucket lifecycle and measurement settings; first differences hid additional drift. | d064 adds strict existing declarations. Full 9603 diagnostic identifies 24 collapsed semantic paths. f512 adds exact native secret suffix/readers/order anchors and constrained runtime bindings rather than a generic arbitrary patch. | 34a/374/9603 remain failed. Do not guess remaining fields from a truncated first difference. Preserve exact native membership, no reader union or secret-payload writes. |
+| REC-RCA-54 | Profile semantics were corrected but committed TFvars/values serialization still differed from actual canonical Cloud output. | `4fb13ff55` copies exact generation-authenticated outputs from 6ebe; decoded values equal accepted d064; application inputs unchanged. | 6ebe was 31/32 FAILURE with zero semantic differences. dd632 later passed all 32, three byte/semantic equal files; failure is not relabelled. |
+| REC-RCA-55 | Runtime-bundle strict I5 guard counted 11 unnamed Alerts TLS sources while canonical callers had changed. An aggregate count could also hide a missing receiver balanced by a duplicate elsewhere. | `b77dc9a30` replaces stale total with named ConfigMap/checksum inventory, rejecting missing, duplicate, relocated and unexpected bindings. `be325` includes the preserved Recordings receiver. | c4ba failed at the old count. b77's two focused cases and both strict renders passed; exact parity still failed. A passing source inventory does not prove full owner wiring. |
+| REC-RCA-56 | Manual Helm changes were not represented in regeneration. Recordings alone lost 22 native fields, owner credentials, JWT/CA and rollout checksums; other existing owners lost storage and control blocks. Without its host env, Recordings' shared client falls back to loopback. | Complete 544 diagnostic captured both profiles/25 affected identities. `be32504b4` restores existing connected-release/D4 preamble, storage/owner endpoints, credentials, issuer/CA/operator-realm and eight deployment control sets in existing helpers; no blind copy of stale native hashes. | The first preservation attempt is NOT qualified. Native canonical DI/measurement fields/policies are retained and need caller-aligned interpretation. Never regenerate/install an output that silently drops reviewed owner controls. |
+| REC-RCA-57 | This lane's preservation repair used unanchored `data:\n`, which also matched `metadata:\n`. Its own counted guard correctly stopped generation. | `3ddf8e706` anchors `\ndata:\n`; `532ad43c4` completes the new regression's negative fixture without Ledger's intentional owner-default autofill. Existing missing-I5 negative intent remains. | 881: four of six cases passed, two failed; both renders stopped; only seven objects existed. Latest seven-case source request remains pending qualification. Include this avoidable repair defect in RCA and do not present syntax checks as runtime proof. |
+| REC-RCA-58 | Source/docs/handoff boundaries repeatedly became stopping points while actual installation and UI proof were outstanding. Status language and large checkpoint histories did not consistently expose the remaining completion boundary. | Continue the accepted non-connector vertical through owner-controlled builds/migrations/install/convergence, actual UI/backend readback, phone and providers. One current baseline table distinguishes coded, source-qualified, built, installed and scenario-verified. | No Recordings rollout or new-screen runtime award exists. Home 272/phone32 are preserved independent baselines. Stop using a source handoff as completion of the user's end-to-end request. |
+| REC-RCA-59 | Repeated permission conversations and technical artifact questions burdened the human after scope/coordination authorization already existed; earlier stop-contact instructions remained in stale docs. | Latest human authorization permits ongoing release-chat coordination through completion. Retrieve existing resource/actor references from the owner; keep requests in ordinary language and do not borrow another operation's phone/provider lease. | One release owner and exclusive resources remain valid constraints. Root currently retains all submissions; this lane supplies exact unexecuted once-launchers rather than duplicate POSTs. Prior permission history must not be restarted as a blanket block. |
+| REC-RCA-60 | Coordinator-only integration/review/submission became a queue while independent lanes could otherwise advance. Root's mandatory resource boundaries were sometimes conflated with universal dependency waits. | Frozen complete request, exact source/hash/guards, root-only once-submitter and autonomous result/correction ownership minimize owner adaptation; dispatch eligible source work alongside independent actual product assertions. | Preserve Root's release authority and current three-lane policy. More agents, blanket waits or unauthorized takeover are not a substitute for a connected outcome. No invented worker-cap explanation or measured wasted hours. |
+| REC-RCA-61 | Ad hoc shell quoting, ambiguous source-patch context and broad log searching introduced avoidable controller mistakes during this continuation. | Correctly quote `HEAD^{tree}`, use literal paths for bracketed route names, verify insertion function scope before commit, and use filename-only/bounded JSON retrieval instead of printing giant one-line provider records. A mislocated insertion was corrected before commit; no application pass was claimed from Node syntax checks. | These are preparation/method failures, not observed staging defects. Future preparation must parse exact consumed scripts/args and inspect source scope; limit output before tool execution, keep originals private. |
+| REC-RCA-62 | Issues/fixes were distributed among Astra review, repair ledger, source commits, receipts and private continuation; the same programme RCA was not kept complete as work progressed. | This full register plus evidence index is prepared for serialized integration into the existing programme RCA, preserving its historical content and source/qualified/installed/recovery distinctions. Root is its sole writer. | Do not replace the programme RCA with a new specialist review. The update is only “written” once its actual canonical document is reread and confirmed. |
+
+### E. Similar failure modes found in the new audit
+
+These entries are not retrospectively advertised as already fixed. Source inconsistency, a test/design risk and an observed deployed failure are different claims.
+
+| ID | Finding and evidence | Classification and action | Required closure |
+|---|---|---|---|
+| REC-RCA-63 | Existing templates and their preserved preamble emit `D4_COUNT_READER_CAPABILITY_SCOPE` from `connectedRelease.d4-reader-capability-scope`, and the positive `visit-config-render.test.mjs` supplies it, but the connectedRelease allowed-key list omits that key. | Confirmed source contract inconsistency inherited in the maintained controls, not an observed Recordings runtime failure. Do not silently loosen the allowlist or rewrite the positive oracle. Root/owning control lane must reconcile the intended field and validation. | One exact Cloud Helm positive/negative check for that intended variant; retain wrong-channel/type and admission controls. Do not claim that this positive variant passes from byte preservation. |
+| REC-RCA-64 | Export creation/status use `authenticatedFetch(scope, ...)`; the completed download is a plain anchor and the video uses direct private media URLs. `requireRequestAuth` compares originating login scope only when its header is supplied. | Confirmed difference in request binding; a login-switch/stale-tab behavior risk. The backend still authorizes the current cookie principal/tenant/camera, so unauthorized access or an actual cross-tenant leak is NOT established by this source read. | A controlled two-login/stale-tab browser test through the actual BFF and private media/export GET/HEAD. Reuse an existing approved session-bound media mechanism if the requirement fails; do not introduce public URLs, query bearer tokens or an unbounded video Blob workaround. |
+| REC-RCA-65 | Generic BFF forward fetch does not explicitly pass `req.signal`, whereas component tests assert their local AbortController behavior. Response-stream cancellation may propagate through other mechanisms. | Source-observed cancellation propagation gap requiring execution proof; not a proven backend leak or stuck stream. A local mocked abort is insufficient evidence of actual provider cancellation. | Actual browser disconnect/Back/source-switch through BFF → Gateway → provider; observe bounded upstream stream/reader settlement. Fix only the proven broken boundary while preserving durable mutation semantics. |
+| REC-RCA-66 | Workstream HANDOFF/RUNTIME_QUALIFICATION_PLAN top summaries still name older ba38/source handoff results and repeat historical “no chat contact” restrictions after later explicit authorization and e74/new generator results. | Confirmed stale current-state documentation. Historical sections may remain, but their top current-state summary must reconcile to the accepted source/operation and human direction. | Root's current-baseline docs plus this RCA point to exact current receipts. Update workstream current pointers without editing generated AGENTS or rewriting old failures as successes. |
+| REC-RCA-67 | The Mongo TTL migration and additive Forensics journal migration are documented obligations, but source/model changes alone do not prove the installed index/schema is compatible. Export worker defaults ON; retention/thumbnail OFF is not evidence those migrations occurred. | Confirmed missing deployed proof; whether an unsafe old index currently exists is unknown without inspection. Treat migration state as a concrete pre-activation/release dependency rather than relying only on prose. | Authenticated Cloud/staging inspection; exact authorized TTL action if needed and reread; ordered Forensics migration/hook/journal proof before dependent actions. Rollback retains compatible readers/journals and never recreates unsafe TTL. |
+| REC-RCA-68 | Source compilation and provider stubs can pass while image dependency packaging, real Keycloak/owner permissions, provider versions/holds and phone delivery still fail. | Existing unclosed integration proof, not evidence every implementation is broken. It is the same class of seam as successful target-profile tests preceding a failed runtime generator. | Actual required image builds/digests, scoped staging UI/backend positive/negative cases, designated real provider fixtures, and fresh matching signed phone/recovery artifacts. Broad Z1 runs only at the programme final gate. |
+| REC-RCA-69 | Historical connector fixture read `urllib.request.Request.method` for a GET request rather than its supported `get_method()` API. | Confirmed test-only defect in failed source `416187b0` / Cloud `5121d0c2`: 43 cases, one failure. `451da52d` corrects the fixture without changing product code; e6ec subsequently qualifies those 43 cases and later af667/3490 qualifies 110 source cases. | Preserve exact fixture/pass scope and failed predecessor. This is historical work done before the human pause, not permission to resume connector/NVR or a recorder/direct/TURN/runtime pass. |
+| REC-RCA-70 | Retained support-image fields in hub values can be confused with actual separately retained derived admin-support images, and a reconstructed provenance digest can be mistaken for an original release-run file. | Preparation distinguishes actual derived operator `sha256:3df954d19c149a35c5baa053c0b862b54aa263b43d0a09fed23dce3b951ba453` and proxy `sha256:8eca28dec26b553ef0ba5cc8401ff52433c8428b0362a580d3736d4afcd3a541` via actual Cloud c03b7810/source5abc, registry provenance and consistent retained values. Three recipes are unchanged. Historical 121-input Git reconstruction exactly matches actual `sha256:0bbe011cb154e6ae02fdbd5a0255eae13a4e68a6e734732e264bde163b1ea1d6`; it is labelled reconstruction. | Original serialized release-run remains missing; no original custody or clean/pushed flag is fabricated. Release owner must apply the existing reviewed provenance rule or supply the original, preserve actual current slots/resources and fresh runtime inventory, and issue no unsupported reuse waiver. |
+
+### Evidence index and immutable failed-result history
+
+Repository originals: `docs/workstreams/recordings-20261108/ASTRA_RCA.md`, `ASTRA_REPAIR_LEDGER.md`, `HANDOFF.md`, `RUNTIME_QUALIFICATION_PLAN.md`, the original inputs/TSX and `evidence/`. These contain detailed contract/source attribution; source-only claims above are bounded by their exact receipts.
+
+| Recorded operation | Outcome that must remain recorded | Original evidence |
+|---|---|---|
+| 1bcc / 3e465 | First aggregate failed on unchanged Web baseline; selected 119 assertions passed; separate matching Web typecheck passed | `evidence/1bcc-authenticated-source-result.json`, `3e465-authenticated-web-typecheck.json` |
+| 7dc8 / 9edb | Shared data-authority/compiler and subsequent caller/test/dependency failures; compile-blocked suites not run | `7dc8-expanded-source-failure.json`, `9edb-expanded-source-failure.json` |
+| 70e3 | Compilers passed; Mongo descriptor exhaustion caused cascades; overall failed | `70e3-compile-first-source-failure.json` |
+| f48 / bccf | f48 failed three timeouts; later exact ba38/bccf passed 2,382 assertions, eleven compilers, zero skips | `f48-authenticated-source-failure.json`, `bccf-qualified-source-pass.json` |
+| b27 / 67ae / 823a | Main-source partial/full passes did not qualify blocked or compile-failed recovery; overall failures retained | Corresponding `*-authenticated-source-recovery-failure.json` |
+| 7c5 / 6725 / ccf3 / 5b02 | Missing install closure, unknown unretained detached failure, non-async eval and unsupported session API were separate failed boundaries | Corresponding `*-authenticated-recovery-only-failure.json` |
+| f4e5 | FAILURE; 36 public status generations only; missing private originals and precise sealer exception remain unknown | `f4e5-public-status-and-custody-failure.json` |
+| b5d4 / e74 | Later eight controlled retained-volume DB cases passed; e74 also qualified actual composed application inputs | `b5d4-qualified-controlled-database-recovery.json`; private `runtime-preparation/QUALIFIED_CANDIDATE_7731_e74.json` |
+| Connector 5121 / e6ec / 3490 | Historical failure then 43-case and later 110-case source-fixture passes; no current recorder/TURN/hardware acceptance | Corresponding connector receipts; entire connector/NVR continuation remains PAUSED |
+| 34a / 374 / 9603 / 6ebe / dd632 | Early target-profile semantic/serialization failures remain failed; only dd632 qualifies whole32 exact source/outputs | Private canonical-profile-d064/f512/4fb authenticated receipts and originals |
+| c4ba / 544 / 881 | Old count guard failed; then complete parity diagnostic failed; then preservation repair's root marker failed | `canonical-profile-4fb/observed-c4ba-authenticated-result.json`; `canonical-profile-b77/observed-544-authenticated-result.json`; `canonical-owner-be325` exact provider/originals. 881 complete authentication is a separate receipt obligation, not presumed from seven downloads. |
+| Latest 532 preparation | Prepared seven-case/current source request, not a result | `canonical-owner-532/request-preparation.json`, exact request and unexecuted Root-only once-submitter |
+
+Private continuation root: `C:/secure/veyviz-recordings-r3-20261108/`. Do not copy credentials, raw private media, live owner payloads or signing material into this RCA. Full private originals remain in their bounded evidence locations.
+
+### Concrete prevention mechanisms, owners and triggers
+
+| Trigger | Responsible owner | Required mechanism / observable pass |
+|---|---|---|
+| Any new/changed RPC caller, env setting, provider registry, credential, feature flag or rollout input | Implementation owner; release owner verifies | Close caller → contract → canonical source → generator → both consumed profiles → credential reader/network policy → rollout checksum. Strict duplicate-key and full-byte/semantic parity; named native binding assertions and positive/negative/default variants. Manually editing a generated template alone is unfinished. |
+| Any new import, workspace, contract signature, schema collection or image dependency | Implementation/integration owner | Verify production and test importer declarations, exact lock resolutions, caller/test/schema/authority registration and actual Docker/image-input closure. Earliest Cloud compiler boundary before broad assertions. Built image/startup is distinct from a successful compiler. |
+| Any deletion, purge, expiry, export/native upload or recovery change | Data/media owner | Current actor/tenant/camera and native version/hold checks precede effects; persisted fences and unknown outcomes survive retries/restarts. Read-query mutation negatives, explicit security/audit exceptions, real marked DB fixtures and compatible migration/rollback evidence. No expiry/HEAD404 shortcut to settlement. |
+| Any UI playback/download/mutation/context change | Web/native owner | Prove the real request path, emitted headers/method/body and callback/source fences; stale session/scope/revoke negatives; direct actual browser/phone interaction on matching installed inputs. Component/stub E2E results cannot award a deployed flow. |
+| Any CI/controller/request modification | Current lane, reviewed by release owner | Parse exact consumed JSON/shell/JavaScript, install/compiler closure in every fresh container, bounds/names/arguments/field types and source pins. Test substring/line anchoring against real fixtures. One complete retained distinguishing diagnostic before a finite repair, not successive hidden-field paid guesses. |
+| Any recovery phase or cleanup | Recovery lane; release owner for shared effects | Per-engine successful prerequisite/identity admission, independent diagnostics/recreation, real uncommitted transaction proof, strict all-required final gate. Capture stopped/never-created failure states truthfully. Owned-only cleanup after sealed/generation-verified retention; ambiguity refuses deletion. |
+| Any result/acceptance update | Result owner and release owner | Authenticate provider/source/request/SA/config, named execution counts, exact-generation originals and internal hashes. Separate failure, skipped, queued/NOT_RUN and cleanup. Keep old failure/custody gaps immutable. Reuse valid unchanged inputs; never promote a failed aggregate from one passing group. |
+| A second unsuccessful/no-new-evidence approach or accumulating coordinator microcycles | Lane coordinator; bounded Astra review within current team | Stop unchanged retries and scope expansion. Select one concrete distinguishing observation and correction, keep independent eligible work advancing, preserve applicable guards. No new generic runner, identity system, worker swarm or waiver. |
+| Every installed feature boundary | Sole release owner with assigned lane | A concrete queue item progresses through required builds, compatible migration, canonical digest-pinned staging rollout/convergence, actual scoped UI/backend round trip, negatives and directly changed interfaces. Schedule matching phone/provider scope. Broader Z1 occurs once at final programme acceptance. |
+| Every new issue/fix/result or changed user direction | Issue owner supplies complete entry; Root serializes programme RCA/current baselines | Update this same RCA and current baseline pointers with cause, fix SHA, actual proof, open risk, next assertion and prevention. Preserve historical authorization and failures as history, apply latest human authorization, and do not declare a handoff/archive complete while required gates remain open. |
+
+No additional agent, local application/test stack, deployment, provider mutation, phone operation or acceptance award was created by this RCA compilation. Original engineering worktrees/ZIPs and the release owner's authority remain preserved.
+
+<!-- END RECORDINGS_R3_RCA_20261109 -->
+
+
+## Source dispositions and provenance
+
+These are content versions, not distinct defect counts. The source copies are linked in the receiving workspace; original paths, hashes, all duplicate locations and exact excerpt IDs are in the machine-readable register. 282 historical signals and 139 context sections remain retained in their original indexes; this draft does not claim a new item-by-item reconciliation of those indexes.
+
+| Source SHA-256 | Copy | Disposition |
+|---|---|---|
+| e1e2732b8fd8b969f09403a10862fc56a4a3700d496b89bc9c436aa3131faa4f | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/e1/e1e2732b8fd8b969f09403a10862fc56a4a3700d496b89bc9c436aa3131faa4f-DELIVERY_RCA_20261108.md) | earlier 56-finding canonical content represented in preserved current original body; maintenance note differs |
+| b61c2b194b5470a49d9b89801bdeb5147239bf3a5e4693d359324d66e4c51f8f | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/b6/b61c2b194b5470a49d9b89801bdeb5147239bf3a5e4693d359324d66e4c51f8f-api-gateway-thinning-rca.md) | reviewed: mapped to HIST-08; versions retained |
+| 530b2a1dda8e25fc66ba993220b8c075e4effd320b0047b5fa6696847c1be0e6 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/53/530b2a1dda8e25fc66ba993220b8c075e4effd320b0047b5fa6696847c1be0e6-device-certificate-inactive-rca.md) | reviewed: mapped to HIST-10; versions retained |
+| 607b8b10f7bb7db9d351a078376d07678e91b80c727026b34cfd6bb43a7d72e0 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/60/607b8b10f7bb7db9d351a078376d07678e91b80c727026b34cfd6bb43a7d72e0-mongodb-shared-fallback-rca.md) | reviewed: mapped to HIST-07; versions retained |
+| da9353c177ceea021d1ec507fef7ecb9a83e5c13e7caeadb302e89fde57fb276 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/da/da9353c177ceea021d1ec507fef7ecb9a83e5c13e7caeadb302e89fde57fb276-post-rca-production-readiness-execution-plan.md) | historical plan mapped to HIST-20; no independent acceptance |
+| 9f3f2ebecc7ada5164131649714082d1b643b82b800aabcc3835079e9f879d12 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/9f/9f3f2ebecc7ada5164131649714082d1b643b82b800aabcc3835079e9f879d12-product-readiness-rca-vendor-redis-tenant-proof.md) | reviewed: mapped to HIST-17 through HIST-19; both source versions retained |
+| f1f3872b91aa652d3a1f78037043b3c8e7c6fc2db60db4cf089e60f24d37da58 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/f1/f1f3872b91aa652d3a1f78037043b3c8e7c6fc2db60db4cf089e60f24d37da58-tenant-discovery-workspace-name-rca.md) | reviewed: mapped to HIST-03; distinct versions retained |
+| a0c57b8d0a9afbfd95fac82540a0bb92fa8b0e8eaa341921bfc8ce7665c908a4 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/a0/a0c57b8d0a9afbfd95fac82540a0bb92fa8b0e8eaa341921bfc8ce7665c908a4-topology-overload-closure-rca.md) | reviewed: mapped to HIST-04; distinct versions retained |
+| 8e756c4f66b3aab52bd74ea5d649bee8fa1c83aff93d0a26fb8012b27e0a2d65 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/8e/8e756c4f66b3aab52bd74ea5d649bee8fa1c83aff93d0a26fb8012b27e0a2d65-rca-native-login-invalid-scope-2026-07-15.md) | reviewed: mapped to HIST-02; distinct versions retained |
+| a91f57836b248e288521d2cf87e3d0f49b7b53e06e8512dbd7a9b37046ce4479 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/a9/a91f57836b248e288521d2cf87e3d0f49b7b53e06e8512dbd7a9b37046ce4479-track-e-recordings-owner-rca.md) | reviewed: mapped to HIST-05; distinct versions retained |
+| 99e292d21603faad83c0e8dab2d0c6b9ab789cb6edfc4b9cf9029446594ae15f | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/99/99e292d21603faad83c0e8dab2d0c6b9ab789cb6edfc4b9cf9029446594ae15f-deployment-checker-root-cause-2026-10-16.md) | reviewed: mapped to HIST-09; versions retained |
+| 9957de50a2a714e12218f101cfe45dfc4b44398a54fdf2384e52db1fe3f96f09 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/99/9957de50a2a714e12218f101cfe45dfc4b44398a54fdf2384e52db1fe3f96f09-deployment-rca-2026-08.md) | reviewed: mapped to HIST-15; same normalized text, separate hashes retained |
+| 042daf1adf059a0efe4ccb13bd0736f0fa4eada64282770b339af6412074d42f | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/04/042daf1adf059a0efe4ccb13bd0736f0fa4eada64282770b339af6412074d42f-rca-current-product-recurrence-audit.md) | reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable |
+| 2a65f445eb0d9b49602fa2e15d204c4fc4006d3527e9cd2d9610a84f3728da18 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/2a/2a65f445eb0d9b49602fa2e15d204c4fc4006d3527e9cd2d9610a84f3728da18-rca-current-product-recurrence-audit.json) | reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable |
+| 38456fcc5bd32f2a505d12a757bc68e62222a9108b33e8a0be4f2c40e11c6671 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/38/38456fcc5bd32f2a505d12a757bc68e62222a9108b33e8a0be4f2c40e11c6671-rca-context-failure-excerpts.md) | 139-section historical context retained; two unclassified pass-labeled values masked in derived copy |
+| 86f3201b95092c5854e98d486642c6ccb33f2f5527b66b6ff60a982856f2f1b3 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/86/86f3201b95092c5854e98d486642c6ccb33f2f5527b66b6ff60a982856f2f1b3-rca-recorded-failure-index.json) | 282-signal historical failure index retained; signals are not unique defects |
+| 29ce3651ed4ab5ee10db83afbfe7e23f480197c416e6505682a8bd9a358d2c9e | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/29/29ce3651ed4ab5ee10db83afbfe7e23f480197c416e6505682a8bd9a358d2c9e-DELIVERY_RCA_20261108.md) | historical 53-finding canonical version retained by current 56-finding body plus addendum |
+| 188408bae60de0a11523675ab04620eb98bcb00f6eed1a1493e743aa7412ff4d | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/18/188408bae60de0a11523675ab04620eb98bcb00f6eed1a1493e743aa7412ff4d-rca.md) | reviewed: mapped to HIST-01; distinct versions retained |
+| df0fa845dc7ae495e6fe12cbf6fa230b738a41f487ee2a59cd84fedf4f886821 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/df/df0fa845dc7ae495e6fe12cbf6fa230b738a41f487ee2a59cd84fedf4f886821-ASTRA_RCA.md) | reviewed: mapped to HIST-12; versions retained |
+| ebd231fa2916e736d2cc9ce1e625671bb539463fbab98b477fa616e6f01087a1 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/eb/ebd231fa2916e736d2cc9ce1e625671bb539463fbab98b477fa616e6f01087a1-d6e-mongo-rca.md) | reviewed: mapped to HIST-06; distinct versions retained |
+| cd3781f2937fd50cd320f5f9cd52b97906c58afec9cade7fb8ed5ab1b78e8d17 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/cd/cd3781f2937fd50cd320f5f9cd52b97906c58afec9cade7fb8ed5ab1b78e8d17-api-gateway-thinning-rca.md) | reviewed: mapped to HIST-08; versions retained |
+| 95baf6d23b72d72cba8f533ac323d12ccdd7c355434e664fd9459dff9182807a | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/95/95baf6d23b72d72cba8f533ac323d12ccdd7c355434e664fd9459dff9182807a-device-certificate-inactive-rca.md) | reviewed: mapped to HIST-10; versions retained |
+| eb1ec6b2190bee18927bb05033aed149977f95430aaa90386e3186683ea304a7 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/eb/eb1ec6b2190bee18927bb05033aed149977f95430aaa90386e3186683ea304a7-mongodb-shared-fallback-rca.md) | reviewed: mapped to HIST-07; versions retained |
+| 31b269cfcc97da8ec8d9f8adb0314ad819d23412a52c3078eaa40b31046ae30d | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/31/31b269cfcc97da8ec8d9f8adb0314ad819d23412a52c3078eaa40b31046ae30d-post-rca-production-readiness-execution-plan.md) | historical plan mapped to HIST-20; no independent acceptance |
+| 225d77b77fa64bc288d1cc5f2a61acead8b54ee800faf17d22fb719a2abdb305 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/22/225d77b77fa64bc288d1cc5f2a61acead8b54ee800faf17d22fb719a2abdb305-product-readiness-rca-vendor-redis-tenant-proof.md) | reviewed: mapped to HIST-17 through HIST-19; both source versions retained |
+| 354b8dfb75ffe8ae8e6700e7cdca82757f04d9c182b37740b578dbfc1905d964 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/35/354b8dfb75ffe8ae8e6700e7cdca82757f04d9c182b37740b578dbfc1905d964-tenant-discovery-workspace-name-rca.md) | reviewed: mapped to HIST-03; distinct versions retained |
+| 9bc012ea0b6262c91c15200804d63acab068f594a25bf128890da42b3833cf83 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/9b/9bc012ea0b6262c91c15200804d63acab068f594a25bf128890da42b3833cf83-topology-overload-closure-rca.md) | reviewed: mapped to HIST-04; distinct versions retained |
+| 2dd177f6f175bca14b36e845234bad54a640a2fbe8274851a2716b7b0ccdb110 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/2d/2dd177f6f175bca14b36e845234bad54a640a2fbe8274851a2716b7b0ccdb110-rca-native-login-invalid-scope-2026-07-15.md) | reviewed: mapped to HIST-02; distinct versions retained |
+| b706e944d6c2e4c8349cc9f66e14ca6854599d469a8fabc6202095ada931be67 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/b7/b706e944d6c2e4c8349cc9f66e14ca6854599d469a8fabc6202095ada931be67-track-e-recordings-owner-rca.md) | reviewed: mapped to HIST-05; distinct versions retained |
+| a3f5cbee046d6670a38c720a3ca258eddef22e8bac64be2fa08abb02e6f0100b | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/a3/a3f5cbee046d6670a38c720a3ca258eddef22e8bac64be2fa08abb02e6f0100b-deployment-rca-2026-08.md) | reviewed: mapped to HIST-15; same normalized text, separate hashes retained |
+| 1011d67ac4db6719c65d61933edf8fbbcf354d3d13a0f5bdf340b0e6d7073a42 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/10/1011d67ac4db6719c65d61933edf8fbbcf354d3d13a0f5bdf340b0e6d7073a42-rca-current-product-recurrence-audit.md) | reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable |
+| 3297a16e73c0d8d84846c6318d7c60438647d5ad228b97e13e0c00d97a787e3f | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/32/3297a16e73c0d8d84846c6318d7c60438647d5ad228b97e13e0c00d97a787e3f-rca-current-product-recurrence-audit.json) | reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable |
+| 15dc0661525ae18ede3d4b5ee2087c50ac710b08c8817d85102e99ba41f2ffc8 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/15/15dc0661525ae18ede3d4b5ee2087c50ac710b08c8817d85102e99ba41f2ffc8-ASTRA_RCA.md) | reviewed: mapped to HIST-11; versions retained |
+| c7eeef8fe5ae7d2237b9359fa6afa6976dd9f0d519e766681d4e55df11dfb688 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/c7/c7eeef8fe5ae7d2237b9359fa6afa6976dd9f0d519e766681d4e55df11dfb688-LP10-manual-dialog-focus-root-cause-20261006.json) | reviewed: mapped to HIST-14 |
+| 1a63b7e9dafae58ad7e2fc783eede04447d59b2661584f9cf4359604e38dc979 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/1a/1a63b7e9dafae58ad7e2fc783eede04447d59b2661584f9cf4359604e38dc979-W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json) | reviewed: mapped to HIST-13 |
+| 105d35e1eb46768a5d6685b8bc72c35bc787494ee22447a24fc0063705188c40 | [sanitized copy](../artifacts/rca-centralization-20261109/intake/local-originals/10/105d35e1eb46768a5d6685b8bc72c35bc787494ee22447a24fc0063705188c40-RECORDINGS_RCA_ADDENDUM.md) | all 70 episodes reproduced, 70-row tentative category crosswalk; overlapping findings not additive |
+
+| Chat source | Selected excerpts | Disposition |
+|---|---:|---|
+| 01a19880-8bca-7501-9c2f-c8e6ccdf9554 | 19 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a19ffa-a87a-7321-b185-2d58b05e2616 | 102 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a185fb-5f82-7602-8254-fca3be0af062 | 47 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a135f9-7b5e-7112-99ff-beba6389f179 | 90 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a18786-4700-7e23-8e52-fe668e71d72b | 8 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a176dd-1407-7c43-a45e-78d7fe399fdf | 1 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a17380-edcb-7de1-8cbf-ab70f0606c70 | 1 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a16f1f-9d1d-7842-9fd1-c0b2cfd63c17 | 10 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a17227-946a-75d1-aac9-ddddebd30a9e | 2 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a171ac-8408-7fc0-83ff-5111b0b4b387 | 0 | No selected excerpts; API/archive coverage limits apply |
+| 01a16e56-3c9b-7fa0-9e51-0351d0c669f9 | 1 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a15881-dc63-78f1-8073-dab9219753f1 | 3 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a1335c-77b2-7583-9627-1893b53d518c | 87 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a158a6-3348-7511-b7f3-852daa14d634 | 2 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a135e8-abc3-76d2-a766-73fa904e63a5 | 5 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a143e8-78f7-7462-8130-b4a2824db0c6 | 1 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a14103-1d6f-7dd0-92ec-c6f46f4d099e | 0 | No selected excerpts; API/archive coverage limits apply |
+| 01a13983-060e-7d03-a703-919c02c1530c | 2 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a12e63-c930-7142-82d2-310b0b10d6d4 | 27 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a136a1-783d-7940-94e7-e79a04b7cccd | 2 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a13435-522f-7fd2-a2f4-cf85e278000a | 5 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a13053-0b94-76d2-9c0b-ee4cc1507dcc | 11 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+| 01a1b999-03c4-7c71-a6aa-82e47a30e535 | 27 | Selected IDs dispositioned in claim ledger; claims remain unverified |
+
+The companion claim ledger retains 453 source IDs and conservative classifications. Selection, truncation, three API gaps and absence of tool-output/runtime replay limit completeness. A classified instruction or quoted status is not an independently established defect or execution result.
+
+## Tentative Recordings-to-original failure-class crosswalk
+
+These are related categories, not incident identity or additive defect counts. Rows without a listed original retain their own Recordings issue and proof limit; no equivalence is asserted.
+
+| Recordings episode | Related original category |
+|---|---|
+| REC-RCA-01 | RCA-01 |
+| REC-RCA-02 | Not asserted |
+| REC-RCA-03 | Not asserted |
+| REC-RCA-04 | Not asserted |
+| REC-RCA-05 | Not asserted |
+| REC-RCA-06 | RCA-18 |
+| REC-RCA-07 | Not asserted |
+| REC-RCA-08 | Not asserted |
+| REC-RCA-09 | Not asserted |
+| REC-RCA-10 | Not asserted |
+| REC-RCA-11 | Not asserted |
+| REC-RCA-12 | Not asserted |
+| REC-RCA-13 | Not asserted |
+| REC-RCA-14 | Not asserted |
+| REC-RCA-15 | Not asserted |
+| REC-RCA-16 | Not asserted |
+| REC-RCA-17 | Not asserted |
+| REC-RCA-18 | Not asserted |
+| REC-RCA-19 | Not asserted |
+| REC-RCA-20 | Not asserted |
+| REC-RCA-21 | Not asserted |
+| REC-RCA-22 | Not asserted |
+| REC-RCA-23 | Not asserted |
+| REC-RCA-24 | Not asserted |
+| REC-RCA-25 | Not asserted |
+| REC-RCA-26 | RCA-27 |
+| REC-RCA-27 | Not asserted |
+| REC-RCA-28 | RCA-14 |
+| REC-RCA-29 | Not asserted |
+| REC-RCA-30 | RCA-27 |
+| REC-RCA-31 | RCA-27 |
+| REC-RCA-32 | RCA-26 |
+| REC-RCA-33 | RCA-26 |
+| REC-RCA-34 | RCA-26 |
+| REC-RCA-35 | RCA-26 |
+| REC-RCA-36 | RCA-31 |
+| REC-RCA-37 | RCA-25 |
+| REC-RCA-38 | RCA-34 |
+| REC-RCA-39 | RCA-31 |
+| REC-RCA-40 | Not asserted |
+| REC-RCA-41 | RCA-03 |
+| REC-RCA-42 | RCA-23 |
+| REC-RCA-43 | RCA-27 |
+| REC-RCA-44 | RCA-23 |
+| REC-RCA-45 | RCA-36 |
+| REC-RCA-46 | RCA-35 |
+| REC-RCA-47 | RCA-50 |
+| REC-RCA-48 | RCA-32 |
+| REC-RCA-49 | RCA-36 |
+| REC-RCA-50 | Not asserted |
+| REC-RCA-51 | RCA-03 |
+| REC-RCA-52 | RCA-05 |
+| REC-RCA-53 | RCA-14 |
+| REC-RCA-54 | RCA-14 |
+| REC-RCA-55 | RCA-14 |
+| REC-RCA-56 | RCA-14 |
+| REC-RCA-57 | RCA-50 |
+| REC-RCA-58 | RCA-01 |
+| REC-RCA-59 | RCA-45 |
+| REC-RCA-60 | RCA-02 |
+| REC-RCA-61 | RCA-50, RCA-51 |
+| REC-RCA-62 | RCA-07 |
+| REC-RCA-63 | Not asserted |
+| REC-RCA-64 | Not asserted |
+| REC-RCA-65 | Not asserted |
+| REC-RCA-66 | RCA-09 |
+| REC-RCA-67 | Not asserted |
+| REC-RCA-68 | RCA-03 |
+| REC-RCA-69 | RCA-26 |
+| REC-RCA-70 | RCA-56 |
+
+
+## Additional historical findings from the available evidence
+
+Claims and historical evidence retain their stated scope; related RCA numbers identify a similar failure class, not a duplicate incident.
+
+### HIST-01
+
+Staff Alerts scoped preferences denied although taxonomy succeeded; missing guard admissions were identified. A candidate and later source tests/image were reported, but installed proof remained open. Other observed labels were stale and one HD attempt failed; causes and direct endpoint denials remained unproven. Related: RCA-27, RCA-42. Sources: 188408ba.
+
+### HIST-02
+
+Native login requested offline_access but existing client lacked its optional scope and bootstrap updates did not reconcile it. Source described client-scope reconciliation and contracts; live preflight and signed-client flow remained required. Related: RCA-12. Sources: 2dd177f6, 8e756c4f.
+
+### HIST-03
+
+Tenant discovery lacked mounted admin credential and the reverse network path; Analytics lacked workspace catalog wiring. Source described narrowly scoped mounts/network/catalog repairs and historical revision 357 browser evidence, which is not current-state proof. Related: RCA-14. Sources: 354b8dfb, f1f3872b.
+
+### HIST-04
+
+Extracted owner commands remained in Topology, and migration incorrectly reused strict runtime database authority. Source described routing to owners and separate migration source/target authorities while retaining strict runtime validation; historical owner/database proof is scoped to its recorded receipt. Related: RCA-18, RCA-39. Sources: 9bc012ea, a0c57b8d.
+
+### HIST-05
+
+Recording owner projection omitted tenantId, causing Mobile owner-tenant validation to reject otherwise scoped records. Source described additive owner-only tenant projection and focused tests while retaining cross-tenant denial; no deployment was claimed. Related: RCA-39, RCA-41. Sources: a91f5783, b706e944.
+
+### HIST-06
+
+Mongo run ended with status 137, no completed suite or report and no retained driver-start or Docker exit state. Timeout, OOM, stall and open handles were indistinguishable. Original members were sealed but Mongo cleanup and test counts were not proven; proposed single-case diagnostic was not qualification. Related: RCA-35, RCA-36. Sources: ebd231fa.
+
+### HIST-07
+
+Service-owned Mongo databases could silently fall back to shared authority. Separate cutover defects were late migration identities, missing DNS and invalid null index options. Source describes strict service-specific authority, pre-upgrade bootstrap, narrow DNS and sanitized index options; final migration and restore readback were not claimed. Related: RCA-15, RCA-25. Sources: 607b8b10, eb1ec6b2.
+
+### HIST-08
+
+Gateway ownership was inferred from stale artifacts and filenames; partial extraction left policy in the gateway. Subsequent distinct incidents were missing Alerts IAM network/identity/CSI links, mismatched transcoder token contracts, and a moved Signaling owner missing its public publish base. Repairs and historical scoped tests/rollout are documented; retain current runtime proof separately. Related: RCA-14, RCA-18, RCA-39. Sources: b61c2b19, cd3781f2.
+
+### HIST-09
+
+The release checker predicted server transformations and compared stale snapshots, yielding multiple pre-Helm refusals involving omission/null, fresh generations, exact newline, clock precision and managed-field ownership. Corrective procedure binds actual renders and API responses and preserves strict ownership; historical failures remain failures. A separate upload transport incident was reconciled by exact object readback, which did not prove rollout. Related: RCA-14, RCA-17, RCA-21. Sources: 99e292d2.
+
+### HIST-10
+
+A revoked device certificate correctly failed closed; separately migrated expiry fields could incorrectly mark valid certificates inactive, and an installer could reuse old identity despite a fresh enrollment. Source describes expiry compatibility without revocation bypass and fresh-token enrollment with atomic identity replacement. A later active-certificate 403 had a different cause: missing IAM publisher provisioning after owner extraction; described repair reconciles scoped bindings without weakening exact mappings. The disclosed one-time token required rotation; no secret is reproduced. Related: RCA-18, RCA-39. Sources: 530b2a1d, 95baf6d2.
+
+### HIST-11
+
+Independent Recordings review classified actual code, dependency/configuration and fixture defects separately, and identified compilation blocked cases and optional skips as not run. It recommended compiler-first closure, all callers/importers/configuration, real database fixture and exact source identity. Review did not execute the app or award acceptance; client-pool reopen was not server crash proof. Related: RCA-03, RCA-26, RCA-27. Sources: 15dc0661.
+
+### HIST-12
+
+Independent programme review attributed delay to component-first scheduling and coordinator saturation while emphasizing that security and recovery controls remain necessary. It proposed connected vertical delivery using real scoped dependencies, bounded diagnosis, and independently eligible flows. Its judgments are inferences from the supplied checkpoint; runtime adoption and whole-pack acceptance were not proven. Related: RCA-01, RCA-02, RCA-05. Sources: df0fa845.
+
+### HIST-13
+
+A site-scoped operator received 403 for incident detail and alert preview although owner reads returned authorized camera records; the foreign actor remained denied. The source diagnosis identified those exact GET routes missing from the scoped-binding fallback. An exact-pattern change with downstream camera filtering and foreign/wrong-camera negatives was proposed but explicitly not implemented. The guard held; business/cold acceptance was not awarded. Related: RCA-43. Sources: 1a63b7e9.
+
+### HIST-14
+
+LPR manually opened a sibling dialog without a registered trigger or explicit return-focus target, and the actual focus-restoration assertion failed. The evidence proposed capturing independent cases before an affected rebuild and same-user confirmation/cancel/save/retry/focus proof; no source fix or family acceptance was claimed. Related: RCA-28. Sources: c7eeef8f.
+
+### HIST-15
+
+Fresh installation exposed hook ConfigMaps lacking Helm ownership metadata, bootstrap progress-deadline deadlock, a missing Tenancy Mongo network-policy client, and shared-library typecheck gaps. The source describes metadata, deadline, authority-list and early typecheck changes. Separate RunId/provenance refusals were intentional guards with improved messages, not permission to select unpinned artifacts. Evidence-upload fan-out was serialized after a reported auth race; a separate transparency-log retry was reported. Mongo empty-namespace migration had an unawaited tail return and required safe empty-database handling. A database name was investigated and explicitly cleared as evidence of cross-environment access. Historical static checks do not prove a complete clean install. Related: RCA-14, RCA-15, RCA-17, RCA-27. Sources: 9957de50, a3f5cbee.
+
+### HIST-16
+
+Historical recurrence audit identifies eager heavyweight clients, false-success empty/error rendering, ineffective gates, and controls that accept settings without effect. It describes lazy initialization where semantics permit, explicit error states, measured image budgets and scoped checks, and removing or reconnecting misleading settings. Its LPR count-only guard, notification delivery, policy-audit historical integrity, live Forensics/webhook and field transport were recorded as open at that time; do not treat past closures as current proof. Distinct installation variants include source/generated parity drift; certificate attachment/deletion order; bootstrap network and Helm/HPA field ownership; empty Mongo namespaces; optional-target RBAC; stale pool validator; singleton report scheduler; MQTT generation zero; runtime status ownership; and a camera persisted before a failed policy-audit transport. Source describes bounded repairs and scoped tests for each, without establishing current programme acceptance. Related: RCA-03, RCA-14, RCA-15, RCA-18, RCA-33, RCA-42. Sources: 042daf1a, 1011d67a, 2a65f445, 3297a16e.
+
+
+## Coordinator updates after intake cutoff
+
+These are supplied status claims; this consolidation did not independently replay the Cloud jobs, installation or runtime.
+
+- Reported c602 success on 9f3161cbddc0bcf8c59e4b67c1b8c16cbe708322 and request 6440871bf055a5d490e5340dc7470158b9e372f152cf7ab8d9553651febade75: 19/19, seven mandatory guards, both profiles exact parity and 11 authenticated originals; no image, install, UI, phone or provider award.
+- Reported 1349 failure before suites because of module resolution and wrong exact Docker error; guard held, 53 originals sealed and cleanup failed. A corrected 57a2 run was working at the supplied checkpoint; no result is asserted.
+- Reported backend candidate 5843de68754d155bf60088595d1251fb137d0355 unqualified; actual event, policy, task and provider proof remains open.
+- Reports narrow generate/save/reopen/download passed by Root report; variants remain open. Phone package read at 10:02 returned device-not-found.
+- Operational ledger was reconstructed from snapshot plus receipts following encoding truncation, not byte-identical to pre-error state. Original programme clock and missed 60/120 minute deadlines remain recorded.
+
+### HIST-17
+
+Vendor readiness required distinct Redis connectivity, ACL, tenant isolation, downstream read-model and UI proof; a raw stream write could not establish Analytics visibility. Camera aliases, dashboard time windows, private signed upload versus read, Watchlist person binding/media linkage, Reports GCS versus SMTP, webhook real receiver, disabled Forensics, and durable per-recipient delivery were separate issues with their own claimed repairs or open providers. Machine RTSP identity remained distinct from human sessions. Historic source tests and mock receivers did not prove complete real-provider flows. Related: RCA-03, RCA-39, RCA-40, RCA-42. Sources: 9f3f2ebe, 225d77b7.
+
+### HIST-18
+
+The same source records owner-extraction and deployment variants: identity-before-migration, DNS and index options; stale CSI and missing PKI; wrong container entrypoint or token path; overbroad egress isolation; Gateway token-file omission and a cross-document false-positive regex; IAM outbound file loading; facade two-sided network paths; alert public-ID correlation and SMTP configuration; issuing-CA mismatch and policy-audit TLS/batched verification. Source reports targeted corrections and historical observations, but its final digest-set and tenant acceptance were explicitly not established. Related: RCA-14, RCA-15, RCA-18, RCA-27, RCA-33. Sources: 9f3f2ebe, 225d77b7.
+
+### HIST-19
+
+Publisher source workers could remain alive while sink queues stalled; bounded reconnection, counters and sustained sink proof were required, with thermal headroom a separate concern. A dead HD idempotency winner, device mapping without durable tenant ACL refresh, and telemetry token/tenant propagation were separate reported defects. Real first frame, release, current telemetry and sustained field continuity are distinct from source or connectivity proof. Related: RCA-12, RCA-39, RCA-42. Sources: 9f3f2ebe, 225d77b7.
+
+### HIST-20
+
+The historical execution plan distinguishes source, digest-pinned deployment, operational, actor/tenant and provider proof. It names queue-to-alert-to-ledger-to-report, plate-to-policy-to-visit-to-ledger, private media, report generation versus delivery, webhook receiver and disabled versus live Forensics as separate chains. It is planning evidence rather than an acceptance receipt or present release authorization; current programme controls take precedence over its historical ordering. Related: RCA-01, RCA-03, RCA-39. Sources: da9353c1, 31b269cf.
+
+### HIST-21 (unverified user reports)
+
+User reported mobile Home/site data absent, camera playback failure, tenant login mismatch, and restricted-user live access failure. These are distinct claims at different times; causes and fixes are not established by the excerpts. Current phone installation and actor-specific end-to-end proof remain open. Related: RCA-12, RCA-42. Source IDs: S-01a1335c-4b6910-001845, S-01a1335c-4b6910-007406, S-01a1335c-4b6910-016457, S-01a1335c-4b6910-027547, S-01a1335c-4b6910-084445, S-01a1335c-4b6910-084496.
+
+### HIST-22 (unverified user reports)
+
+User reported dashboard or Analytics graph becoming unavailable on tab return, loss of last site/area readings, unclear unavailability, and slow loading; current and historical fixes or backend causes cannot be inferred from these requests. Preserve scope, distinguish absent data from failed reads, and verify actual current data/history and actor flow. Related: RCA-42. Source IDs: S-01a185fb-0d17ec-003296, S-01a185fb-0d17ec-003471, S-01a185fb-0d17ec-018360, S-01a185fb-0d17ec-028884, S-01a185fb-0d17ec-032721, S-01a185fb-0d17ec-035002.
+
+### HIST-23 (unverified user reports)
+
+User reported broken Alert thumbnail and unreadable WhatsApp notification, and requested truthful display/readability. Individual provider delivery or installed UI repairs are not proven by those reports. Related: RCA-42. Source IDs: S-01a135f9-71d7ee-095794, S-01a13983-00c774-001078, S-01a13983-00c774-001123.
+
+### HIST-24 (unverified user reports)
+
+User reported previously working live streaming stopped and requested a scoped restoration and preview diagnosis. Stated symptoms do not prove connector, backend or browser cause; the installed source, frames, authorization and actual lifecycle require separate evidence. Related: RCA-12, RCA-42. Source IDs: S-01a135f9-71d7ee-068189, S-01a135f9-71d7ee-068237, S-01a135f9-71d7ee-072789.
+
+## Later coordinator update (unverified here)
+
+Root later reported 57a2 FAILURE: 12 files executed, six whole files passed, 89 whole-file assertions passed and individual results 144 pass / 12 fail / 3 compile-blocked; missing seal-step environment and private volume caused pre-clean hold, with 111 originals verified. Exact self-invalidating hash-join mismatch identified; this is a reported diagnosis until the receipt is joined. Root reported 5843 was superseded by f52 before qualification after an assertion could print encrypted key bytes; changed to header boolean and hash comparisons. No actual exposure was reported.
+
+### HIST-25 (unverified user reports)
+
+User reported confusing operator labels and Alert delivery presentation and requested fixes across affected surfaces. A historical request for 26 findings and a request concerning pin creation are scope statements, not proof that every item was repaired or installed. Related: RCA-42, RCA-43. Source IDs: S-01a135f9-71d7ee-083549, S-01a15881-1b63cd-000238, S-01a15881-1b63cd-000579, S-01a16f1f-1e27d2-015810, S-01a16f1f-1e27d2-017218.
+
+### HIST-26 (unverified user reports)
+
+User reported that generated reports remained verbose and indistinguishable between model and fallback, and requested grounded comparisons and readable actual PDFs. Requests and claimed checks do not prove model inference, report content or current installed behavior. Related: RCA-42. Source IDs: S-01a185fb-0d17ec-015594, S-01a185fb-0d17ec-015818, S-01a18786-ee4a81-007786, S-01a18786-ee4a81-007806, S-01a18786-ee4a81-012848.
+
+### HIST-27 (unverified user reports)
+
+User requested tenant isolation and scoped report access repairs and verification, and reported an authorized-sites report failure. Preserve the report as a claim and require current actor/tenant allow and foreign-denial evidence; no cause or fix is established by these excerpts. Related: RCA-03, RCA-42. Source IDs: S-01a135f9-71d7ee-077188, S-01a135f9-71d7ee-079949.
+
+### HIST-28 (unverified user reports)
+
+User reported a role-save failure and requested the tested correction be deployed and verified along with the Ledger flow. A request does not establish current correction or whole-flow acceptance. Related: RCA-43. Source IDs: S-01a19880-f43345-034525, S-01a19880-f43345-034865.
+
+### HIST-29 (unverified user report)
+
+User reported excessive space for camera-name, floor and favorite controls in mobile stream cards. This is a usability report, not proof of a defect, fix or installed layout; verify the affected screen and accessibility in the actual device context. Source ID: S-01a1335c-4b6910-024535.

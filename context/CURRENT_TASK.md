@@ -1,4 +1,14 @@
-## CURRENT REVISION-3 CHECKPOINT — 9 November 2026, 10:10 UTC
+## CURRENT REVISION-3 CHECKPOINT — 9 November 2026, 11:17 UTC
+
+Same programme and sole release owner; full 28-pack scope and original clock remain unchanged. The original RCA has now been extended in place: [canonical RCA](DELIVERY_RCA_20261108.md), [coverage and controller controls](rca/20261109/README.md). Its original 56-finding body is byte-identical; the appendices preserve 70 Recordings episodes and disposition 36 source versions/453 selected records with explicit limits. Raw excerpts and copied originals remain outside Git.
+
+Recordings: c602 mandatory manifest/19 Helm cases/exact parity PASS; Web fcf48 PASS; 27-image job `2bb18668-6eef-42e5-96bf-d7aff862736b` WORKING on frozen release source `905e8a64066cbde66e847bf06c7f055191084159`, config `5569f035…`. Docs/controller changes do not restart that build. Signing/provenance, exact migration/infrastructure review, installation and actual Web/native/provider proof remain open; NVR remains user-paused.
+
+Generic: source `e6ccd509d9884fd566c05893de17008294aac2b3` contains unqualified case-transition/receipt-body repairs; the generic current-SOURCE follow-up is frozen for Root review. Mongo 57a2 remains FAILURE (six whole suites/89 passing assertions; other failures/compiler blocks and cleanup failure preserved). Mock source job `51bfc1e6-4807-4b2a-ad24-b5eda5c0e6a4` passed five synthetic custody/model cases on f52; this does not prove live mTLS, two-pair policy/task/notification or installed readback. No new whole feature/final pack is awarded. Reports retains its bounded actual generate/save/reopen/download pass, with variants open.
+
+Root adopted the state writer at the actual ledger/roster/journal checkpoint. The next generic per-file Mongo constructor and submission continuation must call the serialized request guard on final consumed bytes; do not rerun the submitted historical helper. Actual operational state remains in the existing E:/vw ledger. Active delivery lanes are Root, Backend and Recordings; the additional Luna → Terra → Astra research lane has completed.
+
+## Earlier checkpoint — 9 November 2026, 10:10 UTC
 
 Continue the existing programme; do not restart startup or reset to the reviewed reference. Current separated source/Cloud/installed/user-flow/recovery facts and named ownership are in [DELIVERY_BASELINE_20261109.md](DELIVERY_BASELINE_20261109.md). The existing E:/vw operational ledger remains authoritative; its recovered-state limitation is disclosed in that baseline. Historical sections below are retained, not current deployment assertions.
 
