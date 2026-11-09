@@ -659,6 +659,9 @@ subjects:
 ---
 apiVersion: v1
 data:
+  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}
+  ALERT_MEDIA_UPLOAD_BINDING_ID: {{ .Values.alertMediaUploadBinding.id | default "" | quote }}
+  ALERT_MEDIA_UPLOAD_BINDING_REVISION: {{ .Values.alertMediaUploadBinding.revision | default "" | quote }}
   TENANCY_SERVICE_HOST: tenancy-service
   TENANCY_SERVICE_PORT: '7015'
   TENANCY_SERVICE_TLS_ENABLED: 'true'
@@ -971,6 +974,9 @@ metadata:
 ---
 apiVersion: v1
 data:
+  RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}
+  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}
+  FORENSICS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.forensicsStorageBindings | default list) | quote }}
   AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}
   ALERTS_EVENT_CHANNEL: alerts:realtime
   ALERTS_SERVICE_HOST: alerts-service
@@ -1750,6 +1756,8 @@ metadata:
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true" }}
 apiVersion: v1
 data:
+  RECORDING_MEDIA_UPLOAD_BINDING_ID: {{ .Values.recordingMediaUploadBinding.id | default "" | quote }}
+  RECORDING_MEDIA_UPLOAD_BINDING_REVISION: {{ .Values.recordingMediaUploadBinding.revision | default "" | quote }}
   CONFIG_PROFILE: recordings
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
@@ -7354,6 +7362,7 @@ spec:
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-owner-credentials: '{{ printf "%v" (index .Values "i5LedgerFactSecretVersion") | sha256sum }}'
 {{- end }}
+        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.alertsStorageBindings | default list) .Values.alertMediaUploadBinding) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates "i3-visit-path-qualified" | default "false") (index $visitGates "i4-configured-path-qualified" | default "false") (index $visitGates "i3-health-path-qualified" | default "false") (index $visitGates "i3-ledger-path-qualified" | default "false") (index $visitGates "d4-count-path-qualified" | default "false") (index $visitGates "i3-predicate-path-qualified" | default "false") (index $visitGates "response-policy-staff-dispatch-enabled" | default "false") (index $visitGates "i4-source-cutover-permit" | default "") (index $visitGates "d4-reader-capability-scope" | default "")) | sha256sum }}'
         checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'
@@ -7867,6 +7876,7 @@ spec:
         checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
 {{- end }}
         checksum.veyviz.com/stream-ticket-issuer: {{ .Values.streamTicket.issuer | default "veyviz-hub" | sha256sum | quote }}
+        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.recordingsStorageBindings | default list) (.Values.alertsStorageBindings | default list) (.Values.forensicsStorageBindings | default list)) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-core") }}'
@@ -9758,6 +9768,7 @@ spec:
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
         checksum.veyviz.com/recording-actions: {{ printf "%s\n%s\n%s\n%v\n" (.Values.streamTicket.issuer | default "veyviz-hub") (.Values.streamTicket.publicKeyPem | default "") (toJson (.Values.recordingsStorageBindings | default list)) (.Values.recordingRetentionWorkerEnabled | default false) | sha256sum | quote }}
+        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.recordingsStorageBindings | default list) .Values.recordingMediaUploadBinding) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-recordings-service-config: sha256:e34c3fa18031beb3180e0f48a88c70a9d51983ca342f5632043f0f6df60eddcf

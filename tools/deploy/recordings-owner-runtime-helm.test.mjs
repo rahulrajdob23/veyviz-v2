@@ -37,6 +37,13 @@ for (const profile of ['default', 'cost-cell']) {
     assert.match(named('ConfigMap', 'stream-ticket-verification').data.publicKeyPem, /^-----BEGIN PUBLIC KEY-----/);
     assert.equal(config.RECORDING_RETENTION_WORKER_ENABLED, 'false');
     assert.deepEqual(JSON.parse(config.RECORDINGS_STORAGE_BINDINGS_JSON), []);
+    for (const key of ['RECORDING_MEDIA_UPLOAD_BINDING_ID', 'RECORDING_MEDIA_UPLOAD_BINDING_REVISION']) assert.equal(config[key], '');
+    for (const key of ['RECORDINGS_STORAGE_BINDINGS_JSON', 'ALERTS_STORAGE_BINDINGS_JSON', 'FORENSICS_STORAGE_BINDINGS_JSON']) assert.deepEqual(JSON.parse(core[key]), []);
+    const alertProviderConfig = named('ConfigMap', 'alerts-service-config').data;
+    assert.deepEqual(JSON.parse(alertProviderConfig.ALERTS_STORAGE_BINDINGS_JSON), []);
+    for (const key of ['ALERT_MEDIA_UPLOAD_BINDING_ID', 'ALERT_MEDIA_UPLOAD_BINDING_REVISION']) assert.equal(alertProviderConfig[key], '');
+    for (const owner of ['recordings-service', 'alerts-service', 'api-gateway-core']) assert.ok(named('Deployment', owner).spec.template.metadata.annotations['checksum.veyviz.com/provider-storage']);
+
     assert.equal(config.INTERNAL_SERVICE_CA_CERT_FILE, '/run/internal-http-pki/internal-http-ca.crt');
     const deployment = named('Deployment', 'recordings-service');
     const env = new Map(deployment.spec.template.spec.containers[0].env.map(entry => [entry.name, entry]));
@@ -76,6 +83,33 @@ for (const profile of ['default', 'cost-cell']) {
       } } }], ports: [{ port, protocol: 'TCP' }] }]);
     }
     assert.ok(deployment.spec.template.metadata.annotations['checksum.veyviz.com/recording-actions']);
+  });
+  test('Recordings ' + profile + ' transports exact owner registries and paired server upload selectors', () => {
+    // Pure render fixtures; these strings designate no deployed resource.
+    const bindings = owner => [{ id: 'fixture-' + owner, revision: 'r1', tenantId: 'fixture-tenant',
+      owner, provider: 'gcs', bucketName: 'render-only-fixture-bucket' }];
+    const expected = { recordings: bindings('recordings'), alerts: bindings('alerts'), forensics: bindings('forensics') };
+    const args = ['template', 'recordings-contract', 'deploy/helm/veyviz-hub', '--namespace', 'veyviz-staging',
+      '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', '--set', 'runtimeBundle.profile=' + profile,
+      '--set-json', 'recordingsStorageBindings=' + JSON.stringify(expected.recordings),
+      '--set-json', 'alertsStorageBindings=' + JSON.stringify(expected.alerts),
+      '--set-json', 'forensicsStorageBindings=' + JSON.stringify(expected.forensics),
+      '--set-string', 'recordingMediaUploadBinding.id=fixture-recordings', '--set-string', 'recordingMediaUploadBinding.revision=r1',
+      '--set-string', 'alertMediaUploadBinding.id=fixture-alerts', '--set-string', 'alertMediaUploadBinding.revision=r1'];
+    const documents = yaml.loadAll(execFileSync('helm', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })).filter(Boolean);
+    const data = name => {
+      const matches = documents.filter(doc => doc.kind === 'ConfigMap' && doc.metadata?.name === name);
+      assert.equal(matches.length, 1); return matches[0].data;
+    };
+    const recording = data('recordings-service-config'), alerts = data('alerts-service-config'), core = data('api-gateway-core-config');
+    for (const [name, consumer] of [['recordings', recording], ['alerts', alerts]]) {
+      assert.deepEqual(JSON.parse(consumer[name.toUpperCase() + '_STORAGE_BINDINGS_JSON']), expected[name]);
+      assert.equal(consumer.FORENSICS_STORAGE_BINDINGS_JSON, undefined);
+    }
+    for (const name of ['recordings', 'alerts', 'forensics']) assert.deepEqual(JSON.parse(core[name.toUpperCase() + '_STORAGE_BINDINGS_JSON']), expected[name]);
+    assert.equal(recording.RECORDING_MEDIA_UPLOAD_BINDING_ID, 'fixture-recordings'); assert.equal(recording.RECORDING_MEDIA_UPLOAD_BINDING_REVISION, 'r1');
+    assert.equal(alerts.ALERT_MEDIA_UPLOAD_BINDING_ID, 'fixture-alerts'); assert.equal(alerts.ALERT_MEDIA_UPLOAD_BINDING_REVISION, 'r1');
+    assert.equal(core.RECORDING_MEDIA_UPLOAD_BINDING_ID, undefined); assert.equal(core.ALERT_MEDIA_UPLOAD_BINDING_ID, undefined);
   });
 }
 

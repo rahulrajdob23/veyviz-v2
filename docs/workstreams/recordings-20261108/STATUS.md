@@ -1,5 +1,8 @@
 # Recordings R3 — current branch status
 
+Current continuation (9 November): the user requested the remaining deployment, UX, phone, provider/NVR and crash-recovery gates. New native source-context and provider configuration-transport fixes are prepared in this isolated branch and await fresh Cloud checks. The qualified ba38 checkpoint below remains historical evidence; it does not qualify these later changes or the proposed integrated composition. Independent synthetic Cloud recovery testing proceeds under the user's authorization. Shared rollout and phone testing retain the other chat's control. See [remaining qualification plan](RUNTIME_QUALIFICATION_PLAN.md).
+
+
 The expanded source handoff is **QUALIFIED** on `ba38bfd937421ce23bb97e2db1fc570c281c5975`: current bccf9903 Cloud SUCCESS, all eleven compiles and 2,382 tests passed with zero failures/skips. The complete archive, whole-archive/E1 acceptance and actual staging/browser/device/provider proof remain **IN_PROGRESS**.
 
 This isolated worktree is `C:/Users/rahul/.codex/worktrees/recordings-r3-20261108/veyviz-mobile-app-v2`, branch `codex/recordings-ui-storage-playback-20261108`. The engineering ZIP run, original operational ledger and release/device authority remain separate and preserved. Direct user instructions supersede the attached plan's old three-worker limit and prohibit further contact with the coordinating chat. Delivery is through this branch and its files.

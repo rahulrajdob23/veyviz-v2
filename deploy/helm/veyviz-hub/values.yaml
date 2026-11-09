@@ -176,6 +176,15 @@ streamTicket:
   issuer: veyviz-hub
 
 recordingsStorageBindings: []
+alertsStorageBindings: []
+forensicsStorageBindings: []
+# Server-owned upload selectors; empty pairs preserve existing GCS admission.
+recordingMediaUploadBinding:
+  id: ''
+  revision: ''
+alertMediaUploadBinding:
+  id: ''
+  revision: ''
 # Enable only after export recovery TTL migration and retention qualification.
 recordingRetentionWorkerEnabled: false
 
