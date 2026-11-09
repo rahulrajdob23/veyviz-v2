@@ -14,6 +14,7 @@ import { RecordingExportJobsService } from '../services/recording-export-jobs.se
 import { RecordingCleanupService } from '../retention/recording-cleanup.service';
 import { RecordingThumbnailJobEntity, RecordingThumbnailJobSchema } from '../thumbnails/recording-thumbnail-job.model';
 import { RecordingThumbnailService } from '../thumbnails/recording-thumbnail.service';
+import { RecordingStorageError } from '../storage/object-storage';
 
 const privateRoot = '/run/veyviz-private/capture-predicate-owner';
 const phase = process.env.RECORDINGS_RECOVERY_PHASE;
@@ -81,7 +82,12 @@ describe(`Recordings full database process recovery: ${phase}`, () => {
     const thumbnailOwner = new RecordingThumbnailService(thumbnails, recordings, thumbnailStorage as never, writes, authority as never);
     let replacement = phase !== 'prepare';
     const cleanupStorage = { storedObjectCapabilities: jest.fn(() => ({manualDelete:true,immutableVersions:true})), inspectStoredObjectRetention: jest.fn(async()=>({state:'clear'})),
-      readStoredObjectMetadata: jest.fn(async (ref:any)=>({version:ref.version ?? (replacement?'8':'7'),immutableVersion:true,sizeBytes:100})),
+      readStoredObjectMetadata: jest.fn(async (ref:any)=>{
+        // The first exact-version delete may have committed despite its lost response.
+        // A later read observes old7 absent and a different current head8; never delete8.
+        if (replacement && ref.version === '7') throw new RecordingStorageError('STORAGE_OBJECT_MISSING');
+        return {version:ref.version ?? (replacement?'8':'7'),immutableVersion:true,sizeBytes:100};
+      }),
       deleteStoredObject: jest.fn(async()=>{record(tenant,'cleanup-delete');throw new Error('native delete response unknown');}) };
     const cleanupOwner = new RecordingCleanupService(recordings,intents,policies,cleanupStorage as never,authority as never,{assertSourceDeleteAllowed:async()=>undefined} as never);
     const actor = () => ({principalId:'human',assertion:'isolated-authority-stub',authorizedUntil:Date.now()+29000,idempotencyKey:`confirmation-${tenant}`});
@@ -111,13 +117,16 @@ describe(`Recordings full database process recovery: ${phase}`, () => {
       const thumbnail = (await f.thumbnails.findOne({ tenantId: tenant }).lean().exec())!;
       expect(thumbnail.stage).toBe('uploading');
       const cleanupRow = (await f.recordings.create({id:`cleanup-source-${tenant}`,tenantId:tenant,cameraId:'camera',identityVersion:1,tStart:1,tEnd:2,
-        vaultKey:`tenants/${tenant}/recordings/conflict.mp4`,storageProvider:'s3',storageBindingId:'binding',storageBindingRevision:'r1',storageObjectVersion:'7'})).toObject();
+        vaultKey:`tenants/${tenant}/recordings/conflict.mp4`,storageProvider:'s3',storageBindingId:'binding',storageBindingRevision:'r1'})).toObject();
       const first = await f.cleanupOwner.remove(cleanupRow,{mode:'manual',actor:f.actor()}); expect(first.status).toBe('pending');
+      expect(await f.intents.findOne({tenantId:tenant,id:first.operationId}).lean().exec()).toMatchObject({objects:[{reference:{version:'7'},requireHeadAbsence:true,disposition:'pending'}]});
+      expect(calls(tenant,'cleanup-delete')).toBe(1);
       f.replaced();
       const blocked = await f.cleanupOwner.remove((await f.recordings.findOne({tenantId:tenant,id:cleanupRow.id}).lean().exec())!,{mode:'manual',actor:f.actor()});
       expect(blocked).toMatchObject({status:'blocked',operationId:first.operationId,reasonCode:'STORAGE_OBJECT_CHANGED'});
       const cleanup = (await f.intents.findOne({tenantId:tenant,id:first.operationId}).lean().exec())!;
-      expect(cleanup.objects[0]).toMatchObject({reference:{version:'7'},replacementReference:{version:'8'}});
+      expect(cleanup.objects[0]).toMatchObject({reference:{version:'7'},replacementReference:{version:'8'},requireHeadAbsence:true});
+      expect(calls(tenant,'cleanup-delete')).toBe(1);
       const cleanupId = first.operationId;
       await control.insertOne({ _id: `proof-${tenant.split('-')[1]}`, preparedBuildId: build, uploadGrantId: upload.id, uploadObject: upload.object, nativeSession: upload.nativeSession,
         exportJobId: jobId, exportLease: binding.hashBinding('lease',tenant,token), thumbnailJobId: thumbnail.id, thumbnailSource: thumbnail.source, thumbnailOutput: thumbnail.output, thumbnailSession: thumbnail.nativeSession, cleanupId, cleanupObjectsHash: hash(cleanup.objects) } as never, { writeConcern: { w: 'majority', j: true } });
