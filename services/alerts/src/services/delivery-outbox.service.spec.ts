@@ -7,7 +7,7 @@ import { hashDeliveryRecipient } from '@veyviz/shared/dist/domain/delivery-outbo
 type ModelRecord = Record<string, unknown>;
 
 function execResult<T>(value: T) {
-  return { exec: jest.fn(async () => value) };
+  const query={exec:jest.fn(async()=>value),session:jest.fn()};query.session.mockReturnValue(query);return query;
 }
 
 function createHarness() {
