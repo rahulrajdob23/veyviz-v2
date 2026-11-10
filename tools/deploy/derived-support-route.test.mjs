@@ -294,6 +294,55 @@ function initialSigningFixture({ historicalD03 = false } = {}) {
       state.repin();
       return state;
     },
+
+    reviewedSigningPolicySuccessor() {
+      assert(historicalD03, 'policy successor fixture uses the exact retained D03 representation');
+      const state = this.sameSourceApplication();
+      this.d03HistoricalRepresentation();
+      const baselineSource = '1cd03bab0a1690cf0ebd09b6c1f15f21ed52b3db';
+      const baselineConfig = 'sha256:d93b4f8ed18077e3a5fd623be95537f69501aaf0f2566c98d2d414ed7608eb41';
+      const paths = [...new Set([...historicalSnapshot.files.map(entry => entry.path), ...additions])].sort();
+      assert.equal(paths.length, 145);
+      const requestPaths = paths.filter(relative => relative !== 'runtime-values-selection');
+      const result = spawnSync('git', ['cat-file', '--batch'], {
+        input: requestPaths.map(relative => baselineSource + ':' + relative).join('\n') + '\n', maxBuffer: 32 * 1024 * 1024 });
+      assert.equal(result.status, 0, result.stderr?.toString());
+      const original = new Map(); let offset = 0;
+      for (const relative of requestPaths) {
+        const end = result.stdout.indexOf(10, offset), header = result.stdout.subarray(offset, end).toString().split(' ');
+        assert.equal(header.length, 3); assert.equal(header[1], 'blob');
+        const size = Number(header[2]);
+        original.set(relative, result.stdout.subarray(end + 1, end + 1 + size).toString());
+        offset = end + size + 2; assert.equal(result.stdout[offset - 1], 10);
+      }
+      assert.equal(offset, result.stdout.length); original.set('runtime-values-selection', 'none');
+      const entries = paths.map(relative => ({ path: relative, sha256: hash(original.get(relative)) }));
+      const baseline = { digest: hash(entries.map(entry => entry.path + '=' + entry.sha256).join('\n')), files: entries };
+      assert.equal(baseline.digest, baselineConfig, 'fixture loads the genuine 145-input application configuration');
+      sourceTrees.set(baselineSource, original); executorFiles.clear();
+      for (const [relative, bytes] of original) executorFiles.set(relative, bytes);
+      executorFiles.set('cloudbuild.sign-image.yaml', read('cloudbuild.sign-image.yaml'));
+      packet.applicationMode = 'reviewed-signing-policy-successor';
+      changedPaths.splice(0, changedPaths.length, 'cloudbuild.sign-image.yaml',
+        'tools/deploy/merge-derived-support-evidence.mjs', 'tools/deploy/derived-support-route.test.mjs');
+      while (state.cases.length < 30) state.cases.push('reviewed policy successor control case ' + (state.cases.length + 1));
+      Object.assign(state.result, { tests: 30, passed: 30 });
+      state.tap = state.cases.map((name, index) => 'ok ' + (index + 1) + ' - ' + name).join('\n') +
+        '\n# tests 30\n# pass 30\n# fail 0\n# skipped 0\n# todo 0\n';
+      const refresh = state.refresh;
+      state.refresh = () => {
+        refresh();
+        native.delete(main.id);
+        Object.assign(main, nativeBuild('c0761e08-6e15-4a0c-9a24-90d3bae5303f',
+          yaml.load(original.get('cloudbuild.images.yaml')), baselineSource, baselineConfig, EXPECTED_IMAGES));
+        main.source.connectedRepository.repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
+        native.set(main.id, main); packet.firstParty.snapshot = pin('policy-original-145.json', baseline);
+        packet.controlQualification.expectedTests = 30;
+        state.repin();
+      };
+      state.refresh(); return state;
+    },
+
     sameSourceApplication() {
       this.addSourceObservation();
       packet.applicationMode = 'same-source';
@@ -978,5 +1027,70 @@ test('derived input paths never force first-party builds; unknown Dockerfile sti
     assert(!df.includes('apk upgrade --no-cache libcrypto3='));
     assert(df.includes('cmp /tmp/packages.before /tmp/packages.after'));
     assert(df.includes('sha256sum -c /tmp/binaries.before'));
+  }
+});
+
+
+test('reviewed signing-policy successor retains exact current native27 and D03 origins with fresh thirty-case proof', () => {
+  const f = initialSigningFixture({ historicalD03: true });
+  try {
+    f.reviewedSigningPolicySuccessor();
+    const result = validateInitialSigningOrigins(f.packet, f);
+    assert.equal(result.compatibility.applicationMode, 'reviewed-signing-policy-successor');
+    assert.equal(result.sourceOrigins.firstParty.buildId, 'c0761e08-6e15-4a0c-9a24-90d3bae5303f');
+    assert.equal(result.sourceOrigins.firstParty.sourceRevision, '1cd03bab0a1690cf0ebd09b6c1f15f21ed52b3db');
+    assert.equal(result.sourceOrigins.firstParty.releaseConfigDigest, 'sha256:d93b4f8ed18077e3a5fd623be95537f69501aaf0f2566c98d2d414ed7608eb41');
+    assert.equal(result.manifest.records.length, 38);
+    assert.equal(result.compatibility.currentQualificationBinding.caseNames.length, 30);
+    assert(result.compatibility.sourceObservationBinding.historicalConfigurationJoin);
+  } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
+});
+
+test('reviewed signing-policy successor refuses application global recipe and unlisted Git changes', () => {
+  for (const relative of ['services/recordings/src/main.ts', 'pnpm-lock.yaml', 'cloudbuild.images.yaml', 'tools/deploy/unreviewed-control.mjs']) {
+    const f = initialSigningFixture({ historicalD03: true });
+    try {
+      const state = f.reviewedSigningPolicySuccessor();
+      const files = f.sourceTrees.get(f.executorSource);
+      files.set(relative, (files.get(relative) ?? '') + '\n# unreviewed input bytes\n');
+      f.changedPaths.push(relative); state.refresh();
+      assert.throws(() => validateInitialSigningOrigins(f.packet, f));
+      assert(!f.calls.some(args => args.includes('submit')));
+    } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
+  }
+});
+
+test('reviewed signing-policy successor refuses extra acceptances weaker thresholds and changed signing tools', () => {
+  for (const mutate of [
+    text => text.replace('const ACCEPTED = [', 'const ACCEPTED = [\n          {"image":"mongodb","package":"extra","vulnerability":"extra","expires":"2099-01-01"},'),
+    text => text.replace('      - critical', '      - high'),
+    text => text.replace('_GRYPE_IMAGE: docker.io/anchore/grype@sha256:', '_GRYPE_IMAGE: docker.io/changed/grype@sha256:'),
+    text => text.replace('  - id: cosign-verify\n', '  - id: removed-cosign-verify\n'),
+  ]) {
+    const f = initialSigningFixture({ historicalD03: true });
+    try {
+      const state = f.reviewedSigningPolicySuccessor(), files = f.sourceTrees.get(f.executorSource);
+      const before = files.get('cloudbuild.sign-image.yaml'), after = mutate(before);
+      assert.notEqual(after, before); files.set('cloudbuild.sign-image.yaml', after); state.refresh();
+      assert.throws(() => validateInitialSigningOrigins(f.packet, f));
+    } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
+  }
+});
+
+test('reviewed signing-policy successor refuses snapshot stale proof missing D03 and replaced native origins', () => {
+  for (const mutate of [
+    (f) => { f.packet.executor.snapshot = f.pin('wrong-policy-snapshot.json', JSON.parse(fs.readFileSync(f.packet.firstParty.snapshot.path))); },
+    (f, state) => { state.control.substitutions._SOURCE_REVISION = 'b'.repeat(40); state.repin(); },
+    (f, state) => { state.manifest.substitutions._RELEASE_CONFIG_DIGEST = 'sha256:' + 'b'.repeat(64); state.repin(); },
+    (f) => { delete f.packet.derivedSupport.sourceObservation; },
+    (f) => { f.packet.controlQualification.expectedTests = 26; },
+    (f, state) => { state.result.skipped = 1; state.repin(); },
+    (f, state) => { state.main.id = '88888888-2222-3333-4444-555555555555'; f.native.set(state.main.id, state.main); state.repin(); },
+  ]) {
+    const f = initialSigningFixture({ historicalD03: true });
+    try {
+      const state = f.reviewedSigningPolicySuccessor(); mutate(f, state);
+      assert.throws(() => validateInitialSigningOrigins(f.packet, f));
+    } finally { fs.rmSync(f.dir, { recursive: true, force: true }); }
   }
 });

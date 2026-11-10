@@ -272,6 +272,11 @@ const INITIAL_CONTROL_FILES = new Set([
   'tools/deploy/merge-derived-support-evidence.mjs',
   'tools/deploy/derived-support-route.test.mjs',
 ]);
+const REVIEWED_POLICY_SUCCESSOR_PATHS = [
+  'cloudbuild.sign-image.yaml',
+  'tools/deploy/merge-derived-support-evidence.mjs',
+  'tools/deploy/derived-support-route.test.mjs',
+];
 const INITIAL_SUPPORT_RECIPES = ['docker/tailscale-operator/Dockerfile', 'docker/tailscale-proxy/Dockerfile'];
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const readInitialBytes = (pin) => {
@@ -345,8 +350,12 @@ export function validateInitialSigningOrigins(packet, {
 } = {}) {
   assert.equal(packet.schema, 1);
   assert.equal(packet.kind, INITIAL_SIGNING_KIND);
-  assert(packet.applicationMode === undefined || packet.applicationMode === 'same-source', 'unknown initial signing application mode');
+  assert(packet.applicationMode === undefined || ['same-source', 'reviewed-signing-policy-successor'].includes(packet.applicationMode), 'unknown initial signing application mode');
   const sameSource = packet.applicationMode === 'same-source';
+  const policySuccessor = packet.applicationMode === 'reviewed-signing-policy-successor';
+  const currentApplication = sameSource || policySuccessor;
+  if (policySuccessor) assert(packet.derivedSupport.d03HistoricalConfigSnapshot && packet.derivedSupport.sourceObservation &&
+    packet.derivedSupport.observationBuild && packet.derivedSupport.collector, 'policy successor requires complete genuine D03 proof');
   assert.equal(packet.project, 'veyviz-staging');
   assert.equal(packet.region, 'asia-south1');
   assert.equal(packet.registry, 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz');
@@ -512,7 +521,7 @@ export function validateInitialSigningOrigins(packet, {
   assert.equal(qualified.substitutions._SOURCE_REVISION, packet.qualifiedConfig.sourceRevision);
   assert.match(qualified.substitutions._RELEASE_CONFIG_DIGEST, /^sha256:[a-f0-9]{64}$/);
   const firstSource = nativeFirstParty.substitutions._SOURCE_REVISION;
-  const firstConfig = snapshots(packet.firstParty.snapshot, firstSource, nativeFirstParty.substitutions._RELEASE_CONFIG_DIGEST, sameSource ? undefined : 140);
+  const firstConfig = snapshots(packet.firstParty.snapshot, firstSource, nativeFirstParty.substitutions._RELEASE_CONFIG_DIGEST, policySuccessor ? 145 : sameSource ? undefined : 140);
   const qualifiedConfig = snapshots(packet.qualifiedConfig.snapshot, packet.qualifiedConfig.sourceRevision, qualified.substitutions._RELEASE_CONFIG_DIGEST, 145);
   const run = readInitialPin(retainedPacket.releaseRun);
   const supportFiles = snapshots(supportSnapshotPin, retainedPacket.sourceRevision, retainedPacket.releaseConfigDigest, 140);
@@ -529,6 +538,31 @@ export function validateInitialSigningOrigins(packet, {
     const overlay = yaml.load(sourceFile(executorSource, 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml')).recordingsExportTtlMigration;
     assert.deepEqual({ ...base, ...overlay }, off, 'current effective staging migration defaults remain off');
     for (const relative of INITIAL_CONFIG_ADDITIONS.filter((relative) => relative.includes('/recordings/') || relative.endsWith('/recordings-export-ttl-migration.yaml')))
+      assert.equal(sourceFile(executorSource, relative), sourceFile(packet.qualifiedConfig.sourceRevision, relative), 'qualified migration asset unchanged:' + relative);
+  } else if (policySuccessor) {
+    assert.equal(nativeFirstParty.id, 'c0761e08-6e15-4a0c-9a24-90d3bae5303f', 'reviewed application native origin');
+    assert.equal(firstSource, '1cd03bab0a1690cf0ebd09b6c1f15f21ed52b3db', 'reviewed application source');
+    assert.equal(nativeFirstParty.substitutions._RELEASE_CONFIG_DIGEST,
+      'sha256:d93b4f8ed18077e3a5fd623be95537f69501aaf0f2566c98d2d414ed7608eb41', 'reviewed application configuration');
+    assert.notEqual(executorSource, firstSource, 'policy successor needs its own executor source');
+    assert.deepEqual(delta(firstConfig, executorFiles),
+      { added: [], removed: [], changed: ['cloudbuild.sign-image.yaml'] }, 'only the signing policy configuration changes');
+    const before = sourceFile(firstSource, 'cloudbuild.sign-image.yaml');
+    const after = sourceFile(executorSource, 'cloudbuild.sign-image.yaml');
+    assert.equal(sha256(before), 'f9fa3fed45a8d31d19f64a119b5c644e73fd227c3d257276d4f72c677864599b', 'reviewed old signing recipe');
+    const lines = before.split('\n'), removed = lines.filter(line => line.trimStart().startsWith('{"image":'));
+    assert.equal(removed.length, 13);
+    const entries = removed.map(line => JSON.parse(line.trim().replace(/,$/, '')));
+    assert(entries.every(entry => entry.expires === '2026-11-03'));
+    assert.deepEqual(['mongodb', 'kubectl'].map(image => entries.filter(entry => entry.image === image).length), [10, 3]);
+    assert.equal(after, lines.filter(line => !removed.includes(line)).join('\n'),
+      'only the exact thirteen expired entries may be removed; all signing and scan controls remain');
+    const off = { enabled: false, apply: false, image: '', buildId: '' };
+    for (const relative of ['deploy/helm/veyviz-hub/values.yaml', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml']) {
+      const values = yaml.load(sourceFile(executorSource, relative)).recordingsExportTtlMigration;
+      assert.deepEqual({ ...off, ...values }, off, 'policy successor migration remains off');
+    }
+    for (const relative of INITIAL_CONFIG_ADDITIONS.filter(relative => relative.includes('/recordings/') || relative.endsWith('/recordings-export-ttl-migration.yaml')))
       assert.equal(sourceFile(executorSource, relative), sourceFile(packet.qualifiedConfig.sourceRevision, relative), 'qualified migration asset unchanged:' + relative);
   } else {
     assert.deepEqual(delta(firstConfig, qualifiedConfig), {
@@ -557,9 +591,16 @@ export function validateInitialSigningOrigins(packet, {
   });
   assert.deepEqual(manifests[0], manifests[1], 'first-party build input definitions unchanged');
   const changedPaths = sameSource ? [] : runGit(['diff', '--no-renames', '--name-only', '-z', `${firstSource}..${executorSource}`, '--']).split('\0').filter(Boolean);
+  if (policySuccessor) {
+    assert.deepEqual([...changedPaths].sort(), [...REVIEWED_POLICY_SUCCESSOR_PATHS].sort(),
+      'exhaustive policy successor Git delta must contain exactly policy, admission and its tests');
+    for (const relative of REVIEWED_POLICY_SUCCESSOR_PATHS.slice(1))
+      assert.equal(sourceFile(executorSource, relative), fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..', relative), 'utf8'),
+        'executed admission and tested source must match executor Git bytes:' + relative);
+  }
   if (!sameSource) {
     const classification = classifyChangedPaths(changedPaths, { ...manifests[1],
-      nonBuildInputPrefixes: [...manifests[1].nonBuildInputPrefixes, ...INITIAL_CONTROL_FILES,
+      nonBuildInputPrefixes: [...manifests[1].nonBuildInputPrefixes, ...(policySuccessor ? REVIEWED_POLICY_SUCCESSOR_PATHS : INITIAL_CONTROL_FILES),
         'AGENTS.md', 'AGENTS.human.md', 'CLAUDE.md', 'GEMINI.md'] });
     assert.equal(classification.full, false, classification.reason);
     assert.deepEqual([...classification.invalidated], [], 'initial signing application/global input closure changed');
@@ -581,7 +622,7 @@ export function validateInitialSigningOrigins(packet, {
   validateRecipe(nativeFirstParty, yaml.load(sourceFile(firstSource, 'cloudbuild.images.yaml')));
   validateRecipe(externalBuild, yaml.load(sourceFile(executorSource, 'cloudbuild.external-images.yaml')));
   let currentQualificationBinding = null;
-  if (sameSource) {
+  if (currentApplication) {
     const manifestBuild = freshBuild(packet.manifestQualification.build, { imageBuild: false });
     const manifestSource = sourceFile(executorSource, 'cloudbuild.manifest-preflight.yaml');
     const manifestConfig = yaml.load(manifestSource);
@@ -592,7 +633,8 @@ export function validateInitialSigningOrigins(packet, {
     ], 'all seven canonical manifest guards remain mandatory');
     const releaseAccount = 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com';
     const repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2';
-    for (const build of [nativeFirstParty, manifestBuild, controlQualification]) {
+    if (policySuccessor) assert.equal(nativeFirstParty.source?.connectedRepository?.repository, repository);
+    for (const build of (policySuccessor ? [manifestBuild, controlQualification] : [nativeFirstParty, manifestBuild, controlQualification])) {
       assert.equal(build.source?.connectedRepository?.repository, repository);
       assert.equal(build.substitutions._SOURCE_REVISION, executorSource);
       assert.equal(build.substitutions._RELEASE_CONFIG_DIGEST, executorConfig);
@@ -616,20 +658,21 @@ export function validateInitialSigningOrigins(packet, {
     validateRecipe(controlQualification, controlRequest);
     const result = readInitialPin(packet.controlQualification.result);
     const tap = readInitialBytes(packet.controlQualification.tap).toString('utf8');
-    assert.equal(packet.controlQualification.expectedTests, 26);
+    const expectedControlTests = policySuccessor ? 30 : 26;
+    assert.equal(packet.controlQualification.expectedTests, expectedControlTests);
     assert.equal(result.source, executorSource);
     assert.equal(result.config, executorConfig);
     assert.equal(result.testExit, 0);
     assert.equal(result.runtimeEffects, 0);
     assert.equal(result.applicationRebuild, false);
-    for (const [key, summary, expected] of [['tests', 'tests', 26], ['passed', 'pass', 26], ['failed', 'fail', 0], ['skipped', 'skipped', 0], ['todo', 'todo', 0]]) {
+    for (const [key, summary, expected] of [['tests', 'tests', expectedControlTests], ['passed', 'pass', expectedControlTests], ['failed', 'fail', 0], ['skipped', 'skipped', 0], ['todo', 'todo', 0]]) {
       assert.equal(result[key], expected);
       const summaries = [...tap.matchAll(new RegExp(`^# ${summary} ([0-9]+)\\r?$`, 'gm'))];
       assert.equal(summaries.length, 1, 'one current control TAP summary:' + summary);
       assert.equal(Number(summaries[0][1]), expected);
     }
     const names = packet.controlQualification.caseNames;
-    assert(Array.isArray(names) && names.length === 26 && new Set(names).size === 26 && names.every((name) => typeof name === 'string' && name && !/[\r\n]/.test(name)));
+    assert(Array.isArray(names) && names.length === expectedControlTests && new Set(names).size === expectedControlTests && names.every((name) => typeof name === 'string' && name && !/[\r\n]/.test(name)));
     const passedNames = [...tap.matchAll(/^ok [0-9]+ - (.+)\r?$/gm)].map((match) => match[1].replace(/\r$/, ''));
     assert.deepEqual(passedNames.sort(), [...names].sort(), 'exact current control case identities');
     assert(!/^not ok /m.test(tap) && !/^\s*(?:ok|not ok)\b.*#\s*(?:SKIP|TODO)\b/im.test(tap));

@@ -108,19 +108,6 @@ steps:
       - |
         const fs = require('node:fs');
         const ACCEPTED = [
-          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-5cgq-3rg8-m6cv","expires":"2026-11-03","reason":"Go library vendored into the MongoDB image's bundled tools; only MongoDB can rebuild the published image. mongod itself is C++ and unaffected."},
-          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-89gr-r52h-f8rx","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
-          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-f5wc-c3c7-36mc","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
-          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-jppx-rxg9-jmrx","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
-          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-rm3j-f69w-wqmq","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
-          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-vgwf-h737-ff37","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
-          {"image":"mongodb","package":"golang.org/x/crypto","vulnerability":"GHSA-x527-x647-q7gg","expires":"2026-11-03","reason":"Same vendored golang.org/x/crypto in the MongoDB image's bundled Go tools."},
-          {"image":"mongodb","package":"stdlib","vulnerability":"CVE-2025-68121","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
-          {"image":"mongodb","package":"stdlib","vulnerability":"CVE-2026-27143","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
-          {"image":"mongodb","package":"stdlib","vulnerability":"GO-2026-4337","expires":"2026-11-03","reason":"Go runtime compiled into the MongoDB image's bundled tools; fixed only by MongoDB recompiling."},
-          {"image":"kubectl","package":"stdlib","vulnerability":"CVE-2025-68121","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go. Runs as a one-shot in-cluster job with no untrusted input."},
-          {"image":"kubectl","package":"stdlib","vulnerability":"CVE-2026-27143","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."},
-          {"image":"kubectl","package":"stdlib","vulnerability":"GO-2026-4337","expires":"2026-11-03","reason":"Go runtime compiled into the upstream kubectl binary; fixed only by a Kubernetes release built on a newer Go."}
         ];
         const [classification, imageRef, out] = process.argv.slice(1);
         // A first-party image gets an acceptance ONLY when the entry opts in explicitly.
