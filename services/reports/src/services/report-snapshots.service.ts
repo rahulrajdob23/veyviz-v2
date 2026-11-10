@@ -93,8 +93,13 @@ export class ReportSnapshotsService {
     return row;
   }
 
-  async listArtifacts(tenantId: string, site?: string) {
+  async listArtifacts(tenantId: string, site: string | undefined, allowedCameraIds: string[]) {
+    const allowedScope = { $type: 'array', $ne: [], $not: { $elemMatch: { $nin: allowedCameraIds } } };
     return this.model.find({tenantId, artifact: {$exists: true},
+      $or: [
+        {'snapshot.accessScope.cameraIds': allowedScope},
+        {'snapshot.accessScope': {$exists: false}, 'snapshot.template.siteFacts.scope.cameraIds': allowedScope},
+      ],
       ...(site && site !== 'all' ? {'snapshot.template.meta.runContext.site': site} : {})})
       .sort({frozenAt: -1, _id: -1}).limit(50).lean().exec();
   }

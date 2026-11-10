@@ -1,8 +1,11 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import mongoose from 'mongoose';
 import { authorizeReportArtifact } from './report-artifact-access';
 import { reportArtifactBinding, reportArtifactObjectKey, REPORT_ARTIFACT_RENDERER_VERSION } from './report-artifact';
 import { ReportsService } from './reports.service';
 import { reportArtifactAccessScopeSchema } from '@veyviz/contracts/dist/report-artifact-access';
+import { ReportRunEntity, ReportRunSchema } from '../models/report-run.model';
+import { ReportSnapshotsService } from './report-snapshots.service';
 
 function frozenRun(locale: 'en' | 'ar' = 'ar') {
   const from = Date.parse('2026-10-01T00:00:00.000Z');
@@ -23,6 +26,55 @@ function frozenRun(locale: 'en' | 'ar' = 'ar') {
     rendererVersion: 'old-renderer', reportBinding: reportArtifactBinding(row, 'old-renderer')};
   return {row, buffer};
 }
+
+const mongoHistory = process.env.REPORTS_INTEGRATION_MONGO_URI ? it : it.skip;
+mongoHistory('filters frozen camera candidates before the history limit against job-owned Mongo', async () => {
+  const uri = process.env.REPORTS_INTEGRATION_MONGO_URI!;
+  const endpoint = new URL(uri);
+  if (endpoint.protocol !== 'mongodb:' || endpoint.hostname !== '127.0.0.1' || endpoint.host.includes(','))
+    throw new Error('Reports Mongo integration requires a job-owned loopback fixture');
+  const dbName = `reports_e2_test_${randomUUID().replaceAll('-', '')}`;
+  const connection = await mongoose.createConnection(uri, {dbName, serverSelectionTimeoutMS: 3000}).asPromise();
+  try {
+    const model = connection.model(ReportRunEntity.name, ReportRunSchema);
+    const run = (id: string, cameras: unknown, timestamp: number) => {
+      const {row} = frozenRun();
+      row.reportRunId = id;
+      row.frozenAt = new Date(timestamp);
+      row.snapshot.template.meta.runContext.reportRunId = id;
+      row.snapshot.accessScope.cameraIds = cameras;
+      row.snapshot.template.siteFacts.scope.cameraIds = cameras;
+      row.snapshot.template.incidentFacts.reportSnapshot.scope.cameraIds = cameras;
+      return row;
+    };
+    const allowed = run('allowed', ['registry-a'], 1);
+    const legacy = run('legacy', ['registry-a'], 2); delete legacy.snapshot.accessScope;
+    const denied = Array.from({length: 60}, (_, index) => run(`denied-${index}`, ['registry-b'], 100 + index));
+    const mixed = run('mixed', ['registry-a', 'registry-b'], 200);
+    const nullScope = run('null-scope', ['registry-a'], 201); nullScope.snapshot.accessScope = null;
+    const absent = run('absent-scope', ['registry-a'], 202); delete absent.snapshot.accessScope;
+    absent.snapshot.template.sourceAvailability.scope = 'unavailable';
+    const nested = run('nested', [['registry-a']], 203);
+    const nonstring = run('nonstring', [7], 204);
+    const empty = run('empty', [], 205);
+    const foreign = run('foreign', ['registry-a'], 206); foreign.tenantId = 'tenant-b';
+    await model.collection.insertMany([allowed, legacy, ...denied, mixed, nullScope, absent, nested, nonstring, empty, foreign]);
+    const service = Object.assign(Object.create(ReportsService.prototype), {
+      reportSnapshots: new ReportSnapshotsService(model),
+    }) as ReportsService;
+    const visible = await service.artifactHistory('tenant-a', ['registry-a']);
+    expect(visible.data.map(row => row.reportId)).toEqual(['legacy', 'allowed']);
+    expect((await service.artifactHistory('tenant-a', [])).data).toEqual([]);
+    const revoked = await service.artifactHistory('tenant-a', ['registry-b']);
+    expect(revoked.data).toHaveLength(50);
+    expect(revoked.data.every(row => row.reportId.startsWith('denied-'))).toBe(true);
+    expect((await service.artifactHistory('tenant-a', ['registry-a', 'registry-b'])).data.some(row => row.reportId === 'mixed')).toBe(true);
+    expect((await service.artifactHistory('tenant-b', ['registry-a'])).data).toEqual([]);
+  } finally {
+    await connection.dropDatabase();
+    await connection.close();
+  }
+}, 30_000);
 
 describe('frozen report artifact access', () => {
   function aggregateRun() {
@@ -163,13 +215,13 @@ describe('frozen report artifact access', () => {
     const listArtifacts = jest.fn().mockResolvedValue(rows);
     const service = Object.assign(Object.create(ReportsService.prototype), {reportSnapshots: {listArtifacts}}) as ReportsService;
     const scoped = await service.artifactHistory('tenant-a', ['registry-a', 'registry-b'], 'site-a');
-    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', 'site-a');
+    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', 'site-a', ['registry-a', 'registry-b']);
     expect(scoped.data).toEqual([expect.objectContaining({reportId: 'RPT-site-a',
       siteId: 'site-a', siteName: 'Archived Community'})]);
     expect((await service.artifactHistory('tenant-a', ['registry-a'], 'site-b')).data).toEqual([]);
     expect((await service.artifactHistory('tenant-a', ['registry-a', 'registry-b'], 'all')).data.map(row => row.siteId))
       .toEqual(['site-a', 'site-b']);
-    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', undefined);
+    expect(listArtifacts).toHaveBeenLastCalledWith('tenant-a', undefined, ['registry-a', 'registry-b']);
     const legacyHistory = await service.artifactHistory('tenant-a', ['registry-a', 'registry-b']);
     expect(legacyHistory.data).toHaveLength(2);
     expect(legacyHistory.data[0]).not.toHaveProperty('siteId');

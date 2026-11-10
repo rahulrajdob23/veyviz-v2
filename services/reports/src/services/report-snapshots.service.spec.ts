@@ -29,8 +29,12 @@ it('history reads only the latest bounded tenant artifacts in stable order', asy
   const sort = jest.fn().mockReturnValue({limit});
   const find = jest.fn().mockReturnValue({sort});
   const service = new ReportSnapshotsService({find} as never);
-  expect(await service.listArtifacts('tenant-a')).toEqual([]);
-  expect(find).toHaveBeenCalledWith({tenantId: 'tenant-a', artifact: {$exists: true}});
+  expect(await service.listArtifacts('tenant-a', undefined, ['camera-a'])).toEqual([]);
+  const allowed = {$type: 'array', $ne: [], $not: {$elemMatch: {$nin: ['camera-a']}}};
+  expect(find).toHaveBeenCalledWith({tenantId: 'tenant-a', artifact: {$exists: true}, $or: [
+    {'snapshot.accessScope.cameraIds': allowed},
+    {'snapshot.accessScope': {$exists: false}, 'snapshot.template.siteFacts.scope.cameraIds': allowed},
+  ]});
   expect(sort).toHaveBeenCalledWith({frozenAt: -1, _id: -1});
   expect(limit).toHaveBeenCalledWith(50);
 });
@@ -45,11 +49,11 @@ it('selects frozen site history before the tenant-wide limit and preserves all-s
       row.snapshot.template.meta.runContext.site === query['snapshot.template.meta.runContext.site']).slice(0, max),
   })})})}));
   const service = new ReportSnapshotsService({find} as never);
-  expect((await service.listArtifacts('tenant-a', 'site-a')).map(row => row.reportRunId)).toEqual(['archived-site-report']);
-  expect(find).toHaveBeenLastCalledWith({tenantId: 'tenant-a', artifact: {$exists: true},
+  expect((await service.listArtifacts('tenant-a', 'site-a', ['camera-a'])).map(row => row.reportRunId)).toEqual(['archived-site-report']);
+  expect(find.mock.calls.at(-1)![0]).toMatchObject({tenantId: 'tenant-a', artifact: {$exists: true},
     'snapshot.template.meta.runContext.site': 'site-a'});
-  expect(await service.listArtifacts('tenant-a', 'all')).toHaveLength(50);
-  expect(find).toHaveBeenLastCalledWith({tenantId: 'tenant-a', artifact: {$exists: true}});
+  expect(await service.listArtifacts('tenant-a', 'all', ['camera-a'])).toHaveLength(50);
+  expect(find.mock.calls.at(-1)![0]).not.toHaveProperty('snapshot.template.meta.runContext.site');
 });
 
 it('freezes one tenant-scoped fact set, rejects key reuse, and propagates persistence failures', async () => {

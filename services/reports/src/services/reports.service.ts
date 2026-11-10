@@ -2491,7 +2491,7 @@ export class ReportsService implements OnModuleDestroy {
 
   async artifactHistory(tenantId: string, allowedCameraIds: string[], site?: string) {
     const selectedSite = site && site !== 'all' ? site : undefined;
-    const rows = await this.reportSnapshots.listArtifacts(tenantId, selectedSite);
+    const rows = await this.reportSnapshots.listArtifacts(tenantId, selectedSite, allowedCameraIds);
     const data = [];
     for (const row of rows) {
       try {

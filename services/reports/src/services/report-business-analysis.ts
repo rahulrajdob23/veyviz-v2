@@ -210,11 +210,17 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
   })();
   await configTask;
   const areaPoints = new Map<string, Point[]>();
+  const areaConflicts = new Map<string, Set<number>>();
   const eligible = new Map(areas.filter(area => area.binding.enabled && area.binding.historyAnalyticsEnabled &&
     area.binding.measurementKind === 'occupancy' && area.binding.objectClass === 'person').map(area => [area.id, area]));
   let areaReadComplete = eligible.size === 0;
   if (eligible.size) {
-    let pages = 0; const seen = new Set<string>(), conflicts = new Set<string>();
+    let pages = 0; const seen = new Map<string, { key: string; areaId: string; at: number }>(), conflicts = new Set<string>();
+    const markConflict = (key: string, areaId: string, at: number) => {
+      conflicts.add(key);
+      const times = areaConflicts.get(areaId) ?? new Set<number>();
+      times.add(at); areaConflicts.set(areaId, times);
+    };
     const samples = new Map<string, Point & { areaId: string }>();
     try {
       let start = scope.from;
@@ -232,14 +238,15 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
             const at = isoTime(row?.observedAt);
             if (!row || !area || typeof row.changeId !== 'string' || !/^measurement-v2:[a-f0-9]{24}$/.test(row.changeId) || row.siteId !== scope.siteId || row.cameraId !== area.camera.registryId ||
                 row.calibrationVersion !== area.projection.calibrationVersion || row.objectClass !== 'person' || !count(row.count) ||
-                !Number.isFinite(at) || at < start || at >= end || row.observationConflict !== false) {
+                !Number.isFinite(at) || at < start || at >= end || (row.observationConflict !== false && row.observationConflict !== true)) {
               limitations.add(tr('Legacy, conflicting or unverified area observations were excluded.', 'تم استبعاد ملاحظات مناطق قديمة أو متعارضة أو غير موثقة.')); continue;
             }
             const key = `${area.id}\0${at}`;
-            if (seen.has(row.changeId)) { conflicts.add(key); limitations.add(tr('Repeated history records were excluded.', 'تم استبعاد سجلات التاريخ المكررة.')); continue; }
-            seen.add(row.changeId);
+            if (seen.has(row.changeId)) { const first = seen.get(row.changeId)!; markConflict(first.key, first.areaId, first.at); markConflict(key, area.id, at); limitations.add(tr('Repeated history records were excluded.', 'تم استبعاد سجلات التاريخ المكررة.')); continue; }
+            seen.set(row.changeId, { key, areaId: area.id, at });
+            if (row.observationConflict === true) { markConflict(key, area.id, at); limitations.add(tr('Legacy, conflicting or unverified area observations were excluded.', 'تم استبعاد ملاحظات مناطق قديمة أو متعارضة أو غير موثقة.')); continue; }
             const previous = samples.get(key);
-            if (previous && previous.value !== row.count) { conflicts.add(key); continue; }
+            if (previous && previous.value !== row.count) { markConflict(key, area.id, at); limitations.add(tr('Legacy, conflicting or unverified area observations were excluded.', 'تم استبعاد ملاحظات مناطق قديمة أو متعارضة أو غير موثقة.')); continue; }
             if (!previous) samples.set(key, { id: row.changeId, at, value: row.count, areaId: area.id });
           }
           if (!response.truncated) { windowComplete = true; break; }
@@ -315,6 +322,23 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
         'تم حفظ إصدار الربط الحالي خلال فترة التقرير؛ ولم يثبت اتساق الإعدادات التاريخية.'));
     }
     observedSection(section, areaPoints.get(area.id) ?? [], area.binding.freshnessThresholdSeconds * 1_000);
+    const conflictTimes = [...(areaConflicts.get(area.id) ?? [])].sort((a, b) => a - b);
+    if (conflictTimes.length) {
+      const points = (areaPoints.get(area.id) ?? []).map(point => point.at).sort((a, b) => a - b);
+      let next = 0;
+      const intervals = conflictTimes.map(from => {
+        while (next < points.length && points[next] <= from) next++;
+        return { from, to: points[next] ?? scope.to };
+      });
+      const missing = [...(section.coverage.missingPeriods ?? []), ...intervals].sort((a, b) => a.from - b.from);
+      const merged: Array<{ from: number; to: number }> = [];
+      for (const interval of missing) {
+        const last = merged.at(-1);
+        if (last && interval.from <= last.to) last.to = Math.max(last.to, interval.to);
+        else merged.push({ ...interval });
+      }
+      section.coverage.missingPeriods = merged.slice(0, 1_000);
+    }
     if (!areaReadComplete && supported) section.coverage.statement += tr(' The owner read was truncated.', ' تم اختصار قراءة المصدر.');
     result.sections.push(section);
   }
@@ -327,20 +351,20 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
     tr('How did the whole-site people estimate change?', 'كيف تغير تقدير الأشخاص في الموقع بالكامل؟'),
     tr('Qualified whole-site estimate observations were unavailable; area counts were not added together.', 'ملاحظات تقدير الموقع بالكامل غير متاحة؛ ولم تُجمع أعداد المناطق معاً.'));
   if (site) {
-    const values = new Map<number, number>(); const conflicts = new Set<number>(), nulls = new Set<number>();
+    const values = new Map<number, number>(); const conflicts = new Set<number>();
     for (const value of site.points as unknown[]) {
       const row = record(value), at = isoTime(row?.observedAt);
       if (!row || !Number.isFinite(at) || at < scope.from || at >= scope.to || (row.value !== null && !count(row.value))) {
         limitations.add(tr('Invalid or out-of-window site estimates were excluded.', 'تم استبعاد تقديرات موقع غير صالحة أو خارج الفترة.')); continue;
       }
-      if (row.value === null) { conflicts.add(at); nulls.add(at); continue; }
+      if (row.value === null) { conflicts.add(at); continue; }
       if (values.has(at) && values.get(at) !== row.value) conflicts.add(at);
       else values.set(at, row.value as number);
     }
     siteSection.configured = 'configured';
     observedSection(siteSection, [...values].filter(([at]) => !conflicts.has(at)).map(([at, value]) => ({ id: `site-estimate:${at}`, at, value })));
-    const times = [...new Set([...values.keys(), ...nulls])].sort((a, b) => a - b);
-    siteSection.coverage.missingPeriods = times.filter(at => nulls.has(at)).map(at => ({ from: at,
+    const times = [...new Set([...values.keys(), ...conflicts])].sort((a, b) => a - b);
+    siteSection.coverage.missingPeriods = times.filter(at => conflicts.has(at)).map(at => ({ from: at,
       to: times.find(next => next > at) ?? scope.to })).filter(period => period.from < period.to).slice(0, 1_000);
     if (site.truncated) siteSection.coverage.statement += tr(' The owner shortened or sampled this history; full-window coverage is not established.', ' قام المصدر بتقصير السجل أو أخذ عينات منه؛ لم تثبت تغطية الفترة بالكامل.');
     result.syntheticTestData ||= isTestReplay(site.current);

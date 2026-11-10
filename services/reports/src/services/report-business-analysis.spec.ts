@@ -145,6 +145,41 @@ it('exhausts area cursors and rejects repeated/conflicting observations without 
   expect(area.comparison?.status).toBe('unavailable');
 });
 
+it('excludes both observations when a change identity repeats at different times', async () => {
+  const read = owners({ areaPages: [areaPage([observation('duplicate', 10, 100)], { truncated: true, nextCursor: 'cursor_a' }),
+    areaPage([observation('duplicate', 20, 200), observation('valid', 30, 0)])] });
+  const result = await readReportBusinessAnalysis(input(), read);
+  const area = result.sections.find(section => section.id === areaId)!;
+  expect(area.metrics.find(metric => metric.label === 'Retained samples')?.value).toBe('1');
+  expect(area.metrics.find(metric => metric.label === 'Highest observed')?.value).toBe('0');
+  expect(result.limitations.join(' ')).toContain('Repeated history records were excluded');
+});
+
+it('reports conflicting values for one area timestamp as excluded', async () => {
+  const read = owners({ areaPages: [areaPage([observation('first', 10, 100),
+    observation('second', 10, 200), observation('valid', 20, 0)])] });
+  const result = await readReportBusinessAnalysis(input(), read);
+  const area = result.sections.find(section => section.id === areaId)!;
+  expect(area.metrics.find(metric => metric.label === 'Highest observed')?.value).toBe('0');
+  expect(result.limitations.join(' ')).toContain('conflicting or unverified area observations were excluded');
+});
+
+it('marks only conflicting area intervals unknown through the next trusted sample or window end', async () => {
+  const config = projection();
+  config.data.bindings[0].freshnessThresholdSeconds = 7_200;
+  const read = owners({ config, areaPages: [areaPage([observation('before', 5, 3),
+    observation('first', 10, 100), observation('second', 10, 200), observation('valid', 20, 0),
+    observation('owner-conflict', 30, 5, { observationConflict: true })])] });
+  const result = await readReportBusinessAnalysis(input(), read);
+  const area = result.sections.find(section => section.id === areaId)!;
+  expect(area.coverage.missingPeriods).toEqual([
+    { from: from + 10 * 60_000, to: from + 20 * 60_000 },
+    { from: from + 30 * 60_000, to },
+  ]);
+  expect(area.metrics.find(metric => metric.label === 'Retained samples')?.value).toBe('2');
+  expect(area.metrics.find(metric => metric.label === 'Lowest observed')?.value).toBe('0');
+});
+
 it('marks cursor repetition and unknown periods explicitly instead of claiming full-window coverage', async () => {
   const read = owners({ areaPages: [areaPage([observation('one', 10, 10)], { truncated: true, nextCursor: 'cursor_a' }),
     areaPage([observation('two', 20, 20)], { truncated: true, nextCursor: 'cursor_a' })] });
@@ -164,6 +199,18 @@ it('keeps qualified site estimates separate from areas and retains null gaps and
   expect(section.coverage.missingPeriods).toEqual([{ from: from + 10 * 60_000, to: from + 20 * 60_000 }]);
   expect(section.coverage.statement).toContain('shortened or sampled');
   expect(section.comparison?.status).toBe('unavailable');
+});
+
+it('marks conflicting site samples unknown until the next observation without discarding zero', async () => {
+  const at = (minutes: number) => new Date(from + minutes * 60_000).toISOString();
+  const site = siteHistory([{ observedAt: at(5), value: 0 },
+    { observedAt: at(10), value: 10 }, { observedAt: at(10), value: 20 },
+    { observedAt: at(20), value: 30 }]);
+  const result = await readReportBusinessAnalysis(input(), owners({ site }));
+  const section = result.sections.find(row => row.id === 'site-people-estimate')!;
+  expect(section.coverage.missingPeriods).toEqual([{ from: from + 10 * 60_000, to: from + 20 * 60_000 }]);
+  expect(section.metrics.find(metric => metric.label === 'Lowest observed')?.value).toBe('0');
+  expect(section.metrics.find(metric => metric.label === 'Retained samples')?.value).toBe('2');
 });
 
 it('rejects cross-tenant whole-site history', async () => {
