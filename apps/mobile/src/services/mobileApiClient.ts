@@ -43,6 +43,7 @@ const CANONICAL_API_ROOTS = new Set([
   'iam',
   'lpr',
   'media',
+  'operations-ledger',
   'recordings',
   'sites',
   'zones',
@@ -61,6 +62,7 @@ const SENSITIVE_API_ROOTS = new Set([
   'iam',
   'lpr',
   'media',
+  'operations-ledger',
   'recordings',
 ]);
 const OFFLINE_METADATA_PATHS = new Set([
@@ -114,6 +116,10 @@ export class MobileApiClient {
     }
 
     const method = options.method ?? 'GET';
+    if (decodePathSegment(pathnameFrom(canonicalPath).split('/')[2] ?? '') === 'operations-ledger') {
+      const permitted = canonicalPath === '/api/operations-ledger/v2/incidents/task-status' && method === 'POST';
+      if (!permitted) return validationFailure('This Ledger operation is unavailable on mobile.');
+    }
     const recordingDelete = method === 'DELETE' && /^\/api\/mobile\/v1\/recordings\/[^/?#]+$/.test(canonicalPath);
     if (options.idempotencyKey !== undefined && (!recordingDelete || typeof options.idempotencyKey !== 'string' || !/^[\x21-\x7e]{1,128}$/.test(options.idempotencyKey))) {
       return validationFailure('An idempotency key is supported only for a canonical recording deletion.');

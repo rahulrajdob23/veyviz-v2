@@ -1,11 +1,14 @@
 import { useAppLanguage } from '../i18n';
 import { useTranslation } from 'react-i18next';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
-import type { MobileIncidentQuery } from '../../services/veyvizPorts';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
+import { AppState, ScrollView, Text, View } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
+import type { MobileIncidentQuery, MobileStaffResponse } from '../../services/veyvizPorts';
 import { AppShell, LoadMoreFooter, ResourceBoundary, SecondaryButton, TextField } from '../design-system/components';
 import { useServices } from '../state/ServicesContext';
 import { useResource } from '../state/useResource';
+import { resolveAccess } from '../state/accessResolution';
 import { useScope } from '../state/ScopeContext';
 import { readString } from '../state/records';
 import { usePagedVisits } from '../insights/usePagedVisits';
@@ -100,15 +103,76 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
         {policy.unavailable ? <Text style={{ color: theme.color.text2 }}>{t('policyResultUnavailable')}</Text> : null}
         {policy.results.map(result => <View key={result.decisionId} style={{ gap: theme.spacing.sm }}>
           <Text style={{ color: theme.color.text }}>{t('policyResultName', { name: result.policyName })}</Text>
+          {result.severity && <Text style={{ color: theme.color.text2 }}>{t('policyResponseSeverity', { severity: t(`policySeverity_${result.severity}`) })}</Text>}
+          {result.notification && <Text style={{ color: theme.color.text2 }}>{t('policyNotificationStatus', { occasion: t(`policyOccasion_${result.notification.occasion}`), status: t(`policyNotification_${result.notification.status}`) })}</Text>}
           <Text style={{ color: theme.color.text2 }}>{t(result.ownerDecision ? 'policyDecisionTime' : 'policyResponseTime', { time: new Date(result.occurredAt).toLocaleString(locale) })}</Text>
           {result.facts.map(fact => <View key={fact.id}>
             <Text style={{ color: theme.color.text2 }}>{t(fact.assurance ? 'policySourceTime' : 'policyLegacySourceTime', { name: fact.eventName, time: new Date(fact.sourceAt).toLocaleString(locale) })}</Text>
+            {fact.originalSeverity && <Text style={{ color: theme.color.text2 }}>{t('policyOriginalSeverity', { severity: t(`policySeverity_${fact.originalSeverity}`) })}</Text>}
             <Text style={{ color: theme.color.text2 }}>{t(fact.assurance === 'producer_reported_unverified' ? 'policyTimeUnverified' : fact.assurance === 'producer_reported_bounded' ? 'policyTimeBounded' : 'policyTimeAssuranceMissing')}</Text>
           </View>)}
         </View>)}
+        <IncidentStaffStatus incidentId={incidentId} siteId={readString(incident, 'siteId')} cameraId={readString(incident, 'cameraId')} />
         <Text style={{ color: theme.color.text2 }}>{t('incidentEvidenceHint')}</Text>
         {incident.sourceEvents.map((event, index) => <SecondaryButton key={event.id} label={index === 0 ? t('openDetection') : t('openDetectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) })} onPress={() => onOpenEvent(event.id)} />)}
       </View>; }}
     </ResourceBoundary>
   </ScrollView></AppShell>;
+}
+
+function IncidentStaffStatus({ incidentId, siteId, cameraId }: { incidentId: string; siteId: string | null; cameraId: string | null }) {
+  const { t } = useTranslation('alerts'); const services = useServices(); const { scope, scopeReady, scopeGeneration } = useScope(); const theme = useTheme();
+  const navigation = React.useContext(NavigationContext);
+  const session = services.session;
+  const allowed = Boolean(scopeReady && services.access?.accessRevision && siteId && cameraId && session.accessToken?.trim() && session.tenantId?.trim() && session.principalId?.trim() && session.sessionId?.trim() &&
+    (scope.kind === 'all-sites' || scope.siteId === siteId) &&
+    ['alerts.alerts.read', 'operations.ledger.read', 'operations.events.review'].every(permission => services.access.can?.(permission, cameraId)));
+  const authority = JSON.stringify([session.tenantId, session.principalId, session.sessionId, services.access?.accessRevision, scopeGeneration, scope.kind, scope.kind === 'site' ? scope.siteId : '', incidentId, siteId, cameraId, allowed]);
+  const life = useRef({ authority, generation: 0 });
+  if (life.current.authority !== authority) life.current = { authority, generation: life.current.generation + 1 };
+  const key = JSON.stringify([authority, life.current.generation]); const current = useRef(key); current.current = key;
+  const request = useRef<AbortController | null>(null); const command = useRef<{ key: string; id: string } | null>(null);
+  const [state, setState] = useState<{ key: string; pending?: boolean; result?: MobileStaffResponse; observedAt?: number } | null>(null);
+  const [foreground, setForeground] = useState(() => AppState.currentState == null || AppState.currentState === 'active');
+  const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
+  useEffect(() => () => request.current?.abort(), [key]);
+  useEffect(() => {
+    const clear = () => { request.current?.abort(); request.current = null; setState(null); };
+    const app = AppState.addEventListener('change', next => { setForeground(next === 'active'); if (next !== 'active') clear(); });
+    const blur = navigation?.addListener('blur', () => { setFocused(false); clear(); });
+    const focus = navigation?.addListener('focus', () => setFocused(true));
+    return () => { app.remove(); blur?.(); focus?.(); };
+  }, [navigation]);
+  const visible = state?.key === key ? state : null;
+  async function read() {
+    if (!allowed || !foreground || !focused || !siteId || !cameraId || visible?.pending) return;
+    const requestKey = key, requestedSiteId = siteId, requestedCameraId = cameraId, controller = new AbortController(); request.current?.abort(); request.current = controller;
+    setState({ key: requestKey, pending: true });
+    try {
+      if (command.current?.key !== requestKey) command.current = { key: requestKey, id: Crypto.randomUUID() };
+      const commandId = command.current.id;
+      const currentAuthority = async () => {
+        const readback = await services.api.me(session, controller.signal);
+        if (!readback.ok || controller.signal.aborted || current.current !== requestKey || readback.data.principalType !== 'user' ||
+          !Array.isArray(readback.data.principalIds) || !readback.data.principalIds.includes(session.principalId!.trim())) return false;
+        const fresh = resolveAccess(readback.data);
+        return fresh.accessRevision === services.access.accessRevision &&
+          ['alerts.alerts.read', 'operations.ledger.read', 'operations.events.review'].every(permission => fresh.can?.(permission, requestedCameraId));
+      };
+      if (!await currentAuthority()) { if (!controller.signal.aborted && current.current === requestKey) setState({key:requestKey,result:{available:false}}); return; }
+      const result = await services.api.getIncidentStaffResponse(session, { incidentId, siteId: requestedSiteId, cameraId: requestedCameraId, commandId }, controller.signal);
+      if (!await currentAuthority()) { if (!controller.signal.aborted && current.current === requestKey) setState({key:requestKey,result:{available:false}}); return; }
+      if (!controller.signal.aborted && current.current === requestKey) setState({ key: requestKey, result: result.ok ? result.data : { available: false }, observedAt: Date.now() });
+    } catch { if (!controller.signal.aborted && current.current === requestKey) setState({ key: requestKey, result: { available: false } }); }
+  }
+  if (!allowed) return null;
+  return <View style={{ gap: theme.spacing.sm }}>
+    <SecondaryButton label={t('staffResponseRead')} onPress={() => void read()} disabled={!foreground || !focused || Boolean(visible?.pending)} />
+    {visible?.pending ? <Text style={{ color: theme.color.text2 }}>{t('staffResponseLoading')}</Text> : null}
+    {visible?.result && !visible.result.available ? <Text style={{ color: theme.color.text2 }}>{t('staffResponseUnavailable')}</Text> : null}
+    {visible?.result?.available ? <>
+      <Text style={{ color: theme.color.text2 }}>{t('staffResponseAsOf', { time: new Date(visible.observedAt!).toLocaleTimeString() })}</Text>
+      <Text style={{ color: theme.color.text2 }}>{t(`staffResponseState_${visible.result.state}`)}</Text>
+    </> : null}
+  </View>;
 }

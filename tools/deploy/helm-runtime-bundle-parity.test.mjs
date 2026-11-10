@@ -98,6 +98,7 @@ test('generic I3 gates render only Alerts config and rollout checksum in both ca
     fs.writeFileSync(pkiPath, fixture);
     const gates = {
       'i3-generic-point-path-qualified': 'I3_GENERIC_POINT_PATH_QUALIFIED',
+      'i3-generic-ordered-path-qualified': 'I3_GENERIC_ORDERED_PATH_QUALIFIED',
       'i3-generic-initial-effect-path-qualified': 'I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED',
     };
     const override = path.join(directory, 'flags.json');
@@ -122,7 +123,7 @@ test('generic I3 gates render only Alerts config and rollout checksum in both ca
       assert.ok(alertsConfig);
       for (const key of Object.values(gates)) assert.equal(alertsConfig.data[key], 'false');
       assert.deepEqual(documents(profile, { connectedRelease: Object.fromEntries(Object.keys(gates).map(key => [key, 'false'])) }), held);
-      for (const enabled of [[Object.keys(gates)[0]], [Object.keys(gates)[1]], Object.keys(gates)]) {
+      for (const enabled of [...Object.keys(gates).map(key => [key]), Object.keys(gates)]) {
         const actual = documents(profile, { connectedRelease: Object.fromEntries(enabled.map(key => [key, 'true'])) });
         const expected = structuredClone(held);
         const touched = [];

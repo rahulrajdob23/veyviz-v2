@@ -20,6 +20,7 @@ let mockPage: Array<{ id: string; site?: string; name: string; zoneLabel?: strin
   { id: 'b', name: 'Private' },
 ];
 let mockPageUnavailable = false;
+jest.mock('./supervision-incidents', () => ({ SupervisionIncidents: ({cameraId}: {cameraId: string}) => <p>Incident queue {cameraId}</p> }));
 jest.mock('@/components/live/live-grid', () => ({ LiveGrid: (props: { allowedCameraIds: readonly string[]; requiredSiteId: string; renderCurrentPage: (rows: typeof mockPage) => React.ReactNode }) => {
   mockGrid(props);
   const rows = mockPage.filter(camera => props.allowedCameraIds.includes(camera.id) && camera.site === props.requiredSiteId);
@@ -32,7 +33,7 @@ it('shows only configured authorized labels and conceals live content on access 
     await act(async () => root.render(<SupervisionLive cameraIds={['a']} siteId="site" />));
     expect(mockGrid).toHaveBeenLastCalledWith(expect.objectContaining({ allowedCameraIds: ['a'], requiredSiteId: 'site', renderCurrentPage: expect.any(Function) }));
     expect(host.textContent).toContain('Entrance'); expect(host.textContent).toContain('Lobby'); expect(host.textContent).not.toContain('Private');
-    expect(host.textContent).toContain('Last frame'); expect(host.textContent).toContain('last human confirmation are unavailable');
+    expect(host.textContent).toContain('Source-reported last frame'); expect(host.textContent).toContain('last human confirmation are unavailable');
     expect(host.textContent).toContain('Review existing incidents');
     mockAllowed = false; await act(async () => root.render(<SupervisionLive cameraIds={['a']} siteId="site" />));
     expect(host.textContent).toContain('Live view is unavailable'); expect(host.textContent).not.toContain('Entrance'); expect(host.textContent).not.toContain('Live tiles');
@@ -52,6 +53,7 @@ it('keeps reporting on the current authorized page and hides it while the page i
   try {
     mockPage = [{ id: 'a', site: 'site', name: 'Entrance' }];
     await act(async () => root.render(<SupervisionLive cameraIds={['a', 'c']} siteId="site" />));
+    expect(host.textContent).toContain('Source-reported last frame: unavailable');
     expect(host.textContent).toContain('Entrance'); expect(host.textContent).not.toContain('Loading bay');
     mockPageUnavailable = true;
     await act(async () => root.render(<SupervisionLive cameraIds={['a', 'c']} siteId="site" />));
@@ -107,4 +109,17 @@ it.each([403, 404])('keeps an owner-denied manual case unavailable in supervisio
     expect(fetchMock).toHaveBeenCalledTimes(1); expect(responseBody).not.toHaveBeenCalled(); expect(mockPush).not.toHaveBeenCalled();
     expect(host.textContent).toContain('The report could not be confirmed'); expect(host.textContent).not.toContain('foreign-incident');
   } finally { await act(async () => root.unmount()); fetchMock.mockReset(); mockPush.mockReset(); if (oldUuid) Object.defineProperty(globalThis.crypto, 'randomUUID', oldUuid); else delete (globalThis.crypto as Partial<Crypto>).randomUUID; }
+});
+
+it('opens the actual incident owner only for a currently visible configured camera', async () => {
+  const previous = mockPage; const host = document.createElement('div'); const root = createRoot(host);
+  try {
+    mockPage = [{ id: 'camera & a', site: 'site & a', name: 'Entrance' }, { id: 'other', site: 'site & a', name: 'Private' }];
+    await act(async () => root.render(<SupervisionLive cameraIds={['camera & a']} siteId="site & a" />));
+    const link = Array.from(host.querySelectorAll('a')).find(a => a.textContent === 'Incidents for this camera');
+    expect(link?.getAttribute('href')).toBe('/alerts?siteId=site+%26+a&cameraId=camera+%26+a');
+    expect(host.textContent).toContain('Incident queue camera & a'); expect(host.textContent).not.toContain('Private');
+    mockPageUnavailable = true; await act(async () => root.render(<SupervisionLive cameraIds={['camera & a']} siteId="site & a" />));
+    expect(host.textContent).not.toContain('Incident queue'); expect(host.textContent).not.toContain('Incidents for this camera');
+  } finally { mockPageUnavailable = false; mockPage = previous; await act(async () => root.unmount()); }
 });

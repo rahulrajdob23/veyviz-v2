@@ -8,11 +8,11 @@ import * as policy from '@/components/alerts/response-policy/response-policy-cli
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
-let granted = true;
+let granted = true; let mockSiteReady = true; let mockSiteId = 'site';
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: { tenant: 'tenant' } }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'tenant:actor' }));
-jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: 'site', ready: true }) }));
+jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: mockSiteId, ready: mockSiteReady }) }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['admin'], permissions: granted ? ['topology.supervision.read', 'topology.supervision.configure', 'alerts.response_policies.read', 'operations.rules.write'] : [], scopedPermissions: [] }, loading: false, error: null }) }));
 jest.mock('@/components/alerts/response-policy/response-policy-camera-workspace', () => ({ ...jest.requireActual('@/components/alerts/response-policy/response-policy-camera-workspace'), describeCameraPolicy: () => ({ label: 'Entrance policy' }) }));
 jest.mock('@/components/alerts/response-policy/response-policy-client', () => ({ listPolicies: jest.fn(), listPolicyCameras: jest.fn(), readPolicy: jest.fn(), readPolicyCatalog: jest.fn() }));
@@ -40,7 +40,7 @@ let uuid = 0;
 afterEach(() => { if (uuidDescriptor) Object.defineProperty(globalThis.crypto, 'randomUUID', uuidDescriptor); else delete (globalThis.crypto as Partial<Crypto>).randomUUID; });
 beforeEach(() => {
   uuid = 0; Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `id-${++uuid}` });
-  granted = true; jest.clearAllMocks();
+  granted = true; mockSiteReady = true; mockSiteId = 'site'; jest.clearAllMocks();
   jest.mocked(policy.listPolicyCameras).mockResolvedValue({ data: { items: [camera], nextCursor: null }, runtimeAvailable: false });
   jest.mocked(policy.readPolicyCatalog).mockResolvedValue({ data: { camera, drawings: [drawing] }, runtimeAvailable: false } as never);
   jest.mocked(policy.listPolicies).mockResolvedValue({ data: { policies: [{ policyId: 'policy', tenantId: 'tenant', location: { kind: 'drawing', id: 'drawing', revision: 'revision', siteId: 'site' } }], nextCursor: '' }, runtimeAvailable: false } as never);
@@ -232,4 +232,17 @@ it('conceals a late policy page when access is revoked', async () => {
     await act(async()=>finish({data:{policies:[{policyId:'late',tenantId:'tenant'}],nextCursor:''},runtimeAvailable:false} as never));
     expect(host.textContent).toContain('unavailable'); expect(host.querySelector('option[value="late"]')).toBeNull();
   } finally { await act(async()=>root.unmount()); }
+});
+
+it('does not load a supervision workspace while all-sites authority is unresolved', async () => {
+  mockSiteId = 'all'; mockSiteReady = false;
+  const host = document.createElement('div'); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<SupervisionWorkspace />));
+    expect(api.listConfigurations).not.toHaveBeenCalled(); expect(policy.listPolicyCameras).not.toHaveBeenCalled();
+    mockSiteReady = true; await act(async () => root.render(<SupervisionWorkspace />));
+    expect(api.listConfigurations).toHaveBeenCalled();
+    mockSiteReady = false; await act(async () => root.render(<SupervisionWorkspace />));
+    expect(host.textContent).not.toContain('Scoped live view');
+  } finally { await act(async () => root.unmount()); }
 });

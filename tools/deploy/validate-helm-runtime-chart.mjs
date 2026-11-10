@@ -260,6 +260,42 @@ export function validateMeasurementOwnerBindings(documents, targetTfvars = null)
   return issues;
 }
 
+// Check actual rendered isolation, not a presumed cluster-wide egress policy.
+export function validateOrderedProducerTimeTransport(documents) {
+  const config = documents.find(d => d?.kind === 'ConfigMap' && d?.metadata?.name === 'alerts-service-config')?.data;
+  if (config?.I3_GENERIC_ORDERED_PATH_QUALIFIED !== 'true') return [];
+  const issues = [];
+  const alerts = documents.find(d => d?.kind === 'Deployment' && d?.metadata?.name === 'alerts-service')?.spec?.template;
+  const pod = alerts?.spec, labels = alerts?.metadata?.labels ?? {};
+  const container = pod?.containers?.find(c => c.name === 'alerts-service');
+  if (config.DEVICE_IDENTITY_SERVICE_HOST !== 'device-identity-service' || config.DEVICE_IDENTITY_SERVICE_PORT !== '7012' || config.DEVICE_IDENTITY_SERVICE_TLS_ENABLED !== 'true' || container?.env?.find(v => v.name === 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE')?.value !== '/run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN') issues.push('ORDERED_PRODUCER_TIME_OWNER_TRANSPORT_REQUIRED');
+  const caMount = container?.volumeMounts?.find(v => v.name === 'internal-http-pki');
+  const caVolume = pod?.volumes?.find(v => v.name === 'internal-http-pki');
+  const items = caVolume?.secret?.items;
+  if (caMount?.mountPath !== '/run/internal-http-pki' || caMount?.readOnly !== true || !caVolume?.secret?.secretName ||
+      (items && !items.some(item => item.path === 'internal-http-ca.crt' && item.key === 'internal-http-ca.crt')) ||
+      (config.INTERNAL_SERVICE_CA_CERT_FILE && config.INTERNAL_SERVICE_CA_CERT_FILE !== '/run/internal-http-pki/internal-http-ca.crt'))
+    issues.push('ORDERED_PRODUCER_TIME_CA_REQUIRED');
+  const policies = documents.filter(d => d?.kind === 'NetworkPolicy');
+  const ingress = policies.find(d => d?.metadata?.name === 'device-identity-ingress-from-alerts-producer-time');
+  if (!labelsContain(ingress?.spec?.podSelector?.matchLabels, { 'app.kubernetes.io/name': 'device-identity-service', 'app.kubernetes.io/part-of': 'veyviz-hub', 'veyviz.io/service-pack': 'platform-core' }) ||
+      !allowsIngressFromPodLabelOnProtocolPort(ingress, { 'app.kubernetes.io/name': 'alerts-service', 'app.kubernetes.io/part-of': 'veyviz-hub', 'veyviz.io/service-pack': 'alerts' }, 7012, 'TCP'))
+    issues.push('ORDERED_PRODUCER_TIME_INGRESS_REQUIRED');
+  const selected = policies.filter(policy => {
+    const spec = policy?.spec, selector = spec?.podSelector;
+    if (!selector || !(spec?.policyTypes?.includes('Egress') || Array.isArray(spec?.egress))) return false;
+    // Expressions are conservatively treated as potentially selecting Alerts.
+    if (selector.matchExpressions?.length) return true;
+    return Object.entries(selector.matchLabels ?? {}).every(([key, value]) => labels[key] === value);
+  });
+  const exactEgress = policy => (policy.spec.egress ?? []).some(rule =>
+    (rule.to ?? []).some(target => !target.namespaceSelector && !target.ipBlock && labelsContain(target.podSelector?.matchLabels, { 'app.kubernetes.io/name': 'device-identity-service' })) &&
+    (rule.ports ?? []).some(port => Number(port.port) === 7012 && String(port.protocol ?? 'TCP').toUpperCase() === 'TCP'));
+  if (selected.length && !selected.some(exactEgress))
+    issues.push('ORDERED_PRODUCER_TIME_EGRESS_REQUIRED');
+  return issues;
+}
+
 export function analyzeRenderedManifests(
   text,
   { requireDigests = false, rejectPlaceholders = false, targetZoneCount = null, targetTfvars = null } = {},
@@ -283,6 +319,7 @@ export function analyzeRenderedManifests(
 
   issues.push(...validateTopologySpreadConstraints(documents, targetZoneCount));
   issues.push(...validateMeasurementOwnerBindings(documents, targetTfvars));
+  issues.push(...validateOrderedProducerTimeTransport(documents));
 
   const externalIngestWorkloads = documents.filter(
     (document) =>

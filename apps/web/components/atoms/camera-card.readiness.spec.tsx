@@ -31,7 +31,7 @@ jest.mock('@/components/webrtc/WebRTCPlayer', () => ({ __esModule: true, default
 const camera: LiveCamera = {
   id: 'registry-a', agentId: 'agent-a', cameraId: 'camera-a', name: 'Entrance', site: 'Site A',
   status: 'online', healthState: 'streaming', fps: 10, alertCount: 0,
-  streams: { sd: '', hd: '' }, rtspUrl: '',
+  streams: { sd: '', hd: '' },
 };
 
 let container: HTMLDivElement;

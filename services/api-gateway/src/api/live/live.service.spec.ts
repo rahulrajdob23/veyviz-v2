@@ -2,6 +2,7 @@ import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { of } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
 import { LiveService } from './live.service';
+import { MobileLiveService } from '../mobile/mobile-live.service';
 
 function baseUser(input?: Partial<RequestUser>): RequestUser {
   return {
@@ -538,6 +539,40 @@ describe('LiveService authorizeStreamAccess', () => {
         },
       ],
     );
+  });
+
+  it('removes upstream RTSP credentials from legacy, paged and mobile inventory even if projection reintroduces them', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const secret = 'rtsp://fake-user:fake-pass@fixture.invalid/source';
+    const row = { id: 'registry-a', agentId: 'agent-a', cameraId: 'camera-a', name: 'Entrance', status: 'online', rtspUrl: secret };
+    const project = jest.fn(async (_identity: unknown, cameras: Array<Record<string, unknown>>) =>
+      cameras.map(camera => ({ ...camera, rtspUrl: secret })));
+    const control = { identity: jest.fn().mockReturnValue({ tenantId: 'demo', ownerSubject: 'user-sub', principalType: 'user' }), project };
+    const service = new LiveService({} as never, undefined, control as never);
+    jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([row]);
+    (service as any).alertsClient = { send: jest.fn(() => of({ data: [row] })) };
+    (service as any).topologyClient = { send: jest.fn(() => of({ data: [] })) };
+    (service as any).incidentsClient = { send: jest.fn(() => of({ counts: [] })) };
+    const legacy = await service.listCameras('demo', baseUser(), undefined, { includeIncidentCounts: false });
+    const page = await service.listCameraPage('demo', baseUser(), undefined, { limit: 10, includeIncidentCounts: false });
+    const mobile = await new MobileLiveService(service, {} as never, {} as never).listCameras('demo', baseUser(), undefined);
+    expect(legacy[0]).toMatchObject({ id: 'registry-a', name: 'Entrance' });
+    expect(page.data[0]).toMatchObject({ id: 'registry-a', name: 'Entrance' });
+    expect((service as any).alertsClient.send).toHaveBeenCalledWith({ cmd: 'live.cameras' }, expect.objectContaining({
+      tenantId: 'demo', page: { limit: 10 }, authContext: expect.objectContaining({ permissionId: 'camera.streams.read' }),
+    }));
+    expect(mobile[0]).toMatchObject({ identity: { resourceId: 'registry-a', cameraId: 'camera-a' } });
+    expect(JSON.stringify({ legacy, page, mobile })).not.toContain(secret);
+    expect(legacy[0]).not.toHaveProperty('rtspUrl');
+    expect(page.data[0]).not.toHaveProperty('rtspUrl');
+    for (const [, cameras] of project.mock.calls) expect(cameras[0]).not.toHaveProperty('rtspUrl');
+    const noControl = new LiveService({} as never);
+    jest.spyOn(noControl, 'listAuthorizedCameras').mockResolvedValue([row]);
+    const direct = await noControl.listCameras('demo', baseUser(), undefined, { includeIncidentCounts: false });
+    expect(direct[0]).toMatchObject({ id: 'registry-a', name: 'Entrance' });
+    expect(direct[0]).not.toHaveProperty('rtspUrl');
+    expect(JSON.stringify(direct)).not.toContain(secret);
+    expect(row.rtspUrl).toBe(secret);
   });
 
   it('forwards selected siteId when listing live cameras', async () => {

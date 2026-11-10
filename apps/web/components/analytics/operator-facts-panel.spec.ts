@@ -75,7 +75,7 @@ describe('OperatorFactsPanel site total and selected areas', () => {
   let facts: OperatorSiteFacts;
   const render = async (props: Partial<React.ComponentProps<typeof OperatorFactsPanel>> = {}) => {
     await act(async () => root.render(React.createElement(OperatorFactsPanel, {
-      siteId: facts.siteId, facts, loading: false, error: null, ...props,
+      siteId: facts.siteId, facts, expectedTenantId: 'demo', loading: false, error: null, ...props,
     })));
   };
   const value = (id: string) => host.querySelector(`[data-testid="${id}"]`);
@@ -157,6 +157,14 @@ describe('OperatorFactsPanel site total and selected areas', () => {
     expect(host.textContent).toContain('Recorded through');
     await render({ facts: null, error: 'unavailable', recordedActivity: recorded(), expectedTenantId: 'other' });
     expect(value('recorded-crossing-counts')).toBeNull();
+  });
+  it('never displays a same-site owner reading when the current tenant is missing or different', async () => {
+    await render({ expectedTenantId: undefined });
+    expect(value('boundary-fact-site:demo-lobby-estimate')).toBeNull();
+    await render({ expectedTenantId: 'other' });
+    expect(value('boundary-fact-site:demo-lobby-estimate')).toBeNull();
+    await render({ expectedTenantId: 'demo' });
+    expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
   });
 
   it('shows one authoritative site total and asks for an area instead of rendering every count', async () => {

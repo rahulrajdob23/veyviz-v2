@@ -1,3 +1,4 @@
+import {IncidentTaskStatusV2BodySchema,IncidentTaskStatusV2ResultSchema} from '@veyviz/contracts/dist/incident-task-context-v1';
 import {OperationsLedgerIncidentTaskContextBodySchema,OperationsLedgerIncidentTaskContextResultSchema,type OperationsLedgerIncidentTaskContextBody} from './operations-ledger.schemas';
 import { StaffLabelReadResultSchema } from '@veyviz/contracts/dist/staff-label-read-v1';
 import { z } from 'zod';
@@ -178,6 +179,8 @@ export class OperationsLedgerService {
       { tenantId, allowedCameraIds, body: { ...query, actorId, actorRole } });
     const parsed = z.array(ManualGuestVisitSchema).max(query.limit).safeParse(result);
     if (!parsed.success || parsed.data.some(visit => visit.tenantId !== tenantId || visit.siteId !== query.siteId || visit.areaId !== query.areaId || visit.cameraRegistryId!==undefined&&!allowedCameraIds.includes(visit.cameraRegistryId))) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    const compareId = (left: string, right: string) => Buffer.compare(Buffer.from(left, 'utf8'), Buffer.from(right, 'utf8'));
+    if (parsed.data.some((visit, i) => (query.afterId !== undefined && compareId(visit.id, query.afterId) <= 0) || (i > 0 && compareId(parsed.data[i - 1].id, visit.id) >= 0))) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
     return parsed.data;
   }
 
@@ -409,6 +412,28 @@ export class OperationsLedgerService {
     if(!event||typeof cameraId!=='string'||!cameraId.trim()||cameraId!==cameraId.trim()||!allowed.includes(cameraId))return {available:false as const};
     const after=await scope();if(JSON.stringify(after)!==JSON.stringify(allowed))throw new ForbiddenException('Task authorization is unavailable.');
     return result.data;
+  }
+
+  async incidentTaskStatusV2(input:ScopedInput&{body:OperationsLedgerIncidentTaskContextBody}){
+    const body=IncidentTaskStatusV2BodySchema.parse(input.body),first=await this.incidentTaskContext({...input,body});
+    if(!first.available)return {available:false as const};
+    const roles=await this.taskRoles(input,first.eventId);
+    if(!roles||roles.unavailable||typeof roles.eventVersion!=='number'||!Number.isSafeInteger(roles.eventVersion)||roles.eventVersion<1||!roles.workflowId)return {available:false as const};
+    const ownerInput={tenantId:roles.tenantId,allowedCameraIds:roles.allowedCameraIds,body:{...body,actorId:roles.actor.actorId,roles:[...roles.roles].sort(),
+      expectedEventId:first.eventId,expectedRegistryId:roles.cameraId,expectedWorkflowId:roles.workflowId,expectedPolicyRevision:roles.policy.revision,expectedEventVersion:roles.eventVersion}};
+    const read=async()=>IncidentTaskStatusV2ResultSchema.parse(await this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.incidentTaskStatusV2,ownerInput));
+    const value=await read();if(!value.available)return value;
+    if(value.tenantId!==roles.tenantId||value.eventId!==first.eventId||value.registryId!==roles.cameraId||
+      value.task.eventVersion!==roles.eventVersion||value.task.workflowId!==roles.workflowId||value.expectedPolicyRevision!==roles.policy.revision)return {available:false as const};
+    const fresh=await this.taskRoles(input,first.eventId),link=await this.incidentTaskContext({...input,body});
+    if(!fresh||fresh.unavailable||!link.available||link.eventId!==first.eventId||fresh.cameraId!==roles.cameraId||fresh.eventVersion!==roles.eventVersion||
+      fresh.workflowId!==roles.workflowId||fresh.policy.revision!==roles.policy.revision||JSON.stringify([...fresh.roles].sort())!==JSON.stringify([...roles.roles].sort())||
+      JSON.stringify([...fresh.allowedCameraIds].sort())!==JSON.stringify([...roles.allowedCameraIds].sort()))return {available:false as const};
+    const after=await read(),finalRoles=await this.taskRoles(input,first.eventId),finalLink=await this.incidentTaskContext({...input,body});
+    if(!finalRoles||finalRoles.unavailable||!finalLink.available||finalLink.eventId!==first.eventId||finalRoles.cameraId!==roles.cameraId||finalRoles.eventVersion!==roles.eventVersion||
+      finalRoles.workflowId!==roles.workflowId||finalRoles.policy.revision!==roles.policy.revision||JSON.stringify([...finalRoles.roles].sort())!==JSON.stringify([...roles.roles].sort())||
+      JSON.stringify([...finalRoles.allowedCameraIds].sort())!==JSON.stringify([...roles.allowedCameraIds].sort()))return {available:false as const};
+    return JSON.stringify(after)===JSON.stringify(value)?value:{available:false as const};
   }
 
   async taskAction(input: ScopedInput & { eventId: string; body: OperationsLedgerTaskActionBody }) {

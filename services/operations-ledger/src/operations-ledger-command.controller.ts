@@ -80,6 +80,9 @@ export class OperationsLedgerCommandController {
     return this.delegate('operations.ledger.tasks.action.v1', payload);
   }
 
+  @MessagePattern({ cmd: 'operations.ledger.incidents.task-status.v2' })
+  incidentTaskStatusV2(@Payload() payload: unknown) {return this.delegate('operations.ledger.incidents.task-status.v2',payload);}
+
   @MessagePattern({ cmd: 'operations.ledger.incidents.task-context.v1' })
   incidentTaskContext(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.incidents.task-context.v1', payload);

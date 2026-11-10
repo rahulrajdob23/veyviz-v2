@@ -269,7 +269,7 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
   const t = useTranslations('analytics.operatorFacts');
   const isRtl = locale.toLowerCase().startsWith('ar');
   const delayed = Boolean(error) || loading;
-  const facts = receivedFacts?.siteId === siteId ? receivedFacts : null;
+  const facts = expectedTenantId && expectedTenantId.trim() === expectedTenantId && receivedFacts?.siteId === siteId && receivedFacts.tenantId === expectedTenantId ? receivedFacts : null;
 
   return (
     <section

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Request } from 'express';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { ResponsePolicySchema } from '@veyviz/contracts/dist/response-policy-v2';
+import { ResponsePolicySimulationV2Schema } from '@veyviz/contracts/dist/response-policy-simulation-v2';
 import { Tenant } from '../../auth/tenant.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -20,8 +21,9 @@ export const ResponsePolicyCatalogSchema = z.object({ registryId: ref }).strict(
 export const ResponsePolicyLookupSchema = z.object({ policyId: ref, revision: z.number().int().positive().safe().optional() }).strict();
 export const ResponsePolicySaveSchema = z.object({ policy: ResponsePolicySchema, expectedRevision: z.number().int().nonnegative().safe(), commandId: ref }).strict();
 export const ResponsePolicyWithdrawSchema = z.object({ expectedRevision: z.number().int().positive().safe() }).strict();
-export const ResponsePolicyPreviewSchema = z.object({ policy: ResponsePolicySchema, facts: z.array(z.unknown()).max(64), now: z.number().int().nonnegative().safe() }).strict()
-  .refine(value=>value.policy.schemaVersion!=='responsePolicyV2'||value.facts.length===0,{message:'V2 preview evidence unavailable',path:['facts']});
+export const ResponsePolicyPreviewSchema = z.object({ policy: ResponsePolicySchema, facts: z.array(z.unknown()).max(64), now: z.number().int().nonnegative().safe(), simulation: ResponsePolicySimulationV2Schema.optional() }).strict()
+  .refine(value=>value.policy.schemaVersion!=='responsePolicyV2'||value.facts.length===0,{message:'V2 preview evidence unavailable',path:['facts']})
+  .refine(value=>value.simulation===undefined||value.policy.schemaVersion==='responsePolicyV2',{message:'simulation requires V2 policy',path:['simulation']});
 
 type UserRequest = Request & { user?: RequestUser };
 const sourceIp = (req: UserRequest) => req.ip ?? req.socket?.remoteAddress;

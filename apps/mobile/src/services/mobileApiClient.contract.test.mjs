@@ -301,7 +301,27 @@ test('allows offline persistence only for safe canonical metadata', () => {
   assert.equal(client.canPersistOffline('/api/mobile/v1/sites'), true);
   assert.equal(client.canPersistOffline('/api/mobile/v1/alerts'), false);
   assert.equal(client.canPersistOffline('/api/alerts'), false);
+  assert.equal(client.canPersistOffline('/api/operations-ledger/exceptions/event-a'), false);
   assert.equal(client.canPersistOffline('/api/sites', 'POST'), false);
+});
+
+test('allows only the authenticated Ledger status operation without enabling unrelated roots or offline caching', async () => {
+  const Client=loadMobileApiClient(), calls=[];
+  const client=new Client({baseUrl:'https://hub.veyviz.com',accessToken:'human-test-token',fetchImpl:async (url,init)=>{calls.push({url:String(url),init});return new Response('{}',{status:200});}});
+  const response=await client.request('/api/operations-ledger/v2/incidents/task-status',{method:'POST',body:{incidentId:'incident-a',commandId:'command-a'},cacheableOffline:true});
+  assert.equal(response.ok,true); assert.equal(calls[0].init.headers.authorization,'Bearer human-test-token'); assert.equal(calls[0].init.headers['cache-control'],'no-store');
+  assert.equal(client.canPersistOffline('/api/operations-ledger/exceptions/event-a'),false);
+  const denied=await client.request('/api/operations-ledger-foreign/exceptions/event-a'); assert.equal(denied.ok,false); assert.equal(calls.length,1);
+  for (const [path,method] of [['/api/operations-ledger/v1/events/event-a/task-action','POST'], ['/api/operations-ledger/exceptions/event-a','GET'], ['/api/operations-ledger/v2/incidents/task-status?extra=1','POST'], ['/api/OPERATIONS-LEDGER/v2/incidents/task-status','POST'], ['/api/operations-ledger/v2/incidents/task-status','GET'], ['/api/operations-ledger/v1/incidents/task-context','POST']]) {
+    assert.equal((await client.request(path,{method})).ok,false); assert.equal(calls.length,1);
+  }
+});
+
+test('does not turn a denied Ledger owner response into a cached task result', async () => {
+  const Client=loadMobileApiClient(), client=new Client({baseUrl:'https://hub.veyviz.com',accessToken:'human-test-token',maxGetRetries:0,
+    fetchImpl:async()=>new Response(JSON.stringify({message:'Forbidden'}),{status:403})});
+  const result=await client.request('/api/operations-ledger/v2/incidents/task-status',{method:'POST',cacheableOffline:true});
+  assert.equal(result.ok,false); assert.equal(result.error.status,403); assert.equal(client.canPersistOffline('/api/operations-ledger/exceptions/event-a'),false);
 });
 
 test('aborts a request at the configured per-attempt timeout', async () => {

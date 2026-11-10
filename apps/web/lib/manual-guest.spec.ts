@@ -52,3 +52,11 @@ it('accepts only current camera source choices and an exact scoped saved label',
  jest.mocked(authenticatedFetch).mockResolvedValueOnce(response({label:'Visitor response'}));
  await expect(guestFollowUpLabel('scope','site','area','visit')).resolves.toEqual({label:'Visitor response'});
 });
+
+
+it('sends the exclusive visit cursor and rejects a repeated cursor row',async()=>{
+ const row={id:'visit:one',tenantId:'tenant',siteId:'site',areaId:'area',visitRef:`v_${'a'.repeat(32)}`,hostRef:null,expectedFrom:'2026-11-04T09:00:00.000Z',expectedUntil:'2026-11-04T10:00:00.000Z',state:'expected',version:1,updatedAt:'2026-11-04T09:00:00.000Z'};
+ jest.mocked(authenticatedFetch).mockResolvedValueOnce(response([row]));
+ await expect(guestVisits('scope','tenant','site','area',undefined,'visit:one')).rejects.toMatchObject({status:503});
+ expect(authenticatedFetch).toHaveBeenCalledWith('scope','/web-api/operations-ledger/visits?siteId=site&areaId=area&limit=100&afterId=visit%3Aone',expect.anything());
+});

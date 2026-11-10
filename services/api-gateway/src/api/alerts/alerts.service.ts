@@ -381,7 +381,7 @@ export class AlertsService {
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.withdraw.v1' }, withInternalToken({ policyId, expectedRevision, ...context })));
   }
 
-  async previewResponsePolicy(body: { policy: unknown; facts: unknown[]; now: number }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+  async previewResponsePolicy(body: { policy: unknown; facts: unknown[]; now: number; simulation?: unknown }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.preview.v1' }, withInternalToken({ ...body, ...context })));
   }

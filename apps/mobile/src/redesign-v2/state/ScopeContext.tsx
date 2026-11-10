@@ -32,6 +32,8 @@ const RAW_ALL_SITES: RawScope = { kind: 'all-sites' };
 
 type ScopeValue = {
   scope: Scope;
+  scopeReady: boolean;
+  scopeGeneration: number;
   setScope: (next: Scope) => void;
   // Plain words for why the app is showing something other than what the owner
   // last chose, or null when what is on screen is their own choice. A scope the
@@ -41,6 +43,8 @@ type ScopeValue = {
 
 const ScopeContext = createContext<ScopeValue>({
   scope: ALL_SITES,
+  scopeReady: false,
+  scopeGeneration: 0,
   setScope: () => undefined,
   scopeNotice: null,
 });
@@ -128,6 +132,13 @@ export function ScopeProvider({
   const services = useOptionalServices();
   const sites = services?.sites ?? [];
   const storageKey = storageKeyFor(services?.activeWorkspaceId ?? null, services?.session?.principalId?.trim() || null);
+  const principal = services?.session?.principalId?.trim(), sessionId = services?.session?.sessionId?.trim(), tenant = services?.session?.tenantId?.trim();
+  const authorityKey = services?.session?.accessToken?.trim() && principal && sessionId && tenant && tenant === services?.activeWorkspaceId ? JSON.stringify([storageKey, sessionId]) : '';
+  const lifetime = useRef({ authorityKey, generation: 0 });
+  if (lifetime.current.authorityKey !== authorityKey) lifetime.current = { authorityKey, generation: lifetime.current.generation + 1 };
+  const readinessKey = authorityKey ? JSON.stringify([authorityKey, lifetime.current.generation]) : '';
+  const [readyAuthority, setReadyAuthority] = useState('');
+  const [scopeGeneration, setScopeGeneration] = useState(0);
   const [stored, setStored] = useState(() => ({ storageKey, raw: primed.get(storageKey) ?? RAW_ALL_SITES }));
   // Never render another actor/workspace's held scope while the new storage read is pending.
   const raw = stored.storageKey === storageKey ? stored.raw : primed.get(storageKey) ?? RAW_ALL_SITES;
@@ -135,7 +146,7 @@ export function ScopeProvider({
   // storage read already in flight for that same launch - without this, the
   // read resolves a moment later and silently overwrites the choice the
   // owner just made with whatever (or nothing) was saved last time.
-  const chosenRef = useRef({ storageKey, chosen: false });
+  const chosenRef = useRef({ storageKey, readinessKey, chosen: false });
 
   // The choice used to be forgotten on every relaunch, so the owner re-picked
   // their site each time the app opened. Device-local only - the server has no
@@ -143,32 +154,37 @@ export function ScopeProvider({
   // another phone. Storage being unavailable simply leaves the default.
   useEffect(() => {
     // Child mount effects may already have supplied an explicit choice for this identity.
-    if (chosenRef.current.storageKey !== storageKey) chosenRef.current = { storageKey, chosen: false };
+    if (chosenRef.current.storageKey !== storageKey || chosenRef.current.readinessKey !== readinessKey) chosenRef.current = { storageKey, readinessKey, chosen: false };
     if (primed.has(storageKey)) {
       if (!chosenRef.current.chosen) setStored({ storageKey, raw: primed.get(storageKey)! });
-      return undefined;
+      if (!authorityKey) return undefined;
     }
     let cancelled = false;
     void createBiometricFlagStorage()
       .getItemAsync(storageKey)
       .then((value) => {
-        if (cancelled || chosenRef.current.storageKey !== storageKey || chosenRef.current.chosen) return;
+        if (cancelled || chosenRef.current.storageKey !== storageKey || chosenRef.current.readinessKey !== readinessKey || chosenRef.current.chosen) return;
         setStored({ storageKey, raw: storedScope(value) ?? RAW_ALL_SITES });
+        setScopeGeneration(value => value + 1);
+        if (readinessKey) setReadyAuthority(readinessKey);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [storageKey]);
+  }, [storageKey, readinessKey]);
 
   const setScope = useCallback(
     (next: Scope) => {
-      chosenRef.current = { storageKey, chosen: true };
+      chosenRef.current = { storageKey, readinessKey, chosen: true };
       const chosen: RawScope =
         next.kind === 'site'
           ? { kind: 'site', siteId: next.siteId, lastKnownName: next.siteName }
           : RAW_ALL_SITES;
       setStored({ storageKey, raw: chosen });
+      setScopeGeneration(value => value + 1);
+      if (readinessKey && (next.kind === 'all-sites' || sites.some(site => site.id === next.siteId))) setReadyAuthority(readinessKey);
+      else setReadyAuthority('');
       // Update an existing launch snapshot; an ordinary choice must not bypass the next storage read.
       if (primed.has(storageKey)) primed.set(storageKey, chosen);
       // The switch the owner just made must not wait on, or be undone by, a
@@ -177,7 +193,7 @@ export function ScopeProvider({
         .setItemAsync(storageKey, JSON.stringify(next))
         .catch(() => undefined);
     },
-    [storageKey],
+    [storageKey, readinessKey, sites],
   );
 
   // Deciding the owner has lost a site is a serious call: it widens every screen
@@ -221,7 +237,9 @@ export function ScopeProvider({
     };
   }, [raw, sites, sitesComplete, t]);
 
-  const value = useMemo(() => ({ scope, setScope, scopeNotice }), [scope, setScope, scopeNotice]);
+  const scopeReady = Boolean(readinessKey && readyAuthority === readinessKey && (raw.kind === 'all-sites' ||
+    (scope.kind === 'site' && scope.siteId === raw.siteId && sites.some(site => site.id === raw.siteId))));
+  const value = useMemo(() => ({ scope, setScope, scopeNotice, scopeReady, scopeGeneration }), [scope, setScope, scopeNotice, scopeReady, scopeGeneration]);
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
 }
 

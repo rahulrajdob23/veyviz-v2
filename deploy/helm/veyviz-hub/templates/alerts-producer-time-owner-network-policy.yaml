@@ -1,0 +1,26 @@
+{{- if and .Values.runtimeBundle.enabled (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "alerts")) "true") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "platform-core")) "true") }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: device-identity-ingress-from-alerts-producer-time
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: network-policy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: device-identity-service
+      app.kubernetes.io/part-of: veyviz-hub
+      veyviz.io/service-pack: platform-core
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+              app.kubernetes.io/part-of: veyviz-hub
+              veyviz.io/service-pack: alerts
+      ports:
+        - port: 7012
+          protocol: TCP
+{{- end }}

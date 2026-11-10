@@ -73,6 +73,15 @@ describe('manual guest Gateway facade',()=>{
     await expect(service.visitFollowUpBinding(input)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('forwards a visit cursor with freshly resolved read scope',async()=>{
+    const {service,send,objectAuth}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
+    send.mockReturnValue(of([]));
+    await expect(service.listVisits({tenantId:'tenant-a',user,query:{siteId:'site-a',areaId:'area-a',limit:100,afterId:'visit:one'}})).resolves.toEqual([]);
+    expect(objectAuth.resolveAllowedCameraIds).toHaveBeenCalledWith(expect.objectContaining({permissionId:'operations.ledger_visits.read',requireExplicitCameraIds:true}));
+    expect(send).toHaveBeenCalledWith({cmd:'operations.ledger.visits.list.v1'},expect.objectContaining({tenantId:'tenant-a',allowedCameraIds:['cam-a'],body:expect.objectContaining({siteId:'site-a',areaId:'area-a',limit:100,afterId:'visit:one'})}));
+    expect(ManualGuestListQuerySchema.safeParse({siteId:'site-a',areaId:'area-a',limit:'100',afterId:'visit:one',actorId:'forged'}).success).toBe(false);
+  });
+
   it('loads named choices with only visit-read scope and trusted human authority',async()=>{
     const {service,send,objectAuth}=fixture();process.env.INTERNAL_SERVICE_TOKEN='fixture-token';process.env.OPERATIONS_MANUAL_VISITS_ENABLED='true';
     const result={choices:[{siteId:'site-a',areaId:'area-a',label:'Front desk',cameraIds:['cam-a']}],hasMore:false,cameraBindingAvailable:true};

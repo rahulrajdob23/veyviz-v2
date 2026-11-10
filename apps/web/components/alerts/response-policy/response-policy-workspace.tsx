@@ -9,7 +9,9 @@ import { hasAccess } from '@/lib/access-control';
 import { ResponsePolicyEditor, ResponsePolicyV2Editor, type V2SourceChoice, type V2OwnerChoices, type V2SelectionValidation } from './response-policy-editor';
 import { readPolicyRouteChoices } from './response-policy-routes-client';
 import { readStaffFollowUpChoices } from './staff-follow-up-client';
-import { listPolicies, PolicyRequestError, previewPolicyWithoutEvents, previewHypotheticalOccurrence, previewHypotheticalOccurrences, readPolicy, savePolicy, type PolicyPreview } from './response-policy-client';
+import { ResponsePolicyV2Simulation } from './response-policy-v2-simulation';
+import type { ResponsePolicySimulationV2 } from '@veyviz/contracts/dist/response-policy-simulation-v2';
+import { listPolicies, PolicyRequestError, previewPolicyWithoutEvents, previewPolicySimulationV2, previewHypotheticalOccurrence, previewHypotheticalOccurrences, readPolicy, savePolicy, type PolicyPreview } from './response-policy-client';
 
 type Choices = Pick<ComponentProps<typeof ResponsePolicyEditor>, 'locations' | 'sources' | 'cameras' | 'routes' | 'notificationTypes'>;
 type V2Detail = { label: string; sources: V2SourceChoice[]; cameras: Array<{id: string; label: string}> };
@@ -26,10 +28,15 @@ function previewReason(code: string): string {
   switch (code) {
     case 'certified_coverage_unavailable': return 'Continuous coverage could not be confirmed.';
     case 'source_unknown': return 'The required source evidence is unavailable.';
+    case 'absence_pending': return 'Waiting for the response or the configured deadline.';
+    case 'negative_completeness_unavailable': return 'The deadline passed, but simulated coverage is not available.';
+    case 'absence_prevented': return 'The expected response occurred within the configured deadline.';
+    case 'absence_order_unproven': return 'The simulated response timing does not establish whether it was in time.';
     case 'sequence_order_unproven': return 'The order of the occurrences could not be confirmed.';
     case 'sequence_window_unproven': return 'The sequence timing could not be confirmed.';
     case 'policy_not_effective': return 'The policy is not effective at the preview time.';
     case 'prerequisite_unmet': return 'An earlier required stage has not been met.';
+    case 'nested_condition': return 'The simulated condition matched.';
     default: return 'The evaluator returned a result for this stage.';
   }
 }
@@ -270,15 +277,15 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
     if (!describeV2Policy?.(draft)) return;
     setCapability(null); setSelected(draft); setCreating(true); draftRef.current = null; attempt.current = null; setPreview(null);
   };
-  const runV2Preview = async (draft: ResponsePolicyV2) => {
+  const runV2Preview = async (draft: ResponsePolicyV2, simulation?: ResponsePolicySimulationV2, simulationNow?: number) => {
     if (!canRead || supported?.authority !== authorityVersion || !supported.schemas.includes('responsePolicyV2') || !selected || selected.schemaVersion !== 'responsePolicyV2' || inflight.current || attempt.current ||
       draft.policyId !== selected.policyId || draft.revision !== selected.revision || !ResponsePolicySchema.safeParse(draft).success) return;
     const generation = lifetime.current, serialized = JSON.stringify(draft), controller = new AbortController();
     previewAbort.current?.abort(); previewAbort.current = controller; inflight.current = true; setBusy(true); setPreview(null); setMessage('');
     try {
-      const result = await previewPolicyWithoutEvents(scope, draft, Date.now(), controller.signal);
+      const result = simulation ? await previewPolicySimulationV2(scope, draft, simulation, simulationNow!, controller.signal) : await previewPolicyWithoutEvents(scope, draft, Date.now(), controller.signal);
       if (!controller.signal.aborted && generation === lifetime.current && JSON.stringify(draftRef.current ?? selected) === serialized)
-        setPreview({draft: serialized, result: result.data, mode: 'empty'});
+        setPreview({draft: serialized, result: result.data, mode: simulation ? 'hypothetical' : 'empty'});
     } catch (error) {
       if (controller.signal.aborted || generation !== lifetime.current) return;
       if (error instanceof PolicyRequestError && [401, 403].includes(error.status)) { setDenied(true); setPolicies(null); }
@@ -342,8 +349,9 @@ function PolicyWorkspace({ scope, authority, canRead, canEdit, choices, policyLa
       scopeKey={scope} authorityKey={ownerKey} ownerChoices={v2Owners?.key === ownerKey ? v2Owners.choices : undefined} selectionValidation={v2Owners?.key === ownerKey ? v2Owners.validation : undefined} canEdit={canEdit && !busy && !conflict} pendingAction={attempt.current?.action}
       onDraftChange={draft => { draftRef.current = draft; setDraftGeneration(value => value + 1); setCapability(previous => previous?.policy === JSON.stringify(draft) && previous.authority === authorityVersion ? previous : null); if (!attempt.current) setMessage(''); previewAbort.current?.abort(); setPreview(null); }}
       onSave={draft => void save(draft, 'draft')} onPublish={!creating ? draft => void save(draft, 'published') : undefined} onPreview={draft => void runV2Preview(draft)} />}
-    {selected?.schemaVersion === 'responsePolicyV2' && preview && preview.draft === JSON.stringify(activeDraft) && <section aria-label="No-input preview">
-      <p>No test events supplied. Recipient counts are unavailable; no external effects were sent.</p>
+    {selected?.schemaVersion === 'responsePolicyV2' && activeDraft?.schemaVersion === 'responsePolicyV2' && v2Detail && <ResponsePolicyV2Simulation key={`${selected.policyId}:${selected.revision}`} policy={activeDraft} sources={v2Detail.sources} cameras={v2Detail.cameras} disabled={!canRead || busy || Boolean(attempt.current)} onChange={() => { previewAbort.current?.abort(); setPreview(null); }} onRun={(sample, now) => void runV2Preview(activeDraft, sample, now)} />}
+    {selected?.schemaVersion === 'responsePolicyV2' && preview && preview.draft === JSON.stringify(activeDraft) && <section aria-label={preview.mode === 'empty' ? 'No-input preview' : 'Simulated preview'}>
+      <p>{preview.mode === 'empty' ? 'No test events supplied.' : 'SIMULATED: sample occurrences are hypothetical and are not accepted source evidence.'} Recipient counts are unavailable; no external effects were sent.</p>
       {preview.result.reasons.length === 0 ? <p>No stage reasons were returned.</p> : <ul>{preview.result.reasons.map((reason, index) => <li key={index}>{reason.state} — {previewReason(reason.code)}</li>)}</ul>}
     </section>}
     {selected?.schemaVersion === 'responsePolicyV1' && editorChoices && visiblePolicies && !creating && <p>Configuration status: {selected.state === 'published' ? 'Published' : selected.state === 'preview' ? 'Preview' : 'Draft'}</p>}

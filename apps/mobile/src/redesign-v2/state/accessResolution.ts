@@ -3,6 +3,7 @@ import { readRows } from './records';
 
 export type ResolvedAccess = {
   granted: CapabilityName[];
+  accessRevision?: string;
   canAcknowledge: boolean;
   canTriage: boolean;
   can?: (permission: string, cameraId?: string) => boolean;
@@ -78,7 +79,10 @@ export function resolveAccess(access: unknown): ResolvedAccess {
     .map(value => value.trim().toLowerCase()).filter(Boolean));
   const scopes = access && typeof access === 'object' && !Array.isArray(access)
     ? (access as { permissionCameraIds?: unknown }).permissionCameraIds : undefined;
+  const revision = access && typeof access === 'object' && !Array.isArray(access)
+    ? (access as { accessRevision?: unknown }).accessRevision : undefined;
   return {
+    ...((typeof revision === 'string' && /^[a-f0-9]{64}$/.test(revision)) ? { accessRevision: revision } : {}),
     granted: CAPABILITY_NAMES.filter((name) =>
       CAPABILITY_PERMISSIONS[name].every((permission) => has(permissions, permission)),
     ),

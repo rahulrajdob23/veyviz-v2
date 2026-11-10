@@ -147,7 +147,7 @@ async function flush() {
   await Promise.resolve();
 }
 
-async function mount(siteId: string, section: 'areas' | 'areas-current' | 'site-estimate-history' = 'areas', expectedTenantId?: string) {
+async function mount(siteId: string, section: 'areas' | 'areas-current' | 'site-estimate-history' = 'areas', expectedTenantId = 'demo') {
   mockState = undefined;
   mockRefs = [];
   mockRefIndex = 0;
@@ -507,7 +507,7 @@ describe('dashboard stats adapter and stream', () => {
 
   it('does not apply a delayed site A frame after switching to site B', async () => {
     const a = await mount('site-a');
-    const stateB = useDashboardStatsStream('site-b');
+    const stateB = useDashboardStatsStream('site-b', undefined, 'areas', '', 'demo');
     const effectB = mockEffect as unknown as () => void | (() => void);
     if (typeof a.cleanup === 'function') a.cleanup();
     const cleanupB = effectB();
@@ -523,7 +523,7 @@ describe('dashboard stats adapter and stream', () => {
       const a = await mount('demo-lobby');
       mockState = { scope: mockScope, siteId: 'demo-lobby', status: 'live', data: { areas: [area], points: [] } };
       mockScope = nextScope;
-      const next = useDashboardStatsStream('demo-lobby');
+      const next = useDashboardStatsStream('demo-lobby', undefined, 'areas', '', 'demo');
       expect(next).toMatchObject({ data: null, scope: nextScope });
       const beforeFrame = mockState;
       a.socket.emit(streamFrame(a.socket, 'error', 0, { code: 'denied' }));
@@ -543,13 +543,32 @@ describe('dashboard stats adapter and stream', () => {
     mockState = undefined;
     mockRefs = [];
     mockRefIndex = 0;
-    useDashboardStatsStream('demo-lobby');
+    useDashboardStatsStream('demo-lobby', undefined, 'areas', '', 'demo');
     const cleanup = (mockEffect as unknown as () => void | (() => void))();
     mockScope = 'tenant:actor:session-b';
-    useDashboardStatsStream('demo-lobby');
+    useDashboardStatsStream('demo-lobby', undefined, 'areas', '', 'demo');
     resolveTicket({ ok: true, status: 200, json: async () => ({ ticket: 'old-ticket' }) });
     await flush();
     expect(SocketMock.instances).toHaveLength(0);
+    if (typeof cleanup === 'function') cleanup();
+  });
+  it('does not request a ticket or expose retained data when the current tenant is absent', async () => {
+    mockState = undefined; mockRefs = []; mockRefIndex = 0;
+    const current = useDashboardStatsStream('demo-lobby');
+    const cleanup = (mockEffect as unknown as () => void | (() => void))();
+    await flush();
+    expect(current.data).toBeNull(); expect(global.fetch).not.toHaveBeenCalled(); expect(SocketMock.instances).toHaveLength(0);
+    if (typeof cleanup === 'function') cleanup();
+  });
+  it('rejects a late ticket when the current tenant changes for the same site', async () => {
+    let resolveTicket!: (value: unknown) => void;
+    global.fetch = jest.fn(() => new Promise(resolve => { resolveTicket = resolve; })) as unknown as typeof fetch;
+    mockState = undefined; mockRefs = []; mockRefIndex = 0;
+    useDashboardStatsStream('demo-lobby', undefined, 'areas', '', 'demo');
+    const cleanup = (mockEffect as unknown as () => void | (() => void))();
+    useDashboardStatsStream('demo-lobby', undefined, 'areas', '', 'other');
+    resolveTicket({ ok: true, status: 200, json: async () => ({ ticket: 'stale-ticket' }) });
+    await flush(); expect(SocketMock.instances).toHaveLength(0);
     if (typeof cleanup === 'function') cleanup();
   });
 
@@ -561,7 +580,7 @@ describe('dashboard stats adapter and stream', () => {
     mockState = undefined;
     mockRefs = [];
     mockRefIndex = 0;
-    useDashboardStatsStream('demo-lobby');
+    useDashboardStatsStream('demo-lobby', undefined, 'areas', '', 'demo');
     const cleanup = (mockEffect as unknown as () => void | (() => void))();
     await flush();
     expect(global.fetch).toHaveBeenCalledTimes(1);
@@ -639,7 +658,7 @@ describe('dashboard stats adapter and stream', () => {
     mockState = undefined;
     mockRefs = [];
     mockRefIndex = 0;
-    const state = useDashboardStatsStream('demo-lobby');
+    const state = useDashboardStatsStream('demo-lobby', undefined, 'areas', '', 'demo');
     mockCleanup = (mockEffect as () => () => void)();
     await flush();
     state.refetch();

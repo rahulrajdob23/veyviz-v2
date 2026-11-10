@@ -1,4 +1,4 @@
-import { fetchLiveCameraPage, fetchLiveCameraPages } from './live-camera';
+import { fetchLiveCameraPage, fetchLiveCameraPages, type LiveCamera } from './live-camera';
 
 describe('live camera pagination', () => {
   it('reads one page without retaining earlier rows and refuses non-progressing or legacy continuations', async () => {
@@ -40,4 +40,12 @@ describe('live camera pagination', () => {
     await expect(fetchLiveCameraPages('/cameras', async () => ({ data: [], nextCursor: 'a'.repeat(4097) })))
       .rejects.toThrow('cursor');
   });
+});
+
+it('accepts a credential-free live row while retaining its public metadata', async () => {
+  type HasRtsp = 'rtspUrl' extends keyof LiveCamera ? true : false;
+  const hasRtsp: HasRtsp = false; expect(hasRtsp).toBe(false);
+  const row: LiveCamera = { id: 'registry-a', cameraId: 'camera-a', agentId: 'agent-a', name: 'Entrance', site: 'site-a', status: 'online', fps: 25, alertCount: 0, streams: { sd: '', hd: '' }, floorLabel: 'Floor', zoneLabel: 'Zone', activeIncidentCountToday: 2 };
+  const result = await fetchLiveCameraPage<LiveCamera>('/cameras', async () => ({ data: [row] }));
+  expect(result.data[0]).toEqual(row); expect('rtspUrl' in result.data[0]).toBe(false);
 });

@@ -298,8 +298,27 @@ describe('MobileExperienceClient', () => {
     );
     expect(payload.principal.accessRevision).toMatch(/^[a-f0-9]{64}$/);
     expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledTimes(
-      15,
+      17,
     );
+  });
+
+  it('projects only current IAM camera bindings for staff response and removes them on revocation', async () => {
+    let allowed = true;
+    permissionsResolver.resolvePermissions.mockResolvedValue([]);
+    permissionsResolver.resolveScopedPermissionsInAnyScope.mockImplementation(async () => allowed ? ['operations.ledger.read', 'operations.events.review'] : []);
+    permissionsResolver.resolveAllowedCameraIds.mockImplementation(async (_tenant, _type, _ids, permission) =>
+      allowed && ['operations.ledger.read', 'operations.events.review'].includes(permission) ? ['camera-current'] : []);
+    send.mockImplementation((_command, payload) => of({ principalType: 'user', principalIds: payload.principal.principalIds,
+      permissions: payload.principal.permissions, scopedPermissions: payload.principal.scopedPermissions,
+      accessRevision: payload.principal.accessRevision, permissionCameraIds: { 'operations.events.review': ['stale-camera'] } }));
+    const client = new MobileExperienceClient(permissionsResolver as never);
+    const first = await client.me(user, '127.0.0.1', 'staff-grant') as Record<string, unknown>;
+    expect(first.permissionCameraIds).toEqual(expect.objectContaining({ 'operations.ledger.read': ['camera-current'], 'operations.events.review': ['camera-current'] }));
+    allowed = false;
+    const denied = await client.me(user, '127.0.0.1', 'staff-revoke') as Record<string, unknown>;
+    expect(denied.permissionCameraIds).toEqual(expect.objectContaining({ 'operations.ledger.read': [], 'operations.events.review': [] }));
+    expect(denied.accessRevision).not.toBe(first.accessRevision);
+    expect(JSON.stringify(denied)).not.toContain('stale-camera');
   });
 
   it('resolves site-scoped camera.streams.read through scopedPermissions in me()', async () => {

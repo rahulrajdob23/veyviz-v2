@@ -41,11 +41,12 @@ const sites = [
 ];
 
 function Probe() {
-  const { scope, setScope, scopeNotice } = useScope();
+  const { scope, setScope, scopeNotice, scopeReady } = useScope();
   return (
     <>
       <Text testID="label">{scopeLabel(scope)}</Text>
       <Text testID="notice">{scopeNotice ?? ''}</Text>
+      <Text testID="scope-ready">{scopeReady ? 'ready' : 'unready'}</Text>
       <Pressable
         testID="pick-showroom"
         onPress={() => setScope({ kind: 'site', siteId: 'site-2', siteName: 'Showroom' })}
@@ -84,6 +85,31 @@ beforeEach(() => {
 });
 
 describe('v2 ScopeContext restore', () => {
+  it('keeps protected scope unready until the current authenticated saved choice resolves and resets on session turnover', async () => {
+    let first!: (value:string|null)=>void, second!: (value:string|null)=>void;
+    getItemAsync.mockImplementationOnce(()=>new Promise(resolve=>{first=resolve;})).mockImplementationOnce(()=>new Promise(resolve=>{second=resolve;}));
+    const current={sites,activeWorkspaceId:'ws-ready',session:{accessToken:'test-token',tenantId:'ws-ready',principalId:'user-ready',sessionId:'session-one'}};
+    const screen=()=> <ServicesProvider value={current as never}><ScopeProvider><Probe /></ScopeProvider></ServicesProvider>;
+    const view=render(screen()); expect(view.getByTestId('scope-ready').props.children).toBe('unready');
+    await act(async()=>{first(null);}); expect(view.getByTestId('scope-ready').props.children).toBe('ready');
+    current.session.sessionId='session-two'; view.rerender(screen()); expect(view.getByTestId('scope-ready').props.children).toBe('unready');
+    await act(async()=>{second(null);}); expect(view.getByTestId('scope-ready').props.children).toBe('ready');
+  });
+
+  it('keeps a failed storage read unready but accepts an explicit currently known site selection', async () => {
+    getItemAsync.mockRejectedValueOnce(new Error('unavailable'));
+    const current={sites,activeWorkspaceId:'ws-failed',session:{accessToken:'test-token',tenantId:'ws-failed',principalId:'user-failed',sessionId:'session-failed'}};
+    const view=render(<ServicesProvider value={current as never}><ScopeProvider><Probe /></ScopeProvider></ServicesProvider>);
+    await act(async()=>{}); expect(view.getByTestId('scope-ready').props.children).toBe('unready');
+    fireEvent.press(view.getByTestId('pick-showroom')); expect(view.getByTestId('scope-ready').props.children).toBe('ready');
+  });
+
+  it('does not treat automatic fallback from a missing saved site as verified all-sites authority', async () => {
+    getItemAsync.mockResolvedValueOnce(JSON.stringify({kind:'site',siteId:'removed',siteName:'Old'}));
+    const current={sites,activeWorkspaceId:'ws-removed',session:{accessToken:'test-token',tenantId:'ws-removed',principalId:'user-removed',sessionId:'session-removed'}};
+    const view=render(<ServicesProvider value={current as never}><ScopeProvider><Probe /></ScopeProvider></ServicesProvider>);
+    await act(async()=>{}); expect(view.getByTestId('label').props.children).toBe('All sites'); expect(view.getByTestId('scope-ready').props.children).toBe('unready');
+  });
   it('takes the restored site name from the live server list, not the name saved on the phone', async () => {
     getItemAsync.mockResolvedValueOnce(
       JSON.stringify({ kind: 'site', siteId: 'site-1', siteName: 'Warehouse (old name)' }),

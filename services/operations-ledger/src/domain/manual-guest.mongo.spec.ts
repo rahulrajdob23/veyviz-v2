@@ -411,4 +411,23 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     }
   }, 30000);
 
+  it('traverses more than 100 current scoped visits and transitions the created visit', async () => {
+    const tenantId='tenant-page', common={actorId:'staff',actorRole:'guard',siteId:'site',areaId:'area'};
+    const base={tenantId,internalToken:'fixture-token',allowedCameraIds:['camera']};
+    await settings.create({tenantId,enabled:true,enabledSiteIds:[],rulePacks:[],updatedBy:'fixture'});
+    await areas.collection.insertOne({tenantId,siteId:'site',id:'area',name:'Reception',enabled:true});
+    await mappings.collection.insertOne({id:'page-mapping',tenantId,siteId:'site',areaId:'area',cameraId:'camera',enabled:true});
+    const now=new Date();
+    await visits.insertMany(Array.from({length:101},(_,i)=>({id:`visit:${String(i).padStart(4,'0')}`,tenantId,siteId:'site',areaId:'area',visitRef:`v_${i.toString(16).padStart(32,'0')}`,hostRef:null,expectedFrom:new Date(now.getTime()-60000),expectedUntil:new Date(now.getTime()+60000),state:'expected',version:1,updatedAt:now})));
+    const created=await service.handleCommand('operations.ledger.visits.create.v1',{...base,body:{...common,commandId:'page-create',expectedVersion:0,visitRef:`v_${'f'.repeat(32)}`,hostRef:null,expectedFrom:new Date(now.getTime()-60000).toISOString(),expectedUntil:new Date(now.getTime()+60000).toISOString()}}) as {id:string};
+    const page1=await service.handleCommand('operations.ledger.visits.list.v1',{...base,body:{...common,limit:100}}) as OperationsVisitEntity[];
+    expect(page1).toHaveLength(100);
+    const page2=await service.handleCommand('operations.ledger.visits.list.v1',{...base,body:{...common,limit:100,afterId:page1[99].id}}) as OperationsVisitEntity[];
+    expect(new Set([...page1,...page2].map(v=>v.id)).size).toBe(102);
+    expect([...page1,...page2].some(v=>v.id===created.id)).toBe(true);
+    await expect(service.handleCommand('operations.ledger.visits.list.v1',{...base,allowedCameraIds:['foreign'],body:{...common,limit:100,afterId:page1[99].id}})).rejects.toThrow('Operations scope does not allow this area.');
+    await expect(service.handleCommand('operations.ledger.visits.transition.v1',{...base,body:{...common,visitId:created.id,action:'arrive',expectedVersion:1,commandId:'page-arrive'}})).resolves.toMatchObject({id:created.id,state:'arrived',version:2});
+  });
+
+
 });

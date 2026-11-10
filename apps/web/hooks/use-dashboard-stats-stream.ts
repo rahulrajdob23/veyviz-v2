@@ -62,11 +62,16 @@ export function useDashboardStatsStream(
   expectedTenantId?: string,
 ): State & { refetch: () => void } {
   const scope = useAuthenticatedScope();
-  const cacheKey = JSON.stringify(['dashboard-stream', siteId, sections, historyRange, 500, accessPolicy, expectedTenantId]);
+  const tenantId = typeof expectedTenantId === 'string' && expectedTenantId.length > 0 && expectedTenantId.trim() === expectedTenantId ? expectedTenantId : null;
+  const matchesTenant = (data: Partial<DashboardStatsData>) => Boolean(tenantId) &&
+    ((!data.areas || data.areas.every((fact) => fact.tenantId === tenantId)) &&
+      (!data.siteEstimateHistory || data.siteEstimateHistory.current.tenantId === tenantId));
+  const cacheKey = JSON.stringify(['dashboard-stream', siteId, sections, historyRange, 500, accessPolicy, tenantId]);
   activateOperatorReadingScope(scope, accessPolicy);
   const cacheEpoch = operatorReadingEpoch();
   const selectionKey = JSON.stringify([cacheKey, cacheEpoch]);
-  const retained = readOperatorSnapshot<State>(scope, accessPolicy, cacheKey);
+  const stored = readOperatorSnapshot<State>(scope, accessPolicy, cacheKey);
+  const retained = tenantId && stored?.data && matchesTenant(stored.data) ? stored : null;
   const scopeRef = useRef({ scope, selectionKey });
   scopeRef.current = { scope, selectionKey };
   const [state, setState] = useState<State>(retained ? { ...retained, status: 'reconnecting', estimateExpired: true, changeGeneration: 0, authorizationGeneration: 0 } : EMPTY);
@@ -107,21 +112,18 @@ export function useDashboardStatsStream(
     let subscriptionId = '';
     let areaChanges = 0;
     let authorizationGeneration = 0;
-    const matchesTenant = (data: Partial<DashboardStatsData>) => !expectedTenantId ||
-      ((!data.areas || data.areas.every((fact) => fact.tenantId === expectedTenantId)) &&
-        (!data.siteEstimateHistory || data.siteEstimateHistory.current.tenantId === expectedTenantId));
     updateState({
       selectionKey,
       scope,
       siteId,
-      status: scope && siteId ? retained?.data ? 'reconnecting' : 'connecting' : 'idle',
+      status: scope && tenantId && siteId ? retained?.data ? 'reconnecting' : 'connecting' : 'idle',
       data: retained?.data ?? null,
       historyIncomplete: false,
       hideFallback: false,
       estimateExpired: Boolean(retained?.data),
       changeGeneration: 0,
     });
-    if (!scope || !siteId || accessPolicy === null) return;
+    if (!scope || !tenantId || !siteId || accessPolicy === null) return;
 
     const armEstimateExpiry = (observedAt: string | null, available: boolean) => {
       if (estimateExpiryTimer) clearTimeout(estimateExpiryTimer);
@@ -485,13 +487,13 @@ export function useDashboardStatsStream(
     };
   }, [scope, siteId, historyMode, fixedFrom, fixedTo, durationMs, sections, accessPolicy, selectionKey]);
 
-  const visibleState: State = scope && state.scope === scope && state.siteId === siteId && state.selectionKey === selectionKey
+  const visibleState: State = scope && tenantId && state.scope === scope && state.siteId === siteId && state.selectionKey === selectionKey && (!state.data || matchesTenant(state.data))
     ? state
     : {
         selectionKey,
         scope,
         siteId,
-        status: scope && siteId ? 'connecting' : 'idle',
+        status: scope && tenantId && siteId ? 'connecting' : 'idle',
         data: null,
         historyIncomplete: false,
         hideFallback: false,

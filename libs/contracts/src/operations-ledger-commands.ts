@@ -12,6 +12,7 @@ export const OPERATIONS_LEDGER_COMMANDS = [
   'operations.ledger.role-queue.ack.v1',
   'operations.ledger.tasks.action.v1',
   'operations.ledger.incidents.task-context.v1',
+  'operations.ledger.incidents.task-status.v2',
   'operations.ledger.staff-workflow.read.v1',
   'operations.ledger.staff-task.assign.v1',
   'operations.ledger.staff-task.assign.v2',

@@ -40,7 +40,7 @@ it('creates a host-unassigned visit with a stable retry and never displays its p
   expect(jest.mocked(createGuest).mock.calls).toHaveLength(2);
   expect(jest.mocked(createGuest).mock.calls[0][1]).toEqual(jest.mocked(createGuest).mock.calls[1][1]);
   expect(jest.mocked(createGuest).mock.calls[0][1]).toMatchObject({ siteId: 'site-a', areaId: 'area-private', expectedVersion: 0, hostRef: null });
-  expect(host.textContent).toContain('Host not assigned'); expect(host.textContent).not.toContain('area-private'); expect(host.textContent).not.toContain('visit:private');
+  expect(host.textContent).toContain('Host not assigned'); expect(host.textContent).not.toContain('area-private'); expect(host.textContent).toContain('Desk reference: visit:private');
   await act(async () => root.unmount());
 });
 
@@ -206,4 +206,34 @@ it('reopens the saved source label only through the scoped owner read',async()=>
  await act(async()=>{Array.from(host.querySelectorAll('button')).find(button=>button.textContent==='Show response source')!.click();await Promise.resolve();});
  expect(jest.mocked(guestFollowUpLabel)).toHaveBeenCalledWith('scope-a','site-a','area-private','visit:one',expect.any(AbortSignal));
  expect(host.textContent).toContain('Late guest · Visitor response');await act(async()=>root.unmount());
+});
+
+
+it('traverses scoped visit pages and can act on a later canonical visit', async () => {
+  const row = (id: string) => ({id, tenantId:'tenant-a',siteId:'site-a',areaId:'area-private',visitRef:`v_${'a'.repeat(32)}`,hostRef:null,expectedFrom:'2026-11-04T09:00:00.000Z',expectedUntil:'2026-11-04T10:00:00.000Z',updatedAt:'2026-11-04T09:00:00.000Z',state:'expected' as const,version:1});
+  const first=Array.from({length:100},(_,i)=>row(`visit:${String(i).padStart(3,'0')}`));
+  jest.mocked(guestVisits).mockImplementation(async (_scope,_tenant,_site,_area,_signal,afterId) => afterId ? [row('visit:later')] : first);
+  jest.mocked(transitionGuest).mockResolvedValue({id:'visit:later',state:'arrived',version:2});
+  const host=document.createElement('div'),root=createRoot(host); await act(async()=>root.render(<ManualGuestDesk/>));
+  const area=host.querySelector('select')!; await act(async()=>{area.value='area-private';area.dispatchEvent(new Event('change',{bubbles:true}));});
+  await act(async()=>{Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='Next page')!.click();});
+  expect(jest.mocked(guestVisits).mock.calls.at(-1)?.[5]).toBe('visit:099');
+  expect(host.textContent).toContain('visit:later');
+  await act(async()=>{Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='Record arrival')!.click();});
+  expect(jest.mocked(transitionGuest).mock.calls[0][1]).toMatchObject({visitId:'visit:later',action:'arrive',expectedVersion:1});
+  expect(host.textContent).toContain('Desk reference: visit:later');
+  await act(async()=>root.unmount());
+});
+
+
+it('discards a pending page after the selected scope changes',async()=>{
+ let finish!: (rows: Awaited<ReturnType<typeof guestVisits>>) => void;
+ const row=(id:string)=>({id,tenantId:'tenant-a',siteId:'site-a',areaId:'area-private',visitRef:`v_${'a'.repeat(32)}`,hostRef:null,expectedFrom:'2026-11-04T09:00:00.000Z',expectedUntil:'2026-11-04T10:00:00.000Z',updatedAt:'2026-11-04T09:00:00.000Z',state:'expected' as const,version:1});
+ jest.mocked(guestVisits).mockImplementation((_a,_b,_c,_d,_e,afterId)=>afterId ? new Promise(resolve=>{finish=resolve;}) : Promise.resolve(Array.from({length:100},(_,i)=>row(`visit:${String(i).padStart(3,'0')}`))));
+ const host=document.createElement('div'),root=createRoot(host);await act(async()=>root.render(<ManualGuestDesk/>));
+ const area=host.querySelector('select')!;await act(async()=>{area.value='area-private';area.dispatchEvent(new Event('change',{bubbles:true}));});
+ await act(async()=>{Array.from(host.querySelectorAll('button')).find(b=>b.textContent==='Next page')!.click();});
+ currentScope='scope-b'; rights=[];await act(async()=>root.render(<ManualGuestDesk/>));
+ await act(async()=>finish([row('visit:stale')]));expect(host.textContent).not.toContain('visit:stale');
+ await act(async()=>root.unmount());
 });

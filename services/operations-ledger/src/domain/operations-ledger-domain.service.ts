@@ -36,7 +36,7 @@ import {
 } from '@veyviz/shared/dist/domain/operations-ledger';
 import type { ClientSession, Model } from 'mongoose';
 import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
-import { IncidentTaskOpeningSchema, ResolveLedgerOpeningBodySchema, IncidentTaskCommittedTransitionSchema, type IncidentTaskOpening } from '@veyviz/contracts/dist/incident-task-context-v1';
+import { IncidentTaskOpeningSchema, ResolveLedgerOpeningBodySchema, IncidentTaskCommittedTransitionSchema, IncidentTaskStatusV2OwnerBodySchema, IncidentTaskStatusV2ResultSchema, type IncidentTaskOpening } from '@veyviz/contracts/dist/incident-task-context-v1';
 import { isDeepStrictEqual } from 'node:util';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { assertOperationsLedgerEnabled } from './operations-ledger-module-gate';
@@ -1304,14 +1304,57 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return this.resolveGenericCommittedIncidentTaskContext(input);
   }
 
+  /** A proven current cycle and its capabilities are read in one Ledger transaction. */
+  async resolveIncidentTaskStatusV2(input:{tenantId:string;allowedCameraIds:string[];body:unknown}){
+    const body=IncidentTaskStatusV2OwnerBodySchema.safeParse(input.body);
+    if(!body.success||!input.tenantId?.trim()||!input.allowedCameraIds.includes(body.data.expectedRegistryId))return {available:false as const};
+    const b=body.data,scope={tenantId:input.tenantId,incidentId:b.incidentId,allowedCameraIds:input.allowedCameraIds};
+    const project=async(session:ClientSession,event:OperationsLedgerEventEntity,settings:OperationsLedgerSettingsEntity|null)=>{
+      const task=event.task;
+      if(event.id!==b.expectedEventId||this.taskCameraId(event)!==b.expectedRegistryId||event.version!==b.expectedEventVersion||
+        !task||task.workflowId!==b.expectedWorkflowId||typeof task.cycleId!=='string'||!task.cycleId||typeof task.policyRevision!=='string'||!task.policyRevision||
+        typeof task.assigneeId!=='string'||!task.assigneeId||!['assigned','accepted','attended','resolved','verified'].includes(String(task.state)))return null;
+      const {policy}=await this.selectedTaskPolicy(input.tenantId,settings,event,task.workflowId,session);
+      if(!policy||policy.revision!==b.expectedPolicyRevision)return null;
+      const actions=['assign','accept','attend','resolve','verify','reopen'] as const;
+      if(b.roles.some(role=>actions.some(action=>this.taskPolicyError(policy,action,role)==='LEDGER_TASK_POLICY_UNAVAILABLE')))return null;
+      const permitted=actions.filter(action=>b.roles.some(role=>!this.taskPolicyError(policy,action,role))&&!this.taskTransitionError(event,action,b.actorId)).map(action=>({
+        action,evidenceRefs:Object.fromEntries(Object.entries(event.evidenceRefs??{}).filter(([key,value])=>
+          ['snapshotObjectId','clipObjectId','recordingId'].includes(key)&&policy.evidenceKinds[action].includes(key)&&typeof value==='string'&&value)),
+      }));
+      const result=IncidentTaskStatusV2ResultSchema.safeParse({available:true,tenantId:input.tenantId,eventId:event.id,registryId:b.expectedRegistryId,siteId:event.siteId,expectedPolicyRevision:policy.revision,
+        task:{cycleId:task.cycleId,eventVersion:event.version,state:task.state,assigneeId:task.assigneeId,...(task.backupId?{backupId:task.backupId}:{}),workflowId:task.workflowId,policyRevision:task.policyRevision},actions:permitted});
+      return result.success?result.data:null;
+    };
+    let opening:IncidentTaskOpening|undefined;
+    try{opening=IncidentTaskOpeningSchema.parse(await readAlertsIncidentTaskOpening(input.tenantId,{incidentId:b.incidentId,allowedCameraIds:input.allowedCameraIds}));}
+    catch{/* A generic opening is a separate existing owner path. */}
+    if(opening){
+      try{
+        if(opening.tenantId!==input.tenantId||opening.incidentId!==b.incidentId||opening.registryId!==b.expectedRegistryId)return {available:false as const};
+        const value=await this.readCommittedIncidentTaskProjected({tenantId:input.tenantId,opening,allowedCameraIds:input.allowedCameraIds},project);
+        if(!value)return {available:false as const};
+        const current=await readAlertsIncidentTaskOpening(input.tenantId,{incidentId:b.incidentId,allowedCameraIds:input.allowedCameraIds});
+        return isDeepStrictEqual(opening,current)?value:{available:false as const};
+      }catch{return {available:false as const};}
+    }
+    return await this.resolveGenericCommittedIncidentTaskProjected(scope,project)??{available:false as const};
+  }
+
   private async resolveGenericCommittedIncidentTaskContext(input:{tenantId:string;incidentId:string;allowedCameraIds:string[]}){
+    const eventId=await this.resolveGenericCommittedIncidentTaskProjected(input,async(_session,event)=>event.id);
+    return eventId?{available:true as const,eventId}:{available:false as const};
+  }
+
+  private async resolveGenericCommittedIncidentTaskProjected<T>(input:{tenantId:string;incidentId:string;allowedCameraIds:string[]},
+    project:(session:ClientSession,event:OperationsLedgerEventEntity,settings:OperationsLedgerSettingsEntity|null)=>Promise<T|null>):Promise<T|null>{
     try{
       const scope=ResolveLedgerOpeningBodySchema.parse({incidentId:input.incidentId,allowedCameraIds:input.allowedCameraIds});
       const query={tenantId:input.tenantId,sourceKind:'generic_alert','genericSource.incidentId':scope.incidentId,registryId:{$in:scope.allowedCameraIds}};
-      const candidates=await this.eventModel.find(query).limit(2).maxTimeMS(5000).lean().exec();if(candidates.length!==1)return {available:false as const};
-      const source=OperationsGenericAlertSourceSchema.safeParse(candidates[0].genericSource);if(!source.success)return {available:false as const};
+      const candidates=await this.eventModel.find(query).limit(2).maxTimeMS(5000).lean().exec();if(candidates.length!==1)return null;
+      const source=OperationsGenericAlertSourceSchema.safeParse(candidates[0].genericSource);if(!source.success)return null;
       const first=await readAlertsGenericIncidentTaskOpening(input.tenantId,{incidentId:scope.incidentId,sourceActionableId:source.data.sourceActionableId,allowedCameraIds:scope.allowedCameraIds});
-      const eventId=await this.withActiveTenantFence(input.tenantId,async session=>{
+      const projected=await this.withActiveTenantFence(input.tenantId,async session=>{
         const settings=await this.settingsModel.findOne({tenantId:input.tenantId}).session(session).lean().exec();
         assertOperationsLedgerEnabled(settings as OperationsLedgerSettings|null,{siteId:first.opening.siteId});
         const rows=await this.eventModel.find(query).limit(2).maxTimeMS(5000).session(session).lean().exec();if(rows.length!==1)return null;
@@ -1341,15 +1384,20 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             if(proof.data.taskTransition.taskCycleId===task.cycleId)proven=true;
           }
         }
-        return proven?event.id:null;
+        return proven?project(session,event,settings):null;
       },true);
-      if(!eventId)return {available:false as const};
+      if(!projected)return null;
       const second=await readAlertsGenericIncidentTaskOpening(input.tenantId,{incidentId:scope.incidentId,sourceActionableId:source.data.sourceActionableId,allowedCameraIds:scope.allowedCameraIds});
-      return isDeepStrictEqual(first,second)?{available:true as const,eventId}:{available:false as const};
-    }catch{return {available:false as const};}
+      return isDeepStrictEqual(first,second)?projected:null;
+    }catch{return null;}
   }
 
   async readCommittedIncidentTask(input: { tenantId: string; opening: IncidentTaskOpening; allowedCameraIds: string[] }): Promise<string | null> {
+    return this.readCommittedIncidentTaskProjected(input,async(_session,event)=>event.id);
+  }
+
+  private async readCommittedIncidentTaskProjected<T>(input: { tenantId: string; opening: IncidentTaskOpening; allowedCameraIds: string[] },
+    project:(session:ClientSession,event:OperationsLedgerEventEntity,settings:OperationsLedgerSettingsEntity|null)=>Promise<T|null>):Promise<T|null> {
     const openingResult = IncidentTaskOpeningSchema.safeParse(input?.opening);
     const scope = ResolveLedgerOpeningBodySchema.safeParse({ incidentId: input?.opening?.incidentId, allowedCameraIds: input?.allowedCameraIds });
     if (!openingResult.success || !scope.success || input.tenantId !== openingResult.data.tenantId ||
@@ -1423,7 +1471,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           if (body.taskTransition.taskCycleId === task.cycleId) proven = true;
         }
       }
-      return proven ? event.id : null;
+      return proven ? project(session,event,settings) : null;
     }, true);
   }
 
@@ -2705,10 +2753,10 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return visits;
   }
 
-  async listVisits(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; limit: number }) {
+  async listVisits(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; limit: number; afterId?: string }) {
     const visits = await this.visitScope(input);
     const cameras=await this.visitAllowedCameras(input);
-    const rows=await visits.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId, $or:[{cameraRegistryId:{$exists:false}},{cameraRegistryId:{$in:cameras}}] })
+    const rows=await visits.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId, ...(input.afterId === undefined ? {} : { id: { $gt: input.afterId } }), $or:[{cameraRegistryId:{$exists:false}},{cameraRegistryId:{$in:cameras}}] })
       .select({ _id: 0, id: 1, tenantId: 1, siteId: 1, areaId: 1, cameraRegistryId:1, visitRef: 1, hostRef: 1,
         expectedFrom: 1, expectedUntil: 1, arrivalFollowUp: 1, state: 1, version: 1, updatedAt: 1 })
       .sort({ id: 1 }).limit(input.limit).lean().exec();

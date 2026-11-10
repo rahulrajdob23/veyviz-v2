@@ -242,6 +242,14 @@ export class OperationsLedgerController {
     return this.operationsLedger.acknowledgeRoleQueue({ tenantId, eventId, escalationId, body, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
+  @Post('v2/incidents/task-status')
+  @Roles('admin','viewer')
+  @RequirePermission('operations.events.review')
+  incidentTaskStatusV2(@Tenant() tenantId:string,@Req() req:Request & {user?:RequestUser},
+    @Body(new ZodValidationPipe(OperationsLedgerIncidentTaskContextBodySchema)) body:OperationsLedgerIncidentTaskContextBody){
+    return this.operationsLedger.incidentTaskStatusV2({tenantId,body,user:req.user,sourceIp:this.sourceIp(req)});
+  }
+
   @Post('v1/incidents/task-context')
   @Roles('admin','viewer')
   @RequirePermission('operations.events.review')

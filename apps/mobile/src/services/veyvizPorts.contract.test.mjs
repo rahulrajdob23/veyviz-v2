@@ -499,6 +499,26 @@ const session = {
   principalId: 'user-1',
 };
 
+test('staff response reads one owner-bound exact-scope snapshot only after explicit request', async () => {
+  const { api, calls } = createHarness({ handler: url => {
+    if (url.pathname.endsWith('/incidents/task-status')) return json({available:true,eventId:'event-a',expectedPolicyRevision:'r2',tenantId:'tenant-a',siteId:'site-a',registryId:'camera-a',task:{cycleId:'cycle-a',eventVersion:3,state:'verified',assigneeId:'private-a',workflowId:'workflow-a',policyRevision:'r1'},actions:[{action:'reopen',evidenceRefs:{}}]});
+  } });
+  const value = await api.getIncidentStaffResponse(session, {incidentId:'incident-a',siteId:'site-a',cameraId:'camera-a',commandId:'command-a'});
+  assert.equal(value.ok,true); assert.equal(value.data.available,true); assert.equal(value.data.state,'verified'); assert.equal(JSON.stringify(value.data).includes('private-a'),false);
+  assert.deepEqual(calls[0].body,{incidentId:'incident-a',commandId:'command-a'}); assert.equal(calls.length,1);
+});
+
+test('staff response refuses absent, foreign or malformed owner snapshots and never displays raw identifiers', async () => {
+  for (const variant of ['unavailable','foreign-tenant','foreign-site','foreign-camera','invalid-version','unknown-action']) {
+    const { api } = createHarness({ handler: url => {
+      if (url.pathname.endsWith('/incidents/task-status')) return json(variant==='unavailable'?{available:false}:{available:true,eventId:'event-a',expectedPolicyRevision:'r1',tenantId:variant==='foreign-tenant'?'other':'tenant-a',siteId:variant==='foreign-site'?'other':'site-a',registryId:variant==='foreign-camera'?'other':'camera-a',task:{cycleId:'cycle-a',eventVersion:variant==='invalid-version'?0:3,state:'assigned',assigneeId:'private-a',workflowId:'workflow-a',policyRevision:'r1'},actions:[{action:variant==='unknown-action'?'forged':'accept',evidenceRefs:{}}]});
+    } });
+    const value=await api.getIncidentStaffResponse(session,{incidentId:'incident-a',siteId:'site-a',cameraId:'camera-a',commandId:'command-a'});
+    assert.equal(value.ok,true); assert.equal(value.data.available,false);
+    assert.equal(JSON.stringify(value.data).includes('private-a'),false);
+  }
+});
+
 test('screen list adapters reject malformed or discarded rows instead of claiming empty success', async () => {
   const readers = [
     (api) => api.getCameras(session, 'site-1'),

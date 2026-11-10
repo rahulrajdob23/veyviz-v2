@@ -10,9 +10,9 @@ import type { Camera } from '@veyviz/shared';
  * so the same wire field was described three different ways in three files.
  *
  * Both fields stay optional: they are labels the owner service may not have set, so a screen
- * must still fall back to the id. This type widens `Camera`, it does not validate it.
+ * must still fall back to the id. This type describes the public row without requiring stream credentials; it does not validate it.
  */
-export type LiveCamera = Camera & {
+export type LiveCamera = Omit<Camera, 'rtspUrl'> & {
   floorLabel?: string;
   zoneLabel?: string;
   activeIncidentCountToday?: number | null;

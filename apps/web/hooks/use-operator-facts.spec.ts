@@ -36,11 +36,11 @@ const facts = {
   boundaries: [],
 };
 
-function render(siteId: string | null = 'site-a', policy = '') {
+function render(siteId: string | null = 'site-a', policy = '', tenant: string | null = 'demo') {
   mockStateIndex = 0;
   mockRefIndex = 0;
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return useOperatorFacts(siteId, policy);
+  return useOperatorFacts(siteId, policy, tenant ?? undefined);
 }
 const response = (status = 200) => ({ ok: status === 200, status, json: async () => facts });
 
@@ -62,6 +62,36 @@ describe('useOperatorFacts retained readings', () => {
     expect(await render().refetch()).toBe(false);
     mockScope = null;
     expect(await render().refetch()).toBe(false);
+  });
+  it('does not request or expose retained facts without a canonical current tenant', async () => {
+    expect(await render().refetch()).toBe(true);
+    expect(render('site-a', '', null).facts).toBeNull();
+    const calls = (global.fetch as jest.Mock).mock.calls.length;
+    expect(await render('site-a', '', null).refetch()).toBe(false);
+    expect((global.fetch as jest.Mock).mock.calls.length).toBe(calls);
+  });
+  it('ignores a late response after tenant changes even when the site id is unchanged', async () => {
+    let resolve!: (value: unknown) => void;
+    (global.fetch as jest.Mock).mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+    const pending = render('site-a', '', 'demo').refetch();
+    expect(render('site-a', '', 'other').facts).toBeNull();
+    resolve(response()); expect(await pending).toBe(false);
+    expect(render('site-a', '', 'other').facts).toBeNull();
+  });
+  it('does not clear a newer tenant zero when the previous response JSON later mismatches', async () => {
+    let finishJson!: (value: unknown) => void;
+    const json = jest.fn(() => new Promise(resolve => { finishJson = resolve; }));
+    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true, status: 200, json });
+    const pendingA = render('site-a', '', 'demo').refetch();
+    for (let step = 0; step < 8 && !json.mock.calls.length; step++) await Promise.resolve();
+    expect(json).toHaveBeenCalledTimes(1);
+    const otherFacts = { ...facts, tenantId: 'other', areas: facts.areas.map(area => ({ ...area, tenantId: 'other' })) };
+    (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true, status: 200, json: async () => otherFacts });
+    expect(await render('site-a', '', 'other').refetch()).toBe(true);
+    expect(render('site-a', '', 'other').facts?.areas[0].value).toBe(0);
+    finishJson({ ...facts, tenantId: 'foreign', areas: facts.areas.map(area => ({ ...area, tenantId: 'foreign' })) });
+    expect(await pendingA).toBe(false);
+    expect(render('site-a', '', 'other').facts).toMatchObject({ tenantId: 'other', areas: [{ value: 0, observedAt: '2026-10-29T10:00:00.000Z' }] });
   });
 
   it('removes retained readings when current authority needs revalidation', async () => {

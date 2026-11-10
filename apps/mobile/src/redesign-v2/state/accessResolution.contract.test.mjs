@@ -11,6 +11,12 @@ const { resolveAccess } = loadServiceModule('../redesign-v2/state/accessResoluti
 // and src/redesign-v2/state/resourceState.contract.test.mjs that compare vm-constructed values.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
+test('retains only the actual well-formed IAM access revision without granting permissions', () => {
+  const revision='a'.repeat(64); assert.equal(resolveAccess({accessRevision:revision}).accessRevision,revision);
+  for (const bad of [undefined,'',revision.toUpperCase(),' '+revision,'x'.repeat(64),1]) assert.equal(resolveAccess({accessRevision:bad}).accessRevision,undefined);
+  assert.equal(resolveAccess({accessRevision:revision,roles:['admin']}).can('operations.events.review','camera-a'),false);
+});
+
 test('irreversible can requires an exact current grant and never roles, wildcard, read or prefixed aliases', () => {
   for (const payload of [null, {}, { roles: ['admin'], permissions: ['*'] }, { permissions: ['recording.files.read'] }, { scopedPermissions: ['site-a:recording.files.delete'] }]) {
     assert.equal(resolveAccess(payload).can('recording.files.delete'), false);

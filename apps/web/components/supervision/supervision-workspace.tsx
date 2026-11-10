@@ -21,7 +21,7 @@ function describePolicy(catalog: ResponsePolicyCatalog, policy: Policies['polici
 const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'] as const;
 export function SupervisionWorkspace() {
   const scope = useAuthenticatedScope(); const { data: session, status } = useSession(); const tenantId = status === 'authenticated' ? session?.tenant?.trim() : undefined; const { access, loading, error } = useEffectiveAccess(); const site = useGlobalSiteScope(); const ar = useLocale().startsWith('ar');
-  const allowed = Boolean(scope && tenantId && !loading && !error && (site.ready || site.siteId === 'all') && hasAccess(access, { all: ['topology.supervision.read'] }));
+  const allowed = Boolean(scope && tenantId && !loading && !error && site.ready && hasAccess(access, { all: ['topology.supervision.read'] }));
   const editor = allowed && hasAccess(access, { all: ['alerts.response_policies.read', 'operations.rules.write'] }) && access?.roles?.includes('admin');
   const configure = editor && hasAccess(access, { all: ['topology.supervision.configure'] });
   if (!scope || !tenantId || !allowed) return <p role="status">{ar ? 'إعدادات الإشراف غير متاحة لصلاحياتك الحالية.' : 'Supervision configuration is unavailable for your current access.'}</p>;

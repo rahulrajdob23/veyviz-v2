@@ -93,6 +93,10 @@ describe('ResponsePolicyController', () => {
     expect(FollowUpChoicesRequestSchema.safeParse({policy,validateSelection:true}).success).toBe(true);
     expect(ResponsePolicyPreviewSchema.safeParse({policy,facts:[],now:1}).success).toBe(true);
     expect(ResponsePolicyPreviewSchema.safeParse({policy,facts:[{selectorId:'source-a'}],now:1}).success).toBe(false);
+    const simulation={version:'responsePolicySimulationV2',samples:[{id:'sample-a',selectorId:'source-a',registryId:'camera-a',kind:'point',onsetMs:1}],coverage:[],ordering:[]};
+    expect(ResponsePolicyPreviewSchema.safeParse({policy,facts:[],now:1,simulation}).success).toBe(true);
+    expect(ResponsePolicyPreviewSchema.safeParse({policy,facts:[],now:1,simulation:{...simulation,samples:[{...simulation.samples[0],sourceId:'forged'}]}}).success).toBe(false);
+    expect(ResponsePolicyPreviewSchema.safeParse({policy:validSave().policy,facts:[],now:1,simulation}).success).toBe(false);
     expect(ResponsePolicyPreviewSchema.safeParse({policy:validSave().policy,facts:[{hypothetical:true}],now:1}).success).toBe(true);
     expect(ResponsePolicySaveSchema.safeParse({policy:{...policy,windowMs:0},expectedRevision:0,commandId:'command-a'}).success).toBe(false);
     expect(FollowUpChoicesRequestSchema.safeParse({policy,actorId:'forged'}).success).toBe(false);

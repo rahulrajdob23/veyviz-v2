@@ -50,3 +50,15 @@ test('existing-task proof requires a committed transition identity and its canon
     { opening: { ...opening, openingHash: 'a'.repeat(64) } }])
     assert.equal(committed.safeParse({ ...proof, ...change }).success, false);
 });
+
+test('v2 status is a scoped snapshot and public request cannot supply owner authority',async()=>{
+ const {IncidentTaskStatusV2BodySchema:body,IncidentTaskStatusV2ResultSchema:status}=await import('../dist/incident-task-context-v1.js');
+ const input={incidentId:'incident',commandId:'command'};
+ assert.equal(body.safeParse(input).success,true);
+ for(const key of ['actorId','roles','tenantId','eventId','allowedCameraIds'])assert.equal(body.safeParse({...input,[key]:'forged'}).success,false);
+ const value={available:true,tenantId:'tenant',eventId:'event',siteId:'site',registryId:'camera',expectedPolicyRevision:'current-revision',task:{cycleId:'cycle',eventVersion:2,state:'accepted',assigneeId:'person',workflowId:'workflow',policyRevision:'revision'},actions:[{action:'attend',evidenceRefs:{}}]};
+ assert.equal(status.safeParse(value).success,true);
+ for(const key of ['snapshotObjectId','clipObjectId','recordingId'])for(const id of [' leading','trailing ','line\nbreak'])assert.equal(status.safeParse({...value,actions:[{action:'attend',evidenceRefs:{[key]:id}}]}).success,false);
+ assert.equal(status.parse({...value,actions:[{action:'attend',evidenceRefs:{snapshotObjectId:'tenant/object'}}]}).actions[0].evidenceRefs.snapshotObjectId,'tenant/object');
+ for(const bad of [{...value,tenantId:''},{...value,task:{...value.task,eventVersion:0}},{...value,task:{...value.task,cycleId:''}},{...value,actions:[...value.actions,...value.actions]},{...value,privateText:'leak'}])assert.equal(status.safeParse(bad).success,false);
+});

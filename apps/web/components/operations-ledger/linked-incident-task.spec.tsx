@@ -25,3 +25,10 @@ it('removes the detail on revoked actor or unverified site and does not mount ma
  mockPermission=true;mockReady=false;await render();expect(host.textContent).not.toContain('Authorized detail');
  mockReady=true;await render(['event-a','other']);expect(host.textContent).not.toContain('Authorized detail');
 });
+
+it('does not mount task owner reads while the all-sites scope is unresolved or revoked', async () => {
+ mockSite='all'; mockReady=false; await render();
+ expect(host.textContent).not.toContain('Authorized detail'); expect(mockMount).not.toHaveBeenCalled();
+ mockReady=true; await render(); expect(host.textContent).toContain('Authorized detail');
+ mockReady=false; await render(); expect(host.textContent).not.toContain('Authorized detail');
+});

@@ -41,6 +41,8 @@ export type AuthSession = {
   authMode?: 'pkce' | 'native-credential';
 };
 
+export type MobileStaffResponse = { available: false } | { available: true; state: string; actions: string[] };
+
 export type AuthSessionRefreshContext = {
   refreshToken: string;
   sessionId: string;
@@ -419,7 +421,7 @@ export type VeyvizApiPorts = {
   refreshSession(input: MobileRefreshInput): Promise<MobileApiResult<AuthSession>>;
   logout(session: AuthSession): Promise<MobileApiResult<unknown>>;
   logoutAll(session: AuthSession, exceptCurrent?: boolean): Promise<MobileApiResult<unknown>>;
-  me(session: AuthSession): Promise<MobileApiResult<CanonicalAccess>>;
+  me(session: AuthSession, signal?: AbortSignal): Promise<MobileApiResult<CanonicalAccess>>;
   getPreferences(session: AuthSession): Promise<MobileApiResult<CanonicalPreferences>>;
   updatePreferences(
     session: AuthSession,
@@ -472,6 +474,7 @@ export type VeyvizApiPorts = {
     incidentId: string,
     signal?: AbortSignal,
   ): Promise<MobileApiResult<CanonicalIncidentDetail>>;
+  getIncidentStaffResponse(session: AuthSession, input: { incidentId: string; siteId: string; cameraId: string; commandId: string }, signal?: AbortSignal): Promise<MobileApiResult<MobileStaffResponse>>;
   acknowledgeAlert(
     session: AuthSession,
     alertId: string,
@@ -775,7 +778,7 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
         body: { mode: exceptCurrent ? 'others' : 'all' },
         retry: false,
       }),
-    me: (session) => clientFor(session).request<CanonicalAccess>('/api/mobile/v1/me'),
+    me: (session, signal) => clientFor(session).request<CanonicalAccess>('/api/mobile/v1/me', { signal }),
     getPreferences: (session) =>
       clientFor(session).request<CanonicalPreferences>('/api/mobile/v1/preferences'),
     updatePreferences: (session, input) =>
@@ -883,6 +886,36 @@ export function createMobileVeyvizApi(options: MobileVeyvizApiOptions): VeyvizAp
           meta: result.meta };
       }
       return { ...result, data: { ...row, id, incidentId: id, sourceEvents: events } as CanonicalIncidentDetail };
+    },
+    getIncidentStaffResponse: async (session, input, signal) => {
+      const incidentId = requireIdentifier(input.incidentId), siteId = requireIdentifier(input.siteId), cameraId = requireIdentifier(input.cameraId);
+      const tenantId = requireIdentifier(session.tenantId), commandId = requireIdentifier(input.commandId);
+      const client = clientFor(session);
+      const unavailable = (meta: Record<string, unknown>): MobileApiResult<MobileStaffResponse> => ({ ok: true, data: { available: false }, meta });
+      const context = await client.request<unknown>('/api/operations-ledger/v2/incidents/task-status', { method: 'POST', body: { incidentId, commandId }, signal });
+      if (!context.ok) return context;
+      const envelope = objectRecord(context.data);
+      if (signal?.aborted) return unavailable(context.meta);
+      if (!envelope || (envelope.available !== true && envelope.available !== false)) return unavailable(context.meta);
+      if (envelope.available === false) return unavailable(context.meta);
+      if (Object.keys(envelope).sort().join(',') !== 'actions,available,eventId,expectedPolicyRevision,registryId,siteId,task,tenantId' ||
+          envelope.tenantId !== tenantId || envelope.siteId !== siteId || envelope.registryId !== cameraId || !Array.isArray(envelope.actions) || envelope.actions.length > 6) return unavailable(context.meta);
+      const validRef = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 200 && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value);
+      const task = objectRecord(envelope.task);
+      if (!validRef(envelope.eventId) || !validRef(envelope.expectedPolicyRevision) || !task || Object.keys(task).some(key => !['cycleId','eventVersion','state','assigneeId','backupId','workflowId','policyRevision'].includes(key)) ||
+          !validRef(task.cycleId) || !Number.isSafeInteger(task.eventVersion) || Number(task.eventVersion) < 1 || !validRef(task.assigneeId) ||
+          (task.backupId !== undefined && (!validRef(task.backupId) || task.backupId === task.assigneeId)) || !validRef(task.workflowId) || !validRef(task.policyRevision)) return unavailable(context.meta);
+      const permitted = new Set(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']);
+      const actions: string[] = [];
+      for (const item of envelope.actions) {
+        const action = objectRecord(item);
+        const refs = action && objectRecord(action.evidenceRefs);
+        if (!action || Object.keys(action).sort().join(',') !== 'action,evidenceRefs' || typeof action.action !== 'string' || !permitted.has(action.action) || !refs || Object.entries(refs).some(([key,value]) => !['snapshotObjectId','clipObjectId','recordingId'].includes(key) || typeof value !== 'string' || value.length < 1 || value.length > 512 || value.trim() !== value || /[\u0000-\u001f\u007f]/.test(value)) || actions.includes(action.action)) return unavailable(context.meta);
+        actions.push(action.action);
+      }
+      const state = clean(task?.state);
+      if (!state || !['assigned', 'accepted', 'attended', 'resolved', 'verified'].includes(state)) return unavailable(context.meta);
+      return { ok: true, meta: context.meta, data: { available: true, state, actions } };
     },
     // The list below this rollup sends no from/to, so it is unbounded - all
     // history. The server's own aggregate default (`from` = start of today)

@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { StatusDot } from '@/components/atoms/status-dot';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import type { Camera } from '@veyviz/shared';
 import type { LiveCamera } from '@/lib/live-camera';
 import type { StreamQuality } from '@/store/live-grid';
 import WebRTCPlayer, { type WebRTCPlaybackState } from '@/components/webrtc/WebRTCPlayer';
@@ -20,7 +19,7 @@ import { normalizeId } from '@/lib/normalize-id';
 import { useStreamViewportDemand } from '@/hooks/use-stream-viewport-demand';
 import { useLocale, useTranslations } from 'next-intl';
 
-function resolveSdCameraId(camera: Camera) {
+function resolveSdCameraId(camera: LiveCamera) {
   if (camera.cameraId) return camera.cameraId;
   if (camera.agentId && camera.id.startsWith(`${camera.agentId}-`)) {
     return camera.id.slice(camera.agentId.length + 1);
@@ -43,7 +42,7 @@ export interface CameraCardProps {
   onViewportDemandChange?: (cameraId: string, active: boolean) => void;
 }
 
-function resolveHdCameraId(camera: Camera) {
+function resolveHdCameraId(camera: LiveCamera) {
   const candidate = camera.cameraId?.trim();
   if (candidate) return candidate;
   return resolveSdCameraId(camera);

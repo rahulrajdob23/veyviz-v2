@@ -29,6 +29,8 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
   const [areas, setAreas] = useState<Awaited<ReturnType<typeof guestAreas>> | null>(null), [areaId, setAreaId] = useState('');
   const [visits, setVisits] = useState<Visit[] | null>(null), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
   const [from, setFrom] = useState(''), [until, setUntil] = useState(''), [refresh, setRefresh] = useState(0);
+  const [pageCursors, setPageCursors] = useState<string[]>([]);
+  const afterId = pageCursors.at(-1);
   const [arrivalDeadline,setArrivalDeadline]=useState(''), [followArrival,setFollowArrival]=useState(false);
   const [sourceLabels,setSourceLabels]=useState<Record<string,string>>({});
   const [sourceChoice,setSourceChoice]=useState(''),[sourceResult,setSourceResult]=useState<{key:string;data:Awaited<ReturnType<typeof guestFollowUpChoices>>}|null>(null),[sourceError,setSourceError]=useState(false);
@@ -37,7 +39,7 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
   const active = useRef(0), pending = useRef<Attempt | null>(null), mutation = useRef<AbortController | null>(null), sourceRead=useRef<AbortController|null>(null);
   useEffect(() => {
     const controller = new AbortController(), generation = ++active.current;
-    setAreas(null); setAreaId(''); setCameraId(''); setCameraChanges({}); setSourceLabels({}); setVisits(null); setDenied(false); setMessage(''); pending.current = null;
+    setAreas(null); setAreaId(''); setCameraId(''); setCameraChanges({}); setSourceLabels({}); setVisits(null); setPageCursors([]); setDenied(false); setMessage(''); pending.current = null;
     void guestAreas(scope, siteId, controller.signal).then(value => { if (!controller.signal.aborted && generation === active.current) setAreas(value); })
       .catch(error => { if (!controller.signal.aborted && generation === active.current) {
         if (error instanceof ManualGuestError && [401, 403].includes(error.status)) setDenied(true);
@@ -49,13 +51,13 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
     const controller = new AbortController(), generation = active.current;
     setVisits(null);
     if (!areaId || denied) return () => controller.abort();
-    void guestVisits(scope, tenant, siteId, areaId, controller.signal).then(value => { if (!controller.signal.aborted && generation === active.current) setVisits(value); })
+    void guestVisits(scope, tenant, siteId, areaId, controller.signal, afterId).then(value => { if (!controller.signal.aborted && generation === active.current) setVisits(value); })
       .catch(error => { if (!controller.signal.aborted && generation === active.current) {
         if (error instanceof ManualGuestError && [401, 403].includes(error.status)) { setDenied(true); setAreas(null); }
         setMessage(t('Guest visits are unavailable for this area.', 'زيارات الضيوف غير متاحة لهذه المنطقة.'));
       } });
     return () => controller.abort();
-  }, [scope, tenant, siteId, areaId, refresh, denied]);
+  }, [scope, tenant, siteId, areaId, refresh, denied, afterId]);
   const sourceKey=JSON.stringify([scope,siteId,cameraId,followArrival]);
   const sourceData=sourceResult?.key===sourceKey?sourceResult.data:null;
   useEffect(()=>{
@@ -69,11 +71,11 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
     pending.current = attempt; const controller = new AbortController(), generation = active.current; mutation.current = controller;
     setBusy(true); setMessage('');
     try {
-      if (attempt.kind === 'create') await createGuest(scope, attempt.body, controller.signal);
-      else await transitionGuest(scope, attempt.body, controller.signal);
+      const result = attempt.kind === 'create' ? await createGuest(scope, attempt.body, controller.signal)
+        : await transitionGuest(scope, attempt.body, controller.signal);
       if (generation !== active.current || controller.signal.aborted) return;
-      pending.current = null; setRefresh(value => value + 1);
-      setMessage(t('Staff action recorded.', 'تم تسجيل إجراء الموظف.'));
+      pending.current = null; setPageCursors([]); setRefresh(value => value + 1);
+      setMessage(t(`Staff action recorded. Desk reference: ${result.id}`, `تم تسجيل إجراء الموظف. مرجع المكتب: ${result.id}`));
     } catch (error) {
       if (controller.signal.aborted || generation !== active.current) return;
       if (error instanceof ManualGuestError && [401, 403].includes(error.status)) { setDenied(true); setAreas(null); setVisits(null); pending.current = null; }
@@ -113,7 +115,7 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
     {message && <p role="status">{message}</p>}
     {areas?.hasMore && <p>{t('More areas exist. Select a narrower site; this list is incomplete.', 'توجد مناطق أخرى. اختر موقعاً أضيق؛ القائمة غير مكتملة.')}</p>}
     {areas && <label>{t('Area', 'المنطقة')} <select value={areaId} disabled={busy || Boolean(pending.current)} onChange={event => {
-      mutation.current?.abort(); pending.current = null; setVisits(null); setMessage(''); setCameraId('');setCameraChanges({});sourceRead.current?.abort();setSourceLabels({}); setAreaId(event.target.value);
+      mutation.current?.abort(); pending.current = null; setVisits(null); setMessage(''); setCameraId('');setCameraChanges({});sourceRead.current?.abort();setSourceLabels({}); setPageCursors([]); setAreaId(event.target.value);
     }}><option value="">{t('Select area', 'اختر منطقة')}</option>{areas.choices.map(item => <option key={item.areaId} value={item.areaId}>{item.label}</option>)}</select></label>}
     {areaId && write && <fieldset disabled={busy || Boolean(pending.current)}><legend>{t('Expected guest', 'ضيف متوقع')}</legend>
       <p>{t('Host not assigned. Times use this device’s time zone.', 'لم يُحدد مضيف. الأوقات حسب المنطقة الزمنية للجهاز.')}</p>
@@ -128,7 +130,9 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
     {pending.current && !busy && <div><button type="button" onClick={() => { if (pending.current) void send(pending.current); }}>{t('Retry pending action', 'إعادة محاولة الإجراء')}</button>
       <button type="button" onClick={() => { pending.current = null; setFrom(''); setUntil(''); setRefresh(value => value + 1);
         setMessage(t('The action may have been recorded. Check the refreshed list before trying again.', 'ربما تم تسجيل الإجراء. تحقق من القائمة المحدّثة قبل المحاولة مجدداً.')); }}>{t('Cancel retry', 'إلغاء إعادة المحاولة')}</button></div>}
-    {visits && <><p>{visits.length === 100 ? t('Showing up to 100 visits; more may exist.', 'تُعرض حتى 100 زيارة؛ قد توجد زيارات أخرى.') : t('Visits', 'الزيارات')}</p>
+    {visits && <><p>{t('Current view; changes may appear after refresh.', 'العرض الحالي؛ قد تظهر التغييرات بعد التحديث.')}</p>
+      {pageCursors.length > 0 && <button type="button" disabled={busy || Boolean(pending.current)} onClick={() => setPageCursors(previous => previous.slice(0, -1))}>{t('Previous page', 'الصفحة السابقة')}</button>}
+      {visits.length === 100 && <button type="button" disabled={busy || Boolean(pending.current)} onClick={() => setPageCursors(previous => [...previous, visits[visits.length - 1].id])}>{t('Next page', 'الصفحة التالية')}</button>}
       {visits.length === 0 && <p>{t('No visits in this area.', 'لا توجد زيارات في هذه المنطقة.')}</p>}
       <ul>{visits.map(visit => <li key={visit.id}><strong>{t('Desk reference', 'مرجع المكتب')}: {visit.id}</strong>
         {' · '}{t(({ expected: 'Expected', arrived: 'Arrived', admitted: 'Admitted', denied: 'Denied', departed: 'Departed' })[visit.state],

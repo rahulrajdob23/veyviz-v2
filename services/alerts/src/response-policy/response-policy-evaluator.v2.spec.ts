@@ -54,6 +54,46 @@ describe('V2 owner-evidence evaluation',()=>{
     const run=(at:number)=>{const facts=[fact(p,'a1','a',t),fact(p,'b1','b',at)];return evaluateResponsePolicy(p,state(p),t+3000,context(p,facts));};
     expect(run(t+1000).decisions).toHaveLength(1);expect(run(t+1001).decisions).toHaveLength(0);expect(run(t).reasons[0].state).toBe('unknown');
   });
+  it.each([2,5,10,15,7])('distinguishes the inclusive finite sequence boundaries at %i minutes',minutes=>{
+    const durationMs=minutes*60_000;
+    const run=(kind:'within'|'after_at_least',at:number)=>{
+      const p=makePolicy({kind:'sequence',timing:{kind,durationMs},children:[occurrence('a'),occurrence('b')]});
+      const a=fact(p,'a1','a',t),b=fact(p,'b1','b',t+at);
+      const pending=evaluateResponsePolicy(p,state(p),t+1,context(p,[a]));
+      const restarted=structuredClone(pending.state);
+      return evaluateResponsePolicy(p,restarted,t+at+1,context(p,[b,a]));
+    };
+    expect(run('within',durationMs-1).decisions).toHaveLength(1);
+    expect(run('within',durationMs).decisions).toHaveLength(1);
+    expect(run('within',durationMs+1).decisions).toHaveLength(0);
+    expect(run('after_at_least',durationMs-1).decisions).toHaveLength(0);
+    expect(run('after_at_least',durationMs).decisions).toHaveLength(1);
+    expect(run('after_at_least',durationMs+1).decisions).toHaveLength(1);
+  });
+  it('keeps finite ordering unknown for overlapping bounds and replays committed results once',()=>{
+    const p=makePolicy({kind:'sequence',timing:{kind:'within',durationMs:180000},children:[occurrence('a'),occurrence('b')]});
+    const a=fact(p,'a1','a',t),b=fact(p,'b1','b',t+120000),ctx=context(p,[a,b]);
+    const first=evaluateResponsePolicy(p,state(p),t+120001,ctx);
+    expect(first.decisions).toHaveLength(1);
+    expect(evaluateResponsePolicy(p,structuredClone(first.state),t+120002,ctx).decisions).toHaveLength(0);
+    const ambiguous=fact(p,'b2','b',t,{onset:{lower:t,upper:t+10}});
+    expect(evaluateResponsePolicy(p,state(p),t+11,context(p,[a,ambiguous])).decisions).toHaveLength(0);
+    const reversed=fact(p,'b3','b',t-1);
+    expect(evaluateResponsePolicy(p,state(p),t+1,context(p,[a,reversed])).decisions).toHaveLength(0);
+  });
+  it('retains B received first and completes only when its bounded event time follows A',()=>{
+    for(const timing of [{kind:'within' as const,durationMs:180000},{kind:'after_at_least' as const,durationMs:60000}]){
+      const p=makePolicy({kind:'sequence',timing,children:[occurrence('a'),occurrence('b')]});
+      const a=fact(p,'a1','a',t),b=fact(p,'b1','b',t+120000);
+      const pending=evaluateResponsePolicy(p,state(p),t+120001,context(p,[b]));
+      expect(pending.decisions).toHaveLength(0);
+      expect(pending.state.v2?.acceptedFacts).toEqual([{id:b.id,payloadHash:b.payloadHash}]);
+      const complete=evaluateResponsePolicy(p,structuredClone(pending.state),t+120002,context(p,[b,a]));
+      expect(complete.decisions).toHaveLength(1);
+      expect(complete.state.v2?.committedStages.medium.factIds).toEqual([a.id,b.id]);
+      expect(evaluateResponsePolicy(p,complete.state,t+120003,context(p,[a,b])).decisions).toHaveLength(0);
+    }
+  });
   it('requires an actual same-producer order proof for equal timestamps',()=>{
     const p=makePolicy({kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('b')]},['same-source','same-source']);
     const facts=[fact(p,'a1','a',t,{producerId:'producer'}),fact(p,'b1','b',t,{producerId:'producer'})],ctx=context(p,facts);

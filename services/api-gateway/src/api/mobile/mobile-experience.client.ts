@@ -50,6 +50,8 @@ const MOBILE_PERMISSIONS = [
   'camera.streams.read',
   'alerts.alerts.read',
   'alerts.alerts.write',
+  'operations.ledger.read',
+  'operations.events.review',
   'recording.files.read',
   'recording.files.delete',
   'recording.signed_urls.export',

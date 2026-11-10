@@ -1,3 +1,15 @@
+## CURRENT SIX-OWNER CHECKPOINT — 2026-11-10T07:49:28.662867+00:00
+
+Continue the existing full28-pack programme and original2026-11-08T05:20:03Z clock. Sole integrator/release/recovery owner Root. Delivery owners: Backend(D1/E3/I2-I5), Recordings(E1), Surface(U1/U3/U4/J1/J4/M1), Forensics/Reports(E2/J2/J3/J5), Isolation/Recovery(I1/U2/U5/D2-D5/K1). Six delivery lanes plus the authorized bounded read-only review lane; four Cloud CPUs maximum.
+
+Receiving published35109: controls30/render21 and canonical7 PASS. D03 actual observera0f2 PASS. Signingbaaf FAILURE: Alerts0562 critical Node/zlib scan exit2, full failure evidence retained. Minimal fixed Alerts source1aa8a30 published; scoped verified build0928800d running, exact new digest/scan still required. No new installed successor; last authenticated Helm272. Preserve canonical signing/migration/30-minute waited Helm/recovery and fresh runtime lease; no unchanged vulnerable signing retry.
+
+Reports source3c149677: focused Cloud1ac9ef95 PASS36/36, joined only by fixture-only delta to245's five passing suites105 and Reportsbuild. Earlier245 remains FAILURE. Deployment/new facts/PDF negatives open. Future checkout HEADd2e plus Root-integrated ordered recovery, atomic task-status v2, M1/J4 readback and r8 simulation is source-only; generate/authenticate shared catalog/Helm outputs in Cloud before affected images. Private J2 connected photo flow, U3 tenant fences, D2 receipt/Bridge-cut and completeness owner work continue, not accepted.
+
+Authoritative changing rows: E:/vw/veyviz-mobile-app-v2/artifacts/veyviz-readiness-963d39125/ledger.json field handoff_r3_execution; roster alongside handoff-r3-20261108. Same canonical RCA extended in place. Phone waived NOT_PASS; NVR paused. No new whole pack awarded. Remaining path: fixed image/security and honest input closure -> canonical signing/admission/migrations/install -> actual mock two-pair event/task/notification/readback and independent feature proof -> remaining variants/final Z1.
+
+Historical checkpoints below are preserved.
+
 ## CURRENT REVISION-3 CHECKPOINT — 10 November 2026 IST
 
 Release successor freeze at 01:38 IST: Root reviewed and integrated the bounded platform-stable snapshot and exact D03 historical representation join. The actual canonical function's Windows preparation emits145 records and UTF-8/LF canonical digest d93b4f8ed18077e3a5fd623be95537f69501aaf0f2566c98d2d414ed7608eb41; Linux execution must match the same records and bytes before image admission. Root owns the snapshot/test and shared integration; Recordings owns the existing Node admission/test plus public historical fixture. The new focused control selection is26 cases (18 Node,7 controller,1 snapshot), plus the unchanged whole21 render cases and current seven manifest guards. These new checks have not passed yet. No source qualification, old metadata or native support image is relabeled.

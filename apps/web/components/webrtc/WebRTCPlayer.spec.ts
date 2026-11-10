@@ -105,7 +105,7 @@ describe('CameraCard HD fallback', () => {
   const camera: LiveCamera = {
     id: 'agent-camera', agentId: 'agent', cameraId: 'camera', name: 'Entrance',
     site: 'site', status: 'online', fps: 25, alertCount: 0,
-    streams: { sd: '/sd', hd: '/hd' }, rtspUrl: '',
+    streams: { sd: '/sd', hd: '/hd' },
   };
 
   beforeEach(async () => {

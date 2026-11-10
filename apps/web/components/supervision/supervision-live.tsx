@@ -5,6 +5,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { ManualIncidentEntry } from '@/components/alerts/workspace/manual-incident-entry';
 import { LiveGrid } from '@/components/live/live-grid';
+import { SupervisionIncidents } from './supervision-incidents';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { LIVE_NAV_ACCESS, hasAccess } from '@/lib/access-control';
 
@@ -23,7 +24,11 @@ export function SupervisionLive({ cameraIds, siteId }: { cameraIds: readonly str
       <ul>{current.map(camera => {
         const value = (camera as typeof camera & { lastFrameAt?: unknown }).lastFrameAt;
         const time = typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString(ar ? 'ar' : 'en') : null;
-        return <li key={camera.id}>{camera.name?.trim() || (ar ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable')} · {camera.zoneLabel?.trim() || (ar ? 'المنطقة غير متاحة' : 'Zone unavailable')} · {ar ? 'آخر إطار' : 'Last frame'}: {time ?? (ar ? 'غير متاح' : 'unavailable')}
+        return <li key={camera.id}>{camera.name?.trim() || (ar ? 'اسم الكاميرا غير متاح' : 'Camera name unavailable')} · {camera.zoneLabel?.trim() || (ar ? 'المنطقة غير متاحة' : 'Zone unavailable')} · {ar ? 'آخر إطار وفقًا للمصدر' : 'Source-reported last frame'}: {time ?? (ar ? 'غير متاح' : 'unavailable')}
+          {hasAccess(access, { any: ['alerts.alerts.read'] }) && <>
+            <Link href={`/alerts?${new URLSearchParams({ siteId, cameraId: camera.id })}`}>{ar ? 'حوادث هذه الكاميرا' : 'Incidents for this camera'}</Link>
+            <SupervisionIncidents key={JSON.stringify([scope, siteId, camera.id])} cameraId={camera.id} siteId={siteId} />
+          </>}
           {scope && camera.name?.trim() && hasAccess(access, { any: ['alerts.alerts.write'] }) && <ManualIncidentEntry
             key={JSON.stringify([scope, siteId, camera.id])} owner={scope} cameraId={camera.id} cameraName={camera.name}
             onCreated={(incidentId, eventId) => { const query = new URLSearchParams({ alertId: eventId, incidentId }); router.push(`/alerts?${query}`); }} />}

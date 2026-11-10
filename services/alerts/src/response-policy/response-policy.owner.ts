@@ -169,11 +169,11 @@ export class ResponsePolicyOwner {
       runtimeAvailable: await this.runtime?.current(scope.tenantId)??false };
   }
 
-  async preview(payload: PolicyRequest & { policy: unknown; facts: unknown[]; now: number }) {
+  async preview(payload: PolicyRequest & { policy: unknown; facts: unknown[]; now: number; simulation?: unknown }) {
     const scope = this.actor(payload, 'alerts.response_policies.read'), policy = ResponsePolicySchema.parse(payload.policy);
     if (policy.tenantId !== scope.tenantId || !Array.isArray(payload.facts) || !Number.isSafeInteger(payload.now) || payload.now < 0)
       throw new ForbiddenException('response_policy_denied');
-    return { data: await this.service(scope).previewForActor(scope.actorRef, policy, payload.facts, payload.now),
+    return { data: await this.service(scope).previewForActor(scope.actorRef, policy, payload.facts, payload.now, payload.simulation),
       runtimeAvailable: await this.available(scope.tenantId,policy,scope.allowedCameraIds,scope.actorRef),supportedPolicySchemas:this.supportedPolicySchemas };
   }
 }

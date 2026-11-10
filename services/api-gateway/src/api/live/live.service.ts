@@ -88,6 +88,12 @@ type AuthorizedStreamAccess = {
   camera?: LiveCameraRow;
 };
 
+function publicLiveCamera(camera: LiveCameraRow): LiveCameraRow {
+  const safe = { ...camera } as LiveCameraRow & { rtspUrl?: unknown };
+  delete safe.rtspUrl;
+  return safe;
+}
+
 @Injectable()
 export class LiveService {
   private readonly logger = new Logger(LiveService.name);
@@ -179,6 +185,7 @@ export class LiveService {
     filters?: LiveCameraFilters,
   ): Promise<LiveCameraRow[]> {
     if (!cameras.length) return [];
+    cameras = cameras.map(publicLiveCamera);
     const counted = filters?.includeIncidentCounts === false
       ? cameras.map((camera) => ({ ...camera, activeIncidentCountToday: null }))
       : await this.addActiveIncidentCounts(resolvedTenantId, cameras);
@@ -194,7 +201,7 @@ export class LiveService {
       ]),
     );
     return projected.map((camera) => ({
-      ...camera,
+      ...publicLiveCamera(camera),
       activeIncidentCountToday:
         countByCameraId.get(
           typeof camera.cameraId === 'string'

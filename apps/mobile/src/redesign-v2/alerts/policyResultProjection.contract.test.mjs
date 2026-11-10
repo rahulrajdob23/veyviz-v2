@@ -13,6 +13,15 @@ test('absent results retain legacy detail and legacy values acquire no inferred 
   assert.equal(legacy.results[0].ownerDecision, false);
   assert.equal(legacy.results[0].facts[0].assurance, undefined);
 });
+test('retains owner response severity and notification separately from each source severity', () => {
+  const row = { ...result, severity: 'medium', notification: { occasion: 'escalation', status: 'sent' } };
+  const display = project({ policyResponse: row }).results[0];
+  assert.equal(display.severity, 'medium'); assert.equal(display.facts[0].originalSeverity, 'high');
+  assert.deepEqual(display.notification, { occasion: 'escalation', status: 'sent' });
+  assert.equal('responseTypeKey' in display, false);
+  for (const invalid of [{ ...row, severity: 'invented' }, { ...row, notification: { occasion: 'initial', status: 'unknown', recipient: 'private' } }, { ...row, facts: [{ ...fact, originalSeverity: 'invented' }] }])
+    assert.equal(project({ policyResponse: invalid }).unavailable, true);
+});
 test('new owner-decision and producer time assurance are retained without inferring order', () => {
   const row = { ...result, occurredAtAuthority: 'owner_decision', facts: [{ ...fact, sourceTimeAssurance: 'producer_reported_unverified' }, { ...fact, id: 'fact-b', sourceTimeAssurance: 'producer_reported_bounded' }] };
   const display = project({ policyResponses: [row] }).results[0];

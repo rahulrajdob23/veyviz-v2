@@ -1584,7 +1584,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
                 error={operatorFactsError}
                 recordedActivity={recordedActivity}
                 recordedRange={timeRange}
-                expectedTenantId={access?.tenant?.realm ?? operatorFacts?.tenantId}
+                expectedTenantId={access?.tenant?.realm}
                 readingScope={operatorFactsScope}
                 accessPolicy={operatorReadingPolicy(access)}
               />

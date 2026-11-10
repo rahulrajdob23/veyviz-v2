@@ -6,7 +6,7 @@ function isSingleCameraPoint(policy:ResponsePolicyV2,ordered=false){
     node.kind==='all'&&node.timing.kind==='unrestricted'&&node.children.every(point);
   const ids=new Set(policy.selectors.flatMap(selector=>selector.registryIds));
   const root=policy.stages[0]?.condition.root;
-  const supported=ordered?!!root&&root.kind==='sequence'&&root.timing.kind==='unrestricted'&&root.children.length===2&&
+  const supported=ordered?!!root&&root.kind==='sequence'&&['unrestricted','within','after_at_least'].includes(root.timing.kind)&&root.children.length===2&&
     root.children.every(child=>child.kind==='occurrence')&&root.children[0].kind==='occurrence'&&root.children[1].kind==='occurrence'&&root.children[0].selectorId!==root.children[1].selectorId&&
     policy.selectors.length===2&&policy.selectors.every(selector=>root.children.some(child=>child.kind==='occurrence'&&child.selectorId===selector.id)):!!root&&point(root);
   return policy.state==='published'&&policy.location.kind==='camera'&&ids.size===1&&ids.has(policy.location.id)&&

@@ -11,6 +11,7 @@ import { durationSelectors, evaluateResponsePolicy, visibleCase } from './respon
 import {ResponsePolicySchema,ResponsePolicyV2Schema,type ResponseConditionNodeV2,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceCut,type ResponsePolicyV2EvidenceRequest} from './response-policy-v2-evidence.owner';
 import {validateV2CaseProgress} from './response-policy.store';
+import {makeSimulationContext} from './response-policy-simulation-v2';
 
 export type V2Operation={kind:'event';eventRef:string;expectedCaseVersion:number}|{kind:'timer';expectedCaseVersion:number;timerGeneration:number;dueAt:number};
 export type V2Capture=(tx:PolicyTransaction,policy:ResponsePolicyV2,before:CaseState,after:CaseState,fact:ActionableFact,cut:ResponsePolicyV2EvidenceCut,operation:V2Operation)=>Promise<unknown>;
@@ -522,16 +523,24 @@ export class ResponsePolicyService {
       !!await this.v2EvidenceOwner.currentInSession(tx,capability,request);
   }
 
-  async preview(raw: unknown, facts: unknown[], now: number) {
+  async preview(raw: unknown, facts: unknown[], now: number, simulation?: unknown) {
     const policy = ResponsePolicySchema.parse(raw);
     if(policy.schemaVersion==='responsePolicyV2'){
       if(facts.length)throw new Error('response_policy_v2_preview_facts_unavailable');
+      if(simulation !== undefined) {
+        const context = makeSimulationContext(policy, simulation, now), state = this.newCase(policy, 'simulation', now);
+        state.registryIds = [...new Set(policy.selectors.flatMap(selector => selector.registryIds))];
+        const result = evaluateResponsePolicy(policy, state, now, context);
+        return { ...result, decisions: result.decisions.map(decision => ({ ...decision, hypothetical: true as const })), hypothetical: true as const,
+          externalEffects: 0, recipientCounts: { state: 'unavailable', reason: 'I4_readonly_resolver_not_installed' } };
+      }
       const state=this.newCase(policy,'preview',now),sourceRevisions=Object.fromEntries(policy.selectors.filter(selector=>selector.sourceRevision!==undefined).map(selector=>[selector.id,selector.sourceRevision!]));
       const result=evaluateResponsePolicy(policy,state,now,{tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),
         locationHash:locationKey(policy.location),sourceRevisions,facts:[],completeness:[],orderProofs:[],retainedFactHashes:new Set()});
       if(result.decisions.length)throw new Error('response_policy_v2_preview_evidence_unavailable');
       return {...result,decisions:[],hypothetical:true as const,externalEffects:0,recipientCounts:{state:'unavailable',reason:'I4_readonly_resolver_not_installed'}};
     }
+    if (simulation !== undefined) throw new Error('response_policy_simulation_version_mismatch');
     if (facts.length > policy.maxSources) throw new Error('preview_source_limit');
     const accepted = facts.map(value => PolicyFactSchema.parse(value));
     const state = this.newCase(policy, accepted[0]?.id ?? 'preview', now);
@@ -571,7 +580,7 @@ export class ResponsePolicyService {
     });
   }
 
-  async previewForActor(actorRef: string, raw: unknown, facts: unknown[], now: number) {
+  async previewForActor(actorRef: string, raw: unknown, facts: unknown[], now: number, simulation?: unknown) {
     ref.parse(actorRef);
     const policy = ResponsePolicySchema.parse(raw);
     this.scope(policy.tenantId, policy.policyId);
@@ -584,7 +593,7 @@ export class ResponsePolicyService {
         if (!current||current.tenantId!==policy.tenantId||current.policyId!==policy.policyId||current.revision!==head.revision||!await this.authorizeConfiguredPolicy(tx,actorRef,current))
           throw new Error('response_policy_denied');
       }
-      return this.preview(policy, facts, now);
+      return this.preview(policy, facts, now, simulation);
     });
   }
 

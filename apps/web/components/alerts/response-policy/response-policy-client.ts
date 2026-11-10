@@ -91,6 +91,11 @@ export function previewPolicyWithoutEvents(scope: string, policy: ResponsePolicy
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy, facts: [], now }) });
 }
 
+export function previewPolicySimulationV2(scope: string, policy: ResponsePolicy, simulation: unknown, now: number, signal?: AbortSignal) {
+  return request(scope, `${base}/preview`, previewSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy, facts: [], simulation, now }) });
+}
+
 export type HypotheticalOccurrence = { id: string; sourceId: string; kind: 'rule'; tenantId: string; registryId: string; incidentId: string; episodeId: string; ruleRevisionId: string; domainClass: ResponsePolicyV1['selectors'][number]['domainClass']; location: ResponsePolicyV1['location']; qualifiedAtOpen: boolean; occurredAt: number; firstSeenAt: number; status: 'active'; originalSeverity: 'low' | 'medium' | 'high' | 'critical'; roots: string[]; openingSourceId: string; sourceRevision: string; clockErrorMs: number; clockVerified: boolean; simulation: boolean; predicateIndex: number; predicateTrue: boolean };
 export function previewHypotheticalOccurrence(scope: string, policy: ResponsePolicyV1, fact: HypotheticalOccurrence, now: number, signal?: AbortSignal) {
   return request(scope, `${base}/preview`, previewSchema, { method: 'POST', signal,

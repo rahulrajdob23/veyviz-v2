@@ -649,4 +649,21 @@ describe('OperationsLedgerService', () => {
     await expect(service.incidentTaskContext({tenantId:'tenant-a',user:{...user,principalType:'client'} as never,body:{incidentId:'incident-a',commandId:'request-a'}})).rejects.toThrow();
   });
 
+  it('rejects a task-cycle change across independently authorized v2 status snapshots',async()=>{
+    process.env.INTERNAL_SERVICE_TOKEN='test-token';let reads=0;
+    const snapshot={available:true,tenantId:'tenant-a',eventId:'event-a',siteId:'site-a',registryId:'cam-a',expectedPolicyRevision:'r1',task:{cycleId:'cycle-a',eventVersion:2,state:'assigned',assigneeId:'person',workflowId:'north',policyRevision:'r1'},actions:[]};
+    const send=jest.fn().mockImplementation(({cmd})=>of(cmd==='operations.ledger.incidents.task-context.v1'?{available:true,eventId:'event-a'}:
+      cmd==='operations.ledger.incidents.task-status.v2'?(++reads===1?snapshot:{...snapshot,task:{...snapshot.task,cycleId:'cycle-b'}}):
+      cmd==='operations.ledger.exceptions.get'?{registryId:'cam-a',version:2,task:{workflowId:'north',state:'assigned'}}:
+      {policy:{revision:'r1',escalationRoleId:'role-a',transitionRoles:{accept:['role-a']}}}));
+    mockedCreateInternalTcpClient.mockReturnValue({send} as never);
+    const objectAuth={resolveAllowedCameraIds:jest.fn().mockResolvedValue(['cam-a'])},iam={resolveTaskRoles:jest.fn().mockResolvedValue({matchedRoleIds:['role-a']})};
+    const service=new OperationsLedgerService(objectAuth as never,iam as never),user={sub:'person',tenantId:'tenant-a',roles:['viewer'],permissions:['operations.events.review'],raw:{}};
+    await expect(service.incidentTaskStatusV2({tenantId:'tenant-a',user,body:{incidentId:'incident-a',commandId:'request-a'}})).resolves.toEqual({available:false});
+    expect(reads).toBe(2);
+    reads=0;iam.resolveTaskRoles.mockReset().mockResolvedValueOnce({matchedRoleIds:['role-a']}).mockResolvedValue({matchedRoleIds:[]});
+    await expect(service.incidentTaskStatusV2({tenantId:'tenant-a',user,body:{incidentId:'incident-a',commandId:'request-b'}})).resolves.toEqual({available:false});
+    expect(reads).toBe(1);
+  });
+
 });

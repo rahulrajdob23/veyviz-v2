@@ -20,7 +20,7 @@ function windowValid(value: { expectedFrom: string; expectedUntil: string; camer
 }
 export const ManualGuestCreateBodySchema = create.superRefine(windowValid);
 export const ManualGuestOwnerCreateBodySchema = create.extend(actor).strict().superRefine(windowValid);
-export const ManualGuestListBodySchema = z.object({ ...scope, limit: z.number().int().min(1).max(100) }).strict();
+export const ManualGuestListBodySchema = z.object({ ...scope, limit: z.number().int().min(1).max(100), afterId: reference.optional() }).strict();
 export const ManualGuestOwnerListBodySchema = ManualGuestListBodySchema.extend(actor).strict();
 const transition = z.object({ ...scope, visitId: reference, commandId: reference, expectedVersion: version,
   action: z.enum(['arrive', 'admit', 'deny', 'depart', 'bind_camera']), cameraRegistryId: reference.optional() }).strict();

@@ -1,4 +1,4 @@
-import {IncidentTaskContextOwnerBodySchema,IncidentTaskContextResultSchema,ResolveLedgerOpeningBodySchema} from '@veyviz/contracts/dist/incident-task-context-v1';
+import {IncidentTaskContextOwnerBodySchema,IncidentTaskStatusV2OwnerBodySchema,IncidentTaskStatusV2ResultSchema,IncidentTaskContextResultSchema,ResolveLedgerOpeningBodySchema} from '@veyviz/contracts/dist/incident-task-context-v1';
 import {VisitFollowUpReceiptReadSchema,VisitFollowUpReceiptResultSchema,VisitFollowUpSavedBindingReadSchema,VisitFollowUpBindingResultSchema} from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema, StaffTaskAssignPayloadSchema, StaffTaskAssignResultSchema, StaffTaskAssignV2PayloadSchema, StaffTaskAssignmentReadPayloadSchema, StaffTaskAssignmentReadResultSchema,StaffTaskCurrentReadPayloadSchema,StaffTaskCurrentReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
@@ -106,6 +106,14 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     if (command === 'operations.ledger.staff-task.current.read.v1') {
       const parsed=StaffTaskCurrentReadPayloadSchema.parse(input);
       return this.domain.readCurrentStaffTask(parsed.tenantId,parsed.body).then(value=>StaffTaskCurrentReadResultSchema.parse(value));
+    }
+    if (command === 'operations.ledger.incidents.task-status.v2') {
+      if(Object.keys(input).sort().join(',')!=='allowedCameraIds,body,internalToken,tenantId')this.invalidCommand('INVALID_LEDGER_COMMAND');
+      const body=IncidentTaskStatusV2OwnerBodySchema.safeParse(input.body);
+      if(!body.success)this.invalidCommand('INVALID_LEDGER_COMMAND');
+      const scope=ResolveLedgerOpeningBodySchema.safeParse({incidentId:body.data.incidentId,allowedCameraIds:input.allowedCameraIds});
+      if(!scope.success)this.invalidCommand('INVALID_CAMERA_SCOPE');
+      return this.domain.resolveIncidentTaskStatusV2({tenantId:input.tenantId,allowedCameraIds:scope.data.allowedCameraIds,body:body.data}).then(value=>IncidentTaskStatusV2ResultSchema.parse(value));
     }
     if (command === 'operations.ledger.incidents.task-context.v1') {
       if(Object.keys(input).sort().join(',')!=='allowedCameraIds,body,internalToken,tenantId')this.invalidCommand('INVALID_LEDGER_COMMAND');

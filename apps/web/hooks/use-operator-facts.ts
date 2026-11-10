@@ -14,11 +14,13 @@ import {
 
 export function useOperatorFacts(siteId: string | null, accessPolicy: string | null = '', expectedTenantId?: string) {
   const scope = useAuthenticatedScope();
+  const tenantId = typeof expectedTenantId === 'string' && expectedTenantId.length > 0 && expectedTenantId.trim() === expectedTenantId ? expectedTenantId : null;
   activateOperatorReadingScope(scope, accessPolicy);
   const cacheEpoch = operatorReadingEpoch();
-  const cacheKey = JSON.stringify(['operator-facts', siteId, accessPolicy, expectedTenantId]);
+  const cacheKey = JSON.stringify(['operator-facts', siteId, accessPolicy, tenantId]);
   const selection = JSON.stringify([scope, cacheKey, cacheEpoch]);
-  const retained = readOperatorSnapshot<OperatorSiteFacts>(scope, accessPolicy, cacheKey);
+  const stored = readOperatorSnapshot<OperatorSiteFacts>(scope, accessPolicy, cacheKey);
+  const retained = tenantId && stored?.tenantId === tenantId && stored.siteId === siteId ? stored : null;
   const scopeRef = useRef(selection);
   scopeRef.current = selection;
   const factsScopeRef = useRef<string | null>(retained ? selection : null);
@@ -40,7 +42,7 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
     const request = requestRef.current;
     if (request.denied) return false;
     if (request.promise) { request.pending = true; return request.promise; }
-    if (!siteId || !scope || accessPolicy === null) {
+    if (!siteId || !scope || !tenantId || accessPolicy === null) {
       setFacts(null); setLoading(false); return false;
     }
     request.promise = (async () => {
@@ -69,7 +71,11 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
               : 'Verified people counts are unavailable right now.');
           }
           const nextFacts = parseOperatorSiteFacts(await response.json());
-          if (nextFacts.siteId !== siteId || (expectedTenantId && nextFacts.tenantId !== expectedTenantId)) throw new OperatorFactsResponseError();
+          if (controller.signal.aborted || !isCurrent()) return false;
+          if (nextFacts.siteId !== siteId || nextFacts.tenantId !== tenantId) {
+            setFacts(null); factsScopeRef.current = null; removeOperatorSnapshot(cacheKey);
+            throw new OperatorFactsResponseError();
+          }
           if (controller.signal.aborted || !isCurrent()) return false;
           factsScopeRef.current = selection;
           writeOperatorSnapshot(scope, accessPolicy, cacheKey, nextFacts, cacheEpoch);
@@ -84,7 +90,7 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
       return succeeded && isCurrent();
     })().finally(() => { request.promise = null; });
     return request.promise;
-  }, [scope, siteId, accessPolicy, selection, expectedTenantId]);
+  }, [scope, siteId, accessPolicy, selection, tenantId]);
 
   useEffect(() => {
     void refetch();
@@ -95,7 +101,7 @@ export function useOperatorFacts(siteId: string | null, accessPolicy: string | n
   return {
     authenticatedScope: scope,
     invalidateRetained,
-    facts: scope && factsScopeRef.current === selection && facts?.siteId === siteId ? facts : null,
+    facts: scope && tenantId && factsScopeRef.current === selection && facts?.siteId === siteId && facts.tenantId === tenantId ? facts : null,
     loading,
     error,
     refetch,

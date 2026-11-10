@@ -35,10 +35,12 @@ export async function guestFollowUpLabel(scope:string,siteId:string,areaId:strin
   const query=new URLSearchParams({siteId,areaId});
   return VisitFollowUpLabelResultSchema.parse(await request(scope,`${base}/${encodeURIComponent(visitId)}/follow-up-binding?${query}`,{signal}));
 }
-export async function guestVisits(scope: string, tenantId: string, siteId: string, areaId: string, signal?: AbortSignal) {
+export async function guestVisits(scope: string, tenantId: string, siteId: string, areaId: string, signal?: AbortSignal, afterId?: string) {
   const query = new URLSearchParams({ siteId, areaId, limit: '100' });
+  if (afterId !== undefined) query.set('afterId', afterId);
   const result = ManualGuestVisitSchema.array().max(100).parse(await request(scope, `${base}?${query}`, { signal }));
   if (result.some(item => item.tenantId !== tenantId || item.siteId !== siteId || item.areaId !== areaId)) throw new ManualGuestError(503);
+  if (new Set(result.map(item => item.id)).size !== result.length || (afterId !== undefined && result.some(item => item.id === afterId))) throw new ManualGuestError(503);
   return result;
 }
 export async function createGuest(scope: string, body: ManualGuestCreateBody, signal?: AbortSignal) {
