@@ -332,6 +332,7 @@ function deriveEvidenceRefsFromResult(
       taskId: result.taskId,
       resultId: result.id,
       personId: result.personId,
+      subjectRef: result.subjectRef,
       sourceId: result.callbackEventId,
     });
   }
@@ -345,6 +346,7 @@ function deriveEvidenceRefsFromResult(
       taskId: result.taskId,
       resultId: result.id,
       personId: result.personId,
+      subjectRef: result.subjectRef,
       sourceId: result.callbackEventId,
     });
   }
@@ -358,6 +360,7 @@ function deriveEvidenceRefsFromResult(
       taskId: result.taskId,
       resultId: result.id,
       personId: result.personId,
+      subjectRef: result.subjectRef,
       sourceId: result.callbackEventId,
     });
   }

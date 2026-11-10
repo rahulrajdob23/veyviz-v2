@@ -2,6 +2,8 @@ import { ConflictException, ForbiddenException, ServiceUnavailableException } fr
 import {
   AI_WAKE_MQTT_OPTIONS,
   AiForensicsFaceSearchInputSchema,
+  AiForensicsPhotoSearchInputSchema,
+  PhotoSubjectFetchGrantSchema,
   AiJobClaimRequestSchema,
   AiJobLeaseRequestSchema,
   AiJobRejectRequestSchema,
@@ -11,7 +13,7 @@ import {
   AiRouteIdSchema,
 } from '@veyviz/contracts';
 import { EventEmitter } from 'node:events';
-import { AiInboxStore, AiWakePublisher } from './ai-inbox.store';
+import { aiInboxHash, AiInboxStore, AiWakePublisher } from './ai-inbox.store';
 import {
   AiInboxAuthority,
   AiInboxGrant,
@@ -29,6 +31,7 @@ export type AiInboxOptions = {
   maxNoticeAttempts: number;
 };
 const FORENSICS_FACE_SEARCH_CAPABILITY = 'forensics.face_search.v1';
+const FORENSICS_PHOTO_SEARCH_CAPABILITY = 'forensics.photo_subject_search.v1';
 /** Owner application port. Deliberately no HTTP/RPC decorators until real machine guards are integrated. */
 export class AiInboxService {
   private readonly work = new EventEmitter();
@@ -50,7 +53,7 @@ export class AiInboxService {
   async submit(raw: unknown) {
     this.assertEnabled();
     const request = AiInboxRequestSchema.parse(raw);
-    if (request.capability === FORENSICS_FACE_SEARCH_CAPABILITY && !request.binding.scopeKind) {
+    if ([FORENSICS_FACE_SEARCH_CAPABILITY, FORENSICS_PHOTO_SEARCH_CAPABILITY].includes(request.capability) && !request.binding.scopeKind) {
       throw new ForbiddenException('Forensics AI request requires a committed scope kind');
     }
     const now = this.clock();
@@ -104,7 +107,7 @@ export class AiInboxService {
       const delivered = [];
       for (const job of jobs) {
         this.assertScope(current, job);
-        if (job.capability !== FORENSICS_FACE_SEARCH_CAPABILITY) {
+        if (job.capability !== FORENSICS_FACE_SEARCH_CAPABILITY && job.capability !== FORENSICS_PHOTO_SEARCH_CAPABILITY) {
           delivered.push(job);
           continue;
         }
@@ -113,19 +116,30 @@ export class AiInboxService {
         }
         const savedRequest = await this.store.getRequest(identity.tenantId, job.jobId);
         this.assertScope(current, savedRequest);
-        if (savedRequest.capability !== FORENSICS_FACE_SEARCH_CAPABILITY) {
+        if (savedRequest.capability !== job.capability) {
           throw new ForbiddenException('AI claim capability changed');
         }
-        const rawInput = await this.authority.getClaimInput(savedRequest);
+        const rawInput = savedRequest.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY
+          ? await this.authority.getClaimInput(savedRequest, job.lease.leaseUntil)
+          : await this.authority.getClaimInput(savedRequest);
         if (!rawInput) {
           throw new ServiceUnavailableException('Forensics AI input is unavailable');
         }
-        const input = AiForensicsFaceSearchInputSchema.parse(rawInput);
+        if (savedRequest.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY) {
+          const latestGrant = await this.resolve(identity);
+          const checked = await this.store.verifyActiveLease(latestGrant, job.jobId, job.lease, this.clock());
+          this.assertScope(latestGrant, checked.request);
+          if (aiInboxHash(checked.request) !== aiInboxHash(savedRequest)) throw new ConflictException('Photo claim changed');
+        }
+        const input = savedRequest.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY
+          ? AiForensicsPhotoSearchInputSchema.parse(rawInput) : AiForensicsFaceSearchInputSchema.parse(rawInput);
+        const subjectRef = input.schemaVersion === 'veyviz.forensics.photo-search-input.v1'
+          ? input.subject.photoSubjectRef : input.subject.personRef;
         if (
           input.source.cameraRef !== savedRequest.binding.cameraRef ||
           input.source.scopeRef !== savedRequest.binding.scopeRef ||
           input.source.scopeKind !== savedRequest.binding.scopeKind ||
-          input.subject.personRef !== savedRequest.binding.subjectRef ||
+          subjectRef !== savedRequest.binding.subjectRef ||
           Date.parse(input.source.interval.from) !==
             Date.parse(savedRequest.requestedInterval.from) ||
           Date.parse(input.source.interval.to) !== Date.parse(savedRequest.requestedInterval.to)
@@ -207,6 +221,30 @@ export class AiInboxService {
     return this.store.recordResult(current, jobId, result, this.clock(), (client, savedRequest) =>
       this.authority.applyResult(savedRequest, result, client),
     );
+  }
+
+  async authorizePhotoFetch(rawIdentity: unknown, jobId: string, raw: unknown) {
+    this.assertEnabled(); AiRouteIdSchema.parse(jobId);
+    const identity = AiWorkerIdentitySchema.parse(rawIdentity), lease = AiJobLeaseRequestSchema.parse(raw);
+    const grant = await this.resolve(identity);
+    const first = await this.store.verifyActiveLease(grant, jobId, lease, this.clock());
+    this.assertScope(grant, first.request);
+    if (first.request.capability !== FORENSICS_PHOTO_SEARCH_CAPABILITY || !this.authority.getPhotoFetchGrant)
+      throw new ForbiddenException('Photo fetch is unavailable');
+    const ownerGrant = await this.authority.getPhotoFetchGrant(first.request);
+    const current = await this.resolve(identity);
+    const checked = await this.store.verifyActiveLease(current, jobId, lease, this.clock());
+    this.assertScope(current, checked.request);
+    const latestOwnerGrant = await this.authority.getPhotoFetchGrant(checked.request);
+    const latest = await this.resolve(identity);
+    const last = await this.store.verifyActiveLease(latest, jobId, lease, this.clock());
+    this.assertScope(latest, last.request);
+    if (aiInboxHash(first.request) !== aiInboxHash(last.request) || aiInboxHash(ownerGrant) !== aiInboxHash(latestOwnerGrant))
+      throw new ConflictException('Photo job or subject changed');
+    const value = PhotoSubjectFetchGrantSchema.parse({ ...(latestOwnerGrant as object), leaseUntil: last.leaseUntil });
+    if (value.tenantId !== identity.tenantId || value.cameraId !== last.request.binding.cameraRef ||
+        value.subjectRef !== last.request.binding.subjectRef) throw new ForbiddenException('Photo fetch binding changed');
+    return value;
   }
 
   async publishNotices(limit = 32): Promise<{ published: number; failed: number }> {

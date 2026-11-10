@@ -237,7 +237,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   ): ForensicsSearchRecord {
     const next = { ...current };
     const task = next.tasks.find(
-      (entry) => entry.taskId === record.taskId || entry.personId === record.personId,
+      (entry) => entry.taskId === record.taskId || (!!record.personId && entry.personId === record.personId),
     );
     if (!task) {
       return next;
@@ -262,7 +262,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
   ): ForensicsSearchRecord {
     const next = { ...current };
     const task = next.tasks.find(
-      (entry) => entry.taskId === record.taskId || entry.personId === record.personId,
+      (entry) => entry.taskId === record.taskId || (!!record.personId && entry.personId === record.personId),
     );
     if (!task) {
       return next;
@@ -276,9 +276,9 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     task.status = 'error';
     task.error = message;
     next.errors = [
-      ...next.errors.filter((entry) => entry.personId !== record.personId),
+      ...next.errors.filter((entry) => record.personId ? entry.personId !== record.personId : entry.taskId !== record.taskId),
       {
-        personId: record.personId,
+        ...(record.personId ? { personId: record.personId } : { taskId: record.taskId }),
         message,
       },
     ];

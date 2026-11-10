@@ -303,6 +303,7 @@ export class AiInboxStore {
   ) {
     const hash = aiInboxHash(result);
     return this.db.transaction(async (client) => {
+      await lockAiInboxTenant(client, grant.association.tenantId);
       const row = await this.lockJob(client, grant, jobId);
       if (!await this.searchAllowsWorkTx(client, row.request_json)) throw new ConflictException('Forensics task is cancelled');
       this.assertLease(row, grant, result.boundary.lease, now, Boolean(row.result_id));
@@ -348,8 +349,20 @@ export class AiInboxStore {
     });
   }
 
+  async verifyActiveLease(grant: AiInboxGrant, jobId: string, lease: AiWorkerLease, now: Date) {
+    return this.db.transaction(async client => {
+      await lockAiInboxTenant(client, grant.association.tenantId);
+      const row = await this.lockJob(client, grant, jobId);
+      if (!await this.searchAllowsWorkTx(client, row.request_json)) throw new ConflictException('Forensics task is cancelled');
+      this.assertLease(row, grant, lease, now);
+      return { request: row.request_json,
+        leaseUntil: new Date(Math.min(row.lease_until!.getTime(), Date.parse(row.request_json.deadlineAt))).toISOString() };
+    });
+  }
+
   private async searchAllowsWorkTx(client: PoolClient, request: AiInboxRequest): Promise<boolean> {
-    if (request.requester.owner !== 'forensics' || request.capability !== 'forensics.face_search.v1') return true;
+    if (request.requester.owner !== 'forensics' ||
+        !['forensics.face_search.v1', 'forensics.photo_subject_search.v1'].includes(request.capability)) return true;
     const search = await client.query(`SELECT search_id FROM forensics_searches WHERE tenant_id=$1 AND search_id=$2 FOR UPDATE`,
       [request.binding.tenantId, request.requester.referenceId]);
     if (!search.rows.length) throw new NotFoundException('Forensics search no longer exists');
@@ -369,6 +382,27 @@ export class AiInboxStore {
         if (!await this.searchAllowsWorkTx(client, row.request_json)) {
           await client.query(`UPDATE forensics_ai_jobs SET status='cancelled',lease_until=NULL,updated_at=NOW() WHERE tenant_id=$1 AND job_id=$2`, [tenantId, row.job_id]);
         }
+      }
+    });
+  }
+
+  async fencePhotoRetryJobs(tenantId: string, searchId: string, subjectRef: string) {
+    return this.db.transaction(async client => {
+      await lockAiInboxTenant(client, tenantId);
+      const jobs = await client.query<JobRow>(`SELECT * FROM forensics_ai_jobs WHERE tenant_id=$1
+        AND request_json->'requester'->>'owner'='forensics' AND request_json->'requester'->>'referenceId'=$2
+        AND request_json->>'capability'='forensics.photo_subject_search.v1'
+        AND status IN ('queued','leased','accepted','running') ORDER BY job_id FOR UPDATE`, [tenantId, searchId]);
+      const tasks = await client.query<{ subject_ref: string | null; internal_status: string | null }>(
+        `SELECT subject_ref,task_json->>'internalStatus' AS internal_status FROM forensics_search_tasks
+         WHERE tenant_id=$1 AND search_id=$2 FOR UPDATE`, [tenantId, searchId]);
+      if (tasks.rows.length !== 1 || tasks.rows[0].subject_ref !== subjectRef ||
+          !['failed', 'timed_out', 'cancelled'].includes(tasks.rows[0].internal_status ?? ''))
+        throw new ConflictException('Photo retry predecessor changed');
+      for (const row of jobs.rows) {
+        if (row.request_json.binding.subjectRef !== subjectRef) throw new ConflictException('Photo retry job binding changed');
+        await client.query(`UPDATE forensics_ai_jobs SET status='cancelled',lease_until=NULL,updated_at=NOW()
+          WHERE tenant_id=$1 AND job_id=$2`, [tenantId, row.job_id]);
       }
     });
   }

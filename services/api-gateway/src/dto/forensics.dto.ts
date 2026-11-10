@@ -57,12 +57,33 @@ const ForensicsPublicSourceSchema = z.union([
   ForensicsSearchSourceApprovedUrlSchema,
 ]);
 
-export const ForensicsSearchRequestSchema = z
+const ForensicsWatchlistSearchRequestSchema = z
   .object({
     personIds: z.array(IdSchema).min(1),
     source: ForensicsSearchSourceSchema,
   })
   .strict();
+export const ForensicsPhotoSearchRequestSchema = z.object({ photoSubjectRef: IdSchema,
+  source: ForensicsSearchSourceRecordingSchema }).strict();
+export const ForensicsSearchRequestSchema = z.union([ForensicsWatchlistSearchRequestSchema, ForensicsPhotoSearchRequestSchema]);
+export type ForensicsPhotoSearchRequestInput = z.infer<typeof ForensicsPhotoSearchRequestSchema>;
+
+export const ForensicsPhotoSubjectReserveSchema = z.object({
+  requestId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/), recordingId: IdSchema,
+  authorizationRef: z.string().trim().min(1).max(500), authorizationDeclared: z.boolean(), content: z.object({
+    contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']), byteLength: z.number().int().positive().max(25 * 1024 * 1024),
+    md5: z.string().regex(/^[A-Za-z0-9+/]{21}[AQgw]==$/),
+  }).strict(),
+}).strict();
+export type ForensicsPhotoSubjectReserveInput = z.infer<typeof ForensicsPhotoSubjectReserveSchema>;
+
+export const ForensicsPhotoPolicyRevisionSchema = z.object({ enabled: z.boolean(), purpose: z.literal('recording_photo_search'),
+  authorizationMode: z.enum(['operator_declared', 'externally_verified']),
+  retentionDays: z.number().int().positive().max(36500), uploadTtlMs: z.number().int().positive().max(900_000),
+  retentionPolicyRef: z.string().trim().min(1).max(500), storageBindingId: IdSchema, storageBindingRevision: IdSchema,
+  bucket: z.string().regex(/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/) }).strict()
+  .refine(value => value.uploadTtlMs <= value.retentionDays * 86_400_000);
+export type ForensicsPhotoPolicyRevisionInput = z.infer<typeof ForensicsPhotoPolicyRevisionSchema>;
 
 export type ForensicsSearchRequestInput = z.infer<
   typeof ForensicsSearchRequestSchema
@@ -80,8 +101,9 @@ const ForensicsResultItemSchema = z
   .object({
     id: z.string().min(1),
     taskId: z.string().min(1).optional(),
-    personId: z.string().min(1),
-    personName: z.string().min(1),
+    personId: z.string().min(1).optional(),
+    personName: z.string().min(1).optional(),
+    subjectRef: z.string().min(1).optional(),
     confidence: z.number().min(0).max(1).optional(),
     capturedAt: z.string().min(1).optional(),
     cameraId: z.string().min(1).optional(),
@@ -109,6 +131,7 @@ const ForensicsResultItemSchema = z
             url: z.string().url(),
             label: z.string().min(1).optional(),
             personId: z.string().min(1).optional(),
+            subjectRef: z.string().min(1).optional(),
             taskId: z.string().min(1).optional(),
             capturedAt: z.string().min(1).optional(),
             cameraId: z.string().min(1).optional(),
@@ -119,7 +142,8 @@ const ForensicsResultItemSchema = z
       )
       .optional(),
   })
-  .strict();
+  .strict().refine(value => value.subjectRef ? !value.personId && !value.personName : !!value.personId && !!value.personName,
+    'Exactly one subject kind is required');
 
 const ForensicsFaceReferenceSchema = z
   .object({
@@ -168,6 +192,7 @@ const ForensicsEvidenceReferenceSchema = z
     url: z.string().url(),
     label: z.string().min(1).optional(),
     personId: z.string().min(1).optional(),
+    subjectRef: z.string().min(1).optional(),
     taskId: z.string().min(1).optional(),
     capturedAt: z.string().min(1).optional(),
     cameraId: z.string().min(1).optional(),
@@ -254,8 +279,9 @@ const ForensicsTaskProcessorProvenanceSchema = z
 const ForensicsSearchTaskStatusSchema = z
   .object({
     taskId: z.string().min(1),
-    personId: z.string().min(1),
-    personName: z.string().min(1),
+    personId: z.string().min(1).optional(),
+    personName: z.string().min(1).optional(),
+    subjectRef: z.string().min(1).optional(),
     status: z.enum(['queued', 'running', 'done', 'error']),
     internalStatus: z.string().min(1).optional(),
     acceptedAt: z.string().min(1).optional(),
@@ -275,7 +301,8 @@ const ForensicsSearchTaskStatusSchema = z
     evidenceRefs: z.array(ForensicsEvidenceReferenceSchema).optional(),
     sourceSnapshot: z.record(z.unknown()).optional(),
   })
-  .strict();
+  .strict().refine(value => value.subjectRef ? !value.personId && !value.personName : !!value.personId && !!value.personName,
+    'Exactly one subject kind is required');
 
 const ForensicsRequestedBySchema = z
   .object({

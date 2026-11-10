@@ -1,11 +1,12 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { AiInboxRequestSchema, type AiInboxRequest } from '@veyviz/contracts';
 import { asIsoString, readPositiveInt } from '../common/values';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
-import { ForensicsStore, retryablePersonIds } from '../services/forensics.store';
+import { ForensicsStore, retryablePersonIds, retryablePhotoSubjectRef } from '../services/forensics.store';
+import { ForensicsPhotoSubjectStore } from '../services/forensics-photo-subject.store';
 import {
   ForensicsSearchPersonSchema,
   ForensicsSearchRecordSchema,
@@ -26,7 +27,8 @@ type DispatchRequestBase = {
 
 export type ForensicsDispatchRequest =
   | (DispatchRequestBase & { target: 'processor'; callbackUrl: string })
-  | (DispatchRequestBase & { target: 'ai_inbox'; aiRequest: AiInboxRequest });
+  | (DispatchRequestBase & { target: 'ai_inbox'; aiRequest: AiInboxRequest })
+  | (Omit<DispatchRequestBase, 'person'> & { target: 'ai_inbox'; subjectKind: 'photo'; subjectRef: string; aiRequest: AiInboxRequest });
 
 type DispatchRecordStatus = 'pending' | 'processing' | 'retry' | 'accepted' | 'dead';
 
@@ -35,7 +37,8 @@ type DispatchRow = {
   tenant_id: string;
   search_id: string;
   task_id: string;
-  person_id: string;
+  person_id: string | null;
+  subject_ref: string | null;
   status: DispatchRecordStatus;
   attempt_count: number;
   max_attempts: number;
@@ -66,7 +69,7 @@ const DispatchRequestSchema = z.preprocess(
     isRecord(value) && !Object.prototype.hasOwnProperty.call(value, 'target')
       ? { ...value, target: 'processor' }
       : value,
-  z.discriminatedUnion('target', [
+  z.union([
     DispatchRequestBaseSchema.extend({
       target: z.literal('processor'),
       callbackUrl: z.string().trim().min(1),
@@ -75,6 +78,10 @@ const DispatchRequestSchema = z.preprocess(
       target: z.literal('ai_inbox'),
       aiRequest: AiInboxRequestSchema,
     }).passthrough(),
+    DispatchRequestBaseSchema.omit({ person: true }).extend({
+      target: z.literal('ai_inbox'), subjectKind: z.literal('photo'),
+      subjectRef: z.string().trim().min(1), aiRequest: AiInboxRequestSchema,
+    }).strict(),
   ]),
 );
 
@@ -84,7 +91,8 @@ const DispatchRecordSchema = z
     tenantId: z.string().trim().min(1),
     searchId: z.string().trim().min(1),
     taskId: z.string().trim().min(1),
-    personId: z.string().trim().min(1),
+    personId: z.string().trim().min(1).optional(),
+    subjectRef: z.string().trim().min(1).optional(),
     status: z.enum(['pending', 'processing', 'retry', 'accepted', 'dead']),
     attemptCount: z.number().int().nonnegative(),
     maxAttempts: z.number().int().positive(),
@@ -99,7 +107,21 @@ const DispatchRecordSchema = z
     externalJobId: z.string().trim().min(1).optional(),
     lastError: z.string().trim().min(1).optional(),
   })
-  .passthrough();
+  .passthrough().superRefine((record, context) => {
+    const photo = 'subjectKind' in record.request && record.request.subjectKind === 'photo';
+    const person = ForensicsSearchPersonSchema.safeParse('person' in record.request ? record.request.person : undefined);
+    const subject = 'subjectRef' in record.request ? record.request.subjectRef : undefined;
+    if (record.request.tenantId !== record.tenantId || record.request.searchId !== record.searchId || record.request.taskId !== record.taskId ||
+      (photo ? !record.subjectRef || record.personId || record.subjectRef !== subject || person.success ||
+      record.request.target !== 'ai_inbox' || record.request.aiRequest.binding.subjectRef !== record.subjectRef ||
+      record.request.aiRequest.capability !== 'forensics.photo_subject_search.v1' ||
+      record.request.aiRequest.binding.tenantId !== record.tenantId || record.request.source.type !== 'recording' ||
+      record.request.aiRequest.binding.jobId !== record.taskId || record.request.aiRequest.requester.owner !== 'forensics' ||
+      record.request.aiRequest.requester.referenceId !== record.searchId
+      : !record.personId || record.subjectRef || !person.success || record.personId !== person.data.personId)) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Dispatch subject binding mismatch' });
+    }
+  });
 
 export type ForensicsDispatchRecord = z.infer<typeof DispatchRecordSchema>;
 
@@ -110,6 +132,7 @@ const DISPATCH_RETURNING_COLUMNS = `outbox_id,
           search_id,
           task_id,
           person_id,
+          subject_ref,
           status,
           attempt_count,
           max_attempts,
@@ -140,6 +163,7 @@ export class ForensicsDispatchOutboxStore {
   constructor(
     private readonly db: ForensicsDbService,
     private readonly store: ForensicsStore,
+    @Optional() private readonly photoSubjects?: ForensicsPhotoSubjectStore,
   ) {}
 
   async persistSearchAndDispatches(
@@ -153,21 +177,61 @@ export class ForensicsDispatchOutboxStore {
     const dispatchRecords = requests.map((request) =>
       this.createDispatchRecord(request, nowIso, nowMs),
     );
+    for (const record of dispatchRecords) {
+      if (!record.subjectRef) continue;
+      const task = validatedSearch.tasks.find(item => item.taskId === record.taskId);
+      // The subject-aware search model must commit the same identity atomically.
+      // Until it exists this fails closed instead of enqueuing an orphan photo job.
+      if (record.tenantId !== validatedSearch.tenantId || record.searchId !== validatedSearch.id ||
+          !task || task.personId || task.subjectRef !== record.subjectRef) {
+        throw new ConflictException('Photo dispatch requires a committed subject-bound task');
+      }
+    }
 
     let committedId = validatedSearch.id;
     await this.store.withTransaction(async (client) => {
       await this.store.assertTenantWritableTx(client, validatedSearch.tenantId);
+      for (const record of dispatchRecords) {
+        if (!record.subjectRef) continue;
+        if (!this.photoSubjects || !validatedSearch.requestedBy?.sub || record.request.target !== 'ai_inbox' ||
+            validatedSearch.source.type !== 'recording') throw new ServiceUnavailableException('Photo dispatch owner is unavailable');
+        if (record.request.source.type !== 'recording' || record.request.source.recordingId !== validatedSearch.source.recordingId ||
+            record.request.aiRequest.binding.cameraRef !== validatedSearch.source.cameraId ||
+            record.request.aiRequest.binding.scopeRef !== (validatedSearch.source.siteId ?? validatedSearch.source.zoneId) ||
+            record.request.aiRequest.binding.scopeKind !== (validatedSearch.source.siteId ? 'site' : 'zone'))
+          throw new ConflictException('Photo dispatch source changed');
+        const subject = await this.photoSubjects.assertReadyTx(client, validatedSearch.tenantId, validatedSearch.requestedBy.sub, record.subjectRef);
+        if (subject.request.recordingId !== validatedSearch.source.recordingId || subject.request.cameraId !== validatedSearch.source.cameraId)
+          throw new ConflictException('Photo dispatch recording changed');
+        const config = await client.query<{ revision: string; state: string; photo_subject_enabled: boolean; photo_max_runtime_ms: number | null }>(
+          `SELECT revision::text,state,photo_subject_enabled,photo_max_runtime_ms FROM forensics_ai_execution_configurations
+           WHERE tenant_id=$1 AND service_client_id=$2 ORDER BY revision DESC LIMIT 1`,
+          [validatedSearch.tenantId, record.request.aiRequest.binding.serviceClientId]);
+        if (config.rows[0]?.state !== 'active' || !config.rows[0]?.photo_subject_enabled ||
+            config.rows[0]?.revision !== record.request.aiRequest.binding.configurationRevision ||
+            config.rows[0]?.photo_max_runtime_ms !== record.request.aiRequest.costBudget.maxRuntimeMs ||
+            Date.parse(record.request.aiRequest.deadlineAt) - Date.parse(record.request.aiRequest.createdAt) !== config.rows[0]?.photo_max_runtime_ms ||
+            Date.parse(record.request.aiRequest.deadlineAt) > Math.min(subject.authority.retentionUntil, subject.authority.authorizationValidUntil))
+          throw new ConflictException('Photo dispatch configuration changed');
+      }
       if (retry) {
         const previous = await this.store.getSearchForUpdateTx(client, validatedSearch.tenantId, retry.predecessorId);
         if (!previous) throw new NotFoundException('Forensics predecessor search not found');
         const replay = await this.store.findRetrySearchTx(client, validatedSearch.tenantId, retry.predecessorId, retry.retryKey, retry.actorId);
         if (replay) { committedId = replay.id; return; }
-        const expected = retryablePersonIds(previous).sort();
-        if (await this.store.hasUncertainProcessorDispatch(validatedSearch.tenantId, retry.predecessorId, expected, client)) {
-          throw new ConflictException('Forensics processor outcome requires reconciliation before retry');
-        }
-        if (JSON.stringify(expected) !== JSON.stringify(validatedSearch.people.map(person => person.personId).sort())) {
-          throw new ConflictException('Forensics retry tasks changed before commit');
+        if (dispatchRecords.some(record => record.subjectRef)) {
+          const expected = retryablePhotoSubjectRef(previous);
+          if (dispatchRecords.length !== 1 || dispatchRecords[0].subjectRef !== expected || validatedSearch.tasks.length !== 1 ||
+              validatedSearch.tasks[0].subjectRef !== expected || validatedSearch.people.length)
+            throw new ConflictException('Photo retry subject changed before commit');
+        } else {
+          const expected = retryablePersonIds(previous).sort();
+          if (await this.store.hasUncertainProcessorDispatch(validatedSearch.tenantId, retry.predecessorId, expected, client)) {
+            throw new ConflictException('Forensics processor outcome requires reconciliation before retry');
+          }
+          if (JSON.stringify(expected) !== JSON.stringify(validatedSearch.people.map(person => person.personId).sort())) {
+            throw new ConflictException('Forensics retry tasks changed before commit');
+          }
         }
       }
       await this.store.saveSearchTx(client, validatedSearch);
@@ -234,6 +298,7 @@ export class ForensicsDispatchOutboxStore {
             outbox.search_id,
             outbox.task_id,
             outbox.person_id,
+            outbox.subject_ref,
             outbox.status,
             outbox.attempt_count,
             outbox.max_attempts,
@@ -257,8 +322,9 @@ export class ForensicsDispatchOutboxStore {
   async isDispatchCurrent(record: ForensicsDispatchRecord): Promise<boolean> {
     const result = await this.db.query(`SELECT 1 FROM forensics_dispatch_attempts d
       JOIN forensics_search_tasks t ON t.tenant_id=d.tenant_id AND t.search_id=d.search_id AND t.task_id=d.task_id
+        AND t.person_id IS NOT DISTINCT FROM d.person_id AND t.subject_ref IS NOT DISTINCT FROM d.subject_ref
       WHERE d.outbox_id=$1 AND d.tenant_id=$2 AND d.search_id=$3 AND d.task_id=$4
-      AND d.status='processing' AND d.attempt_count=$5
+      AND d.status='processing' AND d.attempt_count=$5 AND d.lease_until > NOW()
       AND COALESCE(t.task_json->>'internalStatus','')<>'cancelled'`,
       [record.id, record.tenantId, record.searchId, record.taskId, record.attemptCount]);
     return result.rows.length > 0;
@@ -303,6 +369,7 @@ export class ForensicsDispatchOutboxStore {
           AND task_id = $5
           AND status = 'processing'
           AND attempt_count = $6
+          AND lease_until > NOW()
         RETURNING
           ${DISPATCH_RETURNING_COLUMNS}
       `,
@@ -333,6 +400,7 @@ export class ForensicsDispatchOutboxStore {
           AND task_id = $6
           AND status = 'processing'
           AND attempt_count = $7
+          AND lease_until > NOW()
         RETURNING
           ${DISPATCH_RETURNING_COLUMNS}
       `,
@@ -387,6 +455,7 @@ export class ForensicsDispatchOutboxStore {
           AND task_id = $5
           AND status = 'processing'
           AND attempt_count = $6
+          AND lease_until > NOW()
         RETURNING
           ${DISPATCH_RETURNING_COLUMNS}
       `,
@@ -406,7 +475,7 @@ export class ForensicsDispatchOutboxStore {
       tenantId: request.tenantId,
       searchId: request.searchId,
       taskId: request.taskId,
-      personId: request.person.personId,
+      ...('person' in request ? { personId: request.person.personId } : { subjectRef: request.subjectRef }),
       status: 'pending',
       attemptCount: 0,
       maxAttempts: this.maxAttempts,
@@ -426,6 +495,7 @@ export class ForensicsDispatchOutboxStore {
           task_id,
           tenant_id,
           person_id,
+          subject_ref,
           status,
           attempt_count,
           max_attempts,
@@ -442,7 +512,7 @@ export class ForensicsDispatchOutboxStore {
         )
         VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-          $11, $12, $13, $14, $15, $16::jsonb, $17, $18
+          $11, $12, $13, $14, $15, $16, $17::jsonb, $18, $19
         )
       `,
       [
@@ -450,7 +520,8 @@ export class ForensicsDispatchOutboxStore {
         record.searchId,
         record.taskId,
         record.tenantId,
-        record.personId,
+        record.personId ?? null,
+        record.subjectRef ?? null,
         record.status,
         record.attemptCount,
         record.maxAttempts,
@@ -474,7 +545,8 @@ export class ForensicsDispatchOutboxStore {
       tenantId: row.tenant_id,
       searchId: row.search_id,
       taskId: row.task_id,
-      personId: row.person_id,
+      personId: row.person_id ?? undefined,
+      subjectRef: row.subject_ref ?? undefined,
       status: row.status,
       attemptCount: row.attempt_count,
       maxAttempts: row.max_attempts,

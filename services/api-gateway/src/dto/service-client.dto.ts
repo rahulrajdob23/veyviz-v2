@@ -232,8 +232,11 @@ export const ServiceClientForensicsAiExecutionConfigSchema = z
     recipeRef: AiRouteIdSchema,
     providerRef: AiRouteIdSchema,
     modelRef: AiRouteIdSchema,
+    photoSubjectEnabled: z.boolean().optional(),
+    photoMaxRuntimeMs: z.number().int().min(1).max(3_600_000).optional(),
   })
-  .strict();
+  .strict().refine(value => !value.photoSubjectEnabled || value.photoMaxRuntimeMs !== undefined,
+    'Photo search requires an explicit runtime budget');
 
 export type ServiceClientForensicsAiExecutionConfigInput = z.infer<
   typeof ServiceClientForensicsAiExecutionConfigSchema

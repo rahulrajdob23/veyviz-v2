@@ -11,6 +11,8 @@ const OWNED_COLLECTIONS = [
   'forensicsAiJobs',
   'forensicsAiNotices',
   'forensicsAiExecutionConfigs',
+  'forensicsPhotoPolicies',
+  'forensicsPhotoSubjects',
   'forensicsOutbox',
   'forensicsSearches',
 ];
@@ -29,15 +31,21 @@ function makeFakeDb(input: {
   forensics_ai_execution_configurations?: Array<{ tenant_id: string }>;
   forensics_dispatch_outbox: Array<{ tenant_id: string }>;
   forensics_searches: Array<{ tenant_id: string }>;
+  forensics_photo_subjects?: Array<{ tenant_id: string }>;
+  forensics_photo_policies?: Array<{ tenant_id: string }>;
 }) {
   const rows = {
     forensics_ai_jobs: [] as Array<{ tenant_id: string }>,
     forensics_ai_notices: [] as Array<{ tenant_id: string }>,
     forensics_ai_execution_configurations: [] as Array<{ tenant_id: string }>,
+    forensics_photo_subjects: [] as Array<{ tenant_id: string }>,
+    forensics_photo_policies: [] as Array<{ tenant_id: string }>,
     ...input,
   };
   const query = jest.fn(async (sql: string, params: unknown[] = []) => {
     const normalized = sql.replace(/\s+/g, ' ').trim();
+    if (normalized === 'SELECT record_json FROM forensics_photo_subjects WHERE tenant_id=$1 ORDER BY subject_ref FOR UPDATE')
+      return { rows: rows.forensics_photo_subjects.filter(row => row.tenant_id === params[0]), rowCount: 0 };
     if (
       normalized.startsWith('SELECT pg_advisory_xact_lock') ||
       normalized.startsWith('INSERT INTO forensics_ai_tenant_fences') ||
@@ -47,7 +55,7 @@ function makeFakeDb(input: {
     )
       return { rows: [], rowCount: 0 };
     const match = normalized.match(
-      /^DELETE FROM (forensics_ai_jobs|forensics_ai_notices|forensics_ai_execution_configurations|forensics_dispatch_outbox|forensics_searches) WHERE tenant_id = \$1$/,
+      /^DELETE FROM (forensics_ai_jobs|forensics_ai_notices|forensics_ai_execution_configurations|forensics_photo_subjects|forensics_photo_policies|forensics_dispatch_outbox|forensics_searches) WHERE tenant_id = \$1$/,
     );
     if (!match) {
       throw new Error(`unexpected query in test fake: ${normalized}`);
@@ -69,6 +77,13 @@ function makeFakeDb(input: {
 }
 
 describe('forensics.tenant.purge', () => {
+  it('holds tenant purge when a photo subject record is malformed', async () => {
+    const { db, rows } = makeFakeDb({ forensics_dispatch_outbox: [], forensics_searches: [{ tenant_id: 'tenant-a' }],
+      forensics_photo_subjects: [{ tenant_id: 'tenant-a' }] });
+    const result = await new ForensicsTenantPurgeService(db as never, authority as never).purgeTenant('tenant-a', 'purge-test');
+    expect(result).toMatchObject({ ok: false, reason: 'forensics_purge_store_or_media_unavailable' });
+    expect(rows.forensics_searches).toHaveLength(1);
+  });
   it('fences and removes AI jobs and notices only for the selected tenant', async () => {
     const { db, rows, query } = makeFakeDb({
       forensics_dispatch_outbox: [],
@@ -84,6 +99,8 @@ describe('forensics.tenant.purge', () => {
         forensicsAiJobs: 1,
         forensicsAiNotices: 1,
         forensicsAiExecutionConfigs: 1,
+        forensicsPhotoSubjects: 0,
+        forensicsPhotoPolicies: 0,
         forensicsOutbox: 0,
         forensicsSearches: 0,
       },
@@ -117,6 +134,8 @@ describe('forensics.tenant.purge', () => {
         forensicsAiJobs: 0,
         forensicsAiNotices: 0,
         forensicsAiExecutionConfigs: 0,
+        forensicsPhotoSubjects: 0,
+        forensicsPhotoPolicies: 0,
         forensicsOutbox: 2,
         forensicsSearches: 1,
       },
@@ -162,6 +181,8 @@ describe('forensics.tenant.purge', () => {
         forensicsAiJobs: 0,
         forensicsAiNotices: 0,
         forensicsAiExecutionConfigs: 0,
+        forensicsPhotoSubjects: 0,
+        forensicsPhotoPolicies: 0,
         forensicsOutbox: 1,
         forensicsSearches: 1,
       },
@@ -173,6 +194,8 @@ describe('forensics.tenant.purge', () => {
         forensicsAiJobs: 0,
         forensicsAiNotices: 0,
         forensicsAiExecutionConfigs: 0,
+        forensicsPhotoSubjects: 0,
+        forensicsPhotoPolicies: 0,
         forensicsOutbox: 0,
         forensicsSearches: 0,
       },

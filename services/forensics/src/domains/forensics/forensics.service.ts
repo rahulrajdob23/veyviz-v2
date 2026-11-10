@@ -11,6 +11,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { forensicsPhotoSearchSourceEpoch } from '../../services/forensics-ai-source';
 import { z } from 'zod';
 import {
   AiInboxRequestSchema,
@@ -60,9 +61,11 @@ import {
   type ForensicsTaskLifecycleStatus,
 } from '../../services/forensics.types';
 import { requireInternalServiceJwt, type InternalMessage } from '../internal-service-jwt';
+import { ForensicsPhotoSubjectOwner } from '../../services/forensics-photo-subject.owner';
+import { ForensicsPhotoPolicyService } from '../../services/forensics-photo-policy.service';
 import type { InternalServiceJwtClaims } from '../internal-service-jwt';
 import type { TenantPurgeResult } from '@veyviz/contracts';
-import { ForensicsStore, retryablePersonIds } from '../../services/forensics.store';
+import { ForensicsStore, retryablePersonIds, retryablePhotoSubjectRef } from '../../services/forensics.store';
 import { reserveEvidenceUpload, lookupEvidenceUpload, completeEvidenceUpload, assertUploadedCallbackEvidence, initializeEvidenceNativeUpload, issueEvidenceNativeUpload, beginEvidenceNativeCompletion, settleEvidenceNativeCompletion, evidenceNativeMetadata } from '../../services/forensics-evidence-upload';
 import { AiInboxStore } from '../../services/ai-inbox.store';
 import { ForensicsTenantPurgeService } from './forensics-tenant-purge.service';
@@ -227,7 +230,45 @@ export class ForensicsDomainService {
     private readonly dependencyClient?: ForensicsDependencyClient,
     @Optional()
     private readonly aiInboxStore?: AiInboxStore,
+    @Optional() private readonly photoSubjectOwner?: ForensicsPhotoSubjectOwner,
+    @Optional() private readonly photoPolicy?: ForensicsPhotoPolicyService,
   ) {}
+
+  async photoSubject(payload: CallbackMessage, operation: 'reserve' | 'lookup' | 'initialize' | 'issued' | 'begin-complete' | 'settle' | 'approve' | 'ready' | 'revoke' | 'begin-revoke' | 'settle-abort' | 'settle-revoke') {
+    const claims = await requireInternalServiceJwt(payload, { expectedPurpose: `forensics.photo-subject.${operation}` });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Photo subject requires a human principal');
+    if (!this.photoSubjectOwner) throw new ServiceUnavailableException('Photo subject owner is unavailable');
+    const context = { tenantId, principal, sourceIp: payload.sourceIp, requestId: payload.requestId };
+    if (operation === 'reserve') return { data: await this.photoSubjectOwner.reserve(payload.body, context) };
+    const body = z.object({ subjectRef: z.string().min(1).max(180), attemptId: z.string().uuid().optional(),
+      operationId: z.string().uuid().optional(), session: z.unknown().optional(), receipt: z.unknown().optional(),
+      verified: z.object({ version: z.string().min(1).max(2048), sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/) }).strict().optional(),
+      proof: z.unknown().optional() }).strict().parse(payload.body);
+    switch (operation) {
+      case 'lookup': return { data: await this.photoSubjectOwner.lookup(body.subjectRef, context) };
+      case 'initialize': return { data: await this.photoSubjectOwner.initialize(body.subjectRef, z.string().uuid().parse(body.attemptId), context) };
+      case 'issued': return { data: await this.photoSubjectOwner.issued(body.subjectRef, z.string().uuid().parse(body.attemptId), body.session, context) };
+      case 'begin-complete': return { data: await this.photoSubjectOwner.beginCompletion(body.subjectRef, z.string().uuid().parse(body.operationId), context) };
+      case 'settle': return { data: await this.photoSubjectOwner.settleNative(body.subjectRef, z.string().uuid().parse(body.operationId), body.receipt, context) };
+      case 'approve': return { data: await this.photoSubjectOwner.approve(body.subjectRef, z.string().uuid().parse(body.operationId), z.object({ version: z.string().min(1), sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/) }).parse(body.verified), context) };
+      case 'ready': return { data: await this.photoSubjectOwner.readReady(body.subjectRef, context) };
+      case 'revoke': return { data: await this.photoSubjectOwner.revoke(body.subjectRef, context) };
+      case 'begin-revoke': return { data: await this.photoSubjectOwner.beginRevocation(body.subjectRef, z.string().uuid().parse(body.operationId), context) };
+      case 'settle-abort': return { data: await this.photoSubjectOwner.settleAbort(body.subjectRef, z.string().uuid().parse(body.operationId), body.receipt, context) };
+      case 'settle-revoke': return { data: await this.photoSubjectOwner.settleRevocation(body.subjectRef, body.proof, context) };
+    }
+  }
+
+  async revisePhotoPolicy(payload: CallbackMessage) {
+    const claims = await requireInternalServiceJwt(payload, { expectedPurpose: 'forensics.photo-policy.revise' });
+    const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    this.rejectPrincipalMismatch(payload.authContext, principal);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Photo policy requires a human administrator');
+    if (!this.photoPolicy) throw new ServiceUnavailableException('Photo policy owner is unavailable');
+    return { data: await this.photoPolicy.revise(tenantId, principal.sub, payload.body) };
+  }
 
   async getAiExecutionConfig(payload: ExecutionConfigMessage) {
     const claims = await requireInternalServiceJwt(payload, {
@@ -305,7 +346,68 @@ export class ForensicsDomainService {
       expectedPurpose: 'forensics.searches.start',
     });
     const { tenantId, principal } = this.bindVerifiedContext(payload, claims);
+    const photo = z.object({ request: z.object({ photoSubjectRef: z.string().min(1).max(180),
+      source: z.object({ type: z.literal('recording'), recordingId: z.string().min(1).max(180) }).passthrough() }).strict() }).strict().safeParse(payload.body);
+    if (photo.success) {
+      return this.createPhotoSearch(photo.data.request, payload, tenantId, principal);
+    }
     return this.createSearch(payload, tenantId, principal);
+  }
+
+  private async createPhotoSearch(input: { photoSubjectRef: string; source: { type: 'recording'; recordingId: string; [key: string]: unknown } },
+    payload: StartSearchMessage, tenantId: string, principal: ForensicsPrincipalContext,
+    retry?: { predecessorId: string; retryKey: string; actorId: string }): Promise<{ data: ForensicsPublicProjection }> {
+    if (principal.principalType !== 'user' || !this.photoSubjectOwner || !this.executionConfig || !this.aiInboxAuthority || !this.dependencyClient ||
+        configuredForensicsDispatchTarget() !== 'ai_inbox')
+      throw new ServiceUnavailableException('Photo search capability is unavailable');
+    const subject = await this.photoSubjectOwner.authorizeSearch(input.photoSubjectRef, input.source.recordingId,
+      { tenantId, principal, sourceIp: payload.sourceIp, requestId: payload.requestId });
+    if (!subject.receipt || !subject.verifiedSha256) throw new ConflictException('Photo subject is unavailable');
+    const reply = await this.dependencyClient.send<{ data?: Record<string, unknown> }>('recordings.get',
+      { tenantId, id: input.source.recordingId, allowedCameraIds: [subject.request.cameraId] });
+    const recording = reply.data;
+    if (!recording || recording.tenantId !== tenantId || recording.id !== input.source.recordingId ||
+        recording.cameraId !== subject.request.cameraId || recording.hasMedia !== true || typeof recording.vaultKey !== 'string' || !recording.vaultKey.trim())
+      throw new NotFoundException('Recording is unavailable');
+    const siteId = typeof recording.siteId === 'string' && recording.siteId ? recording.siteId : undefined;
+    const zoneId = typeof recording.zoneId === 'string' && recording.zoneId ? recording.zoneId : undefined;
+    const scopeRef = siteId ?? zoneId, scopeKind = siteId ? 'site' : 'zone';
+    if (!scopeRef || ['cameraId', 'siteId', 'zoneId'].some(key => input.source[key] !== undefined && input.source[key] !== recording[key]))
+      throw new ForbiddenException('Recording scope does not match the request');
+    const from = recording.tStart, to = recording.tEnd;
+    if (typeof from !== 'number' || typeof to !== 'number' || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from <= 0 || from >= to)
+      throw new ServiceUnavailableException('Recording interval is unavailable');
+    const assignment = await this.aiInboxAuthority.resolveRequestAssignment({ tenantId, cameraRef: subject.request.cameraId,
+      scopeKind, scopeRef, capability: 'forensics.photo_subject_search.v1', kind: 'read_investigation' });
+    if (assignment.tenantId !== tenantId) throw new ForbiddenException('Photo assignment tenant mismatch');
+    const config = await this.executionConfig.readCurrentPhotoCapability(tenantId, assignment.serviceClientId);
+    if (!config.photoMaxRuntimeMs) throw new ServiceUnavailableException('Photo runtime budget is unavailable');
+    const now = new Date(), nowIso = now.toISOString(), searchId = this.store.createSearchId(), taskId = randomUUID();
+    if (now.getTime() + config.photoMaxRuntimeMs > Math.min(subject.authority.retentionUntil, subject.authority.authorizationValidUntil))
+      throw new ServiceUnavailableException('Photo authorization expires before the configured search budget');
+    const interval = { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
+    const source = { type: 'recording' as const, recordingId: input.source.recordingId, cameraId: subject.request.cameraId,
+      siteId, zoneId, recordingInterval: { ...interval, basis: 'recordings_owner' as const } };
+    const search = ForensicsSearchRecordSchema.parse({ id: searchId, tenantId, status: 'queued', createdAt: nowIso, updatedAt: nowIso,
+      requestId: payload.requestId, predecessorSearchId: retry?.predecessorId, source, requestedBy: principal, people: [],
+      tasks: [{ taskId, subjectRef: subject.request.subjectRef, status: 'queued', submittedAt: nowIso, updatedAt: nowIso }], results: [], errors: [] });
+    const aiRequest = AiInboxRequestSchema.parse({ schemaVersion: 'veyviz.ai-job.v1.target', requestId: `forensics-${taskId}`,
+      kind: 'read_investigation', binding: { tenantId, serviceClientId: assignment.serviceClientId,
+        connectorAgentId: assignment.connectorAgentId, associationVersion: assignment.associationVersion, jobId: taskId,
+        cameraRef: subject.request.cameraId, scopeRef, scopeKind, subjectRef: subject.request.subjectRef,
+        sourceEpoch: forensicsPhotoSearchSourceEpoch(recording, { subjectRef: subject.request.subjectRef, version: subject.receipt.version,
+          sha256: subject.verifiedSha256, policyRevision: subject.authority.policyRevision }),
+        configurationRevision: String(config.revision), recipeVersion: config.recipeRef, providerVersion: config.providerRef, modelGeneration: config.modelRef },
+      capability: 'forensics.photo_subject_search.v1', requestedInterval: interval, createdAt: nowIso,
+      deadlineAt: new Date(now.getTime() + config.photoMaxRuntimeMs).toISOString(), priority: 1,
+      costBudget: { maxRuntimeMs: config.photoMaxRuntimeMs }, requester: { owner: 'forensics', referenceId: searchId, generation: 1 } });
+    const saved = await this.dispatchOutbox.persistSearchAndDispatches(search, [{ target: 'ai_inbox', subjectKind: 'photo',
+      subjectRef: subject.request.subjectRef, tenantId, searchId, taskId, source, requestId: payload.requestId, aiRequest }], retry);
+    if (saved.id !== searchId) return { data: { ...this.facade.project(saved), canRetry: await this.store.canRetrySearch(saved) } };
+    await this.facade.recordPolicyAudit({ tenantId, principal, action: 'forensics.search.start', sourceIp: payload.sourceIp,
+      requestId: payload.requestId, context: { searchId, sourceType: 'recording' } });
+    await this.facade.publishSearch(saved).catch(() => this.logger.debug(`forensics realtime publish dropped searchId=${saved.id}`));
+    return { data: { ...this.facade.project(saved), canRetry: await this.store.canRetrySearch(saved) } };
   }
 
   private async createSearch(payload: StartSearchMessage, tenantId: string, principal: ForensicsPrincipalContext,
@@ -620,6 +722,13 @@ export class ForensicsDomainService {
       return { data: { ...this.facade.project(replay), canRetry: await this.store.canRetrySearch(replay) } };
     }
     if (previous.source.type !== 'recording') throw new ConflictException('Forensics retry requires a registered recording; legacy URL sources cannot be rehydrated');
+    if (previous.tasks.some(task => task.subjectRef)) {
+      const photoSubjectRef = retryablePhotoSubjectRef(previous);
+      if (!this.aiInboxStore) throw new ServiceUnavailableException('Photo retry fencing is unavailable');
+      await this.aiInboxStore.fencePhotoRetryJobs(tenantId, id.data, photoSubjectRef);
+      return this.createPhotoSearch({ photoSubjectRef, source: { type: 'recording', recordingId: previous.source.recordingId } },
+        payload, tenantId, principal, { predecessorId: id.data, retryKey: body.data.retryKey, actorId: principal.sub });
+    }
     const personIds = retryablePersonIds(previous);
     return this.createSearch({ ...payload, body: { request: { personIds, source: { type: 'recording', recordingId: previous.source.recordingId } } } },
       tenantId, principal, { predecessorId: id.data, retryKey: body.data.retryKey, actorId: principal.sub });
@@ -1112,12 +1221,15 @@ export class ForensicsDomainService {
     if (!task) {
       return next;
     }
+    if (task.subjectRef || !task.personId || !task.personName) {
+      throw new ForbiddenException('Processor callbacks require a Watchlist task');
+    }
 
     const nowIso = event.processedAt ?? new Date().toISOString();
     const previousStatus = task.status;
     const previousInternalStatus = normalizeInternalTaskStatus(task);
     const incomingResults = normalizeForensicsCallbackResults(
-      task,
+      { ...task, personId: task.personId, personName: task.personName },
       event.results,
       event.text,
       event.eventId,

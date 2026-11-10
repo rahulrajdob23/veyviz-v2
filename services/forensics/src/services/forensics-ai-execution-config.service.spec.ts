@@ -65,6 +65,8 @@ function makeService(options: { fencedTenants?: string[] } = {}) {
           provider_ref,
           model_ref,
           actor_sub,
+          photo_subject_enabled,
+          photo_max_runtime_ms,
         ] = values ?? [];
         const row = {
           tenant_id,
@@ -76,6 +78,8 @@ function makeService(options: { fencedTenants?: string[] } = {}) {
           provider_ref,
           model_ref,
           actor_sub,
+          photo_subject_enabled,
+          photo_max_runtime_ms,
           created_at: new Date('2026-09-11T08:00:00.000Z'),
         };
         rows.push(row);

@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
-import { ForensicsNativeUploadCompletionSchema } from '@veyviz/contracts';
+import { ForensicsNativeUploadCompletionSchema, PhotoSubjectRecordBaseSchema } from '@veyviz/contracts';
+import type { ForensicsPhotoSubjectReserveInput, ForensicsPhotoPolicyRevisionInput, ForensicsPhotoSearchRequestInput } from '../../dto/forensics.dto';
 import {
   ForbiddenException,
   Injectable,
@@ -66,8 +67,141 @@ export class ForensicsService {
     });
   }
 
+  private photoPrincipal(user?: RequestUser) {
+    const principal = this.requirePrincipal(user);
+    if (principal.principalType !== 'user') throw new ForbiddenException('Photo search requires a human principal');
+    return principal;
+  }
+
+  private async photoCommand(operation: string, body: unknown, tenantId: string, principal: PrincipalContext, sourceIp?: string) {
+    const command = `forensics.photo-subject.${operation}`;
+    const payload = await this.withForensicsServiceJwt({ tenantId, body, sourceIp }, command, principal);
+    try { return (await firstValueFrom(this.client.send<{ data?: unknown }>({ cmd: command }, payload))).data; }
+    catch (error) { throwRpcHttpException(error, { fallbackMessage: 'Photo subject operation failed' }); }
+  }
+
+  private photoGrant(raw: unknown) {
+    const grant = PhotoSubjectRecordBaseSchema.parse(raw);
+    const expected = 'sha256:' + createHash('sha256').update(JSON.stringify([grant.request, grant.authority])).digest('hex');
+    if (grant.bindingHash !== expected || grant.request.tenantId !== grant.authority.tenantId ||
+        grant.request.actorId !== grant.authority.actorId || grant.request.recordingId !== grant.authority.recordingId ||
+        grant.request.cameraId !== grant.authority.cameraId ||
+        !grant.authority.objectKey.startsWith(`tenants/${grant.request.tenantId}/forensics/uploads/subjects/${grant.request.subjectRef}/`) ||
+        (grant.session && grant.session.bindingHash !== grant.bindingHash) ||
+        (grant.receipt && (!grant.session || grant.receipt.bindingHash !== grant.bindingHash || grant.receipt.sessionHash !== grant.session.sessionHash)))
+      throw new ServiceUnavailableException('Photo subject binding is unavailable');
+    return grant;
+  }
+
+  private photoReference(grant: ReturnType<ForensicsService['photoGrant']>, version?: string): StoredRecordingObject {
+    return { owner: 'forensics', tenantId: grant.request.tenantId, cameraId: grant.request.cameraId,
+      objectKey: grant.authority.objectKey, bindingId: grant.authority.storageBindingId,
+      bindingRevision: grant.authority.storageBindingRevision, ...(version ? { version } : {}) };
+  }
+
+  async createPhotoSubject(input: ForensicsPhotoSubjectReserveInput, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principal = this.photoPrincipal(user); this.requireTenantForensics(tenantId, true);
+    if (!this.storage) throw new ServiceUnavailableException('Photo subject storage is unavailable');
+    const result = await this.photoCommand('reserve', input, tenantId, principal, sourceIp) as { subjectRef?: unknown; state?: unknown };
+    if (typeof result?.subjectRef !== 'string') throw new ServiceUnavailableException('Photo subject reservation is unavailable');
+    if (result.state === 'ready') return { subjectRef: result.subjectRef, state: 'ready' as const };
+    if (result.state !== 'reserved') throw new ServiceUnavailableException('Photo upload is held for reconciliation');
+    const attemptId = randomUUID();
+    const grant = this.photoGrant(await this.photoCommand('initialize', { subjectRef: result.subjectRef, attemptId }, tenantId, principal, sourceIp));
+    const signed = await this.storage.createForensicsPhotoNativeSession(grant, this.photoReference(grant));
+    const issued = this.photoGrant(await this.photoCommand('issued', { subjectRef: result.subjectRef, attemptId, session: signed.session }, tenantId, principal, sourceIp));
+    if (issued.state !== 'issued' || issued.session?.sessionHash !== signed.session.sessionHash)
+      throw new ServiceUnavailableException('Photo upload is held for reconciliation');
+    return { subjectRef: result.subjectRef, state: 'issued' as const, uploadUrl: signed.url, method: signed.method, headers: signed.headers, expiresAt: issued.authority.uploadExpiresAt };
+  }
+
+  async getPhotoSubject(subjectRef: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principal = this.photoPrincipal(user);
+    const subject = this.photoGrant(await this.photoCommand('lookup', { subjectRef }, tenantId, principal, sourceIp));
+    if (subject.state === 'ready') {
+      try { await this.photoCommand('ready', { subjectRef }, tenantId, principal, sourceIp); }
+      catch { return { subjectRef, recordingId: subject.request.recordingId, state: 'unavailable' as const }; }
+    }
+    return { subjectRef, recordingId: subject.request.recordingId, state: subject.state };
+  }
+
+  async completePhotoSubject(subjectRef: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principal = this.photoPrincipal(user); this.requireTenantForensics(tenantId, true);
+    if (!this.storage) throw new ServiceUnavailableException('Photo subject storage is unavailable');
+    let grant = this.photoGrant(await this.photoCommand('lookup', { subjectRef }, tenantId, principal, sourceIp));
+    if (grant.state === 'ready') {
+      await this.photoCommand('ready', { subjectRef }, tenantId, principal, sourceIp);
+      return { subjectRef, state: 'ready' as const };
+    }
+    const operationId = grant.state === 'issued' ? randomUUID() : grant.operationId;
+    if (!operationId || !['issued', 'completing'].includes(grant.state)) throw new ServiceUnavailableException('Photo upload is held for reconciliation');
+    const reconcile = grant.state === 'completing';
+    grant = this.photoGrant(await this.photoCommand('begin-complete', { subjectRef, operationId }, tenantId, principal, sourceIp));
+    let receipt = grant.receipt;
+    if (!receipt) {
+      try { receipt = ForensicsNativeUploadCompletionSchema.parse(await this.storage.finishForensicsPhotoNativeSession(grant, this.photoReference(grant), reconcile)); }
+      catch (error) {
+        if (error instanceof ForensicsNativeUploadVerificationError)
+          await this.photoCommand('settle', { subjectRef, operationId, receipt: error.nativeCompletion }, tenantId, principal, sourceIp);
+        throw new ServiceUnavailableException('Photo upload is held for reconciliation');
+      }
+      grant = this.photoGrant(await this.photoCommand('settle', { subjectRef, operationId, receipt }, tenantId, principal, sourceIp));
+    }
+    const verified = await this.storage.verifyForensicsPhotoSubjectDigest(this.photoReference(grant, receipt.version), receipt, {
+      tenantId, cameraId: grant.request.cameraId, objectKey: grant.authority.objectKey,
+      storageBindingId: grant.authority.storageBindingId, storageBindingRevision: grant.authority.storageBindingRevision,
+      bindingHash: grant.bindingHash, uploadExpiresAt: grant.authority.uploadExpiresAt,
+    });
+    await this.photoCommand('approve', { subjectRef, operationId, verified }, tenantId, principal, sourceIp);
+    return { subjectRef, state: 'ready' as const };
+  }
+
+  async revokePhotoSubject(subjectRef: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const principal = this.photoPrincipal(user);
+    const revoked = await this.photoCommand('revoke', { subjectRef }, tenantId, principal, sourceIp) as { state?: unknown };
+    if (revoked?.state === 'revoked') return { subjectRef, state: 'revoked' as const };
+    if (!this.storage) return { subjectRef, state: 'reconciling' as const };
+    try {
+      let grant = this.photoGrant(await this.photoCommand('lookup', { subjectRef }, tenantId, principal, sourceIp));
+      if (grant.state !== 'reconciling' || grant.reconciliationKind === 'initialization' || !grant.session)
+        return { subjectRef, state: 'reconciling' as const };
+      const operationId = grant.operationId ?? randomUUID();
+      grant = this.photoGrant(await this.photoCommand('begin-revoke', { subjectRef, operationId }, tenantId, principal, sourceIp));
+      if (grant.reconciliationKind === 'abort' && !grant.abortReceipt) {
+        const receipt = await this.storage.abortForensicsPhotoNativeSession(grant, this.photoReference(grant));
+        grant = this.photoGrant(await this.photoCommand('settle-abort', { subjectRef, operationId, receipt }, tenantId, principal, sourceIp));
+      }
+      if (grant.reconciliationKind === 'completion' && !grant.receipt) {
+        let receipt;
+        try { receipt = await this.storage.finishForensicsPhotoNativeSession(grant, this.photoReference(grant), true); }
+        catch (error) {
+          if (!(error instanceof ForensicsNativeUploadVerificationError)) throw error;
+          receipt = error.nativeCompletion;
+        }
+        grant = this.photoGrant(await this.photoCommand('settle', { subjectRef, operationId, receipt }, tenantId, principal, sourceIp));
+      }
+      await this.storage.removeForensicsPhotoObject(grant, this.photoReference(grant), async () => {
+        const current = this.photoGrant(await this.photoCommand('lookup', { subjectRef }, tenantId, principal, sourceIp));
+        if (current.state !== 'reconciling' || current.operationId !== operationId || current.bindingHash !== grant.bindingHash ||
+            current.session?.sessionHash !== grant.session?.sessionHash || current.receipt?.version !== grant.receipt?.version)
+          throw new ServiceUnavailableException('Photo subject recovery binding changed');
+      });
+      return this.photoCommand('settle-revoke', { subjectRef, proof: { bindingHash: grant.bindingHash,
+        nativeWriteSettled: true, objectAbsent: true, attemptId: grant.attemptId, operationId,
+        sessionHash: grant.session?.sessionHash, ...(grant.receipt ? { version: grant.receipt.version } : {}) } }, tenantId, principal, sourceIp);
+    } catch { return { subjectRef, state: 'reconciling' as const }; }
+  }
+
+  async revisePhotoPolicy(input: ForensicsPhotoPolicyRevisionInput, tenantId: string, user?: RequestUser) {
+    const principal = this.photoPrincipal(user);
+    const command = 'forensics.photo-policy.revise';
+    const payload = await this.withForensicsServiceJwt({ tenantId, body: input }, command, principal);
+    try { return (await firstValueFrom(this.client.send<{ data?: unknown }>({ cmd: command }, payload))).data; }
+    catch (error) { throwRpcHttpException(error, { fallbackMessage: 'Photo policy configuration failed' }); }
+  }
+
   async startSearch(
-    input: ForensicsSearchRequest,
+    input: ForensicsSearchRequest | ForensicsPhotoSearchRequestInput,
     tenantId: string,
     user?: RequestUser,
     sourceIp?: string,

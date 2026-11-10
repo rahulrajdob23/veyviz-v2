@@ -17,3 +17,12 @@ export function forensicsFaceSearchSourceEpoch(
   ];
   return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
+
+export function forensicsPhotoSearchSourceEpoch(recording: Record<string, unknown>, subject: {
+  subjectRef: string; version: string; sha256: string; policyRevision: string;
+}): string {
+  return forensicsFaceSearchSourceEpoch(recording, {
+    kind: 'photo', subjectRef: subject.subjectRef, version: subject.version,
+    sha256: subject.sha256, policyRevision: subject.policyRevision,
+  });
+}

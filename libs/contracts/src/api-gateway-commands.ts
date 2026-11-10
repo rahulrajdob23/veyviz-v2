@@ -188,12 +188,13 @@ const forensicsCallbackSchema = internalRpcEnvelopeSchema.extend({
 const forensicsStartSchema = internalRpcEnvelopeSchema.extend({
   body: z
     .object({
-      request: z
+      request: z.union([z
         .object({
           personIds: z.array(nonEmptyStringSchema).min(1).max(100),
           source: objectBodySchema,
         })
-        .passthrough(),
+        .passthrough(), z.object({ photoSubjectRef: nonEmptyStringSchema,
+          source: objectBodySchema }).strict()]),
     })
     .strict(),
 });
@@ -766,6 +767,15 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     calibrationPublished: 'operations.ledger.calibration_published',
   },
   forensics: {
+    photoSubject: {
+      reserve: 'forensics.photo-subject.reserve', lookup: 'forensics.photo-subject.lookup',
+      initialize: 'forensics.photo-subject.initialize', issued: 'forensics.photo-subject.issued',
+      beginComplete: 'forensics.photo-subject.begin-complete', settle: 'forensics.photo-subject.settle',
+      approve: 'forensics.photo-subject.approve', ready: 'forensics.photo-subject.ready',
+      revoke: 'forensics.photo-subject.revoke', beginRevoke: 'forensics.photo-subject.begin-revoke',
+      settleAbort: 'forensics.photo-subject.settle-abort', settleRevoke: 'forensics.photo-subject.settle-revoke',
+    },
+    photoPolicyRevise: 'forensics.photo-policy.revise',
     searchesStart: 'forensics.searches.start',
     searchesGet: 'forensics.searches.get',
     searchesCancel: 'forensics.searches.cancel',
@@ -875,6 +885,8 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart,
+  ...Object.values(API_GATEWAY_INTERNAL_COMMANDS.forensics.photoSubject),
+  API_GATEWAY_INTERNAL_COMMANDS.forensics.photoPolicyRevise,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesCancel,
   API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesRetry,
@@ -1050,6 +1062,8 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished]:
     operationCalibrationPublishedSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart]: forensicsStartSchema,
+  ...Object.fromEntries([...Object.values(API_GATEWAY_INTERNAL_COMMANDS.forensics.photoSubject),
+    API_GATEWAY_INTERNAL_COMMANDS.forensics.photoPolicyRevise].map(command => [command, internalRpcEnvelopeSchema.extend({ body: objectBodySchema })])),
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesGet]: internalRpcEnvelopeSchema.extend({
     id: nonEmptyStringSchema,
     mediaPath: ForensicsMediaPathSchema.optional(),

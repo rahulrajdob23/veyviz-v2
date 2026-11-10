@@ -1299,6 +1299,8 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'forensicsAiJobs',
     'forensicsAiNotices',
     'forensicsAiExecutionConfigs',
+    'forensicsPhotoPolicies',
+    'forensicsPhotoSubjects',
   ],
   'iam.tenant.purge': [
     'iam_principal_bindings',

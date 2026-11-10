@@ -25,6 +25,10 @@ import {
   ForensicsSearchRequestSchema,
   ForensicsSearchRequestInput,
   ForensicsSearchStatusDto,
+  ForensicsPhotoSubjectReserveSchema,
+  type ForensicsPhotoSubjectReserveInput,
+  ForensicsPhotoPolicyRevisionSchema,
+  type ForensicsPhotoPolicyRevisionInput,
 } from '../../dto/forensics.dto';
 import { ForensicsClientPrincipalGuard } from './client-principal.guard';
 import { ForensicsService } from './forensics.service';
@@ -37,6 +41,44 @@ import { resolveAiServiceDeploymentMode, ForensicsEvidenceUploadRequestSchema, F
 @Controller('api/forensics')
 export class ForensicsController {
   constructor(private readonly forensicsService: ForensicsService) {}
+
+  @Post('photo-subjects')
+  @RequirePermission('forensics.searches.execute')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  createPhotoSubject(@Body(new ZodValidationPipe(ForensicsPhotoSubjectReserveSchema)) body: ForensicsPhotoSubjectReserveInput,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.forensicsService.createPhotoSubject(body, tenantId, req.user, req.ip);
+  }
+  @Get('photo-subjects/:id')
+  @RequirePermission('forensics.searches.execute')
+  getPhotoSubject(@Param(new ZodValidationPipe(ForensicsSearchParamsSchema)) params: ForensicsSearchParams,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.forensicsService.getPhotoSubject(params.id, tenantId, req.user, req.ip);
+  }
+
+  @Post('photo-subjects/:id/complete')
+  @RequirePermission('forensics.searches.execute')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  completePhotoSubject(@Param(new ZodValidationPipe(ForensicsSearchParamsSchema)) params: ForensicsSearchParams,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.forensicsService.completePhotoSubject(params.id, tenantId, req.user, req.ip);
+  }
+
+  @Post('photo-subjects/:id/revoke')
+  @RequirePermission('forensics.searches.execute')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  revokePhotoSubject(@Param(new ZodValidationPipe(ForensicsSearchParamsSchema)) params: ForensicsSearchParams,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.forensicsService.revokePhotoSubject(params.id, tenantId, req.user, req.ip);
+  }
+
+  @Post('photo-policy')
+  @RequirePermission('forensics.photo_policy.configure')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  revisePhotoPolicy(@Body(new ZodValidationPipe(ForensicsPhotoPolicyRevisionSchema)) body: ForensicsPhotoPolicyRevisionInput,
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.forensicsService.revisePhotoPolicy(body, tenantId, req.user);
+  }
 
   @Post('searches')
   @RequirePermission('forensics.searches.execute')

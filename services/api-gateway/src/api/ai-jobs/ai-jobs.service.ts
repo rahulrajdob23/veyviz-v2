@@ -18,7 +18,7 @@ import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 import { issueInternalServiceJwt } from '../../common/internal-service-jwt';
 
-export type AiJobAction = 'claim' | 'accept' | 'renew' | 'result' | 'reject';
+export type AiJobAction = 'claim' | 'accept' | 'renew' | 'result' | 'reject' | 'photo-fetch-authorize';
 
 @Injectable()
 export class AiJobsService implements OnModuleDestroy {

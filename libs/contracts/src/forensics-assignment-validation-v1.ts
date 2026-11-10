@@ -21,10 +21,16 @@ export type ForensicsAssignmentValidationRequest = z.infer<typeof ForensicsAssig
 
 export const ForensicsAssignmentValidationReplySchema = z.object({
   validationRevision: AiRouteIdSchema,
-  capabilityVersions: z.object({ 'forensics.face_search.v1': z.literal('1') }).strict(),
-  capabilityLimits: z.object({ 'forensics.face_search.v1': z.literal(1) }).strict(),
+  capabilityVersions: z.union([
+    z.object({ 'forensics.face_search.v1': z.literal('1') }).strict(),
+    z.object({ 'forensics.photo_subject_search.v1': z.literal('1') }).strict(),
+  ]),
+  capabilityLimits: z.union([
+    z.object({ 'forensics.face_search.v1': z.literal(1) }).strict(),
+    z.object({ 'forensics.photo_subject_search.v1': z.literal(1) }).strict(),
+  ]),
   kinds: z.tuple([z.literal('read_investigation')]),
-}).strict();
+}).strict().refine(value => Object.keys(value.capabilityVersions)[0] === Object.keys(value.capabilityLimits)[0], 'capability limit must match version');
 export type ForensicsAssignmentValidationReply = z.infer<typeof ForensicsAssignmentValidationReplySchema>;
 
 export const ForensicsAssignmentValidationResponseSchema = z.object({

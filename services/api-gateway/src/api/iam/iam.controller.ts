@@ -75,6 +75,7 @@ const UI_SCOPED_PERMISSION_KEYS = [
   'recording.files.delete',
   'forensics.searches.read',
   'forensics.searches.execute',
+  'forensics.photo_policy.configure',
   'operations.ledger.read',
   'operations.events.review',
   'operations.rules.read',

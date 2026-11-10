@@ -57,6 +57,25 @@ export class ForensicsOwnerFacade {
   private readonly logger = new Logger(ForensicsOwnerFacade.name);
   constructor(private readonly dependencies: ForensicsDependencyClient) {}
 
+  async authorizePhotoRecording(tenantId: string, recordingId: string, context: OwnerRequestContext) {
+    const principal = this.requirePrincipal(context.principal);
+    if (principal.principalType !== 'user' || !this.isSearchEnabled(tenantId))
+      throw new ForbiddenException('Photo search requires an authorized human');
+    const [executeIds, readIds] = await Promise.all([
+      this.resolveAllowedCameraIds(tenantId, principal, 'forensics.searches.execute', context.sourceIp, context.requestId),
+      this.resolveAllowedCameraIds(tenantId, principal, 'recording.files.read', context.sourceIp, context.requestId),
+    ]);
+    const reply = await this.send<{ data?: Record<string, unknown> }>('recordings.get', {
+      tenantId, id: recordingId, allowedCameraIds: readIds,
+    });
+    const cameraId = text(reply.data?.cameraId);
+    if (reply.data?.tenantId !== tenantId || reply.data?.id !== recordingId || reply.data?.hasMedia !== true || !cameraId ||
+        !executeIds.some(id => comparable(id) === comparable(cameraId)) ||
+        !readIds.some(id => comparable(id) === comparable(cameraId)))
+      throw new NotFoundException('Recording is unavailable');
+    return { recordingId, cameraId };
+  }
+
   async hydrateStart(tenantId: string, input: StartOwnerInput): Promise<ForensicsSearchStart> {
     const principal = this.requirePrincipal(input.principal);
     const allowedCameraIds = await this.resolveAllowedCameraIds(

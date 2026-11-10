@@ -11,6 +11,7 @@ import {
   AiWorkerResolveRequestSchema,
   ForensicsNativeDisposeRequestSchema,
   ForensicsNativeDisposeResponseSchema,
+  PhotoSubjectPurgeDisposeRequestSchema,
 } from '@veyviz/contracts';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { verifyForensicsDependencyJwt } from './dependency-auth';
@@ -32,6 +33,7 @@ const ALLOWED_COMMANDS = new Set([
   'device_identity.ai-notice.authorize',
   'mqtt.ai-notices.publish',
   'forensics.evidence.native-dispose',
+  'forensics.photo.native-dispose',
   'tenancy.tenant.purge_authorize_owner',
 ]);
 
@@ -111,14 +113,15 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
     });
 
     const payload = request.payload && typeof request.payload === 'object' ? request.payload : {};
-    if (command === 'forensics.evidence.native-dispose' || command === 'tenancy.tenant.purge_authorize_owner') {
+    if (command === 'forensics.evidence.native-dispose' || command === 'forensics.photo.native-dispose' || command === 'tenancy.tenant.purge_authorize_owner') {
       try {
         if (command === 'tenancy.tenant.purge_authorize_owner') {
           const bound = PurgeProofRequestSchema.parse(payload);
           if (tenantId !== 'platform') throw new ForbiddenException('purge authority tenant mismatch');
           return await this.purgeProof(bound.targetTenantId, bound.purgeId);
         }
-        const bound = ForensicsNativeDisposeRequestSchema.parse(payload);
+        const bound = command === 'forensics.photo.native-dispose'
+          ? PhotoSubjectPurgeDisposeRequestSchema.parse(payload) : ForensicsNativeDisposeRequestSchema.parse(payload);
         if (bound.tenantId !== tenantId) throw new ForbiddenException('disposal authority tenant mismatch');
         const base = process.env.FORENSICS_DISPOSAL_GATEWAY_BASE?.trim().replace(/\/$/, '');
         if (base !== 'http://api-gateway-core:3001') throw new ServiceUnavailableException('disposal target unavailable');
@@ -126,7 +129,8 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
         const proof = await this.purgeProof(tenantId, bound.purgeId);
         if (!proof.allowed) throw new ForbiddenException('purge authority denied');
         // The Gateway authenticates the core token and independently rereads current owner authority.
-        const response = await fetch(`${base}/api/internal/forensics/evidence-disposal`, {
+        const endpoint = command === 'forensics.photo.native-dispose' ? 'photo-disposal' : 'evidence-disposal';
+        const response = await fetch(`${base}/api/internal/forensics/${endpoint}`, {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-internal-token': token },
           body: JSON.stringify(bound), redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12_000),
         });

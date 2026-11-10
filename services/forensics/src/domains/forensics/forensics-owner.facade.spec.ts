@@ -85,6 +85,24 @@ describe('ForensicsOwnerFacade', () => {
     principalIds: ['user-1'],
   };
 
+  it('requires a human and both current camera grants for a registered photo-search recording', async () => {
+    const { facade, send } = setup();
+    send.mockImplementation(async (command: string, payload: Record<string, unknown>) => {
+      if (command === 'iam.allowed_cameras.resolve') return { data: ['cam-1'] };
+      if (command === 'recordings.get') return { data: { tenantId: 'tenant-a', id: payload.id, cameraId: 'cam-1', hasMedia: true } };
+      throw new Error('unexpected command');
+    });
+    await expect(facade.authorizePhotoRecording('tenant-a', 'recording-1', { principal })).resolves.toEqual({ recordingId: 'recording-1', cameraId: 'cam-1' });
+    expect(send).toHaveBeenCalledWith('recordings.get', expect.objectContaining({ tenantId: 'tenant-a', allowedCameraIds: ['cam-1'] }));
+    await expect(facade.authorizePhotoRecording('tenant-a', 'recording-1', { principal: { ...principal, principalType: 'client' } })).rejects.toThrow();
+    send.mockImplementation(async (command: string, payload: Record<string, unknown>) => {
+      if (command === 'iam.allowed_cameras.resolve') return { data: (payload.body as { permissionId: string }).permissionId === 'forensics.searches.execute' ? [] : ['cam-1'] };
+      if (command === 'recordings.get') return { data: { tenantId: 'tenant-a', id: payload.id, cameraId: 'cam-1', hasMedia: true } };
+      throw new Error('unexpected command');
+    });
+    await expect(facade.authorizePhotoRecording('tenant-a', 'recording-1', { principal })).rejects.toThrow('unavailable');
+  });
+
   it('hydrates watchlist people and camera authorization behind the owner facade', async () => {
     const { facade, send } = setup();
     const prepared = await facade.hydrateStart('tenant-a', {

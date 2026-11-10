@@ -394,6 +394,43 @@ FORENSICS_DB_MIGRATIONS.push({
   ],
 });
 
+FORENSICS_DB_MIGRATIONS.push({
+  id: '20261110_forensics_photo_subjects_v1',
+  statements: [
+    `CREATE TABLE IF NOT EXISTS forensics_photo_subjects (
+      tenant_id TEXT NOT NULL, subject_ref TEXT NOT NULL, request_id TEXT NOT NULL,
+      actor_id TEXT NOT NULL, record_json JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tenant_id, subject_ref), UNIQUE (tenant_id, request_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS forensics_photo_policies (
+      tenant_id TEXT NOT NULL, revision BIGINT NOT NULL CHECK (revision > 0),
+      config_json JSONB NOT NULL, actor_id TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (tenant_id, revision)
+    )`,
+  ],
+});
+
+// Existing Watchlist rows remain person-bound. Photo rows carry a distinct subject
+// reference and never manufacture a Watchlist identity.
+FORENSICS_DB_MIGRATIONS.push({
+  id: '20261110_forensics_photo_dispatch_subject_v1',
+  statements: [
+    `ALTER TABLE forensics_ai_execution_configurations ADD COLUMN IF NOT EXISTS photo_subject_enabled BOOLEAN NOT NULL DEFAULT FALSE`,
+    `ALTER TABLE forensics_ai_execution_configurations ADD COLUMN IF NOT EXISTS photo_max_runtime_ms INTEGER CHECK (photo_max_runtime_ms BETWEEN 1 AND 3600000)`,
+    ...['forensics_search_tasks', 'forensics_search_results', 'forensics_results',
+      'forensics_dispatch_outbox', 'forensics_dispatch_attempts']
+      .flatMap(table => [
+        `ALTER TABLE ${table} ALTER COLUMN person_id DROP NOT NULL`,
+        `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS subject_ref TEXT`,
+        `ALTER TABLE ${table} ADD CONSTRAINT ${table}_subject_exactly_one CHECK ((person_id IS NULL) <> (subject_ref IS NULL))`,
+      ]),
+    // Existing evidence permits unbound legacy rows; preserve those for purge reconciliation.
+    `ALTER TABLE forensics_evidence_artifacts ADD COLUMN IF NOT EXISTS subject_ref TEXT`,
+    `ALTER TABLE forensics_evidence_artifacts ADD CONSTRAINT forensics_evidence_artifacts_subject_at_most_one CHECK (person_id IS NULL OR subject_ref IS NULL)`,
+  ],
+});
+
 export const FORENSICS_MIGRATIONS = FORENSICS_DB_MIGRATIONS.map((migration) => ({
   id: migration.id,
   name: migration.id,

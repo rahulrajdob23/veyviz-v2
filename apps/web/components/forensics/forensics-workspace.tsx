@@ -1,6 +1,7 @@
 'use client';
 
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
+import { ForensicsPhotoSearch } from './forensics-photo-search';
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -80,18 +81,7 @@ type ForensicsSearchResultContext = NonNullable<ForensicsSearchStatus['items']>[
   siteName?: string;
 };
 
-type ForensicsSearchTaskContext = {
-  taskId: string;
-  personId: string;
-  personName: string;
-  status: ForensicsSearchStatus['status'];
-  submittedAt?: string;
-  updatedAt?: string;
-  completedAt?: string;
-  processorJobId?: string;
-  results?: ForensicsSearchResultContext[];
-  error?: string;
-};
+type ForensicsSearchTaskContext = NonNullable<ForensicsSearchStatus['tasks']>[number];
 
 function navigateWithResolvedHref(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
@@ -376,7 +366,7 @@ function getSearchTaskForResult(
 
   const tasks = getSearchTasks(searchStatus);
   return (
-    tasks.find((task) => task.taskId === result.taskId || task.personId === result.personId) ?? null
+    tasks.find((task) => task.taskId === result.taskId || (!!result.personId && task.personId === result.personId)) ?? null
   );
 }
 
@@ -539,7 +529,7 @@ function ResultPreview({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="font-medium">{item.personName}</p>
+          <p className="font-medium">{item.personName ?? 'Photo subject'}</p>
           <p className="text-muted-foreground text-xs">
             {displayResourceName(item.cameraName, 'camera', locale)} |{' '}
             {formatTimestamp(item.capturedAt, t('defaults.never'))}
@@ -1055,7 +1045,7 @@ function SearchResultsCard({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-1">
-                            <p className="font-medium">{task.personName}</p>
+                            <p className="font-medium">{task.personName ?? 'Photo subject'}</p>
                             <p className="text-muted-foreground text-xs">
                               {t('fields.task', { value: formatShortId(task.taskId, t('defaults.shortIdUnavailable')) })}
                             </p>
@@ -1197,7 +1187,7 @@ function EvidenceInspectorCard({
           <>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-lg font-semibold">{selectedResult.personName}</p>
+                <p className="text-lg font-semibold">{selectedResult.personName ?? 'Photo subject'}</p>
                 <Badge variant="outline">{formatConfidence(selectedResult.confidence, t('defaults.unscored'))}</Badge>
               </div>
               <p className="text-muted-foreground text-sm">
@@ -1213,7 +1203,7 @@ function EvidenceInspectorCard({
             {selectedResult.frameUrl ? (
               <AlertSnapshotImage
                 src={selectedResult.frameUrl}
-                alt={`${selectedResult.personName} search result`}
+                alt={`${selectedResult.personName ?? 'Photo subject'} search result`}
                 className="h-64 w-full rounded-2xl object-cover"
                 fallbackClassName="h-64 w-full rounded-2xl p-8 text-sm"
                 fallbackLabel={t('inspector.frameUnavailable')}
@@ -1262,7 +1252,7 @@ function EvidenceInspectorCard({
               >
                 <p className="font-medium">{t('inspector.taskContext')}</p>
                 <div className="text-muted-foreground mt-2 grid gap-2 text-xs">
-                  <p>{t('fields.person', { value: selectedTask.personName })}</p>
+                  <p>{t('fields.person', { value: selectedTask.personName ?? 'Photo subject' })}</p>
                   <p>{t('fields.task', { value: formatShortId(selectedTask.taskId, t('defaults.shortIdUnavailable')) })}</p>
                   <p>{t('fields.status', { value: selectedTask.status })}</p>
                   <p>
@@ -1895,6 +1885,24 @@ export function ForensicsWorkspace({
     searchAction,
   ]);
 
+  const handlePhotoStarted = (value: unknown) => {
+    if (!value || typeof value !== 'object') throw new Error(t('errors.searchUnavailable'));
+    const status = value as ForensicsSearchStatus;
+    if (!status.id || !['queued', 'running', 'done', 'error'].includes(status.status) ||
+        !status.source || status.source.type !== 'recording' || status.source.recordingId !== recordingId ||
+        !Array.isArray(status.items) || (requestSiteId && status.source.siteId !== requestSiteId)) {
+      throw new Error(t('errors.searchUnavailable'));
+    }
+    searchReadGeneration.current += 1;
+    searchOperationIdRef.current = status.id;
+    latestSearchRef.current = null;
+    setSelectedResultId(null); setSearchError(null); setActionError(null);
+    if (!acceptSearchStatus(status)) throw new Error(t('errors.searchUnavailable'));
+    setSearchOperationId(status.id); setMobileStep('results');
+    const url = new URL(window.location.href); url.searchParams.set('searchId', status.id);
+    window.history.replaceState(null, '', url);
+  };
+
   const mutateSearch = async (action: 'cancel' | 'retry') => {
     if (!canExecuteSearch || !searchOperationId || searchAction) return;
     const generation = siteGeneration.current;
@@ -2229,6 +2237,10 @@ export function ForensicsWorkspace({
             processorIssue={processorIssue}
             searchStatus={searchStatus}
           />
+          {canExecuteSearch && searchFeatureEnabled && sourceMode === 'recording' && recordingId && (
+            <ForensicsPhotoSearch recordingId={recordingId} siteId={siteId}
+              disabled={searching || !!searchAction} onStarted={handlePhotoStarted} />
+          )}
         </div>
 
         <div

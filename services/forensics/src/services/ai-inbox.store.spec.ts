@@ -116,8 +116,8 @@ describe('AiInboxStore result application transaction', () => {
     });
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(client.query).toHaveBeenCalledTimes(5);
-    expect(client.query.mock.calls[4]?.[0]).toContain("application_state='applied'");
+    expect(client.query).toHaveBeenCalledTimes(6);
+    expect(client.query.mock.calls[5]?.[0]).toContain("application_state='applied'");
   });
 
   it('does not mark a result applied when owner persistence throws', async () => {
@@ -127,7 +127,7 @@ describe('AiInboxStore result application transaction', () => {
         throw new Error('forensics write failed');
       }),
     ).rejects.toThrow('forensics write failed');
-    expect(client.query).toHaveBeenCalledTimes(4);
+    expect(client.query).toHaveBeenCalledTimes(5);
     expect(
       client.query.mock.calls.some(([sql]) => String(sql).includes("application_state='applied'")),
     ).toBe(false);
@@ -139,8 +139,9 @@ describe('AiInboxStore result application transaction', () => {
     const apply = jest.fn();
     await expect(store.recordResult(grant, 'job-a', result, now, apply)).rejects.toThrow('Forensics task is cancelled');
     expect(apply).not.toHaveBeenCalled();
-    expect(client.query.mock.calls[0][0]).toContain('forensics_ai_jobs');
-    expect(client.query.mock.calls[1][0]).toContain('forensics_searches');
+    expect(client.query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
+    expect(client.query.mock.calls[1][0]).toContain('forensics_ai_jobs');
+    expect(client.query.mock.calls[2][0]).toContain('forensics_searches');
     expect(client.query.mock.calls.some(([sql]) => sql.includes('result_json='))).toBe(false);
   });
 

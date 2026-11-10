@@ -8,6 +8,33 @@ import { ForensicsDomainService } from './forensics.service';
 export class ForensicsDomainController {
   constructor(private readonly forensicsService: ForensicsDomainService) {}
 
+  @MessagePattern({ cmd: 'forensics.photo-subject.reserve' })
+  photoReserve(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'reserve'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.lookup' })
+  photoLookup(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'lookup'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.initialize' })
+  photoInitialize(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'initialize'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.issued' })
+  photoIssued(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'issued'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.begin-complete' })
+  photoBegin(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'begin-complete'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.settle' })
+  photoSettle(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'settle'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.approve' })
+  photoApprove(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'approve'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.ready' })
+  photoReady(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'ready'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.revoke' })
+  photoRevoke(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'revoke'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.begin-revoke' })
+  photoBeginRevoke(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'begin-revoke'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.settle-abort' })
+  photoSettleAbort(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'settle-abort'); }
+  @MessagePattern({ cmd: 'forensics.photo-subject.settle-revoke' })
+  photoSettleRevoke(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'settle-revoke'); }
+  @MessagePattern({ cmd: 'forensics.photo-policy.revise' })
+  photoPolicyRevise(@Payload() payload: Parameters<ForensicsDomainService['revisePhotoPolicy']>[0]) { return this.forensicsService.revisePhotoPolicy(payload); }
+
   @MessagePattern({ cmd: 'forensics.searches.start' })
   start(
     @Payload() payload: Parameters<ForensicsDomainService['startSearch']>[0],

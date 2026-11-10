@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableException, type OnModuleDestroy } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
-import { ForensicsNativeDisposeRequestSchema, ForensicsNativeDisposeResponseSchema } from '@veyviz/contracts';
+import { ForensicsNativeDisposeRequestSchema, ForensicsNativeDisposeResponseSchema, PhotoSubjectPurgeDisposeRequestSchema } from '@veyviz/contracts';
+import { createHash } from 'node:crypto';
 import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
 import { readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -55,6 +56,38 @@ export class ForensicsEvidenceDisposalService implements OnModuleDestroy {
     } catch {
       throw new ConflictException('Forensics native disposal held');
     }
+  }
+
+  async disposePhoto(input: unknown) {
+    const request = PhotoSubjectPurgeDisposeRequestSchema.parse(input);
+    const { tenantId, purgeId, subject, action } = request;
+    const digest = 'sha256:' + createHash('sha256').update(JSON.stringify([subject.request, subject.authority])).digest('hex');
+    if (subject.request.tenantId !== tenantId || subject.authority.tenantId !== tenantId || subject.bindingHash !== digest ||
+        subject.state !== 'reconciling' || !subject.session || !subject.operationId ||
+        !subject.authority.objectKey.startsWith(`tenants/${tenantId}/forensics/uploads/subjects/${subject.request.subjectRef}/`) ||
+        (action === 'abort' && subject.reconciliationKind !== 'abort') ||
+        (action === 'reconcile' && subject.reconciliationKind !== 'completion') ||
+        (action === 'delete' && !(subject.receipt || subject.abortReceipt?.outcome === 'aborted')))
+      throw new ForbiddenException('Photo purge binding denied');
+    const reference: StoredRecordingObject = { owner: 'forensics', tenantId, cameraId: subject.request.cameraId,
+      bindingId: subject.authority.storageBindingId, bindingRevision: subject.authority.storageBindingRevision,
+      bucketName: subject.authority.bucket, objectKey: subject.authority.objectKey };
+    await this.assertPurgeAllowed(tenantId, purgeId);
+    try {
+      if (action === 'abort') {
+        const receipt = await this.storage.abortForensicsPhotoNativeSession(subject, reference);
+        return ForensicsNativeDisposeResponseSchema.parse(receipt.outcome === 'completed'
+          ? { action: 'settled', nativeCompletion: receipt.completion } : { action: 'aborted', nativeAbort: receipt });
+      }
+      if (action === 'reconcile') {
+        let receipt;
+        try { receipt = await this.storage.finishForensicsPhotoNativeSession(subject, reference, true); }
+        catch (error) { if (!(error instanceof ForensicsNativeUploadVerificationError)) throw error; receipt = error.nativeCompletion; }
+        return ForensicsNativeDisposeResponseSchema.parse({ action: 'settled', nativeCompletion: receipt });
+      }
+      return ForensicsNativeDisposeResponseSchema.parse({ action: await this.storage.removeForensicsPhotoObject(subject, reference,
+        () => this.assertPurgeAllowed(tenantId, purgeId)) });
+    } catch { throw new ConflictException('Photo native disposal held'); }
   }
 
   private receipt(request: ReturnType<typeof ForensicsNativeDisposeRequestSchema.parse>, value: unknown) {

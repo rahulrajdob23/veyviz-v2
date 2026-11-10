@@ -6,7 +6,7 @@ import { requireInternalServiceJwt, InternalMessage } from '../domains/internal-
 import { AiInboxService } from './ai-inbox.service';
 
 type AiInboxMessage = InternalMessage & { jobId?: string; body?: unknown };
-type Action = 'claim' | 'accept' | 'renew' | 'result' | 'reject';
+type Action = 'claim' | 'accept' | 'renew' | 'result' | 'reject' | 'photo-fetch-authorize';
 @Controller()
 export class AiInboxController {
   constructor(private readonly inbox: AiInboxService) {}
@@ -30,6 +30,10 @@ export class AiInboxController {
   reject(@Payload() payload: AiInboxMessage) {
     return this.run(payload, 'reject');
   }
+  @MessagePattern({ cmd: 'forensics.ai-jobs.photo-fetch-authorize' })
+  authorizePhotoFetch(@Payload() payload: AiInboxMessage) {
+    return this.run(payload, 'photo-fetch-authorize');
+  }
   private async run(payload: AiInboxMessage, action: Action) {
     try {
       const identity = await this.identity(payload, action);
@@ -37,6 +41,8 @@ export class AiInboxController {
         data:
           action === 'claim'
             ? await this.inbox.claim(identity, payload.body)
+            : action === 'photo-fetch-authorize'
+              ? await this.inbox.authorizePhotoFetch(identity, payload.jobId ?? '', payload.body)
             : await this.inbox[action](identity, payload.jobId ?? '', payload.body),
       };
     } catch (error) {

@@ -368,6 +368,10 @@ export class ForensicsStore {
 
   async canRetrySearch(record: ForensicsSearchRecord): Promise<boolean> {
     if (record.source.type !== 'recording') return false;
+    if (record.tasks.some(task => task.subjectRef)) {
+      try { retryablePhotoSubjectRef(record); return true; }
+      catch (error) { if (error instanceof ConflictException) return false; throw error; }
+    }
     let people: string[];
     try { people = retryablePersonIds(record).sort(); }
     catch (error) { if (error instanceof ConflictException) return false; throw error; }
@@ -507,6 +511,7 @@ export class ForensicsStore {
             search_id,
             tenant_id,
             person_id,
+            subject_ref,
             status,
             processor_job_id,
             submitted_at,
@@ -515,7 +520,7 @@ export class ForensicsStore {
             task_json,
             updated_row_at
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, NOW())
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, NOW())
           ON CONFLICT (task_id) DO UPDATE SET
             status = EXCLUDED.status,
             processor_job_id = EXCLUDED.processor_job_id,
@@ -525,13 +530,16 @@ export class ForensicsStore {
             updated_row_at = NOW()
           WHERE forensics_search_tasks.tenant_id = EXCLUDED.tenant_id
             AND forensics_search_tasks.search_id = EXCLUDED.search_id
+            AND forensics_search_tasks.person_id IS NOT DISTINCT FROM EXCLUDED.person_id
+            AND forensics_search_tasks.subject_ref IS NOT DISTINCT FROM EXCLUDED.subject_ref
           RETURNING tenant_id
         `,
         [
           parsedTask.taskId,
           validated.id,
           validated.tenantId,
-          parsedTask.personId,
+          parsedTask.personId ?? null,
+          parsedTask.subjectRef ?? null,
           parsedTask.status,
           parsedTask.processorJobId ?? null,
           toDate(parsedTask.submittedAt),
@@ -561,6 +569,11 @@ export class ForensicsStore {
         : flattenForensicsResults(validated.tasks);
     for (const [index, result] of results.entries()) {
       const parsedResult = ForensicsResultSchema.parse(result);
+      const taskId = parsedResult.taskId ?? (parsedResult.personId ? findTaskIdForPerson(validated.tasks, parsedResult.personId) : null);
+      const ownerTask = validated.tasks.find(task => task.taskId === taskId);
+      if (!ownerTask || ownerTask.personId !== parsedResult.personId || ownerTask.subjectRef !== parsedResult.subjectRef) {
+        throw new ConflictException('Forensics result subject does not match its task');
+      }
       await client.query(
         `
           INSERT INTO forensics_results (
@@ -569,6 +582,7 @@ export class ForensicsStore {
             task_id,
             tenant_id,
             person_id,
+            subject_ref,
             sort_index,
             result_id,
             captured_at_text,
@@ -576,14 +590,15 @@ export class ForensicsStore {
             callback_event_id,
             result_payload_json
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
         `,
         [
           randomUUID(),
           validated.id,
-          parsedResult.taskId ?? findTaskIdForPerson(validated.tasks, parsedResult.personId),
+          taskId,
           validated.tenantId,
-          parsedResult.personId,
+          parsedResult.personId ?? null,
+          parsedResult.subjectRef ?? null,
           index,
           parsedResult.id,
           parsedResult.capturedAt ?? null,
@@ -605,19 +620,21 @@ export class ForensicsStore {
               result_row_id,
               tenant_id,
               person_id,
+              subject_ref,
               evidence_kind,
               evidence_key,
               evidence_json
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
           `,
           [
             randomUUID(),
             validated.id,
-            parsedResult.taskId ?? findTaskIdForPerson(validated.tasks, parsedResult.personId),
+            taskId,
             null,
             validated.tenantId,
-            parsedResult.personId,
+            parsedResult.personId ?? null,
+            parsedResult.subjectRef ?? null,
             evidence.kind,
             evidence.evidenceId,
             JSON.stringify(evidence),
@@ -1066,6 +1083,7 @@ function collectEvidenceArtifacts(
         kind: 'frame',
         url: result.frameUrl,
         personId: result.personId,
+        subjectRef: result.subjectRef,
         taskId: result.taskId,
         resultId: result.id,
         sourceId: result.callbackEventId,
@@ -1079,6 +1097,7 @@ function collectEvidenceArtifacts(
         kind: 'snippet',
         url: result.snippetUrl,
         personId: result.personId,
+        subjectRef: result.subjectRef,
         taskId: result.taskId,
         resultId: result.id,
         sourceId: result.callbackEventId,
@@ -1092,6 +1111,7 @@ function collectEvidenceArtifacts(
         kind: 'recording',
         url: result.recordingUrl,
         personId: result.personId,
+        subjectRef: result.subjectRef,
         taskId: result.taskId,
         resultId: result.id,
         sourceId: result.callbackEventId,
@@ -1119,12 +1139,22 @@ function collectEvidenceArtifacts(
 }
 
 export function retryablePersonIds(record: ForensicsSearchRecord): string[] {
+  if (record.tasks.some(task => task.subjectRef)) throw new ConflictException('Photo search retry is unavailable');
   if (!record.tasks.length || record.tasks.some(task => !isTerminalInternalTaskStatus(normalizeInternalTaskStatus(task)))) {
     throw new ConflictException('Forensics retry requires a terminal search');
   }
-  const people = record.tasks.filter(task => ['failed', 'timed_out', 'cancelled'].includes(normalizeInternalTaskStatus(task))).map(task => task.personId);
+  const people = record.tasks.filter(task => ['failed', 'timed_out', 'cancelled'].includes(normalizeInternalTaskStatus(task)))
+    .map(task => task.personId).filter((personId): personId is string => !!personId);
   if (!people.length) throw new ConflictException('Forensics search has no failed or cancelled tasks to retry');
   return [...new Set(people)];
+}
+
+export function retryablePhotoSubjectRef(record: ForensicsSearchRecord): string {
+  const [task] = record.tasks;
+  if (record.tasks.length !== 1 || !task?.subjectRef || task.personId ||
+      !['failed', 'timed_out', 'cancelled'].includes(normalizeInternalTaskStatus(task)))
+    throw new ConflictException('Photo retry requires one terminal failed or cancelled task');
+  return task.subjectRef;
 }
 
 function assertTenantId(

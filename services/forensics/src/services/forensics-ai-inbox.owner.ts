@@ -12,6 +12,7 @@ import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import {
   AiForensicsFaceSearchInputSchema,
+  AiForensicsPhotoSearchInputSchema,
   type AiInboxRequest,
   type AiInboxResult,
 } from '@veyviz/contracts';
@@ -25,6 +26,7 @@ import type { AiInboxResultValidator, AiInboxSourceValidator } from './ai-inbox.
 import type { ForensicsSearchRecord } from './forensics.types';
 import { assertRecordingSourceUrl } from './processor-adapter.service';
 import { forensicsFaceSearchSourceEpoch } from './forensics-ai-source';
+import { FORENSICS_PHOTO_SEARCH_CAPABILITY, ForensicsPhotoAiOwner } from './forensics-photo-ai.owner';
 import {
   ForensicsAiFaceSearchConfigurationSchema,
   type ForensicsAiFaceSearchConfigurationQuery,
@@ -82,13 +84,22 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
     @Optional()
     @Inject('FORENSICS_AI_FACE_SEARCH_CONFIGURATION_READER')
     private readonly configurationReader?: ForensicsAiFaceSearchConfigurationReader,
+    @Optional() private readonly photoOwner?: ForensicsPhotoAiOwner,
   ) {}
 
   async assertCommittedSource(request: AiInboxRequest) {
+    if (request.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY) {
+      if (!this.photoOwner) throw new ServiceUnavailableException('Photo search owner is unavailable');
+      await this.photoOwner.authorize(request); return;
+    }
     await this.authorizeCommittedSource(request);
   }
 
   async assertCommittedConfiguration(request: AiInboxRequest) {
+    if (request.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY) {
+      if (!this.photoOwner) throw new ServiceUnavailableException('Photo search owner is unavailable');
+      await this.photoOwner.authorize(request); return;
+    }
     if (!this.configurationReader) {
       throw new ServiceUnavailableException('Forensics AI configuration owner is not configured');
     }
@@ -143,7 +154,33 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
     }
   }
 
-  async getClaimInput(request: AiInboxRequest) {
+  async getClaimInput(request: AiInboxRequest, leaseUntil?: string) {
+    if (request.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY) {
+      if (!this.photoOwner) throw new ServiceUnavailableException('Photo search owner is unavailable');
+      const { search, source, subject } = await this.photoOwner.authorize(request);
+      if (!subject.receipt || !subject.verifiedSha256) throw new ConflictException('Photo subject is unavailable');
+      const remaining = Math.floor((Math.min(Date.parse(request.deadlineAt), Date.parse(leaseUntil ?? '')) - Date.now()) / 1000);
+      if (!Number.isFinite(remaining) || remaining < 1) throw new ConflictException('Photo search lease expired');
+      const signed = await this.dependencies.send<{ signedUrl?: unknown; signedUrlExp?: unknown; data?: { signedUrl?: unknown; signedUrlExp?: unknown } }>('recordings.signed_url',
+        { tenantId: search.tenantId, id: source.recordingId, ttl: Math.min(300, remaining), allowedCameraIds: [source.cameraId] });
+      const url = signed.signedUrl ?? signed.data?.signedUrl;
+      const expires = signed.signedUrlExp ?? signed.data?.signedUrlExp;
+      if (typeof url !== 'string' || typeof expires !== 'number' || !Number.isSafeInteger(expires) ||
+          expires <= Date.now() || expires > Math.min(Date.parse(request.deadlineAt), Date.parse(leaseUntil ?? '')))
+        throw new ServiceUnavailableException('Lease-bounded recording media URL is unavailable');
+      const hosts = (process.env.FORENSICS_ALLOWED_SOURCE_HOSTS ?? '').split(',').map(host => host.trim()).filter(Boolean);
+      try { assertRecordingSourceUrl(url, hosts); } catch { throw new ForbiddenException('Recording URL is outside approved hosts'); }
+      const latest = await this.photoOwner.authorize(request);
+      if (latest.subject.bindingHash !== subject.bindingHash || latest.subject.receipt?.version !== subject.receipt.version ||
+          latest.subject.verifiedSha256 !== subject.verifiedSha256 || latest.source.recordingId !== source.recordingId ||
+          latest.source.cameraId !== source.cameraId) throw new ConflictException('Photo claim source changed');
+      return AiForensicsPhotoSearchInputSchema.parse({ schemaVersion: 'veyviz.forensics.photo-search-input.v1',
+        source: { type: 'registered_recording', recordingId: source.recordingId, cameraRef: source.cameraId,
+          scopeRef: request.binding.scopeRef, scopeKind: request.binding.scopeKind, url, interval: request.requestedInterval },
+        subject: { photoSubjectRef: subject.request.subjectRef, objectVersion: subject.receipt.version,
+          sha256: subject.verifiedSha256, contentType: subject.request.content.contentType,
+          byteLength: subject.request.content.byteLength, policyRevision: subject.authority.policyRevision } });
+    }
     const { search, source, person, selectedFace } = await this.authorizeCommittedSource(request);
     const hosts = (process.env.FORENSICS_ALLOWED_SOURCE_HOSTS ?? '')
       .split(',')
@@ -195,6 +232,17 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
         minimumConfidence: person.similarityThreshold ?? 0,
       },
     });
+  }
+
+  async getPhotoFetchGrant(request: AiInboxRequest) {
+    if (request.capability !== FORENSICS_PHOTO_SEARCH_CAPABILITY || !this.photoOwner)
+      throw new ServiceUnavailableException('Photo fetch owner is unavailable');
+    const { subject } = await this.photoOwner.authorize(request);
+    if (!subject.receipt || !subject.verifiedSha256) throw new ConflictException('Photo subject is unavailable');
+    return { tenantId: subject.request.tenantId, cameraId: subject.request.cameraId, subjectRef: subject.request.subjectRef,
+      storageBindingId: subject.authority.storageBindingId, storageBindingRevision: subject.authority.storageBindingRevision,
+      bucket: subject.authority.bucket, objectKey: subject.authority.objectKey, version: subject.receipt.version,
+      sha256: subject.verifiedSha256, contentType: subject.request.content.contentType, byteLength: subject.request.content.byteLength };
   }
 
   private async authorizeCommittedSource(request: AiInboxRequest) {
@@ -310,6 +358,10 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
   }
 
   async validate(request: AiInboxRequest, result: AiInboxResult) {
+    if (request.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY) {
+      if (!this.photoOwner) throw new ServiceUnavailableException('Photo search owner is unavailable');
+      return this.photoOwner.validate(request, result);
+    }
     await this.assertCommittedSource(request);
     const { search, task } = await this.loadSearchAndTask(request);
     const facts = FaceSearchFactsSchema.parse(result.facts);
@@ -345,6 +397,10 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
   }
 
   async apply(request: AiInboxRequest, result: AiInboxResult, client: PoolClient) {
+    if (request.capability === FORENSICS_PHOTO_SEARCH_CAPABILITY) {
+      if (!this.photoOwner) throw new ServiceUnavailableException('Photo search owner is unavailable');
+      return this.photoOwner.apply(request, result, client);
+    }
     this.assertCapabilityRequest(request);
     const search = await this.store.getSearchForUpdateTx(
       client,
@@ -478,6 +534,9 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
     if (
       !task ||
       !person ||
+      !task.personId ||
+      !task.personName ||
+      !!task.subjectRef ||
       !source.recordingId ||
       !source.cameraId ||
       !(source.siteId || source.zoneId) ||
@@ -488,7 +547,7 @@ export class ForensicsAiInboxOwner implements AiInboxSourceValidator, AiInboxRes
     ) {
       throw new ForbiddenException('AI request does not match the committed Forensics task');
     }
-    return { source, task };
+    return { source, task: task as typeof task & { personId: string; personName: string } };
   }
 }
 

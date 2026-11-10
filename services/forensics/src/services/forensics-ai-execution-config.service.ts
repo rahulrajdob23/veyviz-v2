@@ -32,8 +32,11 @@ export const ForensicsAiExecutionConfigInputSchema = z
     recipeRef: reference,
     providerRef: reference,
     modelRef: reference,
+    photoSubjectEnabled: z.boolean().default(false),
+    photoMaxRuntimeMs: z.number().int().min(1).max(3_600_000).optional(),
   })
-  .strict();
+  .strict().refine(value => !value.photoSubjectEnabled || value.photoMaxRuntimeMs !== undefined,
+    'Photo search requires an explicit runtime budget');
 
 export type ForensicsAiExecutionConfigInput = z.infer<typeof ForensicsAiExecutionConfigInputSchema>;
 
@@ -60,6 +63,8 @@ type ConfigRow = {
   recipe_ref: string;
   provider_ref: string;
   model_ref: string;
+  photo_subject_enabled: boolean;
+  photo_max_runtime_ms: number | null;
   actor_sub: string;
   created_at: Date | string;
 };
@@ -82,18 +87,24 @@ export class ForensicsAiExecutionConfigService implements ForensicsAiFaceSearchC
 
   async validateAssignmentProfile(raw: unknown) {
     const request = ForensicsAssignmentValidationRequestSchema.parse(raw);
-    if (Object.keys(request.requestedCapabilityVersions).length !== 1 ||
-      request.requestedCapabilityVersions['forensics.face_search.v1'] !== '1' ||
+    const capabilities = Object.keys(request.requestedCapabilityVersions);
+    const capability = capabilities[0];
+    if (capabilities.length !== 1 ||
+      !['forensics.face_search.v1', 'forensics.photo_subject_search.v1'].includes(capability) ||
+      request.requestedCapabilityVersions[capability] !== '1' ||
       request.kinds.length !== 1 || request.kinds[0] !== 'read_investigation')
       throw new BadRequestException('Unsupported Forensics assignment profile');
     if (!forensicsAiInboxEnabled())
       throw new ServiceUnavailableException('Forensics AI job intake is unavailable');
     const config = await this.currentActive(request.tenantId, request.serviceClientId);
+    if (capability === 'forensics.photo_subject_search.v1' && (!config.photoSubjectEnabled || !config.photoMaxRuntimeMs))
+      throw new ServiceUnavailableException('Photo subject search is not configured');
     return ForensicsAssignmentValidationReplySchema.parse({
-      validationRevision: `forensics-face-search-v1-config-${config.revision}`,
-      capabilityVersions: { 'forensics.face_search.v1': '1' },
+      validationRevision: capability === 'forensics.face_search.v1'
+        ? `forensics-face-search-v1-config-${config.revision}` : `forensics-photo-search-v1-config-${config.revision}`,
+      capabilityVersions: { [capability]: '1' },
       // ponytail: new server policy allows one active request; raise after throughput evidence.
-      capabilityLimits: { 'forensics.face_search.v1': 1 },
+      capabilityLimits: { [capability]: 1 },
       kinds: ['read_investigation'],
     });
   }
@@ -130,6 +141,8 @@ export class ForensicsAiExecutionConfigService implements ForensicsAiFaceSearchC
           recipeRef: previous.recipe_ref,
           providerRef: previous.provider_ref,
           modelRef: previous.model_ref,
+          photoSubjectEnabled: previous.photo_subject_enabled,
+          photoMaxRuntimeMs: previous.photo_max_runtime_ms ?? undefined,
         },
         actorSub,
       );
@@ -139,6 +152,23 @@ export class ForensicsAiExecutionConfigService implements ForensicsAiFaceSearchC
   async readCommitted(query: ForensicsAiFaceSearchConfigurationQuery) {
     const row = await this.currentActive(query.tenantId, query.serviceClientId);
     return this.buildCommittedConfiguration(query, row);
+  }
+
+  async readCurrentPhotoCapability(tenantId: string, serviceClientId: string, expectedRevision?: string) {
+    const config = await this.currentActive(tenantId, serviceClientId);
+    if (!config.photoSubjectEnabled || !config.photoMaxRuntimeMs || (expectedRevision !== undefined && String(config.revision) !== expectedRevision)) {
+      throw new ServiceUnavailableException('Current photo subject capability is unavailable');
+    }
+    return config;
+  }
+
+  async readCurrentPhotoCapabilityTx(client: PoolClient, tenantId: string, serviceClientId: string, expectedRevision: string) {
+    const result = await client.query<ConfigRow>(`SELECT * FROM forensics_ai_execution_configurations
+      WHERE tenant_id=$1 AND service_client_id=$2 ORDER BY revision DESC LIMIT 1`, [tenantId, serviceClientId]);
+    const row = result.rows[0], config = row ? toConfig(row) : null;
+    if (!config || config.state !== 'active' || !config.photoSubjectEnabled || !config.photoMaxRuntimeMs ||
+        String(config.revision) !== expectedRevision) throw new ServiceUnavailableException('Current photo subject capability is unavailable');
+    return config;
   }
 
   async readRevision(
@@ -200,8 +230,8 @@ export class ForensicsAiExecutionConfigService implements ForensicsAiFaceSearchC
     const revision = previous + 1;
     const inserted = await client.query<ConfigRow>(
       `INSERT INTO forensics_ai_execution_configurations
-       (tenant_id,service_client_id,revision,state,mode,recipe_ref,provider_ref,model_ref,actor_sub)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+       (tenant_id,service_client_id,revision,state,mode,recipe_ref,provider_ref,model_ref,actor_sub,photo_subject_enabled,photo_max_runtime_ms)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
       [
         tenantId,
         serviceClientId,
@@ -212,6 +242,8 @@ export class ForensicsAiExecutionConfigService implements ForensicsAiFaceSearchC
         config.providerRef,
         config.modelRef,
         requireActor(actorSub),
+        config.photoSubjectEnabled,
+        config.photoMaxRuntimeMs ?? null,
       ],
     );
     return toConfig(inserted.rows[0]);
@@ -330,6 +362,8 @@ function toConfig(row: ConfigRow): ForensicsAiExecutionConfig {
     recipeRef: row.recipe_ref,
     providerRef: row.provider_ref,
     modelRef: row.model_ref,
+    photoSubjectEnabled: row.photo_subject_enabled === true,
+    photoMaxRuntimeMs: row.photo_max_runtime_ms ?? undefined,
     updatedAt: new Date(row.created_at).toISOString(),
     updatedBy: row.actor_sub,
     liveReady: state === 'active' && row.mode === 'live',

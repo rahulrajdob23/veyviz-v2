@@ -448,6 +448,21 @@ export const AiForensicsFaceSearchInputSchema = z
   .strict();
 export type AiForensicsFaceSearchInput = z.infer<typeof AiForensicsFaceSearchInputSchema>;
 
+/** A photo subject is fetched through the authenticated owner, not a public object URL. */
+export const AiForensicsPhotoSearchInputSchema = z.object({
+  schemaVersion: z.literal('veyviz.forensics.photo-search-input.v1'),
+  source: AiForensicsFaceSearchInputSchema.shape.source,
+  subject: z.object({
+    photoSubjectRef: AiRouteIdSchema,
+    objectVersion: z.string().min(1).max(2048),
+    sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+    contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+    byteLength: z.number().int().positive().max(25 * 1024 * 1024),
+    policyRevision: z.string().trim().min(1).max(500),
+  }).strict(),
+}).strict();
+export type AiForensicsPhotoSearchInput = z.infer<typeof AiForensicsPhotoSearchInputSchema>;
+
 export type AiClaimedJob = {
   schemaVersion: 'veyviz.ai-job.v1.target';
   jobId: string;
@@ -459,7 +474,7 @@ export type AiClaimedJob = {
   costBudget: AiInboxRequest['costBudget'];
   lease: AiWorkerLease & { leaseUntil: string };
   /** Present only for owner-authorized capabilities that need source media. */
-  input?: AiForensicsFaceSearchInput;
+  input?: AiForensicsFaceSearchInput | AiForensicsPhotoSearchInput;
 };
 export const AiWorkerResolveRequestSchema = z
   .object({ tenantId: AiRouteIdSchema, identity: AiWorkerIdentitySchema })

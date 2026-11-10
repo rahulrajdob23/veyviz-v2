@@ -8,9 +8,11 @@ import { lockAiInboxTenant } from '../../services/ai-inbox.store';
 import { settleEvidenceNativeCompletion } from '../../services/forensics-evidence-upload';
 import { ForensicsDbService } from '../../persistence/forensics-db.service';
 import { ForensicsDependencyClient } from '../../dependencies/forensics-dependency.client';
+import { beginPhotoSubjectRevocation, PhotoSubjectSchema, revokePhotoSubject, settlePhotoSubjectAbort,
+  settlePhotoSubjectNative, settlePhotoSubjectRevocation, type PhotoSubject } from '../../services/forensics-photo-subject';
 
 type TaskRow = { search_id: string; task_id: string; task_json: unknown };
-type Inventory = { tasks: TaskRow[]; media: Array<{ media_json: unknown }> };
+type Inventory = { tasks: TaskRow[]; media: Array<{ media_json: unknown }>; photos?: PhotoSubject[] };
 class PurgeHeld extends Error { constructor(readonly reason: string) { super(reason); } }
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new PurgeHeld('forensics_purge_media_catalog_unknown');
@@ -64,13 +66,16 @@ export class ForensicsTenantPurgeService {
   private async inventory(client: PoolClient, tenantId: string): Promise<Inventory> {
     // Search row locks serialize existing callback updates with the final checked graph deletion.
     await client.query('SELECT search_id FROM forensics_searches WHERE tenant_id=$1 ORDER BY search_id FOR UPDATE', [tenantId]);
+    const photoSubjects = await client.query<{ record_json: unknown }>('SELECT record_json FROM forensics_photo_subjects WHERE tenant_id=$1 ORDER BY subject_ref FOR UPDATE', [tenantId]);
+    const photos = photoSubjects.rows.map(row => PhotoSubjectSchema.parse(row.record_json));
+    if (photos.some(subject => subject.request.tenantId !== tenantId)) throw new PurgeHeld('forensics_photo_subject_binding_changed');
     const tasks = await client.query<TaskRow>('SELECT search_id,task_id,task_json FROM forensics_search_tasks WHERE tenant_id=$1 ORDER BY task_id', [tenantId]);
     const media = await client.query<{ media_json: unknown }>(`SELECT result_json AS media_json FROM forensics_search_results WHERE tenant_id=$1
       UNION ALL SELECT result_payload_json AS media_json FROM forensics_results WHERE tenant_id=$1
       UNION ALL SELECT evidence_json AS media_json FROM forensics_evidence_artifacts WHERE tenant_id=$1
       UNION ALL SELECT event_json AS media_json FROM forensics_callback_events WHERE tenant_id=$1
       UNION ALL SELECT result_json AS media_json FROM forensics_ai_jobs WHERE tenant_id=$1`, [tenantId]);
-    return { tasks: tasks.rows, media: media.rows };
+    return { tasks: tasks.rows, media: media.rows, photos };
   }
   private async mutateGrant(tenantId: string, task: TaskRow, requestId: string, change: (grant: ForensicsEvidenceUploadGrant) => void) {
     return this.db.transaction(async client => {
@@ -127,6 +132,68 @@ export class ForensicsTenantPurgeService {
     if (!forensicsGrantDisposed(current)) throw new PurgeHeld('forensics_purge_media_pending');
   }
 
+  private photoDisposed(subject: PhotoSubject) {
+    if (subject.state !== 'revoked') return false;
+    if (!subject.attemptId && !subject.session && !subject.receipt) return true;
+    const proof = subject.disposition;
+    return !!proof && !!subject.session && proof.nativeWriteSettled && proof.objectAbsent &&
+      proof.bindingHash === subject.bindingHash && proof.attemptId === subject.attemptId &&
+      proof.operationId === subject.operationId && proof.sessionHash === subject.session.sessionHash &&
+      (subject.receipt ? proof.version === subject.receipt.version : subject.abortReceipt?.outcome === 'aborted' && !proof.version);
+  }
+
+  private async mutatePhoto(tenantId: string, original: PhotoSubject, change: (subject: PhotoSubject) => void) {
+    return this.db.transaction(async client => {
+      await lockAiInboxTenant(client, tenantId);
+      const found = await client.query<{ record_json: unknown }>(
+        'SELECT record_json FROM forensics_photo_subjects WHERE tenant_id=$1 AND subject_ref=$2 FOR UPDATE',
+        [tenantId, original.request.subjectRef]);
+      if (found.rows.length !== 1) throw new PurgeHeld('forensics_photo_subject_binding_changed');
+      const current = PhotoSubjectSchema.parse(found.rows[0].record_json);
+      if (current.request.tenantId !== tenantId || current.bindingHash !== original.bindingHash ||
+          !isDeepStrictEqual(current.request, original.request) || !isDeepStrictEqual(current.authority, original.authority))
+        throw new PurgeHeld('forensics_photo_subject_binding_changed');
+      change(current); PhotoSubjectSchema.parse(current);
+      await client.query('UPDATE forensics_photo_subjects SET record_json=$3::jsonb,updated_at=NOW() WHERE tenant_id=$1 AND subject_ref=$2',
+        [tenantId, current.request.subjectRef, JSON.stringify(current)]);
+      return current;
+    });
+  }
+
+  private async disposePhoto(tenantId: string, purgeId: string, original: PhotoSubject) {
+    if (this.photoDisposed(original)) return;
+    let current = await this.mutatePhoto(tenantId, original, subject => {
+      revokePhotoSubject(subject);
+      if (subject.state === 'reconciling' && subject.reconciliationKind !== 'initialization')
+        beginPhotoSubjectRevocation(subject, subject.operationId ?? randomUUID());
+    });
+    if (this.photoDisposed(current)) return;
+    if (current.state !== 'reconciling' || current.reconciliationKind === 'initialization' || !current.session || !current.operationId)
+      throw new PurgeHeld('forensics_photo_subject_native_initialization_unknown');
+    for (let step = 0; step < 2 && !this.photoDisposed(current); step += 1) {
+      const action = current.reconciliationKind === 'abort' && !current.abortReceipt ? 'abort' :
+        current.reconciliationKind === 'completion' && !current.receipt ? 'reconcile' : 'delete';
+      const result = ForensicsNativeDisposeResponseSchema.parse(await this.dependencies!.send('forensics.photo.native-dispose',
+        { tenantId, purgeId, subject: current, action }));
+      const before = current;
+      current = await this.mutatePhoto(tenantId, before, subject => {
+        if (subject.state !== 'reconciling' || subject.operationId !== before.operationId ||
+            !isDeepStrictEqual(subject.session, before.session) || !isDeepStrictEqual(subject.receipt, before.receipt))
+          throw new PurgeHeld('forensics_photo_subject_binding_changed');
+        if (result.action === 'settled' && result.nativeCompletion && action !== 'delete')
+          settlePhotoSubjectNative(subject, subject.operationId!, result.nativeCompletion);
+        else if (result.action === 'aborted' && result.nativeAbort && action === 'abort')
+          settlePhotoSubjectAbort(subject, subject.operationId!, result.nativeAbort);
+        else if (action === 'delete' && ['removed', 'missing'].includes(result.action))
+          settlePhotoSubjectRevocation(subject, { bindingHash: subject.bindingHash, nativeWriteSettled: true, objectAbsent: true,
+            attemptId: subject.attemptId, operationId: subject.operationId, sessionHash: subject.session?.sessionHash,
+            ...(subject.receipt ? { version: subject.receipt.version } : {}) });
+        else throw new PurgeHeld('forensics_photo_subject_receipt_unexpected');
+      });
+    }
+    if (!this.photoDisposed(current)) throw new PurgeHeld('forensics_photo_subject_disposal_pending');
+  }
+
   async purgeTenant(tenantId: string, purgeId = ''): Promise<TenantPurgeResult> {
     const tenant = tenantId?.trim();
     if (!tenant) return { ok: false, reason: 'forensics_purge_tenant_id_required' };
@@ -143,13 +210,21 @@ export class ForensicsTenantPurgeService {
         if (Date.now() >= deadline) throw new PurgeHeld('forensics_purge_media_pass_pending');
         await this.dispose(tenant, purgeId, task, grant);
       }
+      for (const subject of initial.photos ?? []) {
+        if (Date.now() >= deadline) throw new PurgeHeld('forensics_purge_media_pass_pending');
+        await this.disposePhoto(tenant, purgeId, subject);
+      }
       return await this.db.transaction(async client => {
         await lockAiInboxTenant(client, tenant);
         const final = await this.inventory(client, tenant);
         assertForensicsPurgeCoverage(final);
         if (final.tasks.some(task => taskGrants(task).some(grant => !forensicsGrantDisposed(grant)))) throw new PurgeHeld('forensics_purge_media_pending');
+        if ((final.photos ?? []).some(subject => !this.photoDisposed(subject))) throw new PurgeHeld('forensics_photo_subject_disposal_pending');
         await this.authorize(tenant, purgeId);
-        const journal = final.tasks.flatMap(task => taskGrants(task).map(grant => ({ searchId: task.search_id, taskId: task.task_id, grant })));
+        const journal: unknown[] = final.tasks.flatMap(task => taskGrants(task).map(grant => ({ searchId: task.search_id, taskId: task.task_id, grant })));
+        journal.push(...(final.photos ?? []).map(subject => ({ photoSubjectRef: subject.request.subjectRef,
+          bindingHash: subject.bindingHash, policyRevision: subject.authority.policyRevision,
+          sessionHash: subject.session?.sessionHash, version: subject.receipt?.version, disposition: subject.disposition })));
         if (journal.length) {
           const tenantHash = await lockAiInboxTenant(client, tenant);
           const retained = await client.query(`UPDATE forensics_ai_tenant_fences
@@ -160,10 +235,13 @@ export class ForensicsTenantPurgeService {
         const notices = await client.query('DELETE FROM forensics_ai_notices WHERE tenant_id = $1', [tenant]);
         const jobs = await client.query('DELETE FROM forensics_ai_jobs WHERE tenant_id = $1', [tenant]);
         const configurations = await client.query('DELETE FROM forensics_ai_execution_configurations WHERE tenant_id = $1', [tenant]);
+        const photoSubjects = await client.query('DELETE FROM forensics_photo_subjects WHERE tenant_id = $1', [tenant]);
+        const photoPolicies = await client.query('DELETE FROM forensics_photo_policies WHERE tenant_id = $1', [tenant]);
         const outbox = await client.query('DELETE FROM forensics_dispatch_outbox WHERE tenant_id = $1', [tenant]);
         const searches = await client.query('DELETE FROM forensics_searches WHERE tenant_id = $1', [tenant]);
         return { ok: true, deleted: { forensicsAiNotices: notices.rowCount ?? 0, forensicsAiJobs: jobs.rowCount ?? 0,
-          forensicsAiExecutionConfigs: configurations.rowCount ?? 0, forensicsOutbox: outbox.rowCount ?? 0, forensicsSearches: searches.rowCount ?? 0 } };
+          forensicsAiExecutionConfigs: configurations.rowCount ?? 0, forensicsPhotoSubjects: photoSubjects.rowCount ?? 0, forensicsPhotoPolicies: photoPolicies.rowCount ?? 0,
+          forensicsOutbox: outbox.rowCount ?? 0, forensicsSearches: searches.rowCount ?? 0 } };
       });
     } catch (error) {
       if (error instanceof PurgeHeld) return { ok: false, reason: error.reason, retryable: true };

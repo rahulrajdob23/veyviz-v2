@@ -8,6 +8,10 @@ import {
 import { ForensicsDispatchOutboxStore } from '../orchestrator/forensics-outbox.store';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import { ForensicsStore } from '../services/forensics.store';
+import { ForensicsPhotoSubjectStore } from '../services/forensics-photo-subject.store';
+import { ForensicsPhotoPolicyService } from '../services/forensics-photo-policy.service';
+import { ForensicsPhotoSubjectOwner } from '../services/forensics-photo-subject.owner';
+import { ForensicsPhotoAiOwner } from '../services/forensics-photo-ai.owner';
 import { AiInboxStore } from '../services/ai-inbox.store';
 import { AiInboxService } from '../services/ai-inbox.service';
 import { AiInboxController } from '../services/ai-inbox.controller';
@@ -36,6 +40,10 @@ import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
   providers: [
     ForensicsDbService,
     ForensicsStore,
+    ForensicsPhotoSubjectStore,
+    ForensicsPhotoPolicyService,
+    ForensicsPhotoSubjectOwner,
+    ForensicsPhotoAiOwner,
     AiInboxStore,
     AiInboxRuntimeAuthority,
     AiInboxRuntimePublisher,

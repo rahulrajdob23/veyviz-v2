@@ -643,6 +643,7 @@ export type ForensicsEvidenceReference = {
   url: string;
   label?: string;
   personId?: string;
+  subjectRef?: string;
   taskId?: string;
   capturedAt?: string;
   cameraId?: string;
@@ -715,11 +716,13 @@ export type ForensicsSearchRequest = {
 export type ForensicsCancelRequest = { reason?: string };
 export type ForensicsRetryRequest = { retryKey: string };
 
-export type ForensicsResultItem = {
+type ForensicsSubjectIdentity =
+  | { personId: string; personName: string; subjectRef?: never }
+  | { subjectRef: string; personId?: never; personName?: never };
+
+export type ForensicsResultItem = ForensicsSubjectIdentity & {
   id: string;
   taskId?: string;
-  personId: string;
-  personName: string;
   confidence?: number;
   capturedAt?: string;
   cameraId?: string;
@@ -735,10 +738,8 @@ export type ForensicsResultItem = {
   callbackEventId?: string;
 };
 
-export type ForensicsSearchTaskStatus = {
+export type ForensicsSearchTaskStatus = ForensicsSubjectIdentity & {
   taskId: string;
-  personId: string;
-  personName: string;
   status: 'queued' | 'running' | 'done' | 'error';
   internalStatus?: string;
   acceptedAt?: string;

@@ -14,6 +14,7 @@ import {
   AiInboxRequest,
   AiInboxResult,
   AiForensicsFaceSearchInput,
+  AiForensicsPhotoSearchInput,
   AiWakeNotice,
   AiWorkerIdentity,
 } from '@veyviz/contracts';
@@ -29,7 +30,8 @@ export const AI_INBOX_RESULT_VALIDATOR = Symbol('AI_INBOX_RESULT_VALIDATOR');
 export interface AiInboxSourceValidator {
   assertCommittedSource(request: AiInboxRequest): Promise<void>;
   assertCommittedConfiguration(request: AiInboxRequest): Promise<void>;
-  getClaimInput?(request: AiInboxRequest): Promise<AiForensicsFaceSearchInput | undefined>;
+  getClaimInput?(request: AiInboxRequest, leaseUntil?: string): Promise<AiForensicsFaceSearchInput | AiForensicsPhotoSearchInput | undefined>;
+  getPhotoFetchGrant?(request: AiInboxRequest): Promise<unknown>;
 }
 export interface AiInboxResultValidator {
   validate(request: AiInboxRequest, result: AiInboxResult): Promise<void>;
@@ -77,12 +79,19 @@ export class AiInboxRuntimeAuthority implements AiInboxAuthority {
     );
     return AiInboxGrantSchema.parse(reply.data);
   }
-  async getClaimInput(request: AiInboxRequest) {
+  async getClaimInput(request: AiInboxRequest, leaseUntil?: string) {
     if (!this.source.getClaimInput) return undefined;
     await this.source.assertCommittedSource(request);
     await this.source.assertCommittedConfiguration(request);
     await this.assertCurrentRequestAssignment(request);
-    return this.source.getClaimInput(request);
+    return leaseUntil === undefined ? this.source.getClaimInput(request) : this.source.getClaimInput(request, leaseUntil);
+  }
+  async getPhotoFetchGrant(request: AiInboxRequest) {
+    if (!this.source.getPhotoFetchGrant) throw new ServiceUnavailableException('Photo fetch owner is unavailable');
+    await this.source.assertCommittedSource(request);
+    await this.source.assertCommittedConfiguration(request);
+    await this.assertCurrentRequestAssignment(request);
+    return this.source.getPhotoFetchGrant(request);
   }
   async authorizeNotice(notice: AiWakeNotice) {
     const reply = await this.dependencies.send<{ data: { authorized?: unknown } }>(

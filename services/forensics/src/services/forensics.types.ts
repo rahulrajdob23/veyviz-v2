@@ -115,11 +115,12 @@ export const ForensicsEvidenceMetadataSchema = z
     taskId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     resultId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     personId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
+    subjectRef: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     faceRefId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     snapshotUrl: EvidenceUrlSchema.optional(),
     notes: z.string().trim().max(MAX_TEXT_LEN).optional(),
   })
-  .strict();
+  .strict().refine(value => !(value.personId && value.subjectRef), 'Evidence subject kinds cannot be mixed');
 
 export const ForensicsFaceRefSchema = z
   .object({
@@ -299,11 +300,12 @@ export const ForensicsSearchStartSchema = z
   })
   .passthrough();
 
-export const ForensicsResultSchema = z
+const ForensicsResultBaseSchema = z
   .object({
     id: z.string().trim().min(1).max(MAX_ID_LEN),
-    personId: z.string().trim().min(1).max(MAX_ID_LEN),
-    personName: z.string().trim().min(1).max(200),
+    personId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
+    personName: z.string().trim().min(1).max(200).optional(),
+    subjectRef: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     confidence: z.number().min(0).max(1).optional(),
     capturedAt: z.string().trim().min(1).max(1000).optional(),
     cameraId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
@@ -321,6 +323,7 @@ export const ForensicsResultSchema = z
     taskId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
   })
   .passthrough();
+export const ForensicsResultSchema = ForensicsResultBaseSchema.refine(taskIdentityValid, 'A result must have exactly one subject kind');
 
 export const ForensicsCallbackResultSchema = z
   .object({
@@ -424,14 +427,15 @@ export const ForensicsCallbackEventSchema = z
     'taskId, opId, or job_id is required',
   );
 
-export const ForensicsSearchTaskSchema = z
+const ForensicsSearchTaskBaseSchema = z
   .object({
     assignedCallbackClientId: z.string().min(1).max(MAX_ID_LEN).optional(),
     callbackAssignmentVersion: z.literal(1).optional(),
     evidenceUploads: z.array(ForensicsEvidenceUploadGrantSchema).max(1000).optional(),
     taskId: z.string().trim().min(1).max(MAX_ID_LEN),
-    personId: z.string().trim().min(1).max(MAX_ID_LEN),
-    personName: z.string().trim().min(1).max(200),
+    personId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
+    personName: z.string().trim().min(1).max(200).optional(),
+    subjectRef: z.string().trim().min(1).max(MAX_ID_LEN).optional(),
     status: ForensicsStatusSchema,
     internalStatus: ForensicsTaskLifecycleStatusSchema.optional(),
     acceptedAt: z.string().trim().min(1).max(1_000).optional(),
@@ -456,6 +460,11 @@ export const ForensicsSearchTaskSchema = z
     sourceSnapshot: ForensicsSourceSnapshotSchema.optional(),
   })
   .passthrough();
+
+function taskIdentityValid(value: { personId?: string; personName?: string; subjectRef?: string }) {
+  return value.subjectRef ? !value.personId && !value.personName : !!value.personId && !!value.personName;
+}
+export const ForensicsSearchTaskSchema = ForensicsSearchTaskBaseSchema.refine(taskIdentityValid, 'A task must have exactly one subject kind');
 
 export const ForensicsSearchErrorSchema = z
   .object({
@@ -504,21 +513,21 @@ export const ForensicsSearchRecordSchema = z
   })
   .passthrough();
 
-export const ForensicsResultReadModelSchema = ForensicsResultSchema.extend({
+export const ForensicsResultReadModelSchema = ForensicsResultBaseSchema.extend({
   evidenceRefs: z.array(ForensicsEvidenceMetadataSchema),
   faceRefs: z.array(ForensicsFaceRefSchema),
   sourceSnapshot: ForensicsSourceSnapshotSchema.optional(),
   readStatus: ForensicsTruthfulStatusSchema.optional(),
-}).passthrough();
+}).passthrough().refine(taskIdentityValid, 'A result must have exactly one subject kind');
 
-export const ForensicsTaskReadModelSchema = ForensicsSearchTaskSchema.extend({
+export const ForensicsTaskReadModelSchema = ForensicsSearchTaskBaseSchema.extend({
   summary: ForensicsTaskSummarySchema,
   publicStatus: ForensicsPublicStatusSchema,
   readStatus: ForensicsTruthfulStatusSchema,
   callbackHistory: ForensicsCallbackHistorySummarySchema,
   evidenceRefs: z.array(ForensicsEvidenceMetadataSchema),
   faceRefs: z.array(ForensicsFaceRefSchema),
-}).passthrough();
+}).passthrough().refine(taskIdentityValid, 'A task must have exactly one subject kind');
 
 export const ForensicsSearchReadModelSchema = ForensicsSearchRecordSchema.extend(
   {
