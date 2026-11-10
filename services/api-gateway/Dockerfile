@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.7
-FROM node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS builder
+FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
 ENV NODE_OPTIONS=--max-old-space-size=768
-RUN corepack enable pnpm
+RUN apk add --no-cache 'zlib=1.4-r0' && corepack enable pnpm
 
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -36,10 +36,11 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
   pnpm --filter @veyviz/api-gateway deploy --prod /out \
   && sh /prune-node-runtime.sh /out
 
-FROM node@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS runner
+FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS runner
 RUN apk add --no-cache \
       'libcrypto3=3.5.9-r0' \
-      'libssl3=3.5.9-r0'
+      'libssl3=3.5.9-r0' \
+      'zlib=1.4-r0'
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
