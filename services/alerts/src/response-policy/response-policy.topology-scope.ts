@@ -12,7 +12,7 @@ import {POLICY_LOCATION_COMMANDS,PolicyLocationCurrentRequestV1Schema,PolicyLoca
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import type {PolicyTransaction} from './response-policy.contract';
-import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape} from './response-policy-v2-generic-shape';
+import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape,isV2GenericOrderedNoEffectShape,isV2GenericOrderedInitialEffectShape} from './response-policy-v2-generic-shape';
 type Projection=z.infer<typeof MeasurementConfigProjectionV2Schema>;
 
 const CameraMetadata = z.object({ id: z.string(), tenantId: z.string(), siteId: z.string(), cameraId: z.string(),
@@ -253,7 +253,7 @@ export class ResponsePolicyTopologyScope {
 
   /** Catalog identity and camera scope remain current; provider readiness is the runtime capability. */
   async allowsGenericPointV2(policy:ResponsePolicyV2,allowedCameraIds:ReadonlySet<string>,actorRef:string,tx?:PolicyTransaction){
-    return (isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy))&&await this.allowsV2(policy,allowedCameraIds,true,actorRef,tx,false);
+    return (isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy)||isV2GenericOrderedNoEffectShape(policy)||isV2GenericOrderedInitialEffectShape(policy))&&await this.allowsV2(policy,allowedCameraIds,true,actorRef,tx,false);
   }
 
   /** Background current membership uses an actual stored published policy, never a human actor alias. */

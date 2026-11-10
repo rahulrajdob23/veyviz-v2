@@ -17,6 +17,23 @@ describe('AlertsService response-policy owner boundary', () => {
   }
   beforeEach(() => { jest.clearAllMocks(); process.env.INTERNAL_SERVICE_TOKEN = 'fixture-only'; });
 
+  it.each(['read','save'] as const)('restricts producer time %s to configuring admins with Gateway-derived identity',async action=>{
+    const {service,send,resolveAllowedCameraIds}=setup();
+    const invoke=(principal:RequestUser)=>action==='read'
+      ?service.readResponsePolicyProducerTime(body,'tenant-a',principal,'10.0.0.8')
+      :service.saveResponsePolicyProducerTime(body,'tenant-a',principal,'10.0.0.8');
+    const body={registryId:'camera-a',clientId:'producer-a',actorId:'forged',tenantId:'foreign'};
+    await expect(invoke(user)).rejects.toBeDefined();expect(send).not.toHaveBeenCalled();
+    const admin={...user,roles:['admin']};
+    await expect(invoke({...admin,tenantId:'foreign'})).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(invoke({...admin,principalType:'client'})).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(send).not.toHaveBeenCalled();
+    await expect(invoke(admin)).resolves.toEqual(ownerResult);
+    expect(resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a','user',['user-a'],'alerts.response_policies.configure','10.0.0.8');
+    expect(send).toHaveBeenCalledWith({cmd:`alerts.response-policy.producer-time.${action}.v1`},expect.objectContaining({body,
+      tenantId:'tenant-a',actorId:'user-a',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:['camera-a'],internalToken:'fixture-only'}));
+  });
+
   it.each([
     ['list', 'alerts.response-policy.list.v1', 'alerts.response_policies.read'],
     ['catalog', 'alerts.response-policy.catalog.v1', 'alerts.response_policies.read'],

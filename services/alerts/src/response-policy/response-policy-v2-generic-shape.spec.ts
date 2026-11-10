@@ -1,6 +1,6 @@
 import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
 import {policy} from './response-policy.test-fixtures';
-import {isV2GenericPointInitialEffectShape,isV2GenericPointNoEffectShape} from './response-policy-v2-generic-shape';
+import {isV2GenericPointInitialEffectShape,isV2GenericPointNoEffectShape,isV2GenericOrderedInitialEffectShape,isV2GenericOrderedNoEffectShape} from './response-policy-v2-generic-shape';
 
 function selected(){
   const {windowMs:unused,...base}=policy();void unused;
@@ -18,4 +18,14 @@ it('identifies the single-stage initial-effect shape without itself granting run
   expect(isV2GenericPointInitialEffectShape({...value,stages:[...value.stages,{...value.stages[0],id:'later'}]})).toBe(false);
   expect(isV2GenericPointInitialEffectShape({...value,stages:[{...value.stages[0],reminderMs:60000}]})).toBe(false);
   expect(isV2GenericPointNoEffectShape({...value,followUp:undefined,notifications:undefined})).toBe(true);
+});
+
+it('separates a two-point unrestricted sequence from the existing point capability',()=>{
+  const base=selected(),ordered=ResponsePolicyV2Schema.parse({...base,stages:[{...base.stages[0],condition:{kind:'expression',version:2,
+    root:{kind:'sequence',timing:{kind:'unrestricted'},children:[{kind:'occurrence',selectorId:'a'},{kind:'occurrence',selectorId:'b'}]}}}]});
+  expect(isV2GenericOrderedInitialEffectShape(ordered)).toBe(true);expect(isV2GenericPointInitialEffectShape(ordered)).toBe(false);
+  expect(isV2GenericOrderedNoEffectShape({...ordered,followUp:undefined,notifications:undefined})).toBe(true);
+  const finite=ResponsePolicyV2Schema.parse({...ordered,stages:[{...ordered.stages[0],condition:{kind:'expression',version:2,
+    root:{kind:'sequence',timing:{kind:'within',durationMs:60000},children:[{kind:'occurrence',selectorId:'a'},{kind:'occurrence',selectorId:'b'}]}}}]});
+  expect(isV2GenericOrderedInitialEffectShape(finite)).toBe(false);
 });

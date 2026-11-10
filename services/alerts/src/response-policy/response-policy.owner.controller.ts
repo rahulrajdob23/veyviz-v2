@@ -2,10 +2,17 @@ import { BadRequestException, ConflictException, Controller, ForbiddenException,
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ZodError } from 'zod';
 import { ResponsePolicyOwner } from './response-policy.owner';
+import {POLICY_PRODUCER_TIME_COMMANDS} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
 
 @Controller()
 export class ResponsePolicyOwnerController {
   constructor(private readonly owner: ResponsePolicyOwner) {}
+
+  @MessagePattern({cmd:POLICY_PRODUCER_TIME_COMMANDS.read})
+  producerTimeRead(@Payload() payload:Parameters<ResponsePolicyOwner['readProducerTime']>[0]){return this.invoke(()=>this.owner.readProducerTime(payload));}
+
+  @MessagePattern({cmd:POLICY_PRODUCER_TIME_COMMANDS.save})
+  producerTimeSave(@Payload() payload:Parameters<ResponsePolicyOwner['saveProducerTime']>[0]){return this.invoke(()=>this.owner.saveProducerTime(payload));}
 
   @MessagePattern({ cmd: 'alerts.response-policy.list.v1' })
   list(@Payload() payload: Parameters<ResponsePolicyOwner['list']>[0]) { return this.invoke(() => this.owner.list(payload)); }
@@ -36,7 +43,7 @@ export class ResponsePolicyOwnerController {
       if (!(error instanceof Error)) throw error;
       if (['response_policy_denied', 'preview_scope_denied'].includes(error.message)) throw new ForbiddenException('Response policy access denied');
       if (['response_policy_revision_conflict', 'response_policy_command_conflict', 'response_policy_case_conflict',
-        'response_policy_input_conflict', 'response_policy_immutable_conflict'].includes(error.message))
+        'response_policy_input_conflict', 'response_policy_immutable_conflict','generic_producer_time_revision_conflict'].includes(error.message))
         throw new ConflictException('Response policy conflict');
       if(error.message==='response_policy_version_migration_required')throw new BadRequestException('This policy keeps its original timing version. Create a new configuration to use unrestricted timing.');
       if (['preview_source_limit', 'response_policy_record_too_large','response_policy_v2_preview_facts_unavailable'].includes(error.message))

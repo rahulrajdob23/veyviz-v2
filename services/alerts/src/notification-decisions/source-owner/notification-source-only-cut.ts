@@ -8,8 +8,8 @@ import {SourceProducerCompletionSchema,SourceCaptureRecordSchema,SOURCE_COMPLETI
 import {PolicyCandidateSnapshotSchema,snapshotPolicyCandidatesInSession} from './notification-policy-manifest';
 import type {MongoNotificationSourceOwner} from './notification-source-owner';
 import {ResponsePolicyV2Schema} from '@veyviz/contracts/dist/response-policy-v2';
-import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape} from '../../response-policy/response-policy-v2-generic-shape';
-import {isV2GenericInitialEffects} from '../../response-policy/response-policy-v2-generic-capability';
+import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape,isV2GenericOrderedNoEffectShape,isV2GenericOrderedInitialEffectShape} from '../../response-policy/response-policy-v2-generic-shape';
+import {isV2GenericInitialEffects,isV2GenericOrdered} from '../../response-policy/response-policy-v2-generic-capability';
 import {policyHash,policyWithdrawalCutoff,type CaseState,type Head} from '../../response-policy/response-policy.contract';
 import {ActionableFactSchema} from '../notification-decisions.contract';
 import {CatalogEventBindingSchema,CATALOG_EVENT_BINDING_KIND} from './catalog-event-binding';
@@ -27,12 +27,14 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
   constructor(private readonly connection:Connection,private readonly store:MongoNotificationDecisionStore,private readonly source:MongoNotificationSourceOwner,
     private readonly genericCurrent?:(session:ClientSession,tenantId:string,policyId:string,actionId:string)=>Promise<boolean>,
     private readonly genericEventCurrent?:(session:ClientSession,tenantId:string,policyId:string,caseId:string,eventId:string,eventHash:string)=>Promise<boolean>,
-    private readonly genericEffectsCapability:()=>unknown=()=>null){
+    private readonly genericEffectsCapability:()=>unknown=()=>null,private readonly genericOrderedCapability:()=>unknown=()=>null){
     this.records=connection.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
   }
   supportsGeneric(connection:Connection,source:MongoNotificationSourceOwner){return this.connection===connection&&this.source===source&&!!this.genericCurrent&&!!this.genericEventCurrent;}
   private allowsGenericPolicy(policy:Parameters<typeof isV2GenericPointNoEffectShape>[0]){
-    return isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy)&&isV2GenericInitialEffects(this.genericEffectsCapability(),this.connection,this);
+    return isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy)&&isV2GenericInitialEffects(this.genericEffectsCapability(),this.connection,this)||
+      isV2GenericOrdered(this.genericOrderedCapability(),this.connection)&&(isV2GenericOrderedNoEffectShape(policy)||
+        isV2GenericOrderedInitialEffectShape(policy)&&isV2GenericInitialEffects(this.genericEffectsCapability(),this.connection,this));
   }
   async hasGenericOrigin(trigger:Trigger,refs:ActionableReference[]){
     const actions=refs.filter(ref=>ref.kind==='i3_actionable');if(actions.length!==1)return false;const ref=actions[0];if(ref.kind!=='i3_actionable'||ref.tenantId!==trigger.tenantId)return false;

@@ -1,4 +1,5 @@
 import type {ResponsePolicySourceOwner} from '../../response-policy/response-policy-source.owner';
+import type {GenericProducerTimeOwner} from '../../response-policy/response-policy-v2-producer-time.owner';
 import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema,genericEventAdmissionReceipt,
   type GenericHttpAdmissionInput} from '../../response-policy/response-policy-v2-generic-admission';
 import {ALERTS_OUTBOX_MODEL,AlertsWorkflowOutboxEntity,type ClaimedAlertCreatedWorkflowEvent} from '../../workflow/alerts-outbox.store';
@@ -53,7 +54,8 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
   private readonly journal:Model<AlertsIncidentJournalEntity>;
   constructor(private readonly connection:Connection,private readonly routing:Routing,
     private readonly decisions:Pick<NotificationDecisionsService,'captureInSession'>,private readonly approvals?:ResponsePolicySourceOwner,
-    private readonly enrollV2?:(session:ClientSession,reference:SourceActionableReference,snapshot:PolicyCandidateSnapshot)=>Promise<void>){
+    private readonly enrollV2?:(session:ClientSession,reference:SourceActionableReference,snapshot:PolicyCandidateSnapshot)=>Promise<void>,
+    private readonly producerTime?:GenericProducerTimeOwner){
     this.records=connection.model<OwnerRow>(RESPONSE_POLICY_MODEL);
     this.alerts=connection.model<AlertEntity>(AlertEntity.name);
     this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
@@ -61,6 +63,7 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
     this.journal=connection.model<AlertsIncidentJournalEntity>(AlertsIncidentJournalEntity.name);
   }
   supportsV2Enrollment(connection:Connection){return this.connection===connection&&typeof this.enrollV2==='function';}
+  usesProducerTime(connection:Connection,owner:GenericProducerTimeOwner){return this.connection===connection&&this.producerTime===owner&&owner.usesConnection(connection);}
 
   async captureInSession(session:ClientSession,raw:SourceCaptureInput,catalog?:CatalogCaptureSelection,admission?:GenericHttpAdmissionInput){
     const input=SourceCaptureInputSchema.parse(raw);
@@ -170,7 +173,8 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
         }else if(!prior){
           // Legacy captures cannot be retrospectively promoted to a timed admission.
           if(!selectedCatalog)throw unavailable();
-          const receipt=genericEventAdmissionReceipt(admission,undefined,actionableReference(fact),input.incidentId,selectedCatalog.definition.id,binding.data.digest);
+          const assumptions=this.producerTime?await this.producerTime.resolveNewInSession(session,{tenantId:input.tenantId,registryId:admission.registryId,principalId:admission.principalId}):undefined;
+          const receipt=genericEventAdmissionReceipt(admission,assumptions,actionableReference(fact),input.incidentId,selectedCatalog.definition.id,binding.data.digest);
           if(!receipt)throw unavailable();
           await this.records.create([{...key,data:receipt}],{session,ordered:true});
         }

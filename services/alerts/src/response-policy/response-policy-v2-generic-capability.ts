@@ -10,6 +10,10 @@ import type {ResponsePolicyStaffOutboxDispatcher} from './response-policy-staff-
 import type {ResponsePolicyV2GenericLedgerOpening} from './response-policy-v2-generic-ledger-opening';
 import type {ResponsePolicyGenericLedgerFactOwner} from './response-policy-generic-ledger-fact.owner';
 import type {ResponsePolicyGenericTaskClosureOwner} from './response-policy-generic-task-closure.owner';
+import {GenericProducerTimeOwner} from './response-policy-v2-producer-time.owner';
+import {GenericProducerTimeAccess} from './response-policy-v2-producer-time-access';
+import type {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+import type {ResponsePolicyOwner} from './response-policy.owner';
 
 const issued=new WeakMap<object,{connection:Connection;source:MongoNotificationSourceOwner;evidence:ResponsePolicyV2GenericEvidence;service:ResponsePolicyService;enrollment:ResponsePolicyV2SourceEnrollment;cut:MongoSourceOnlyCut;current:ConfiguredCurrentAuthority}>();
 const effects=new WeakMap<object,{connection:Connection;point:object;cut:MongoSourceOnlyCut;current:ConfiguredCurrentAuthority;provider:ConfiguredProviderExecution;
@@ -42,4 +46,17 @@ export function isV2GenericInitialEffects(value:unknown,connection:Connection,cu
   return !!bound&&bound.connection===connection&&(!cut||bound.cut===cut)&&isV2GenericPoint(bound.point,connection)&&
     bound.provider.supportsGenericExecution(connection,bound.current)&&bound.staff.supportsGenericExecution(connection,bound.opening,bound.closure)&&
     bound.opening.usesConnection(connection)&&bound.fact.usesConnection(connection,bound.opening)&&bound.closure.usesConnection(connection);
+}
+
+const ordered=new WeakMap<object,{connection:Connection;point:object;producer:GenericProducerTimeOwner;access:GenericProducerTimeAccess;camera:GenericCameraScopeProjection;writer:ResponsePolicyOwner}>();
+/** Bound after module bootstrap to the actual configuration writer and both receipt owners. */
+export function bindV2GenericOrdered(connection:Connection,point:object,producer:GenericProducerTimeOwner,access:GenericProducerTimeAccess,camera:GenericCameraScopeProjection,writer:ResponsePolicyOwner):Readonly<object>{
+  const core=issued.get(point);
+  if(!core||!isV2GenericPoint(point,connection)||!(producer instanceof GenericProducerTimeOwner)||!(access instanceof GenericProducerTimeAccess)||
+    !core.source.usesProducerTime(connection,producer)||!core.evidence.usesProducerTime(producer)||!writer.supportsProducerTime(connection,producer,access,camera))throw new Error('response_policy_v2_generic_ordered_unavailable');
+  const token=Object.freeze({});ordered.set(token,{connection,point,producer,access,camera,writer});return token;
+}
+export function isV2GenericOrdered(value:unknown,connection:Connection):boolean{
+  if(!value||typeof value!=='object')return false;const bound=ordered.get(value);if(!bound||bound.connection!==connection||!isV2GenericPoint(bound.point,connection))return false;
+  const core=issued.get(bound.point);return !!core&&core.source.usesProducerTime(connection,bound.producer)&&core.evidence.usesProducerTime(bound.producer)&&bound.writer.supportsProducerTime(connection,bound.producer,bound.access,bound.camera);
 }

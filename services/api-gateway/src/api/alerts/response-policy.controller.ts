@@ -11,6 +11,7 @@ import type { RequestUser } from '../../auth/types';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { AlertsService } from './alerts.service';
 import {PolicyRouteChoicesRequestSchema,PolicyRouteSaveRequestSchema} from '@veyviz/contracts/dist/response-policy-route-v1';
+import {PolicyProducerTimeReadRequestSchema,PolicyProducerTimeSaveRequestSchema} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
 
 export const ResponsePolicyListQuerySchema = z.object({ cursor: z.string().max(2048).optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict();
 export const ResponsePolicyReadQuerySchema = z.object({ revision: z.coerce.number().int().positive().safe().optional() }).strict();
@@ -29,6 +30,18 @@ const sourceIp = (req: UserRequest) => req.ip ?? req.socket?.remoteAddress;
 @Controller('api/alerts/response-policies')
 export class ResponsePolicyController {
   constructor(private readonly alerts: AlertsService) {}
+  @Post('producer-time/read')
+  @Roles('admin')
+  @RequirePermission('alerts.response_policies.configure')
+  producerTimeRead(@Body(new ZodValidationPipe(PolicyProducerTimeReadRequestSchema)) body:z.infer<typeof PolicyProducerTimeReadRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
+    return this.alerts.readResponsePolicyProducerTime(body,tenantId,req.user,sourceIp(req));
+  }
+  @Put('producer-time')
+  @Roles('admin')
+  @RequirePermission('alerts.response_policies.configure')
+  producerTimeSave(@Body(new ZodValidationPipe(PolicyProducerTimeSaveRequestSchema)) body:z.infer<typeof PolicyProducerTimeSaveRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
+    return this.alerts.saveResponsePolicyProducerTime(body,tenantId,req.user,sourceIp(req));
+  }
   @Post('routes/choices')
   @Roles('admin','viewer')
   @RequirePermission('alerts.response_policies.read')

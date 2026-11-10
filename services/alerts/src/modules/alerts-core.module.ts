@@ -4,6 +4,9 @@ import { AlertsRecordingCatalogService } from '../domains/recording-catalog/reco
 import {AlertsMeasurementProjectionController} from '../notification-decisions/alerts-measurement-projection.controller';
 import {GenericCameraAuthorityController} from '../response-policy/generic-camera-authority.controller';
 import {GenericCameraScopeProjection} from '../response-policy/response-policy-v2-generic-camera-authority';
+import {GenericProducerTimeOwner} from '../response-policy/response-policy-v2-producer-time.owner';
+import {GenericProducerTimeAccess} from '../response-policy/response-policy-v2-producer-time-access';
+import {isV2GenericOrdered} from '../response-policy/response-policy-v2-generic-capability';
 import {GenericLedgerOpeningController,GenericLedgerFactController} from '../response-policy/generic-ledger-opening.controller';
 import {ResponsePolicyV2GenericLedgerOpening} from '../response-policy/response-policy-v2-generic-ledger-opening';
 import {ResponsePolicyGenericLedgerFactOwner} from '../response-policy/response-policy-generic-ledger-fact.owner';
@@ -114,6 +117,8 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
       useFactory:(connection:Connection,workspace:AlertsWorkspaceStore,runtime:NotificationRuntime,camera:GenericCameraScopeProjection,media:AlertsMediaOwnerService)=>
         new ResponsePolicyV2GenericLedgerOpening(connection,workspace,runtime.healthSourceOwner(),camera,media)},
     {provide:GenericCameraScopeProjection,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new GenericCameraScopeProjection(connection)},
+    {provide:GenericProducerTimeOwner,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new GenericProducerTimeOwner(connection)},
+    {provide:GenericProducerTimeAccess,useFactory:()=>new GenericProducerTimeAccess()},
     AlertMediaUploadGrantService,
     AlertsRecordingCatalogService,
     {provide:ConfiguredCountReaderReleaseAuthority,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new ConfiguredCountReaderReleaseAuthority(connection)},
@@ -131,6 +136,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:'I3_LEDGER_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_LEDGER_PATH_QUALIFIED)},
     {provide:'I3_PREDICATE_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_PREDICATE_PATH_QUALIFIED??'false')},
     {provide:'I3_GENERIC_POINT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_GENERIC_POINT_PATH_QUALIFIED??'false')},
+    {provide:'I3_GENERIC_ORDERED_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_GENERIC_ORDERED_PATH_QUALIFIED??'false')},
     {provide:'I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED',useFactory:()=>configuredRuntimeQualified(process.env.I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED??'false')},
     ResponsePolicyStaffOutboxDispatcher,
     {provide:'I3_GENERIC_INITIAL_EFFECT_BINDING',inject:[NotificationRuntime,ResponsePolicyStaffOutboxDispatcher,
@@ -207,7 +213,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     {provide:ResponsePolicyRuntimeAdmission,inject:[getConnectionToken(),{token:'I4_CONFIGURED_PATH_QUALIFIED',optional:true},ResponsePolicySourceOwner,ResponsePolicyTopologyScope,NotificationRuntime],
       useFactory:(connection:Connection,qualified:boolean|undefined,sources:ResponsePolicySourceOwner,topology:ResponsePolicyTopologyScope,runtime:NotificationRuntime)=>{
         const ledger=runtime.ledgerPolicyCapability();topology.bindLedgerSources(ledger);
-        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability(),()=>hasMountedPredicateOwner(runtime),()=>runtime.v2NativeOccurrenceCapability(),()=>runtime.v2GenericPointCapability(),()=>runtime.v2GenericInitialEffectsCapability());
+        return new ResponsePolicyRuntimeAdmission(connection,qualified===true,sources,configuredRuntimeQualified(process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED),ledger,runtime.resolutionExecutionCapability(),()=>hasMountedPredicateOwner(runtime),()=>runtime.v2NativeOccurrenceCapability(),()=>runtime.v2GenericPointCapability(),()=>runtime.v2GenericInitialEffectsCapability(),()=>runtime.v2GenericOrderedCapability(),runtime.genericProducerTimeOwner());
       }},
     {provide:PolicyNotificationRoutes,inject:[getConnectionToken(),NotificationRoutingService,NotificationRecipientAuthority,NotificationRuntime,PolicyNotificationTypes,ResponsePolicyTopologyScope],
       useFactory:(connection:Connection,routing:NotificationRoutingService,iam:NotificationRecipientAuthority,runtime:NotificationRuntime,types:PolicyNotificationTypes,topology:ResponsePolicyTopologyScope)=>{
@@ -217,11 +223,17 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
       useFactory:(routes:PolicyNotificationRoutes,topology:ResponsePolicyTopologyScope,types:PolicyNotificationTypes)=>new ResponsePolicyRouteOwner(routes,topology,types)},
     {
       provide: ResponsePolicyOwner,
-      inject: [getConnectionToken(), ResponsePolicyTopologyScope,ResponsePolicyRuntimeAdmission,ResponsePolicySourceOwner,NotificationRuntime],
-      useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope,runtime:ResponsePolicyRuntimeAdmission,sources:ResponsePolicySourceOwner,notificationRuntime:NotificationRuntime) =>
+      inject: [getConnectionToken(), ResponsePolicyTopologyScope,ResponsePolicyRuntimeAdmission,ResponsePolicySourceOwner,NotificationRuntime,GenericProducerTimeOwner,GenericCameraScopeProjection,GenericProducerTimeAccess],
+      useFactory: (connection: Connection, topology: ResponsePolicyTopologyScope,runtime:ResponsePolicyRuntimeAdmission,sources:ResponsePolicySourceOwner,notificationRuntime:NotificationRuntime,producer:GenericProducerTimeOwner,camera:GenericCameraScopeProjection,access:GenericProducerTimeAccess) =>
         new ResponsePolicyOwner(new MongoResponsePolicyStore(connection), new MongoResponsePolicyCatalog(connection), topology,runtime,sources,
-          (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection,notificationRuntime.healthSourceOwner()).record(tx,policy,state,actionables),notificationRuntime.resolutionExecutionCapability()),
+          (tx,policy,state,actionables)=>new ResponsePolicyResultProjection(connection,notificationRuntime.healthSourceOwner()).record(tx,policy,state,actionables),notificationRuntime.resolutionExecutionCapability(),producer,camera,access,()=>isV2GenericOrdered(notificationRuntime.v2GenericOrderedCapability(),connection)),
     },
+    {provide:'I3_GENERIC_ORDERED_BINDING',inject:[NotificationRuntime,ResponsePolicyOwner,GenericProducerTimeAccess,GenericCameraScopeProjection,'I3_GENERIC_ORDERED_PATH_QUALIFIED'],
+      useFactory:(runtime:NotificationRuntime,writer:ResponsePolicyOwner,access:GenericProducerTimeAccess,camera:GenericCameraScopeProjection,qualified:boolean)=>({
+        onApplicationBootstrap(){if(qualified!==true)return;if(!(runtime instanceof NotificationRuntime)||!(writer instanceof ResponsePolicyOwner)||
+          !(access instanceof GenericProducerTimeAccess)||!(camera instanceof GenericCameraScopeProjection))throw new Error('generic_ordered_receivers_unavailable');
+          runtime.installGenericOrdered(writer,access,camera);},
+      })},
   ],
   exports:[MongoModule,AppService,ResponsePolicySourceOwner,AlertsOutboxStore,NotificationRuntime,PreparedPolicyOperation],
 })

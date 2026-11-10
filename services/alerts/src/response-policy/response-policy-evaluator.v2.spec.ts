@@ -39,6 +39,16 @@ describe('V2 owner-evidence evaluation',()=>{
     const facts=[fact(p,'a1','a',t),fact(p,'b1','b',t+120_000)];const result=evaluateResponsePolicy(p,state(p),t+120_001,context(p,facts));
     expect(result.decisions).toHaveLength(1);expect(result.state.v2?.committedStages.medium.factIds).toEqual(['a1','b1']);
   });
+  it('retains the first bounded point across restart and applies no implicit sequence deadline',()=>{
+    const p=makePolicy({kind:'sequence',timing:unrestricted,children:[occurrence('a'),occurrence('b')]}),a=fact(p,'a1','a',t,{onset:{lower:t-5,upper:t+5}}),b=fact(p,'b1','b',t+120_000,{onset:{lower:t+119_995,upper:t+120_005}});
+    const first=evaluateResponsePolicy(p,state(p),t+6,context(p,[a]));expect(first.decisions).toHaveLength(0);expect(first.state.v2?.acceptedFacts).toEqual([{id:a.id,payloadHash:a.payloadHash}]);
+    const saved=structuredClone(first.state),resumed=evaluateResponsePolicy(p,saved,t+120_006,context(p,[b,a]));
+    expect(resumed.decisions).toHaveLength(1);expect(resumed.state.v2?.committedStages.medium.factIds).toEqual([a.id,b.id]);
+    expect(evaluateResponsePolicy(p,resumed.state,t+120_007,context(p,[a,b])).decisions).toHaveLength(0);
+    expect(evaluateResponsePolicy(p,saved,t+120_006,context(p,[a,{...b,onset:null}])).decisions).toHaveLength(0);
+    expect(evaluateResponsePolicy(p,saved,t+120_006,context(p,[a,{...b,onset:{lower:t,upper:t+10}}])).decisions).toHaveLength(0);
+    expect(evaluateResponsePolicy(p,saved,t+120_006,context(p,[b])).reasons[0].code).toBe('evidence_unavailable');
+  });
   it('accepts finite inclusive sequence bounds and holds later or unordered evidence',()=>{
     const p=makePolicy({kind:'sequence',timing:{kind:'within',durationMs:1000},children:[occurrence('a'),occurrence('b')]});
     const run=(at:number)=>{const facts=[fact(p,'a1','a',t),fact(p,'b1','b',at)];return evaluateResponsePolicy(p,state(p),t+3000,context(p,facts));};

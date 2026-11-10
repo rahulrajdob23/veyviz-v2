@@ -14,6 +14,7 @@ import {ResponsePolicyLocationChoices,type VerifiedPolicyLocationChoice} from '.
 import {ResponsePolicySourceConfiguration} from './response-policy-source-configuration';
 import {describeNamedLocationPolicy,namedLocationDraftChoices} from './response-policy-location-policy-choices';
 import {describeRulePredicate} from './response-policy-predicate-description';
+import {ResponsePolicyProducerTime} from './response-policy-producer-time';
 
 function conditionSummary(condition: ResponsePolicyV1['stages'][number]['condition']) {
   if (condition.kind === 'duration') return `Duration ≥ ${condition.minimumMs} ms`;
@@ -129,16 +130,17 @@ export function ResponsePolicyCameraWorkspace({ registryId, available = true, se
     hasAccess(access, { any: ['alerts.response_policies.read'] }));
   const canEdit=allowed&&hasAccess(access,{any:['alerts.response_policies.configure']});
   const canManageSources=allowed&&Boolean(access?.roles?.includes('admin'))&&hasAccess(access,{any:['alerts.types.configure']});
+  const canManageProducerTime=canEdit&&Boolean(access?.roles?.includes('admin'));
   if (!scope || !registryId) return null;
   if (selectedGeometryId !== undefined && (!selectedGeometryId || !geometryConfirmed || !Number.isSafeInteger(selectedCalibrationVersion) || !selectedCalibrationVersion || selectedCalibrationVersion < 1)) return <p role="status">{!allowed
     ? (locale.startsWith('ar') ? 'سياسات الاستجابة غير متاحة.' : 'Response policies are unavailable.')
     : !selectedGeometryId ? (locale.startsWith('ar') ? 'اختر شكلاً منشوراً.' : 'Select a published drawing to view its response policies.')
       : (locale.startsWith('ar') ? 'انشر تغييرات الرسم قبل عرض سياسات الاستجابة.' : 'Publish the selected drawing changes before viewing its response policies.')}</p>;
-  return <CameraCatalog key={JSON.stringify([scope, registryId, tenantId, selectedGeometryId, selectedCalibrationVersion])} scope={scope} tenantId={tenantId} registryId={registryId} allowed={allowed} canEdit={canEdit} canManageSources={canManageSources}
+  return <CameraCatalog key={JSON.stringify([scope, registryId, tenantId, selectedGeometryId, selectedCalibrationVersion])} scope={scope} tenantId={tenantId} registryId={registryId} allowed={allowed} canEdit={canEdit} canManageSources={canManageSources} canManageProducerTime={canManageProducerTime}
     selectedGeometryId={selectedGeometryId ?? undefined} selectedCalibrationVersion={selectedCalibrationVersion} locale={locale} authority={JSON.stringify([access, loading, Boolean(error)])} />;
 }
 
-function CameraCatalog({ scope, tenantId, registryId, allowed, canEdit,canManageSources,authority, selectedGeometryId, selectedCalibrationVersion, locale }: { scope: string; tenantId?: string; registryId: string; allowed: boolean;canEdit:boolean;canManageSources:boolean; authority: string; selectedGeometryId?: string; selectedCalibrationVersion?: number | null; locale: string }) {
+function CameraCatalog({ scope, tenantId, registryId, allowed, canEdit,canManageSources,canManageProducerTime,authority, selectedGeometryId, selectedCalibrationVersion, locale }: { scope: string; tenantId?: string; registryId: string; allowed: boolean;canEdit:boolean;canManageSources:boolean;canManageProducerTime:boolean; authority: string; selectedGeometryId?: string; selectedCalibrationVersion?: number | null; locale: string }) {
   const [catalog, setCatalog] = useState<{ authority: string; data: ResponsePolicyCatalog } | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -177,6 +179,7 @@ function CameraCatalog({ scope, tenantId, registryId, allowed, canEdit,canManage
     {available&&tenantId&&(canEdit||references.length>0)&&<ResponsePolicyLocationChoices key={namedKey} scope={scope} tenantId={tenantId} siteId={available.camera.siteId}
       anchorCatalog={available} authority={namedKey} canEdit={canEdit} references={references} onSelection={selectNamed}/>}
     {available&&tenantId&&canManageSources&&<ResponsePolicySourceConfiguration key={JSON.stringify([version,verifiedNamed?.location.revisionId])} scope={scope} tenantId={tenantId} catalog={available} named={verifiedNamed} authority={version} onSaved={()=>setRetry(value=>value+1)}/>}
+    {allowed&&tenantId&&canManageProducerTime&&<ResponsePolicyProducerTime key={JSON.stringify([scope,registryId,tenantId,version])} scope={scope} registryId={registryId} onSaved={()=>setRetry(value=>value+1)}/>}
     <ResponsePolicyWorkspace key={JSON.stringify([scope, registryId, tenantId, version, available])} enabled={allowed} sourceAuthority={JSON.stringify([version, available, verifiedNamed])}
       routeConfiguration
       onPolicyLocations={policyLocations} selectedLocation={verifiedNamed?{kind:'named_location',id:verifiedNamed.location.locationId,siteId:verifiedNamed.location.siteId,revision:verifiedNamed.location.revisionId}:undefined}

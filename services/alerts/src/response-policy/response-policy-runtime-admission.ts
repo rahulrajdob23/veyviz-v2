@@ -13,8 +13,9 @@ import type {ResponsePolicySourceOwner} from './response-policy-source.owner';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {isV2NativeOccurrence} from './response-policy-v2-native-capability';
 import {isV2NativeNoEffectShape} from './response-policy-v2-native-shape';
-import {isV2GenericPoint,isV2GenericInitialEffects} from './response-policy-v2-generic-capability';
-import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape} from './response-policy-v2-generic-shape';
+import {isV2GenericPoint,isV2GenericInitialEffects,isV2GenericOrdered} from './response-policy-v2-generic-capability';
+import type {GenericProducerTimeOwner} from './response-policy-v2-producer-time.owner';
+import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape,isV2GenericOrderedNoEffectShape,isV2GenericOrderedInitialEffectShape} from './response-policy-v2-generic-shape';
 
 // Without a fenced rule projection, an occurrence-bearing rule leaf may need a later predicate point.
 export function needsPredicateOwner(policy:ResponsePolicyV1){
@@ -33,12 +34,16 @@ export class ResponsePolicyRuntimeAdmission {
   constructor(private readonly connection:Connection,private readonly configuredPathQualified:boolean,
     private readonly sources?:Pick<ResponsePolicySourceOwner,'allows'>,private readonly staffPathQualified=false,private readonly ledgerSources?:PolicyLedgerSourceScope,private readonly resolutionCapability?:ResolutionExecutionCapability,private readonly predicateReady:()=>boolean=()=>false,
     private readonly v2NativeCapability:()=>unknown=()=>null,private readonly v2GenericCapability:()=>unknown=()=>null,
-    private readonly v2GenericEffectsCapability:()=>unknown=()=>null){}
+    private readonly v2GenericEffectsCapability:()=>unknown=()=>null,private readonly v2GenericOrderedCapability:()=>unknown=()=>null,private readonly producerTime?:GenericProducerTimeOwner){}
   usesConnection(connection:Connection){return this.connection===connection;}
   async current(tenantId:string,policy?:ResponsePolicyV1,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
     return this.currentCut(tenantId,policy,tx,allowedCameraIds);
   }
   async currentV2(tenantId:string,policy:ResponsePolicyV2,tx?:PolicyTransaction,allowedCameraIds?:ReadonlySet<string>):Promise<boolean>{
+    if(isV2GenericOrderedNoEffectShape(policy)||isV2GenericOrderedInitialEffectShape(policy))return isV2GenericOrdered(this.v2GenericOrderedCapability(),this.connection)&&
+      (!isV2GenericOrderedInitialEffectShape(policy)||this.staffPathQualified===true&&isV2GenericInitialEffects(this.v2GenericEffectsCapability(),this.connection))&&
+      policy.tenantId===tenantId&&policy.location.kind==='camera'&&!!this.producerTime&&!!allowedCameraIds&&policy.selectors.every(selector=>selector.registryIds.every(id=>allowedCameraIds.has(id)))&&
+      await this.producerTime.hasEnabledForCamera(tenantId,policy.location.id,tx?.session)&&await this.currentCut(tenantId,undefined,tx,allowedCameraIds);
     if(isV2GenericPointInitialEffectShape(policy))return this.staffPathQualified===true&&isV2GenericInitialEffects(this.v2GenericEffectsCapability(),this.connection)&&
       policy.tenantId===tenantId&&!!allowedCameraIds&&policy.selectors.every(selector=>selector.registryIds.every(id=>allowedCameraIds.has(id)))&&
       await this.currentCut(tenantId,undefined,tx,allowedCameraIds);
@@ -55,7 +60,7 @@ export class ResponsePolicyRuntimeAdmission {
   }
   /** Internal handoff only; public V2 publication remains constrained by currentV2. */
   async currentForGenericStaffHandoff(tenantId:string,policy:ResponsePolicyV2,tx:PolicyTransaction,allowedCameraIds:ReadonlySet<string>):Promise<boolean>{
-    if(this.staffPathQualified!==true||!isV2GenericPointInitialEffectShape(policy)||policy.tenantId!==tenantId||!tx.session?.inTransaction()||
+    if(this.staffPathQualified!==true||!(isV2GenericPointInitialEffectShape(policy)||isV2GenericOrderedInitialEffectShape(policy)&&isV2GenericOrdered(this.v2GenericOrderedCapability(),this.connection))||policy.tenantId!==tenantId||!tx.session?.inTransaction()||
       !isV2GenericInitialEffects(this.v2GenericEffectsCapability(),this.connection)||policy.selectors.some(selector=>selector.kind!=='alert_type'||selector.registryIds.some(id=>!allowedCameraIds.has(id))))return false;
     return this.currentCut(tenantId,undefined,tx,allowedCameraIds);
   }

@@ -609,6 +609,7 @@ export class PermissionsGuard implements CanActivate {
     const verb = method?.toUpperCase();
     const root = '/api/alerts/response-policies';
     const item = /^\/api\/alerts\/response-policies\/[^/]+$/;
+    if (verb === 'POST' && normalized === root + '/producer-time/read') return 'alerts.response_policies.configure';
     if ((verb === 'GET' && (normalized === root || item.test(normalized))) ||
         (verb === 'POST' && (normalized === root + '/preview' || normalized === root + '/read' || normalized === root + '/catalog' || normalized === root + '/cameras'))) return 'alerts.response_policies.read';
     if ((verb === 'POST' && (normalized === root || /^\/api\/alerts\/response-policies\/[^/]+\/withdraw$/.test(normalized))) ||

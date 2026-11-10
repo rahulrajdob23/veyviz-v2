@@ -950,6 +950,8 @@ describe('PermissionsGuard', () => {
     ['POST', '/api/alerts/response-policies/read', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies/catalog', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies/cameras', 'alerts.response_policies.read'],
+    ['POST', '/api/alerts/response-policies/producer-time/read', 'alerts.response_policies.configure'],
+    ['PUT', '/api/alerts/response-policies/producer-time', 'alerts.response_policies.configure'],
     ['POST', '/api/alerts/response-policies', 'alerts.response_policies.configure'],
     ['PUT', '/api/alerts/response-policies/policy-a', 'alerts.response_policies.configure'],
     ['POST', '/api/alerts/response-policies/policy-a/withdraw', 'alerts.response_policies.configure'],
@@ -969,6 +971,7 @@ describe('PermissionsGuard', () => {
     ['GET', '/api/alerts/response-policies/policy-a/extra'],
     ['POST', '/api/alerts/response-policies/policy-a/withdraw/extra'],
     ['GET', '/api/alerts/response-policies-extra'],
+    ['POST', '/api/alerts/response-policies/producer-time/read/extra'],
   ])('refuses scoped admission for non-facade route %s %s', async (method, url) => {
     const { guard, resolver } = createGuard(['alerts.response_policies.read']);
     jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
@@ -983,6 +986,8 @@ describe('PermissionsGuard', () => {
     ['POST', '/api/alerts/response-policies/catalog', 'alerts.response_policies.read'],
     ['POST', '/api/alerts/response-policies/cameras', 'alerts.response_policies.read'],
     ['PUT', '/api/alerts/response-policies/policy-a', 'alerts.response_policies.configure'],
+    ['POST', '/api/alerts/response-policies/producer-time/read', 'alerts.response_policies.configure'],
+    ['PUT', '/api/alerts/response-policies/producer-time', 'alerts.response_policies.configure'],
   ])('refuses absent scoped grant for %s %s', async (method, url, permission) => {
     const { guard, resolver } = createGuard([permission]);
     await expect(guard.canActivate(createHttpContext({ user: baseUser(), method, url }))).rejects.toThrow('insufficient permission');

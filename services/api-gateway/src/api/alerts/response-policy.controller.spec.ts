@@ -7,8 +7,36 @@ import { flattenCanonicalPermissionCatalog } from '@veyviz/shared/dist/domain/pe
 import { CAPABILITY_PACK_CATALOG_BY_ID } from '@veyviz/shared/dist/domain/capability-pack-catalog';
 import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyCamerasSchema, ResponsePolicyCatalogSchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
 import {FollowUpChoicesRequestSchema} from './response-policy-follow-up.controller';
+import {PolicyProducerTimeReadRequestSchema,PolicyProducerTimeSaveRequestSchema} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
 
 describe('ResponsePolicyController', () => {
+  it.each([
+    ['producerTimeRead','producer-time/read',RequestMethod.POST],['producerTimeSave','producer-time',RequestMethod.PUT],
+  ] as const)('restricts %s to configuring admins and registers before the policy-id route', (name,path,method)=>{
+    const handler=ResponsePolicyController.prototype[name];
+    expect(Reflect.getMetadata(PATH_METADATA,handler)).toBe(path);
+    expect(Reflect.getMetadata(METHOD_METADATA,handler)).toBe(method);
+    expect(Reflect.getMetadata(ROLES_KEY,handler)).toEqual(['admin']);
+    expect(Reflect.getMetadata(PERMISSIONS_KEY,handler)).toEqual(['alerts.response_policies.configure']);
+    const names=Object.getOwnPropertyNames(ResponsePolicyController.prototype);
+    expect(names.indexOf(name)).toBeLessThan(names.indexOf('update'));
+  });
+  it('forwards exact producer profile scope and refuses browser-supplied authority',()=>{
+    const body={registryId:'camera-a',clientId:'producer-a'};
+    const save={...body,expectedRevision:0,enabled:true,assumptions:{version:'veyviz.generic-event-time.v1' as const,
+      configId:'clock-profile',configRevision:'revision-1',unit:'unix_epoch_milliseconds' as const,
+      precisionMs:1,clockErrorMs:0,maxFutureSkewMs:1000,maxAdmissionAgeMs:60000}};
+    const service={readResponsePolicyProducerTime:jest.fn().mockReturnValue('read'),saveResponsePolicyProducerTime:jest.fn().mockReturnValue('saved')};
+    const controller=new ResponsePolicyController(service as never),request={user:{sub:'user-a'},ip:'10.0.0.8'};
+    expect(controller.producerTimeRead(PolicyProducerTimeReadRequestSchema.parse(body),'tenant-a',request as never)).toBe('read');
+    expect(controller.producerTimeSave(PolicyProducerTimeSaveRequestSchema.parse(save),'tenant-a',request as never)).toBe('saved');
+    expect(service.readResponsePolicyProducerTime).toHaveBeenCalledWith(body,'tenant-a',request.user,'10.0.0.8');
+    expect(service.saveResponsePolicyProducerTime).toHaveBeenCalledWith(save,'tenant-a',request.user,'10.0.0.8');
+    for(const key of ['tenantId','actorId','actorType','permissionId','allowedCameraIds','internalToken']){
+      expect(PolicyProducerTimeReadRequestSchema.safeParse({...body,[key]:'forged'}).success).toBe(false);
+      expect(PolicyProducerTimeSaveRequestSchema.safeParse({...save,[key]:'forged'}).success).toBe(false);
+    }
+  });
   it.each([
     ['list', '/', RequestMethod.GET, 'alerts.response_policies.read'],
     ['read', ':policyId', RequestMethod.GET, 'alerts.response_policies.read'],

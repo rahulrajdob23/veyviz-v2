@@ -14,6 +14,11 @@ import {createConnection,type Connection} from 'mongoose';
 import {of,from} from 'rxjs';
 import {GenericCameraAuthorityController as AlertsCameraController} from './generic-camera-authority.controller';
 import {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+import {GenericProducerTimeOwner} from './response-policy-v2-producer-time.owner';
+import {ResponsePolicyV2SourceEnrollment} from './response-policy-v2-source-enrollment';
+import {GenericProducerTimeAccess} from './response-policy-v2-producer-time-access';
+import {GENERIC_HTTP_TIME_CONTRACT,GENERIC_EVENT_ADMISSION_KIND} from './response-policy-v2-generic-admission';
+import {isV2GenericOrdered} from './response-policy-v2-generic-capability';
 import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
 import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,type ResponsePolicyRecord} from './response-policy.store';
 import {GenericCameraAuthorityController as TopologyCameraController} from '../../../topology/src/domains/topology/generic-camera-authority.controller';
@@ -141,7 +146,10 @@ describe('generic Initial effects through real owners',()=>{
       try{if(connection.name!==name||!name.startsWith(prefix)||!new RegExp(`^${prefix}[a-f0-9]{32}$`).test(name))throw new Error('foreign fixture database');
         await connection.getClient().db(name).dropDatabase();}finally{await connection.close();}}
   },60000);
-  it('publishes and evaluates two custom points through real owners, then delivers and verifies one task',async()=>{
+  beforeEach(async()=>{for(const [connection,name,prefix] of [[alerts,alertsName,'veyviz_initial_alerts_'],[topology,topologyName,'veyviz_initial_topology_'],[ledger,ledgerName,'veyviz_initial_ledger_']] as const){
+    if(connection.name!==name||!new RegExp(`^${prefix}[a-f0-9]{32}$`).test(name))throw new Error('foreign fixture database');
+    for(const model of Object.values(connection.models))await model.deleteMany({});}});
+  it.each([[false,'custom-a','custom-b'],[true,'custom-a','custom-b'],[true,'custom-c','custom-d']] as const)('publishes and evaluates two custom points through real owners, then delivers and verifies one task (ordered=%s, %s, %s)',async (ordered,firstType,secondType)=>{
     const envKeys=['INTERNAL_SERVICE_TOKEN','INTERNAL_SERVICE_TOKEN_FILE','LEDGER_FACT_INTERNAL_TOKEN_FILE','IAM_INTERNAL_SERVICE_TOKEN','IAM_SERVICE_TLS_ENABLED',
       'OPERATIONS_LEDGER_SERVICE_TLS_ENABLED','ALERTS_SERVICE_TLS_ENABLED','RESPONSE_POLICY_STAFF_DISPATCH_ENABLED','LEDGER_FACT_RESERVATIONS_ENABLED','GCS_ALERTS_BUCKET'] as const;
     const previous=Object.fromEntries(envKeys.map(key=>[key,process.env[key]])),tokenDir=mkdtempSync(join(tmpdir(),'veyviz-coupled-token-')),tokenPath=join(tokenDir,'token');
@@ -169,7 +177,7 @@ describe('generic Initial effects through real owners',()=>{
         if(cmd===GENERIC_CAMERA_AUTHORITY_COMMANDS.confirm)return from(alertsController.confirm(body));throw new Error('fixture_unknown_alerts_command');},close:()=>undefined});
       await alerts.model(CameraEntity.name).create({tenantId,id:registryId,cameraId:registryId,siteId,agentId,name:'Fixture camera',rtspUrl:'rtsp://fixture.invalid/stream'});
       await alerts.model(AgentEntity.name).create({tenantId,id:agentId,siteId,name:'Fixture agent',lastSeen:Date.now()});
-      for(const key of ['custom-a','custom-b','selected-response'])await alerts.model(AlertTypeEntity.name).create({tenantId,id:`type-${key}`,key,label:key,
+      for(const key of [firstType,secondType,'selected-response'])await alerts.model(AlertTypeEntity.name).create({tenantId,id:`type-${key}`,key,label:key,
         category:'operational',defaultSeverity:'medium',enabled:true,scope:{cameraIds:[registryId]},notifications:{email:['fixture@example.invalid']}});
       const routing=new NotificationRoutingService(alerts.model(NotificationRoutingEntity.name) as never,alerts.model(AlertTypeEntity.name) as never);
       await routing.setSettings(tenantId,{recipients:[{id:'recipient',channel:'email',contact:'fixture@example.invalid',label:'Fixture'}]});
@@ -193,7 +201,8 @@ describe('generic Initial effects through real owners',()=>{
       const smtpConfig:Record<string,string>={ALERTS_EMAIL_ENABLED:'true',SMTP_HOST:'fixture.invalid',SMTP_USER:'fixture-user',SMTP_FROM:'fixture@example.invalid'};
       const renderer=new NotificationService({get:(key:string)=>smtpConfig[key]} as never,delivery,routing),operations=new PreparedPolicyOperation(alerts),types=new PolicyNotificationTypes(alerts,topologyScope);
       const send=jest.fn(async()=>({messageId:'fixture-provider'}));Reflect.set(renderer,'mailer',{sendMail:send});
-      const runtime=new NotificationRuntime(alerts,routing,recipientAuthority,delivery,renderer,jobs,true,operations,types,undefined,false,false,false,true,projection);
+      const producerTime=new GenericProducerTimeOwner(alerts),producerAccess=new GenericProducerTimeAccess(async(_owner,_command,_tenant,body)=>({data:[body.principalType==='user'?'alerts.response_policies.configure':'alerts.ingest.write']}),async(tenant,clientId)=>({data:{tenantId:tenant,clientId,adminStatus:'active'}}));
+      const runtime=new NotificationRuntime(alerts,routing,recipientAuthority,delivery,renderer,jobs,true,operations,types,undefined,false,false,false,true,projection,producerTime,ordered);
       const sourceOwner=new ResponsePolicySourceOwner(alerts,topologyScope,undefined,{supportsAlertType:()=>!!runtime.v2GenericPointCapability()});
       const workspace=new AlertsWorkspaceStore(alerts.model(AlertTriageGenerationEntity.name) as never,alerts.model(AlertIncidentEntity.name) as never,alerts.model(AlertTriageReceiptEntity.name) as never,
         alerts.model(AlertPreferenceEntity.name) as never,alerts.model(AlertPreferenceReceiptEntity.name) as never,alerts.model(ALERTS_OUTBOX_MODEL) as never);
@@ -205,7 +214,7 @@ describe('generic Initial effects through real owners',()=>{
       const mediaUploads=new AlertMediaUploadGrantService(alerts.model<AlertMediaUploadGrantEntity>(AlertMediaUploadGrantEntity.name),alerts.model<AlertEntity>(AlertEntity.name),objectStorage as never,workspace);
       const mediaOwner=new AlertsMediaOwnerService(mediaUploads);
       const openingOwner=new ResponsePolicyV2GenericLedgerOpening(alerts,workspace,runtime.healthSourceOwner()!,projection,mediaOwner),factOwner=new ResponsePolicyGenericLedgerFactOwner(alerts,workspace,journal,openingOwner),closureOwner=new ResponsePolicyGenericTaskClosureOwner(alerts);
-      const admission=new ResponsePolicyRuntimeAdmission(alerts,true,sourceOwner,true,undefined,undefined,()=>false,()=>undefined,()=>runtime.v2GenericPointCapability(),()=>runtime.v2GenericInitialEffectsCapability());
+      const admission=new ResponsePolicyRuntimeAdmission(alerts,true,sourceOwner,true,undefined,undefined,()=>false,()=>undefined,()=>runtime.v2GenericPointCapability(),()=>runtime.v2GenericInitialEffectsCapability(),()=>runtime.v2GenericOrderedCapability(),producerTime);
       const alertsOutbox=new AlertsOutboxStore(alerts.model(ALERTS_OUTBOX_MODEL) as never),alertTypes=new AlertTypesService(alerts.model(AlertTypeEntity.name) as never);
       const app=new AppService(alerts.model(AlertEntity.name) as never,alerts.model(CameraEntity.name) as never,alerts.model(ZoneEntity.name) as never,alerts.model(AgentEntity.name) as never,
         alertTypes,{isEnabled:()=>false} as never,renderer,{} as never,alertsOutbox,alerts.model(AlertIncidentEntity.name) as never,journal,undefined,
@@ -250,22 +259,32 @@ describe('generic Initial effects through real owners',()=>{
         cameraIds:[registryId],allowedCameraIds:[registryId],policy:workflow});
       const provider=Reflect.get(runtime,'providerExecution'),routes=Reflect.get(provider,'recipients');topologyScope.bindNotificationRoutes(routes);
       staff.onModuleInit();runtime.installGenericInitialEffects(staff,openingOwner,factOwner,closureOwner);
-      const selections=await Promise.all(['custom-a','custom-b'].map(key=>alertTypes.resolveCatalogSelection(tenantId,key,{cameraId:registryId,siteId,agentId,floorId:agentId})));
+      const selections=await Promise.all([firstType,secondType].map(key=>alertTypes.resolveCatalogSelection(tenantId,key,{cameraId:registryId,siteId,agentId,floorId:agentId})));
       if(!selections[0]||!selections[1])throw new Error('fixture_catalog_selection_unavailable');
       const {windowMs:unused,...legacy}=policyFixture();void unused;
       const cameraScope={tenantId,registryId,siteId,cameraId:registryId,agentId};
       const configured=ResponsePolicyV2Schema.parse({...legacy,tenantId,policyId:'custom-policy',revision:1,state:'published',schemaVersion:'responsePolicyV2',clear:'manual',
-        effectiveFrom:Date.now()-1000,location:{kind:'camera',id:registryId,siteId,revision:`camera-scope:${ruleEpisodeHash(cameraScope)}`},
-        selectors:selections.map((selection,index)=>({id:index?'b':'a',kind:'alert_type',sourceId:index?'custom-b':'custom-a',sourceRevision:selection!.revision,domainClass:'operational',registryIds:[registryId]})),
+        effectiveFrom:Date.now()-(ordered?180000:1000),location:{kind:'camera',id:registryId,siteId,revision:`camera-scope:${ruleEpisodeHash(cameraScope)}`},
+        selectors:selections.map((selection,index)=>({id:index?'b':'a',kind:'alert_type',sourceId:index?secondType:firstType,sourceRevision:selection!.revision,domainClass:'operational',registryIds:[registryId]})),
         followUp:{workflow:'operations_ledger',workflowId:'workflow',taskPolicyRevision:'r1',ownerId:'staff',verificationRequired:true},
         notifications:{mode:'alert_type_defaults',responseTypeKey:'selected-response',occasions:['initial']},
-        stages:[{id:'medium',severity:'medium',requires:[],routeRefs:[],condition:{kind:'expression',version:2,root:{kind:'all',timing:{kind:'unrestricted'},children:[{kind:'occurrence',selectorId:'a'},{kind:'occurrence',selectorId:'b'}]}}}]});
-      const policyOwner=new ResponsePolicyOwner(new MongoResponsePolicyStore(alerts),new MongoResponsePolicyCatalog(alerts),topologyScope,admission,sourceOwner);
+        stages:[{id:'medium',severity:'medium',requires:[],routeRefs:[],condition:{kind:'expression',version:2,root:{kind:ordered?'sequence':'all',timing:{kind:'unrestricted'},children:[{kind:'occurrence',selectorId:'a'},{kind:'occurrence',selectorId:'b'}]}}}]});
+      const policyOwner=new ResponsePolicyOwner(new MongoResponsePolicyStore(alerts),new MongoResponsePolicyCatalog(alerts),topologyScope,admission,sourceOwner,undefined,undefined,producerTime,projection,producerAccess,()=>isV2GenericOrdered(runtime.v2GenericOrderedCapability(),alerts));
+      if(ordered)runtime.installGenericOrdered(policyOwner,producerAccess,projection);
+      if(ordered){expect(await admission.currentV2(tenantId,configured,undefined,new Set([registryId]))).toBe(false);const body={registryId,clientId:'mock-service-client',expectedRevision:0,enabled:true,assumptions:{version:GENERIC_HTTP_TIME_CONTRACT,configId:'fixture-contract',configRevision:'r1',unit:'unix_epoch_milliseconds',precisionMs:1,clockErrorMs:10,maxFutureSkewMs:20,maxAdmissionAgeMs:180000}};
+        const deniedAccess=new GenericProducerTimeAccess(async()=>({data:[]}),async(tenant,clientId)=>({data:{tenantId:tenant,clientId,adminStatus:'active'}}));
+        const deniedOwner=new ResponsePolicyOwner(new MongoResponsePolicyStore(alerts),new MongoResponsePolicyCatalog(alerts),topologyScope,admission,sourceOwner,undefined,undefined,producerTime,projection,deniedAccess);
+        const request={tenantId,internalToken:'fixture-internal-token',actorId:'operator',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:[registryId],body};
+        await expect(deniedOwner.saveProducerTime(request)).rejects.toThrow();expect(await alerts.model(RESPONSE_POLICY_MODEL).countDocuments({tenantId,kind:'i3.generic-producer-time-head'})).toBe(0);
+        await expect(policyOwner.saveProducerTime(request)).resolves.toMatchObject({data:{revision:1,enabled:true},orderedRuntimeAvailable:true});}
+
       await expect(policyOwner.save({tenantId,internalToken:'fixture-internal-token',actorId:'operator',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:[registryId],
         policy:configured,expectedRevision:0,commandId:'policy-save'})).resolves.toMatchObject({data:{revision:1}});
       expect(await alerts.model(RESPONSE_POLICY_MODEL).findOne({tenantId,kind:'i3.generic-camera-scope','data.registryId':registryId}).lean().exec()).toMatchObject({data:{state:'confirmed',enabled:true}});
       factDispatcher.onModuleInit();const captured:Array<{id:string;objectKey:string;input:{id:string;cameraId:string;siteId:string;agentId:string;ts:number;type:string;snapshotUpload:{uploadGrantId:string};payload:Record<string,unknown>}}>=[];
       const source=Reflect.get(runtime,'v2Source'),records=alerts.model<ResponsePolicyRecord>(RESPONSE_POLICY_MODEL);
+      const restarted=ordered?new ResponsePolicyV2SourceEnrollment(alerts,runtime.healthSourceOwner()!,Date.now,Reflect.get(source,'evaluator'),Reflect.get(source,'camera')):undefined;
+      let retainedReceipt:{key:string;data:unknown}|undefined,retainedCaseId:string|undefined;
       // Diagnostic wrappers retain the real owner calls and return values; only guard booleans leave the fixture.
       const evaluator=Reflect.get(source,'evaluator'),evidenceOwner=Reflect.get(evaluator,'v2EvidenceOwner');
       const originalReader=Reflect.get(evidenceOwner,'readCurrent'),originalEvent=Reflect.get(evidenceOwner,'currentEvent');
@@ -316,11 +335,11 @@ describe('generic Initial effects through real owners',()=>{
       expect(Reflect.get(current,'consumeAdmission')).toBe(consumeHook);expect(Reflect.get(delivery,'enqueueI4IntentInSession')).toBe(guardedHook);
       const runtimeOutcomes:Array<{status:string;reason:string}>=[];
       const safeDiagnostic=(value:unknown)=>typeof value==='string'&&/^(?:notification_[a-z_]+|resolved|held|queued|sending|submitted|delivered|read|retrying|test_only|failed|unknown|suppressed|pending|complete|accepted|returned|executing)$/.test(value)?value:'other';
-      for(const [index,type] of ['custom-a','custom-b'].entries()){
+      for(const [index,type] of [firstType,secondType].entries()){
         const id=`fixture-event-${index}`;
         const grant=await mediaUploads.issue(tenantId,{alertId:id,kind:'snapshot',camera:{id:registryId},contentType:'image/jpeg'});
         if(!grant.objectKey)throw new Error('fixture_upload_owner_reference_unavailable');
-        const input={id,cameraId:registryId,siteId,agentId,ts:Date.now(),type,snapshotUpload:{uploadGrantId:grant.uploadGrantId},payload:{}};
+        const input={id,cameraId:registryId,siteId,agentId,ts:Date.now()-(ordered?(index===0?120200:100):0),type,snapshotUpload:{uploadGrantId:grant.uploadGrantId},payload:{}};
         const cameraAdmission=await app.preflightAlertIngestCamera(tenantId,input,ruleEpisodeHash(input));
         await app.create(input,tenantId,undefined,'external',undefined,{...cameraAdmission,principalType:'client',principalId:'mock-service-client'});
         expect(await alerts.model(AlertMediaUploadGrantEntity.name).findOne({tenantId,id:grant.uploadGrantId}).lean().exec()).toMatchObject({status:'consumed',alertId:id,cameraId:registryId});
@@ -328,12 +347,43 @@ describe('generic Initial effects through real owners',()=>{
         const eventId=input.id;
         const causalActionId=sourceCausalActionId(tenantId,registryId,eventId),row=await records.findOne({tenantId,kind:SOURCE_FACT_KIND,'data.fact.causalActionId':causalActionId,'data.fact.edge':'exact_type'}).lean().exec();
         if(!row?.data?.fact?.id)throw new Error('fixture_committed_source_unavailable');const eventsBefore=observedEvents.length;
-        await source.recoverPending(tenantId,ruleEpisodeHash([row.data.fact.id,configured.policyId]));
+        if(ordered){const receipt=await records.findOne({tenantId,kind:GENERIC_EVENT_ADMISSION_KIND,key:row?.data?.fact?.id}).lean().exec();expect(receipt?.data?.admission).toMatchObject({assurance:'bounded',configId:'fixture-contract',configRevision:index===0?'r1':'r2'});if(index===0){if(!receipt)throw new Error('fixture_ordered_receipt_unavailable');retainedReceipt={key:receipt.key,data:structuredClone(receipt.data)};}}
+
+        await (ordered&&index===1?restarted!:source).recoverPending(tenantId,ruleEpisodeHash([row.data.fact.id,configured.policyId]));
         expect(observedEvents.length).toBe(eventsBefore+1);expect(observedEvents.at(-1)).toBe(true);
         const runtimeResult=await runtime.process({version:1,tenantId,causalActionId,kind:'source_event',triggerEventId:eventId,registryIds:[registryId]});
         runtimeOutcomes.push({status:safeDiagnostic(Reflect.get(runtimeResult,'status')),reason:safeDiagnostic(Reflect.get(runtimeResult,'reason'))});
         if(index===0){await staff.dispatchDue();await delivery.processDueJobs(new Date());expect(send).not.toHaveBeenCalled();
-          expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(0);}
+          expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(0);
+          if(ordered){const state=await records.findOne({tenantId,policyId:configured.policyId,kind:'case'}).lean().exec();if(!state)throw new Error('fixture_ordered_case_unavailable');
+            retainedCaseId=state.key;expect(state.data.v2.acceptedFacts).toHaveLength(1);expect(state.data.v2.committedStages).toEqual({});
+            const assumptions={version:GENERIC_HTTP_TIME_CONTRACT,configId:'fixture-contract',configRevision:'r1',unit:'unix_epoch_milliseconds',precisionMs:1,clockErrorMs:10,maxFutureSkewMs:20,maxAdmissionAgeMs:180000};
+            const request={tenantId,internalToken:'fixture-internal-token',actorId:'operator',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:[registryId]};
+            await expect(policyOwner.saveProducerTime({...request,body:{registryId,clientId:'mock-service-client',expectedRevision:1,enabled:false,assumptions}})).resolves.toMatchObject({data:{revision:2,enabled:false}});
+            const disabledId='fixture-event-disabled',grant=await mediaUploads.issue(tenantId,{alertId:disabledId,kind:'snapshot',camera:{id:registryId},contentType:'image/jpeg'});
+            const disabledInput={id:disabledId,cameraId:registryId,siteId,agentId,ts:Date.now()-50,type:secondType,snapshotUpload:{uploadGrantId:grant.uploadGrantId},payload:{}};
+            const disabledCamera=await app.preflightAlertIngestCamera(tenantId,disabledInput,ruleEpisodeHash(disabledInput));
+            await app.create(disabledInput,tenantId,undefined,'external',undefined,{...disabledCamera,principalType:'client',principalId:'mock-service-client'});
+            const disabledCausal=sourceCausalActionId(tenantId,registryId,disabledId),disabledFact=await records.findOne({tenantId,kind:SOURCE_FACT_KIND,'data.fact.causalActionId':disabledCausal,'data.fact.edge':'exact_type'}).lean().exec();
+            if(!disabledFact?.data?.fact?.id)throw new Error('fixture_disabled_source_unavailable');
+            expect((await records.findOne({tenantId,kind:GENERIC_EVENT_ADMISSION_KIND,key:disabledFact.data.fact.id}).lean().exec())?.data?.admission).toMatchObject({assurance:'unverified'});
+            await source.recoverPending(tenantId,ruleEpisodeHash([disabledFact.data.fact.id,configured.policyId]));
+            expect((await records.findOne({tenantId,policyId:configured.policyId,kind:'case',key:retainedCaseId}).lean().exec())?.data.v2.committedStages).toEqual({});
+            expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(0);expect(send).not.toHaveBeenCalled();
+            const next={...assumptions,configRevision:'r2'};
+            await expect(policyOwner.saveProducerTime({...request,body:{registryId,clientId:'mock-service-client',expectedRevision:2,enabled:true,assumptions:next}})).resolves.toMatchObject({data:{revision:3,enabled:true}});}}
+
+
+      }
+      if(ordered){expect(captured[1].input.ts-captured[0].input.ts).toBeGreaterThan(60000);const state=await records.findOne({tenantId,policyId:configured.policyId,kind:'case',key:retainedCaseId}).lean().exec();
+        expect(state?.data.v2.acceptedFacts).toHaveLength(3);if(!retainedReceipt)throw new Error('fixture_ordered_receipt_unavailable');
+        expect((await records.findOne({tenantId,kind:GENERIC_EVENT_ADMISSION_KIND,key:retainedReceipt.key}).lean().exec())?.data).toEqual(retainedReceipt.data);}
+      if(ordered){const enqueued=entries.filter(row=>row.guardReturned);expect(enqueued).toHaveLength(1);const id=enqueued[0].jobId;if(!id)throw new Error('fixture_policy_job_identity_unavailable');
+        const before=await jobs.findById(id).lean().exec();if(!before)throw new Error('fixture_policy_job_identity_unavailable');
+        const assumptions={version:GENERIC_HTTP_TIME_CONTRACT,configId:'fixture-contract',configRevision:'r2',unit:'unix_epoch_milliseconds',precisionMs:1,clockErrorMs:10,maxFutureSkewMs:20,maxAdmissionAgeMs:180000};
+        await policyOwner.saveProducerTime({tenantId,internalToken:'fixture-internal-token',actorId:'operator',actorType:'user',permissionId:'alerts.response_policies.configure',allowedCameraIds:[registryId],
+          body:{registryId,clientId:'mock-service-client',expectedRevision:3,enabled:false,assumptions}});
+        const after=await jobs.findById(id).lean().exec();expect(after).toMatchObject({tenantId,sourceId:before.sourceId,i4Reference:before.i4Reference,payload:before.payload});
       }
       const scopeRow=await records.findOne({tenantId,kind:'i3.generic-camera-scope','data.registryId':registryId}).lean().exec();
       if(!scopeRow?.data?.generation)throw new Error('fixture_camera_scope_unavailable');

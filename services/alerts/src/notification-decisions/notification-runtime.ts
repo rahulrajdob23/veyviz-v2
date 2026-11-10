@@ -20,7 +20,10 @@ import {ResponsePolicyService} from '../response-policy/response-policy.service'
 import {MongoResponsePolicyStore} from '../response-policy/response-policy.store';
 import {ResponsePolicyV2ActionableCapture} from '../response-policy/response-policy-v2-actionable-capture';
 import {ResponsePolicyResultProjection} from '../response-policy/response-policy-result-projection';
-import {bindV2GenericPoint,bindV2GenericInitialEffects} from '../response-policy/response-policy-v2-generic-capability';
+import {bindV2GenericPoint,bindV2GenericInitialEffects,bindV2GenericOrdered} from '../response-policy/response-policy-v2-generic-capability';
+import {GenericProducerTimeOwner} from '../response-policy/response-policy-v2-producer-time.owner';
+import {GenericProducerTimeAccess} from '../response-policy/response-policy-v2-producer-time-access';
+import type {ResponsePolicyOwner} from '../response-policy/response-policy.owner';
 import type {ResponsePolicyStaffOutboxDispatcher} from '../response-policy/response-policy-staff-outbox-dispatcher';
 import type {ResponsePolicyV2GenericLedgerOpening} from '../response-policy/response-policy-v2-generic-ledger-opening';
 import type {ResponsePolicyGenericLedgerFactOwner} from '../response-policy/response-policy-generic-ledger-fact.owner';
@@ -80,6 +83,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly v2Source?:ResponsePolicyV2SourceEnrollment;
   private readonly genericCapability?:Readonly<object>;
   private genericInitialEffectCapability?:Readonly<object>;
+  private genericOrderedCapability?:Readonly<object>;
+  private orderedProducer?:GenericProducerTimeOwner;
   private readonly decisions:NotificationDecisionsService;
   private readonly recovery:NotificationDecisionRecovery;private readonly join:ConfiguredActionJoin;private readonly cutover:SourceCutoverCoordinator;private poller?:AdaptivePoller;
   private cursor:string|null=null;private joinCursor:string|null=null;private policyCursor:string|null=null;private recoveryTurn=0;
@@ -110,17 +115,20 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     @Optional() @Inject('I3_LEDGER_PATH_QUALIFIED') ledgerQualified?:boolean,
     @Optional() @Inject('I3_PREDICATE_PATH_QUALIFIED') predicateQualified?:boolean,
     @Optional() @Inject('I3_GENERIC_POINT_PATH_QUALIFIED') genericQualified?:boolean,
-    @Optional() cameraProjection?:GenericCameraScopeProjection){
+    @Optional() cameraProjection?:GenericCameraScopeProjection,@Optional() producerTime?:GenericProducerTimeOwner,
+    @Optional() @Inject('I3_GENERIC_ORDERED_PATH_QUALIFIED') orderedQualified?:boolean){
+    if(orderedQualified===true&&(!(producerTime instanceof GenericProducerTimeOwner)||!producerTime.usesConnection(connection)||genericQualified!==true||configuredQualified!==true||!cameraProjection))throw new Error('notification_generic_ordered_owner_unavailable');
+    this.orderedProducer=orderedQualified===true?producerTime:undefined;
     this.cutover=new SourceCutoverCoordinator(connection,notification);
     const store=new MongoNotificationDecisionStore(connection);let decisions:NotificationDecisionsService;
     this.source=new MongoNotificationSourceOwner(connection,routing,{captureInSession:(...args)=>decisions.captureInSession(...args)},healthApprovals,
-      configuredQualified===true?async(session,reference,snapshot)=>{await this.v2Source!.enqueueSnapshotInSession(session,reference,snapshot);}:undefined);
+      configuredQualified===true?async(session,reference,snapshot)=>{await this.v2Source!.enqueueSnapshotInSession(session,reference,snapshot);}:undefined,this.orderedProducer);
     let genericService:ResponsePolicyService|undefined,genericEvidence:ResponsePolicyV2GenericEvidence|undefined;
     if(genericQualified===true){
       if(configuredQualified!==true||!cameraProjection)throw new Error('notification_generic_owner_unavailable');
       const policies=new MongoResponsePolicyStore(connection),camera=new GenericCameraAuthority(connection,cameraProjection);
       // This receiver makes no bounded physical clock claim without a producer-config owner.
-      genericEvidence=new ResponsePolicyV2GenericEvidence(connection,this.source,camera,undefined,5000);
+      genericEvidence=new ResponsePolicyV2GenericEvidence(connection,this.source,camera,undefined,5000,Date.now,this.orderedProducer);
       const noConfigurationAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
         assertCurrent:async()=>false,authorizePolicy:async()=>false};
       genericService=new ResponsePolicyService(policies,noConfigurationAuthority,undefined,undefined,Date.now,undefined,undefined,undefined,
@@ -133,7 +141,7 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     const cut=new MongoSourceOnlyCut(connection,store,this.source,
       genericService?(session,tenantId,policyId,actionId)=>genericStore!.inSession(tenantId,policyId,session,async tx=>!!await genericService!.currentActionableInSession(tx,tenantId,policyId,actionId)):undefined,
       genericService?(session,tenantId,policyId,caseId,eventRef,eventHash)=>genericStore!.inSession(tenantId,policyId,session,tx=>genericService!.currentGenericEventInSession(tx,tenantId,policyId,caseId,eventRef,eventHash)):undefined,
-      ()=>this.genericInitialEffectCapability);
+      ()=>this.genericInitialEffectCapability,()=>this.genericOrderedCapability);
     this.visitOperations=configuredOperations;
     this.policyWork=new AlertsWorkCurrentProjection(connection);
     this.preparedPolicy=new PreparedPolicyMilestone(connection,this.policyWork,this.source);
@@ -270,6 +278,12 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   v2NativeOccurrenceCapability():undefined{return undefined;}
   v2GenericPointCapability(){return this.genericCapability;}
   v2GenericInitialEffectsCapability(){return this.genericInitialEffectCapability;}
+  v2GenericOrderedCapability(){return this.genericOrderedCapability;}
+  genericProducerTimeOwner(){return this.orderedProducer;}
+  installGenericOrdered(writer:ResponsePolicyOwner,access:GenericProducerTimeAccess,camera:GenericCameraScopeProjection){
+    if(this.genericOrderedCapability||!this.genericCapability||!this.orderedProducer)throw new Error('notification_generic_ordered_owner_unavailable');
+    this.genericOrderedCapability=bindV2GenericOrdered(this.connection,this.genericCapability,this.orderedProducer,access,camera,writer);return this.genericOrderedCapability;
+  }
   installGenericInitialEffects(staff:ResponsePolicyStaffOutboxDispatcher,opening:ResponsePolicyV2GenericLedgerOpening,
     fact:ResponsePolicyGenericLedgerFactOwner,closure:ResponsePolicyGenericTaskClosureOwner){
     if(this.genericInitialEffectCapability||!this.genericCapability||!this.providerExecution)

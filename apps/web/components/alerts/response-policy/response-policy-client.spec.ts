@@ -1,5 +1,5 @@
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
-import { listPolicies, listPolicyCameras, previewPolicyWithoutEvents, previewHypotheticalOccurrence, previewHypotheticalOccurrences, type HypotheticalOccurrence, readPolicy, readPolicyCatalog, savePolicy } from './response-policy-client';
+import { listPolicies, listPolicyCameras, previewPolicyWithoutEvents, previewHypotheticalOccurrence, previewHypotheticalOccurrences, type HypotheticalOccurrence, readPolicy, readPolicyCatalog, savePolicy,readPolicyProducerTime,savePolicyProducerTime } from './response-policy-client';
 import type { ResponsePolicyV1 } from '@veyviz/contracts/dist/response-policy-v1';
 
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
@@ -10,6 +10,41 @@ const policy: ResponsePolicyV1 = { schemaVersion: 'responsePolicyV1', tenantId: 
   inFlightRevision: 'pinned_until_case_close', withdrawal: 'suppress_actions_retain_case', staleEmergency: 'history_only' };
 const fetch = jest.mocked(authenticatedFetch);
 const response = (data: unknown, status = 200) => ({ ok: status < 400, status, json: async () => data }) as Response;
+
+it('reads producer timing through the authenticated shared flow and rejects foreign or malformed readback',async()=>{
+  const data={registryId:'camera/a',clientId:'client?b',revision:1,enabled:true,assumptions:{version:'veyviz.generic-event-time.v1',
+    configId:'clock',configRevision:'r1',unit:'unix_epoch_milliseconds',precisionMs:1,clockErrorMs:0,maxFutureSkewMs:1000,maxAdmissionAgeMs:60000}};
+  fetch.mockResolvedValueOnce(response({data,orderedRuntimeAvailable:false}));
+  expect(await readPolicyProducerTime('scope','camera/a','client?b')).toEqual({data,orderedRuntimeAvailable:false});
+  expect(fetch).toHaveBeenLastCalledWith('scope','/web-api/alerts/response-policies/producer-time/read',expect.objectContaining({
+    method:'POST',body:JSON.stringify({registryId:'camera/a',clientId:'client?b'})}));
+  for(const wrong of [{...data,registryId:'foreign'},{...data,clientId:'foreign'},{...data,assumptions:{...data.assumptions,precisionMs:0}}]){
+    fetch.mockResolvedValueOnce(response({data:wrong,orderedRuntimeAvailable:false}));
+    await expect(readPolicyProducerTime('scope','camera/a','client?b')).rejects.toThrow();
+  }
+  fetch.mockResolvedValueOnce(response({data:null,orderedRuntimeAvailable:'true'}));
+  await expect(readPolicyProducerTime('scope','camera/a','client?b')).rejects.toThrow();
+});
+
+it('binds a producer time save to exact scope, new revision and limits and never retries an unknown result',async()=>{
+  const assumptions={version:'veyviz.generic-event-time.v1' as const,configId:'clock',configRevision:'r1',unit:'unix_epoch_milliseconds' as const,
+    precisionMs:1,clockErrorMs:0,maxFutureSkewMs:1000,maxAdmissionAgeMs:60000};
+  const input={registryId:'camera',clientId:'client',expectedRevision:0,enabled:true,assumptions};
+  const data={registryId:'camera',clientId:'client',revision:1,enabled:true,assumptions};
+  fetch.mockResolvedValueOnce(response({data,orderedRuntimeAvailable:false}));
+  expect((await savePolicyProducerTime('scope',input)).data).toEqual(data);
+  expect(fetch).toHaveBeenLastCalledWith('scope','/web-api/alerts/response-policies/producer-time',expect.objectContaining({method:'PUT',body:JSON.stringify(input)}));
+  for(const wrong of [null,{...data,clientId:'foreign'},{...data,revision:2},{...data,enabled:false},{...data,assumptions:{...assumptions,clockErrorMs:100}}]){
+    fetch.mockResolvedValueOnce(response({data:wrong,orderedRuntimeAvailable:false}));
+    await expect(savePolicyProducerTime('scope',input)).rejects.toThrow();
+  }
+  fetch.mockClear();
+  await expect(savePolicyProducerTime('scope',{...input,tenantId:'forged'} as typeof input)).rejects.toThrow();
+  expect(fetch).not.toHaveBeenCalled();
+  fetch.mockRejectedValueOnce(new Error('unknown provider outcome'));
+  await expect(savePolicyProducerTime('scope',input)).rejects.toThrow('unknown provider outcome');
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
 
 it('uses the existing authenticated BFF and strictly checks the owner envelopes', async () => {
   fetch.mockResolvedValueOnce(response({ data: { policies: [policy], nextCursor: '' }, runtimeAvailable: false }))

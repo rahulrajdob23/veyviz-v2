@@ -1,20 +1,15 @@
 import {z} from 'zod';
 import {ActionableReferenceSchema} from '../notification-decisions/notification-decisions.contract';
 import {policyHash} from './response-policy.contract';
+import {GENERIC_HTTP_TIME_CONTRACT,GenericHttpTimeAssumptionsSchema} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
+export {GENERIC_HTTP_TIME_CONTRACT,GenericHttpTimeAssumptionsSchema} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
+export type {GenericHttpTimeAssumptions} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
 
 // This is an internal validation result, not an authorization capability. The
 // SOURCE owner must create the receipt in the same transaction as the event.
 const ref=z.string().min(1).max(200).refine(value=>value===value.trim()&&!/[\u0000-\u001f\u007f]/.test(value));
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
 const time=z.number().int().nonnegative().safe().max(8_640_000_000_000_000);
-export const GENERIC_HTTP_TIME_CONTRACT='veyviz.generic-event-time.v1' as const;
-
-/** Operator-owned assumptions: the sender cannot choose their own error or limits. */
-export const GenericHttpTimeAssumptionsSchema=z.object({version:z.literal(GENERIC_HTTP_TIME_CONTRACT),
-  configId:ref,configRevision:ref,unit:z.literal('unix_epoch_milliseconds'),precisionMs:time.positive(),clockErrorMs:time,
-  maxFutureSkewMs:time,maxAdmissionAgeMs:time}).strict();
-export type GenericHttpTimeAssumptions=z.infer<typeof GenericHttpTimeAssumptionsSchema>;
-
 const input=z.object({tenantId:ref,registryId:ref,eventId:ref,principalType:z.literal('client'),principalId:ref,
   inputHash:hash,cameraIdentityHash:hash,occurredAtMs:time,receivedAtMs:time}).strict();
 export type GenericHttpAdmissionInput=z.infer<typeof input>;

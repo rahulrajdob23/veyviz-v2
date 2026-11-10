@@ -4,7 +4,7 @@ import { ResponsePolicyTopologyScope } from './response-policy.topology-scope';
 import {policyHash} from './response-policy.contract';
 import { ResponsePolicyFollowUpAuthorizer } from './response-policy-follow-up-authorizer';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
-import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape} from './response-policy-v2-generic-shape';
+import {isV2GenericPointNoEffectShape,isV2GenericPointInitialEffectShape,isV2GenericOrderedNoEffectShape,isV2GenericOrderedInitialEffectShape} from './response-policy-v2-generic-shape';
 
 /** Configuration-only authority bound to the verified Gateway envelope for one request. */
 export class ResponsePolicyConfigAuthority implements PolicyAuthority {
@@ -25,12 +25,12 @@ export class ResponsePolicyConfigAuthority implements PolicyAuthority {
     return await this.authorizePolicyV2(tx,actorRef,policy)&&await this.followUp.validateConfigurator(policy,actorRef)&&await this.followUp.validate(policy);
   }
   async validateFollowUpPublicationV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
-    return isV2GenericPointInitialEffectShape(policy)&&!!this.runtime&&await this.runtime.currentV2(policy.tenantId,policy,tx,this.scope.allowedCameraIds)&&
+    return (isV2GenericPointInitialEffectShape(policy)||isV2GenericOrderedInitialEffectShape(policy))&&!!this.runtime&&await this.runtime.currentV2(policy.tenantId,policy,tx,this.scope.allowedCameraIds)&&
       await this.validateFollowUpChangeV2(tx,actorRef,policy);
   }
   async validatePublicationV2(tx:PolicyTransaction,actorRef:string,policy:ResponsePolicyV2){
     if(actorRef!==this.scope.actorRef||policy.tenantId!==this.scope.tenantId||policy.state!=='published'||!this.runtime||typeof this.runtime.currentV2!=='function')return false;
-    const allowed=isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy)?
+    const allowed=isV2GenericPointNoEffectShape(policy)||isV2GenericPointInitialEffectShape(policy)||isV2GenericOrderedNoEffectShape(policy)||isV2GenericOrderedInitialEffectShape(policy)?
       await this.topology.allowsGenericPointV2(policy,this.scope.allowedCameraIds,actorRef,tx):
       typeof this.topology.allowsNativeOccurrenceV2==='function'&&await this.topology.allowsNativeOccurrenceV2(policy,this.scope.allowedCameraIds,actorRef,tx);
     return allowed&&

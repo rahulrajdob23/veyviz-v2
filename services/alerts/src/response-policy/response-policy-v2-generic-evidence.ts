@@ -13,6 +13,7 @@ import type {ResponseV2OwnerFact} from './response-policy-evaluator';
 import {selectUniqueCatalogType} from './alert-type-catalog-selection';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+import type {GenericProducerTimeOwner} from './response-policy-v2-producer-time.owner';
 
 type Receipt=ReturnType<typeof GenericEventAdmissionReceiptSchema.parse>;
 /** Current authority is a mutation-linked Alerts projection, never a remote snapshot lease. */
@@ -38,13 +39,22 @@ export class ResponsePolicyV2GenericEvidence {
   readonly owner:ResponsePolicyV2EvidenceOwner;
   constructor(private readonly connection:Connection,private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'|'readRetainedGenericInSession'>,
     private readonly cameraAuthority:GenericCameraAuthority,private readonly boundedAuthority:GenericAdmissionAuthority|undefined,
-    private readonly leaseMs:number,private readonly clock:()=>number=Date.now){
+    private readonly leaseMs:number,private readonly clock:()=>number=Date.now,private readonly producerTime?:GenericProducerTimeOwner){
     this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);
     this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
     this.owner=new ResponsePolicyV2EvidenceOwner(connection,(tx,request)=>this.read(tx,request),clock,(tx,request,fact)=>this.currentEvent(tx,request,fact));
   }
   usesConnection(connection:Connection){return this.connection===connection&&this.cameraAuthority instanceof GenericCameraAuthority&&this.cameraAuthority.usesConnection(connection);}
   usesCamera(camera:GenericCameraAuthority){return this.cameraAuthority===camera;}
+  usesProducerTime(owner:GenericProducerTimeOwner){return this.producerTime===owner&&owner.usesConnection(this.connection);}
+
+  private async authorizeBounded(session:ClientSession,receipt:Receipt,mode:'new'|'retained'){
+    const admission=receipt.admission;if(admission.assurance!=='bounded')return false;
+    if(this.producerTime){const {contractVersion,configId,configRevision,unit,precisionMs,clockErrorMs,maxFutureSkewMs,maxAdmissionAgeMs}=admission;
+      return this.producerTime.matchesRetainedInSession(session,{tenantId:admission.tenantId,registryId:admission.registryId,principalId:admission.principalId},
+        {version:contractVersion,configId,configRevision,unit,precisionMs,clockErrorMs,maxFutureSkewMs,maxAdmissionAgeMs});}
+    return !!this.boundedAuthority&&await this.boundedAuthority(session,receipt,mode);
+  }
 
   private async currentEvent(tx:PolicyTransaction,request:ResponsePolicyV2EvidenceRequest,metadata:ResponsePolicyV2EvidenceCut['facts'][number]){
     const session=tx.session,eventRef=request.eventRef,policy=request.policy;
@@ -91,7 +101,7 @@ export class ResponsePolicyV2GenericEvidence {
       if(prior&&prior.payloadHash!==reference.hash||mode==='new'&&(admission.occurredAtMs>admission.receivedAtMs||
         admission.receivedAtMs-earliest>Math.min(policy.freshnessMs,policy.allowedLatenessMs)||
         admission.assurance==='bounded'&&admission.clockErrorMs>policy.maxClockErrorMs)||!await this.cameraAuthority.current(session,receipt,policy)||
-        admission.assurance==='bounded'&&(!this.boundedAuthority||!await this.boundedAuthority(session,receipt,mode)))return null;
+        admission.assurance==='bounded'&&!await this.authorizeBounded(session,receipt,mode))return null;
       const fact=prior?await this.source.readRetainedGenericInSession(session,reference as SourceActionableReference):
         await this.source.readCurrentInSession(session,reference as SourceActionableReference);
       const factRow=await this.rows.findOne({...scope,kind:SOURCE_FACT_KIND,key:id}).session(session).lean().exec();

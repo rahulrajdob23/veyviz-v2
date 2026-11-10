@@ -35,7 +35,8 @@ import {NotificationActionableAuthority} from '../notification-actionable-author
 import {actionableReference,occurrenceId,occurrencePolicyId,type SourceActionableReference,type Trigger} from '../notification-decisions.contract';
 import {MongoNotificationSourceOwner} from './notification-source-owner';
 import {CATALOG_EVENT_BINDING_KIND,validCatalogEventBinding} from './catalog-event-binding';
-import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema} from '../../response-policy/response-policy-v2-generic-admission';
+import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema,GENERIC_HTTP_TIME_CONTRACT} from '../../response-policy/response-policy-v2-generic-admission';
+import {GenericProducerTimeOwner} from '../../response-policy/response-policy-v2-producer-time.owner';
 import {NotificationService} from '../../notification.service';
 import {MongoSourceOnlyCut} from './notification-source-only-cut';
 import {sourceControlPolicyId,SOURCE_CONTROL_KIND,SOURCE_DRAIN_KIND,SOURCE_CAPTURE_KIND,SOURCE_FACT_KIND,SOURCE_COMPLETION_KIND,SourceProducerCompletionSchema,SourceFactRecordSchema,SourceDrainReceiptSchema,PendingSourceControlSchema} from './notification-source-owner.contract';
@@ -160,6 +161,25 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
     expect(await transact(session=>owner.readRetainedGenericInSession(session,{...reference,registryId:'foreign'}))).toBeNull();
     await alerts().updateOne({tenantId,id:admission.eventId},{$set:{ts:base+1}});
     expect(await transact(session=>owner.readRetainedGenericInSession(session,reference))).toBeNull();
+  });
+
+  it('commits owner-profile bounds with a new SOURCE and never refreshes them on replay',async()=>{
+    await install();await routing.setSettings(tenantId,{recipients:[]});
+    const types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);await types.create({tenantId,id:'generic-type-id',key:'generic',label:'Generic',category:'operational',enabled:true});
+    const selection=await new AlertTypesService(types as never).resolveCatalogSelection(tenantId,'generic',{cameraId,siteId:'site-a'});if(!selection)throw new Error('missing fixture catalog selection');
+    const profile=new GenericProducerTimeOwner(connection),scope={tenantId,registryId:cameraId,principalId:'producer-a'},bounds={version:GENERIC_HTTP_TIME_CONTRACT,configId:'contract',configRevision:'r1',unit:'unix_epoch_milliseconds' as const,precisionMs:1,clockErrorMs:10,maxFutureSkewMs:20,maxAdmissionAgeMs:1000};
+    await transact(session=>profile.writeInSession(session,scope,0,bounds,true));
+    const prior=owner;owner=new MongoNotificationSourceOwner(connection,routing,domain,undefined,undefined,profile);
+    try{const admission={tenantId,registryId:cameraId,eventId:'event-generic',principalType:'client' as const,principalId:'producer-a',inputHash:'a'.repeat(64),cameraIdentityHash:'c'.repeat(64),occurredAtMs:base,receivedAtMs:base+500};
+      const captured=await transact(async session=>{await seed(session,admission.eventId,true,false,owner,'generic');await alerts().updateOne({tenantId,id:admission.eventId},{$set:{siteId:'site-a'}},{session});
+        return owner.captureInSession(session,{tenantId,eventId:admission.eventId,incidentId,groupOpened:true},{eligible:true,selection},admission);});
+      if(captured.status!=='captured')throw new Error('fixture capture unavailable');const fact=captured.facts.find(value=>value.edge==='exact_type');if(!fact)throw new Error('fixture exact source unavailable');
+      const key={tenantId,kind:GENERIC_EVENT_ADMISSION_KIND,key:fact.id},row=await records().findOne(key).lean().exec(),receipt=GenericEventAdmissionReceiptSchema.parse(row?.data);
+      expect(receipt.admission).toMatchObject({assurance:'bounded',configId:'contract',configRevision:'r1',lowerAt:base-10,upperAt:base+10,receivedAtMs:base+500});
+      await transact(session=>profile.writeInSession(session,scope,1,bounds,false));
+      await transact(session=>owner.captureInSession(session,{tenantId,eventId:admission.eventId,incidentId,groupOpened:true},{eligible:true,selection},{...admission,receivedAtMs:base+86400000}));
+      expect(await records().findOne(key).lean().exec()).toEqual(row);expect(await transact(session=>profile.matchesRetainedInSession(session,scope,bounds))).toBe(true);
+    }finally{owner=prior;}
   });
 
   it('rolls back Alert, catalog and SOURCE when the same-transaction generic receipt is invalid',async()=>{
@@ -532,7 +552,7 @@ const uri=process.env.ALERTS_INTEGRATION_MONGO_URI;
         expect(await owner.captureInSession(session,{tenantId,eventId,incidentId,groupOpened:index===0})).toMatchObject({status:'legacy',admissionEventId:eventId});});
       const alert=await alerts().findOne({tenantId,id:eventId}).lean(),plan=notification.legacyDurablePlan(alert!);expect(plan).toHaveLength(1);
       const target=plan![0];
-      const job=await jobs.create({tenantId,sourceDomain:'alerts',sourceId:eventId,recipientHash:target.recipientHash,recipientMasked:'qa@…invalid',recipientResolvedAt:new Date(),recipientLabel:'Isolated fixture',channel:target.channel,provider:target.provider,status:'sent',providerAcceptanceState:'accepted',idempotencyKey:eventId,payload:{},expiresAt:new Date(Date.now()+3600000)});
+      const job=await jobs.create({tenantId,sourceDomain:'alerts',sourceId:eventId,recipientHash:target.recipientHash,recipientMasked:'qa@â€¦invalid',recipientResolvedAt:new Date(),recipientLabel:'Isolated fixture',channel:target.channel,provider:target.provider,status:'sent',providerAcceptanceState:'accepted',idempotencyKey:eventId,payload:{},expiresAt:new Date(Date.now()+3600000)});
       // The actual legacy-plan owner proves the valid job before the one negative mutation.
       expect(await coordinator.completeLegacyAdmission(tenantId,eventId)).toEqual({status:'awaiting_jobs'});
       if(indeterminate&&index===10)await jobs.updateOne({_id:job._id},{$set:{status:'retry_dead',providerAcceptanceState:'indeterminate'}});

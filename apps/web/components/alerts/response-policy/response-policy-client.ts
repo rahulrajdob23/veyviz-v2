@@ -3,6 +3,7 @@ import { ref, location, type ResponsePolicyV1 } from '@veyviz/contracts/dist/res
 import { DrawingRulePredicateSchema } from '@veyviz/shared/dist/domain/measurement-v2';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { ResponsePolicyCatalogAlertTypeV2Schema, ResponsePolicySchema, ResponsePolicySupportedSchemasSchema, type ResponsePolicy } from '@veyviz/contracts/dist/response-policy-v2';
+import {PolicyProducerTimeReadRequestSchema,PolicyProducerTimeSaveRequestSchema,PolicyProducerTimeResultSchema} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
 
 const capabilities = ResponsePolicySupportedSchemasSchema.optional();
 const listSchema = z.object({ data: z.object({ policies: z.array(ResponsePolicySchema), nextCursor: z.string() }).strict(), runtimeAvailable: z.boolean(), supportedPolicySchemas: capabilities }).strict();
@@ -55,6 +56,22 @@ export function readPolicyCatalog(scope: string, registryId: string, signal?: Ab
       if(result.data.camera.registryId!==registryId)throw new Error('Catalog camera binding mismatch');
       return result;
     });
+}
+export async function readPolicyProducerTime(scope:string,registryId:string,clientId:string,signal?:AbortSignal){
+  const body=PolicyProducerTimeReadRequestSchema.parse({registryId,clientId});
+  const result=await request(scope,`${base}/producer-time/read`,PolicyProducerTimeResultSchema,{method:'POST',signal,
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(result.data&&(result.data.registryId!==registryId||result.data.clientId!==clientId))throw new Error('Producer timing scope mismatch');
+  return result;
+}
+export async function savePolicyProducerTime(scope:string,input:z.input<typeof PolicyProducerTimeSaveRequestSchema>,signal?:AbortSignal){
+  const body=PolicyProducerTimeSaveRequestSchema.parse(input);
+  const result=await request(scope,`${base}/producer-time`,PolicyProducerTimeResultSchema,{method:'PUT',signal,
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const saved=result.data;
+  if(!saved||saved.registryId!==body.registryId||saved.clientId!==body.clientId||saved.revision!==body.expectedRevision+1||
+    saved.enabled!==body.enabled||JSON.stringify(saved.assumptions)!==JSON.stringify(body.assumptions))throw new Error('Producer timing save readback mismatch');
+  return result;
 }
 export function listPolicyCameras(scope: string, cursor: string | null, signal?: AbortSignal) {
   return request(scope, `${base}/cameras`, camerasSchema, { method: 'POST', signal,

@@ -327,6 +327,17 @@ export class AlertsService {
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.list.v1' }, withInternalToken({ ...query, ...context })));
   }
 
+  async readResponsePolicyProducerTime(body:unknown,tenantId:string,user?:RequestUser,sourceIp?:string){
+    if(!user?.roles?.includes('admin'))throw new ForbiddenException('response_policy_denied');
+    const context=await this.responsePolicyContext(tenantId,'alerts.response_policies.configure',user,sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({cmd:'alerts.response-policy.producer-time.read.v1'},withInternalToken({body,...context})));
+  }
+  async saveResponsePolicyProducerTime(body:unknown,tenantId:string,user?:RequestUser,sourceIp?:string){
+    if(!user?.roles?.includes('admin'))throw new ForbiddenException('response_policy_denied');
+    const context=await this.responsePolicyContext(tenantId,'alerts.response_policies.configure',user,sourceIp);
+    return this.workspaceRequest(this.alertsClient.send({cmd:'alerts.response-policy.producer-time.save.v1'},withInternalToken({body,...context})));
+  }
+
   async responsePolicyCameras(query: { cursor?: string; limit?: number }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.cameras.v1' }, withInternalToken({ ...query, ...context })));

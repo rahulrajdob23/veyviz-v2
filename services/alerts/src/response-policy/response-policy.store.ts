@@ -61,6 +61,7 @@ export class MongoResponsePolicyCatalog {
 export class MongoResponsePolicyStore implements PolicyStore {
   private readonly model: Model<RecordRow>;
   constructor(connection: Connection) { this.model = connection.model<RecordRow>(RESPONSE_POLICY_MODEL); }
+  usesConnection(connection:Connection){return this.model.db===connection;}
 
   /** Executes the same owner fences in an existing Mongo transaction. */
   async inSession<T>(tenantId:string,policyId:string,session:ClientSession,work:(tx:PolicyTransaction)=>Promise<T>):Promise<T>{
