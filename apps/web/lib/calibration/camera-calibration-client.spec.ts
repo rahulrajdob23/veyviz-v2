@@ -1,4 +1,4 @@
-import { getCameraCalibration, getCameraCalibrationAtVersion, publishCameraCalibration } from './camera-calibration-client';
+import { getCameraCalibration, getCameraCalibrationAtVersion, getCameraCurrentOutput, publishCameraCalibration } from './camera-calibration-client';
 
 it('binds calibration reads and publication to the captured login and abort signal', async () => {
   const originalFetch = globalThis.fetch;
@@ -50,4 +50,16 @@ it('requests only an exact revision under the captured session and rejects inval
     await expect(getCameraCalibrationAtVersion('camera/a', 1, { scope: null })).rejects.toThrow('Authenticated session');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   } finally { globalThis.fetch = originalFetch; }
+});
+
+
+it('accepts current output only for the captured tenant camera and calibration version',async()=>{
+ const originalFetch=globalThis.fetch;let data={version:1,tenantId:'tenant',registryId:'camera-a',calibrationVersion:2,projectionSeq:3,bindings:[{measurementBindingId:'queue',status:'observed',observedAt:'2026-01-01T00:00:00.000Z'}]};
+ globalThis.fetch=jest.fn(async()=>({ok:true,status:200,json:async()=>({data})} as Response));
+ try{
+  const request={scope:'tenant/user/session'};
+  expect((await getCameraCurrentOutput('camera-a','tenant',2,request)).bindings[0].status).toBe('observed');
+  data={...data,calibrationVersion:1};await expect(getCameraCurrentOutput('camera-a','tenant',2,request)).rejects.toThrow('scope changed');
+  data={...data,calibrationVersion:2,tenantId:'foreign'};await expect(getCameraCurrentOutput('camera-a','tenant',2,request)).rejects.toThrow('scope changed');
+ }finally{globalThis.fetch=originalFetch;}
 });

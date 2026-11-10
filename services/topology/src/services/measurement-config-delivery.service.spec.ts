@@ -68,6 +68,14 @@ describe('durable measurement configuration delivery', () => {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
   });
+  it('reads only the exact owner output scope and rejects mismatched responses',async()=>{
+    const snapshot={data:{tenantId:'tenant',registryId:'camera',measurementBindingIds:[],calibrationVersion:2,projectionSeq:3,complete:true,hasRetainedMembership:false,legacyEligible:true,assignments:[]}};
+    send.mockReturnValueOnce(of({data:{version:1,tenantId:'tenant',registryId:'camera',calibrationVersion:2,projectionSeq:3,bindings:[]}}));
+    await expect(service.readCurrentOutput(snapshot,{})).resolves.toMatchObject({data:{tenantId:'tenant',registryId:'camera'}});
+    expect(send).toHaveBeenCalledWith({cmd:'analytics.measurements.current-output.read.v1'},expect.objectContaining({version:1,snapshot,projection:{},internalToken:'isolated-test-token'}));
+    send.mockReturnValueOnce(of({data:{version:1,tenantId:'other',registryId:'camera',calibrationVersion:2,projectionSeq:3,bindings:[]}}));
+    await expect(service.readCurrentOutput(snapshot,{})).rejects.toThrow('SCOPE_MISMATCH');
+  });
   it('marks only an exact accepted or duplicate identity delivered', async () => {
     await service.drain();
     expect(send).toHaveBeenCalledWith(

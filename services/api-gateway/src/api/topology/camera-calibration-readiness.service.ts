@@ -7,10 +7,13 @@ import {withInternalToken} from '../../common/internal-payload';
 import type {RequestUser} from '../../auth/types';
 import {readMeasurementWorkHeader} from '../../common/measurement-work-header';
 import {MeasurementWorkGatewayClient} from './measurement-work-gateway.client';
+import {PermissionsResolverService} from '../../auth/permissions-resolver.service';
+import {getPrincipalIds} from '../../common/request-principal';
+import {MeasurementCurrentOutputResultSchema} from '@veyviz/contracts/dist/measurement-current-output-v1';
 @Injectable()
 export class CameraCalibrationReadinessService {
  private readonly topologyClient:ClientProxy;
- constructor(@Optional() private readonly measurementWork?:MeasurementWorkGatewayClient){
+ constructor(@Optional() private readonly measurementWork?:MeasurementWorkGatewayClient,@Optional() private readonly permissions?:PermissionsResolverService){
   this.topologyClient=createInternalTcpClient({hostEnvKeys:['TOPOLOGY_SERVICE_HOST','TOPOLOGY_HOST'],portEnvKeys:['TOPOLOGY_SERVICE_PORT','TOPOLOGY_PORT'],defaultHost:'topology-service'});
  }
  async ingest(tenantId:string,body:Record<string,unknown>,user?:RequestUser,workHeader?:unknown){
@@ -55,8 +58,21 @@ export class CameraCalibrationReadinessService {
   return firstValueFrom(this.topologyClient.send({cmd:'camera-calibration-readiness.ingest'},withInternalToken({tenantId,body:{...body,workerId:user.sub},
    ...(assignmentAuthority?{assignmentAuthority}:{})})).pipe(timeout(5000)));
  }
- get(tenantId:string,registryId:string,view?:string){
-  if(view!==undefined&&view!=='assignments-v1')throw new BadRequestException('Invalid readiness view');
-  return firstValueFrom(this.topologyClient.send({cmd:'camera-calibration-readiness.get'},withInternalToken({tenantId,registryId,...(view?{view}:{})})).pipe(timeout(5000)));
+ get(tenantId:string,registryId:string,view?:string,user?:RequestUser,sourceIp?:string){
+  if(view!==undefined&&view!=='assignments-v1'&&view!=='output-v1')throw new BadRequestException('Invalid readiness view');
+  if(view!=='output-v1')return firstValueFrom(this.topologyClient.send({cmd:'camera-calibration-readiness.get'},withInternalToken({tenantId,registryId,...(view?{view}:{})})).pipe(timeout(5000)));
+  return this.getOutput(tenantId,registryId,user,sourceIp);
+ }
+ private async getOutput(tenantId:string,registryId:string,user?:RequestUser,sourceIp?:string){
+  const view='output-v1';
+  const requireScope=async()=>{
+   if(!this.permissions||!user?.sub?.trim()||user.tenantId!==tenantId||(user.principalType&&user.principalType!=='user'))throw new ForbiddenException('Current output unavailable');
+   const allowed=await this.permissions.resolveAllowedCameraIds(tenantId,'user',getPrincipalIds(user),'topology.polygons.read',sourceIp);
+   if(!Array.isArray(allowed)||!allowed.includes(registryId))throw new ForbiddenException('Current output unavailable');
+  };
+  await requireScope();
+  const parsed=MeasurementCurrentOutputResultSchema.safeParse(await firstValueFrom(this.topologyClient.send({cmd:'camera-calibration-readiness.get'},withInternalToken({tenantId,registryId,view})).pipe(timeout(10000))));
+  if(!parsed.success||parsed.data.data.tenantId!==tenantId||parsed.data.data.registryId!==registryId)throw new ServiceUnavailableException('Current output unavailable');
+  await requireScope();return parsed.data;
  }
 }

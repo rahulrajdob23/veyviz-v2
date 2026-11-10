@@ -12,6 +12,7 @@ import {
 import type { CameraCalibrationReadinessState } from './camera-calibration-readiness';
 import type { DrawingRuntimeCapabilitiesV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import {MeasurementCurrentOutputResultSchema} from '@veyviz/contracts/dist/measurement-current-output-v1';
 
 type ScopedCalibrationRequest = { scope: string | null; signal?: AbortSignal };
 
@@ -152,6 +153,13 @@ export async function getCameraCalibrationReadiness(registryId: string, request?
     cache: 'no-store',
   }, request);
   return readJson<CameraCalibrationReadinessState>(response);
+}
+
+export async function getCameraCurrentOutput(registryId:string,tenantId:string,calibrationVersion:number,request:ScopedCalibrationRequest){
+  const response=await calibrationFetch(`${calibrationReadinessPath(registryId)}?view=output-v1`,{cache:'no-store'},request);
+  const result=MeasurementCurrentOutputResultSchema.parse(await readJson<unknown>(response));
+  if(result.data.registryId!==registryId||result.data.tenantId!==tenantId||result.data.calibrationVersion!==calibrationVersion)throw new Error('Current output scope changed');
+  return result.data;
 }
 
 export async function getAiRuleCriteria(registryId: string, calibrationVersion?: number, request?: ScopedCalibrationRequest) {

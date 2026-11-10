@@ -6,7 +6,9 @@ import type { Model } from 'mongoose';
 import { firstValueFrom, timeout } from 'rxjs';
 import { MeasurementConfigProjectionOutboxEntity } from '../models/drawing-revisions.model';
 import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
-import { DrawingRuntimeCapabilitiesV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
+import { DrawingRuntimeCapabilitiesV2Schema, MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
+import {MEASUREMENT_CURRENT_OUTPUT_COMMAND,MeasurementCurrentOutputRequestSchema,MeasurementCurrentOutputResultSchema} from '@veyviz/contracts/dist/measurement-current-output-v1';
+import {CameraMeasurementWorkSnapshotSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 
 export function resolveMeasurementAnalyticsTlsOptions(
   env: NodeJS.ProcessEnv = process.env,
@@ -138,6 +140,26 @@ export class MeasurementConfigDeliveryService implements OnApplicationBootstrap,
     } catch {
       return null;
     }
+  }
+
+  async readIssuedProjection(tenantId:string,registryId:string,calibrationVersion:number,projectionSeq:number){
+    const row=await this.model.findOne({tenantId,registryId,calibrationVersion,projectionSeq}).lean<MeasurementConfigProjectionOutboxEntity | null>().exec();
+    const parsed=MeasurementConfigProjectionV2Schema.safeParse(row?.projection);
+    if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.registryId!==registryId||parsed.data.calibrationVersion!==calibrationVersion||parsed.data.projectionSeq!==projectionSeq)throw new Error('MEASUREMENT_ISSUED_PROJECTION_UNAVAILABLE');
+    return parsed.data;
+  }
+
+  async readCurrentOutput(input:unknown,projection:unknown) {
+    const snapshot=CameraMeasurementWorkSnapshotSchema.parse(input);
+    const tokenFile=process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    const internalToken=tokenFile?readFileSync(tokenFile,'utf8').trim():process.env.INTERNAL_SERVICE_TOKEN?.trim();
+    if(!internalToken)throw new Error('INTERNAL_SERVICE_TOKEN_REQUIRED');
+    const request=MeasurementCurrentOutputRequestSchema.parse({version:1,snapshot,projection,internalToken});
+    const parsed=MeasurementCurrentOutputResultSchema.parse(await firstValueFrom(this.getClient().send({cmd:MEASUREMENT_CURRENT_OUTPUT_COMMAND},request).pipe(timeout(5000))));
+    const data=parsed.data,expected=snapshot.data;
+    if(data.tenantId!==expected.tenantId||data.registryId!==expected.registryId||data.calibrationVersion!==expected.calibrationVersion||data.projectionSeq!==expected.projectionSeq||
+      JSON.stringify(data.bindings.map(row=>row.measurementBindingId).sort())!==JSON.stringify(expected.measurementBindingIds))throw new Error('MEASUREMENT_CURRENT_OUTPUT_SCOPE_MISMATCH');
+    return parsed;
   }
 
   private getClient() {

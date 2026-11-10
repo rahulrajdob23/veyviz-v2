@@ -1,4 +1,6 @@
 import {RuntimeConfigDeviceIdentitySource} from '../../services/runtime-config-device-identity.source';
+import {MeasurementConfigDeliveryService} from '../../services/measurement-config-delivery.service';
+import {measurementWorkCanonical} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   BadRequestException,
   ForbiddenException,
@@ -201,6 +203,7 @@ export class TopologyDomainService {
     private readonly siteOperatorFacts: SiteOperatorFactConfigurationService,
     private readonly taxonomyFences: TaxonomyFenceService = undefined!,
     @Optional() private readonly measurementWorkIdentity?:RuntimeConfigDeviceIdentitySource,
+    @Optional() private readonly measurementOutput?:MeasurementConfigDeliveryService,
   ) {}
 
   async agentsList(payload: AgentsListMessage) {
@@ -810,7 +813,7 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const registryId = this.requireRegistryId(payload.registryId);
-    if(payload.view!==undefined&&payload.view!=='assignments-v1')throw new BadRequestException('Invalid readiness view');
+    if(payload.view!==undefined&&payload.view!=='assignments-v1'&&payload.view!=='output-v1')throw new BadRequestException('Invalid readiness view');
     await this.sites.assertActiveCamera(registryId,tenantId);
     const {data:projection}=await this.drawingRevisions.readProjection(tenantId,registryId);
     if(!projection||!this.measurementWorkIdentity)throw new ServiceUnavailableException('Current readiness assignment configuration unavailable');
@@ -818,6 +821,23 @@ export class TopologyDomainService {
     const snapshot=await this.measurementWorkIdentity.loadMeasurementWorkSnapshot(tenantId,registryId,ids);
     if(snapshot.data.projectionSeq!==projection.projectionSeq||snapshot.data.calibrationVersion!==projection.calibrationVersion)
       throw new ServiceUnavailableException('Readiness configuration changed; refresh');
+    if(payload.view==='output-v1'){
+      if(!this.measurementOutput)throw new ServiceUnavailableException('Current measurement output unavailable');
+      let issued:Awaited<ReturnType<MeasurementConfigDeliveryService['readIssuedProjection']>>;
+      let result:Awaited<ReturnType<MeasurementConfigDeliveryService['readCurrentOutput']>>;
+      try{
+        issued=await this.measurementOutput.readIssuedProjection(tenantId,registryId,projection.calibrationVersion,projection.projectionSeq);
+        if(measurementWorkCanonical({...projection,projectedAt:issued.projectedAt})!==measurementWorkCanonical(issued))throw new Error('projection_changed');
+        result=await this.measurementOutput.readCurrentOutput(snapshot,issued);
+      }catch{throw new ServiceUnavailableException('Current measurement output unavailable');}
+      await this.sites.assertActiveCamera(registryId,tenantId);
+      const {data:afterProjection}=await this.drawingRevisions.readProjection(tenantId,registryId);
+      const after=await this.measurementWorkIdentity.loadMeasurementWorkSnapshot(tenantId,registryId,ids);
+      const afterIssued=await this.measurementOutput.readIssuedProjection(tenantId,registryId,projection.calibrationVersion,projection.projectionSeq);
+      if(!afterProjection||measurementWorkCanonical({...afterProjection,projectedAt:afterIssued.projectedAt})!==measurementWorkCanonical(afterIssued)||measurementWorkCanonical(afterIssued)!==measurementWorkCanonical(issued)||measurementWorkCanonical(after)!==measurementWorkCanonical(snapshot))throw new ServiceUnavailableException('Current measurement output changed; refresh');
+      if(result.data.bindings.some(binding=>binding.status==='observed'&&!after.data.assignments.some(member=>member.status==='active'&&member.measurementBindingIds.includes(binding.measurementBindingId)&&member.authority&&Date.parse(member.authority.fence.expiresAt)>Date.now())))throw new ServiceUnavailableException('Current measurement output changed; refresh');
+      return result;
+    }
     if(payload.view==='assignments-v1')return this.cameraCalibrationReadiness.getForCurrentAssignmentSnapshot(tenantId,registryId,snapshot);
     if(snapshot.data.legacyEligible === true)return this.cameraCalibrationReadiness.getForCamera(tenantId,registryId);
     return snapshot.data.hasRetainedMembership ? this.cameraCalibrationReadiness.getForManagedCamera(tenantId,registryId,snapshot) : this.cameraCalibrationReadiness.getForCamera(tenantId,registryId,true);

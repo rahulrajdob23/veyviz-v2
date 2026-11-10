@@ -43,7 +43,7 @@ MeasurementInboxSchema.index({tenantId:1,eventId:1},{unique:true,name:'measureme
 export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_state',{
   registryId:requiredString,geometryId:requiredString,measurementKind:requiredString,measurementBindingId:requiredString,
   bindingRevisionId:String,bindingHash:String,projectionSeq:Number,publisherId:String,sourceInstanceId:String,
-  sequence:Number,occurredAt:Number,analyticsEnabled:Boolean,observation:Object,counter:Object,
+  sequence:Number,occurredAt:Number,sourceEventId:String,sourcePayloadHash:String,analyticsEnabled:Boolean,observation:Object,counter:Object,
   discontinuous:Boolean,historyFence:{type:Number,default:0},assignmentId:String,workGeneration:Number,
   evaluationEvidence:Object,
 });

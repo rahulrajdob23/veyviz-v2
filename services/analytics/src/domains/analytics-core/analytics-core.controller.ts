@@ -2,6 +2,7 @@ import {ConfiguredActionMilestoneReadSchema} from '@veyviz/contracts/dist/config
 import {CAPTURE_CLOCK_COMMANDS,CaptureClockReceiptReadSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import { ConfiguredActionReadSchema, ConfiguredActionEffectReadSchema, ConfiguredActionDecisionReadSchema } from '@veyviz/contracts/dist/measurement-configured-action-v1';
 import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
+import {MEASUREMENT_CURRENT_OUTPUT_COMMAND,MeasurementCurrentOutputRequestSchema} from '@veyviz/contracts/dist/measurement-current-output-v1';
 import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
 import { BadRequestException, Controller, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
 import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
@@ -34,6 +35,14 @@ export class AnalyticsCoreController {
     @Optional() private readonly measurementConfiguration?:MeasurementConfigProjectionService,
     @Optional() private readonly measurementV2?:MeasurementV2Service,
     @Optional() private readonly exactCrossingIntake?:ExactCrossingMachineIntakeService) {}
+
+  @MessagePattern({cmd:MEASUREMENT_CURRENT_OUTPUT_COMMAND})
+  @UseFilters(HttpRpcExceptionFilter)
+  currentOutput(@Payload() input:unknown){
+    const payload=MeasurementCurrentOutputRequestSchema.parse(input);requireInternalServiceToken(payload,'analytics current output');
+    if(!this.measurementV2)throw new ServiceUnavailableException('Measurement owner unavailable');
+    return this.measurementV2.readCurrentOutput(payload);
+  }
 
   @MessagePattern({cmd:RULE_ACTIONABLE_PIN_COMMANDS.acquire})
   @UseFilters(HttpRpcExceptionFilter)

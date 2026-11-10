@@ -156,3 +156,15 @@ describe('assigned measurement response',()=>{
     }finally{if(prior===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=prior;if(priorFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=priorFile;}
   });
 });
+
+
+describe('current output internal owner command',()=>{
+ it('requires internal token and strict snapshot before calling the Analytics owner',async()=>{
+  const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='current-output-fixture';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  const result={data:{version:1,tenantId:'tenant',registryId:'camera',calibrationVersion:1,projectionSeq:2,bindings:[]}},owner={readCurrentOutput:jest.fn().mockResolvedValue(result)};
+  const controller=new AnalyticsCoreController({} as never,undefined,owner as never),snapshot={data:{tenantId:'tenant',registryId:'camera',measurementBindingIds:[],calibrationVersion:1,projectionSeq:2,complete:true,hasRetainedMembership:false,legacyEligible:true,assignments:[]}};
+  const request={version:1,snapshot,projection:{},internalToken:'current-output-fixture'};
+  try{await expect(controller.currentOutput(request)).resolves.toEqual(result);expect(()=>controller.currentOutput({...request,internalToken:'wrong'})).toThrow();expect(()=>controller.currentOutput({...request,actorId:'forged'})).toThrow();expect(owner.readCurrentOutput).toHaveBeenCalledTimes(1);}
+  finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+ });
+});

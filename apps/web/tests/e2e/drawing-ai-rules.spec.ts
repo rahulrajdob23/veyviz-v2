@@ -1434,6 +1434,17 @@ test('drawing tool shows published calibration when a stale draft also exists', 
   await page.getByRole('option', { name: 'Main Entry Camera' }).click();
 
   await expect(page.getByText('Published calibrationv6')).toBeVisible();
+  await expect(page.getByTestId('integration-step-callback')).toContainText('Acknowledged');
+  await expect(page.getByTestId('integration-step-read')).toContainText('Reported, not verified');
+  await page.getByTestId('integration-step-read').click();
+  await expect(page.getByTestId('integration-step-detail')).toContainText('Reported cursor: 81. Current application is not verified.');
+  await expect(page.getByTestId('integration-step-emit')).toContainText('Not verified');
+  await page.getByTestId('integration-step-emit').click();
+  await expect(page.getByTestId('integration-step-detail')).toContainText('A readiness report does not verify a committed output.');
+  await page.route(/\/web-api\/topology\/cameras\/camera-registry-1\/calibration-readiness\?view=output-v1$/,route=>route.fulfill({json:{data:{version:1,tenantId:process.env.E2E_DEFAULT_TENANT??'master',registryId:'camera-registry-1',calibrationVersion:6,projectionSeq:1,bindings:[{measurementBindingId:'queue',status:'observed',observedAt:'2026-07-06T07:56:51.770Z'}]}}}));
+  await expect(page.getByTestId('integration-step-emit')).toContainText('Output observed',{timeout:10000});
+  await page.getByTestId('integration-step-emit').click();
+  await expect(page.getByTestId('integration-step-detail')).toContainText('1 of 1 bindings have a committed output at the owner snapshot.');
   await expect(page.getByText('Calibration Version').locator('..').first()).toContainText(
     'v6 (Published)',
   );
@@ -1450,6 +1461,11 @@ test('drawing tool shows published calibration when a stale draft also exists', 
   );
   await expect(page.getByText('Draft only')).toHaveCount(0);
   await expect(page.getByText('No published calibration yet.')).toHaveCount(0);
+  await page.route(/\/web-api\/topology\/cameras\/camera-registry-1\/calibration-readiness$/,route=>route.fulfill({json:{data:{latest:{status:'ready',calibrationVersion:5,topologyCursor:'old-cursor'},latestForPublished:null,items:[]}}}));
+  await expect(page.getByTestId('integration-step-read')).toContainText('Waiting',{timeout:10000});
+  await page.getByTestId('integration-step-read').click();
+  await expect(page.getByTestId('integration-step-detail')).toContainText('Not reported');
+  await expect(page.getByTestId('integration-step-detail')).not.toContainText('old-cursor');
 });
 
 test('intent shortcut badges activate tools and line mode finishes after two points', async ({

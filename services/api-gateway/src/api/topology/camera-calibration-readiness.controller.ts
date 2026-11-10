@@ -53,7 +53,7 @@ export class CameraCalibrationReadinessController {
   @Get('cameras/:registryId/calibration-readiness')
   @Roles('admin', 'viewer')
   @RequirePermission('topology.polygons.read')
-  get(@Tenant() tenantId: string, @Param('registryId') registryId: string, @Query('view') view?:string) {
-    return this.readiness.get(tenantId, registryId,view);
+  get(@Tenant() tenantId: string, @Param('registryId') registryId: string, @Query('view') view?:string, @Req() request?: Request & {user: RequestUser}) {
+    return view==='output-v1'?this.readiness.get(tenantId, registryId,view,request?.user,request?.ip):this.readiness.get(tenantId, registryId,view);
   }
 }

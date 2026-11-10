@@ -64,6 +64,22 @@ describe('CameraCalibrationReadinessService gateway client', () => {
     expect(()=>service.get('tenant-a','registry','invented')).toThrow();
   });
 
+  it('rechecks camera authorization around the output owner read',async()=>{
+    const result={data:{version:1,tenantId:'tenant-a',registryId:'registry',calibrationVersion:1,projectionSeq:1,bindings:[{measurementBindingId:'queue',status:'observed',observedAt:'2026-01-01T00:00:00.000Z'}]}};
+    const send=jest.fn(()=>of(result));(createInternalTcpClient as jest.Mock).mockReturnValue({send});
+    const permissions={resolveAllowedCameraIds:jest.fn().mockResolvedValueOnce(['registry']).mockResolvedValueOnce([])};
+    const service=new CameraCalibrationReadinessService(undefined,permissions as never),user={sub:'operator',tenantId:'tenant-a',principalType:'user' as const,roles:[],permissions:[],raw:{}};
+    await expect(service.get('tenant-a','registry','output-v1',user)).rejects.toThrow('Current output unavailable');
+    expect(permissions.resolveAllowedCameraIds).toHaveBeenCalledTimes(2);expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('never reads current output for a foreign camera or a machine principal',async()=>{
+    const send=jest.fn();(createInternalTcpClient as jest.Mock).mockReturnValue({send});
+    const permissions={resolveAllowedCameraIds:jest.fn().mockResolvedValue([])};const service=new CameraCalibrationReadinessService(undefined,permissions as never);
+    const user={sub:'operator',tenantId:'tenant-a',principalType:'user' as const,roles:[],permissions:[],raw:{}};
+    await expect(service.get('tenant-a','registry','output-v1',user)).rejects.toThrow();
+    await expect(service.get('tenant-a','registry','output-v1',{...user,principalType:'client'})).rejects.toThrow();expect(send).not.toHaveBeenCalled();
+  });
+
   it('forwards readiness reads to topology service', async () => {
     const send = jest.fn().mockReturnValue(of({ data: { latest: null } }));
     (createInternalTcpClient as jest.Mock).mockReturnValue({ send });

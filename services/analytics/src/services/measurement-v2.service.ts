@@ -1,4 +1,5 @@
 import {RuleMilestoneV1Schema,RULE_MILESTONE_COMMAND} from '@veyviz/contracts/dist/rule-milestone-v1';
+import {MeasurementCurrentOutputRequestSchema,MeasurementCurrentOutputResultSchema} from '@veyviz/contracts/dist/measurement-current-output-v1';
 import { verifiedRuleCheckpoint } from './measurement-v2-rule-checkpoint';
 import { verifiedRuleEffects } from './measurement-v2-rule-effects';
 import { enrollConfiguredAction, sealConfiguredAction, configuredRuleBindingAdmitted, verifyConfiguredAction, verifyRetainedConfiguredAction } from './measurement-v2-configured-action';
@@ -12,7 +13,7 @@ import {MeasurementPlanControlInstallSchema,MeasurementPlanControlFenceSchema,Me
 import {readFileSync} from 'node:fs';
 import Redis from 'ioredis';
 import {resolveSecretEnvValue} from '@veyviz/shared/dist/config/secret-env';
-import {CanonicalCameraMeasurementFrameV2Schema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
+import {CanonicalCameraMeasurementFrameV2Schema,MeasurementConfigProjectionV2Schema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
 import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/shared/dist/domain/measurement-v2-flags';
 import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS,MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
 import {evaluateMeasurementRuleCondition,type MeasurementRuleEvidence} from './measurement-v2-evaluator';
@@ -429,6 +430,60 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       configuredEvaluationGate:this.configuredAuthority?'requires_current_issued_camera_proof':'issued_configured_evaluation_authority_unavailable',
       supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
   }
+  /** Read-only snapshot of an owner-committed current output under the supplied current work snapshot. */
+  async readCurrentOutput(input:unknown){
+    const request=MeasurementCurrentOutputRequestSchema.parse(input),snapshot=request.snapshot,scope=snapshot.data,session=await this.connection.startSession();
+    try{return await session.withTransaction(async()=>{
+      const tenant=await this.model('MeasurementWorkFence').findOne({kind:'tenant_control',tenantId:scope.tenantId}).session(session).lean();
+      const marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+      if(!tenant||tenant.purgedAt||tenant.state==='disabled'||tenant.state==='purged'||marker!==undefined&&marker!=='true'&&marker!=='false'||
+        marker==='true'&&(!tenant||tenant.state!=='enabled')||tenant&&tenant.state!=='enabled'&&tenant.state!=='legacy')throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      if(tenant?.state==='legacy'&&(tenant.fence!==undefined||tenant.authorityEventId!==undefined||tenant.payloadHash!==undefined))throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      let currentCommercial:MeasurementCommercialAuthority|undefined;
+      if(tenant?.state==='enabled'){
+        const control=MeasurementPlanControlFenceSchema.safeParse(tenant.fence),stamp=MeasurementCommercialAuthoritySchema.safeParse({version:1,planGeneration:tenant.planGeneration,authorityEventId:tenant.authorityEventId,payloadHash:tenant.payloadHash});
+        if(!control.success||!stamp.success||control.data.tenantId!==scope.tenantId||control.data.state!=='enabled'||control.data.planGeneration!==stamp.data.planGeneration||createHash('sha256').update(measurementWorkCanonical({version:1,authorityEventId:stamp.data.authorityEventId,expectedGeneration:stamp.data.planGeneration-1,fence:control.data})).digest('hex')!==stamp.data.payloadHash)throw new ServiceUnavailableException('measurement_current_output_unavailable');
+        currentCommercial=stamp.data;
+      }
+      const flags=readMeasurementV2Flags(process.env);
+      if(!isMeasurementV2EnabledForTenant(flags,scope.tenantId)||!(flags.ruleEngineMode==='active'||flags.countOnlyEnabled))throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      const row=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId:scope.tenantId,registryId:scope.registryId}).session(session).lean();
+      if(!row||row.activeAvailable===false||row.handoffRequired===true&&row.configHandoff?.phase!=='complete'||row.projectionSeq!==scope.projectionSeq||row.calibrationVersion!==scope.calibrationVersion)throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      const projected=MeasurementConfigProjectionV2Schema.safeParse(row.projection);
+      if(!projected.success)throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      const projection=projected.data,issued=MeasurementConfigProjectionV2Schema.safeParse(request.projection);
+      if(!issued.success||canonicalProjection(issued.data)!==canonicalProjection(projection))throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      if(createHash('sha256').update(canonicalProjection(projection)).digest('hex')!==row.payloadHash)throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      if(projection.tenantId!==scope.tenantId||projection.registryId!==scope.registryId||projection.projectionSeq!==scope.projectionSeq||projection.calibrationVersion!==scope.calibrationVersion)throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      const enabled=projection.bindings.filter(binding=>binding.enabled).map(binding=>binding.measurementBindingId).sort();
+      if(measurementWorkCanonical(enabled)!==measurementWorkCanonical(scope.measurementBindingIds))throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      const workRows=await this.model('MeasurementWorkFence').find({kind:'binding',tenantId:scope.tenantId,registryId:scope.registryId,measurementBindingId:{$in:scope.measurementBindingIds}}).limit(257).maxTimeMS(3000).session(session).lean();
+      const currentFilters=projection.bindings.filter(binding=>binding.enabled).map(binding=>({measurementBindingId:binding.measurementBindingId,geometryId:binding.geometryId,measurementKind:binding.measurementKind}));
+      const currentRows=currentFilters.length?await this.model('MeasurementCurrentState').find({tenantId:scope.tenantId,registryId:scope.registryId,$or:currentFilters}).limit(257).maxTimeMS(3000).session(session).lean():[];
+      if(workRows.length>256||currentRows.length>256)throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      const eventIds=[...new Set(currentRows.flatMap(current=>typeof current.sourceEventId==='string'?[current.sourceEventId]:[]))];
+      const inboxRows=eventIds.length?await this.model('MeasurementInbox').find({tenantId:scope.tenantId,eventId:{$in:eventIds}}).limit(257).maxTimeMS(3000).session(session).lean():[];
+      if(inboxRows.length>256)throw new ServiceUnavailableException('measurement_current_output_unavailable');
+      const bindings: Array<{measurementBindingId:string;status:'observed';observedAt:string}|{measurementBindingId:string;status:'unavailable'}>=[];
+      for(const id of scope.measurementBindingIds){
+        const unavailable={measurementBindingId:id,status:'unavailable' as const};
+        const member=scope.assignments.find(a=>a.measurementBindingIds.includes(id));
+        const binding=projection.bindings.find(b=>b.measurementBindingId===id&&b.enabled&&b.currentAnalyticsEnabled);
+        if(!binding||member?.status!=='active'||member.pendingWriterAck||!member.authority||Date.parse(member.authority.fence.expiresAt)<=Date.now()){bindings.push(unavailable);continue;}
+        const authority=member.authority,works=workRows.filter(row=>row.measurementBindingId===id),work=works.length===1?works[0]:undefined;
+        const parsed=MeasurementWorkFenceSchema.safeParse(work&&Object.fromEntries(Object.keys(authority.fence).map(key=>[key,work[key]])));
+        if(!parsed.success||work.authorityEventId!==authority.authorityEventId||measurementWorkCanonical(parsed.data)!==measurementWorkCanonical(authority.fence)||measurementWorkCanonical(work.commercialAuthority??null)!==measurementWorkCanonical(currentCommercial??null)){bindings.push(unavailable);continue;}
+        const matches=currentRows.filter(row=>row.measurementBindingId===id&&row.geometryId===binding.geometryId&&row.measurementKind===binding.measurementKind),current=matches.length===1?matches[0]:undefined;
+        if(!current||current.projectionSeq!==scope.projectionSeq||current.bindingRevisionId!==binding.bindingRevisionId||current.bindingHash!==binding.bindingHash||current.assignmentId!==authority.fence.assignmentId||current.workGeneration!==authority.fence.workGeneration||current.publisherId!==authority.fence.publisherId||current.sourceInstanceId!==authority.fence.sourceInstanceId||current.analyticsEnabled!==true||typeof current.sourceEventId!=='string'||typeof current.sourcePayloadHash!=='string'){bindings.push(unavailable);continue;}
+        const receipts=inboxRows.filter(row=>row.eventId===current.sourceEventId&&row.payloadHash===current.sourcePayloadHash&&row.publisherId===authority.fence.publisherId),inbox=receipts.length===1?receipts[0]:undefined;
+        const frame=CanonicalCameraMeasurementFrameV2Schema.safeParse(inbox?.frame);
+        const outcomes=Array.isArray(inbox?.bindingOutcomes)?inbox.bindingOutcomes.filter((o:{measurementBindingId?:string})=>o.measurementBindingId===id):[];
+        if(!inbox||inbox.outcome?.result!=='accepted'||!frame.success||frame.data.eventId!==current.sourceEventId||inbox.outcome.eventId!==current.sourceEventId||frame.data.registryId!==scope.registryId||frame.data.calibrationVersion!==scope.calibrationVersion||frame.data.projectionSeq!==scope.projectionSeq||frame.data.sourceInstanceId!==authority.fence.sourceInstanceId||frame.data.sequence!==current.sequence||Date.parse(frame.data.occurredAt)!==current.occurredAt||!frame.data.observations.some(observation=>observation.measurementBindingId===id&&observation.geometryId===binding.geometryId&&observation.measurementKind===binding.measurementKind&&observation.bindingRevisionId===binding.bindingRevisionId&&observation.bindingHash===binding.bindingHash)||measurementPayloadHash({tenantId:scope.tenantId,publisherId:authority.fence.publisherId,body:frame.data})!==current.sourcePayloadHash||outcomes.length!==1||outcomes[0].status!=='current_applied'||outcomes[0].workGeneration!==authority.fence.workGeneration||!(inbox.acceptedAt instanceof Date)||!Number.isFinite(inbox.acceptedAt.getTime())){bindings.push(unavailable);continue;}
+        bindings.push({measurementBindingId:id,status:'observed',observedAt:inbox.acceptedAt.toISOString()});
+      }
+      return MeasurementCurrentOutputResultSchema.parse({data:{version:1,tenantId:scope.tenantId,registryId:scope.registryId,calibrationVersion:scope.calibrationVersion,projectionSeq:scope.projectionSeq,bindings}});
+    },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});}finally{await session.endSession();}
+  }
   /** Read only explicit camera scopes; alert-rule switches never suppress measurement bindings. */
   async readCurrentAnalytics(tenantId:string,registryIds:readonly string[],now=Date.now()):Promise<MeasurementAnalyticsReading[]> {
     return this.readAnalytics(tenantId,registryIds,now,false);
@@ -809,8 +864,9 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               const update:any={$inc:{historyFence:1},$setOnInsert:filter};
               if(fresh){
                 freshBindings.add(binding.measurementBindingId);
-                update.$set={bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,projectionSeq:p.projectionSeq,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,analyticsEnabled:binding.currentAnalyticsEnabled,discontinuous,...(assignment?{assignmentId:assignment.assignmentId,workGeneration:assignment.workGeneration}:{}),...(counter?{counter}:{})};
+                update.$set={bindingRevisionId:binding.bindingRevisionId,bindingHash:binding.bindingHash,projectionSeq:p.projectionSeq,publisherId,sourceInstanceId:frame.sourceInstanceId,sequence:frame.sequence,occurredAt:at,...(assignment?{sourceEventId:eventId,sourcePayloadHash:payloadHash}:{}),analyticsEnabled:binding.currentAnalyticsEnabled,discontinuous,...(assignment?{assignmentId:assignment.assignmentId,workGeneration:assignment.workGeneration}:{}),...(counter?{counter}:{})};
                 if(binding.currentAnalyticsEnabled)update.$set.observation=observation;else update.$unset={observation:1};
+                if(!assignment)update.$unset={...update.$unset,sourceEventId:1,sourcePayloadHash:1};
                 if(configured&&assignment){
                   const work=workRows.find(row=>row.measurementBindingId===binding.measurementBindingId);
                   update.$set.evaluationEvidence={observation,calibrationVersion:p.calibrationVersion,workFence:assignment,

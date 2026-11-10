@@ -1018,3 +1018,29 @@ describe('owner-proven legacy readiness',()=>{
     }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
   });
 });
+
+
+describe('owner-snapshot current output',()=>{
+ it('ignores only the rebuilt timestamp while joining the same issued projection and current snapshot',async()=>{
+  const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='snapshot-test';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  try{
+   const service=Object.create(TopologyDomainService.prototype) as TopologyDomainService;
+   const projection={bindings:[],projectionSeq:1,calibrationVersion:1,projectedAt:'2026-01-02T00:00:00.000Z'},issued={...projection,projectedAt:'2026-01-01T00:00:00.000Z'};
+   const snapshot={data:{projectionSeq:1,calibrationVersion:1,assignments:[]}},output={data:{bindings:[]}};
+   const readProjection=jest.fn().mockResolvedValueOnce({data:projection}).mockResolvedValueOnce({data:{...projection,projectedAt:'2026-01-03T00:00:00.000Z'}});
+   Object.assign(service,{sites:{assertActiveCamera:jest.fn()},drawingRevisions:{readProjection},measurementWorkIdentity:{loadMeasurementWorkSnapshot:jest.fn().mockResolvedValue(snapshot)},measurementOutput:{readIssuedProjection:jest.fn().mockResolvedValue(issued),readCurrentOutput:jest.fn().mockResolvedValue(output)}});
+   await expect(service.cameraCalibrationReadinessGet({tenantId:'tenant',registryId:'camera',view:'output-v1',internalToken:'snapshot-test'})).resolves.toEqual(output);
+  }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+ });
+ it('withholds an observed output when the work snapshot changes during the read',async()=>{
+  const old=process.env.INTERNAL_SERVICE_TOKEN,oldFile=process.env.INTERNAL_SERVICE_TOKEN_FILE;process.env.INTERNAL_SERVICE_TOKEN='snapshot-test';delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+  try{
+   const service=Object.create(TopologyDomainService.prototype) as TopologyDomainService;
+   const projection={bindings:[],projectionSeq:1,calibrationVersion:1},issued={...projection,projectedAt:'2026-01-01T00:00:00.000Z'},first={data:{projectionSeq:1,calibrationVersion:1,assignments:[]}},second={data:{projectionSeq:2,calibrationVersion:1,assignments:[]}};
+   const load=jest.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second),read=jest.fn().mockResolvedValue({data:{bindings:[]}});
+   Object.assign(service,{sites:{assertActiveCamera:jest.fn()},drawingRevisions:{readProjection:jest.fn().mockResolvedValue({data:projection})},measurementWorkIdentity:{loadMeasurementWorkSnapshot:load},measurementOutput:{readIssuedProjection:jest.fn().mockResolvedValue(issued),readCurrentOutput:read}});
+   await expect(service.cameraCalibrationReadinessGet({tenantId:'tenant',registryId:'camera',view:'output-v1',internalToken:'snapshot-test'})).rejects.toThrow('changed; refresh');
+   expect(read).toHaveBeenCalledWith(first,issued);expect(load).toHaveBeenCalledTimes(2);
+  }finally{if(old===undefined)delete process.env.INTERNAL_SERVICE_TOKEN;else process.env.INTERNAL_SERVICE_TOKEN=old;if(oldFile===undefined)delete process.env.INTERNAL_SERVICE_TOKEN_FILE;else process.env.INTERNAL_SERVICE_TOKEN_FILE=oldFile;}
+ });
+});

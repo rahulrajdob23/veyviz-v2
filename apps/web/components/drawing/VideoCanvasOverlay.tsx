@@ -52,6 +52,7 @@ import {
   getAiRuleCriteria,
   getCameraCalibration,
   getCameraCalibrationReadiness,
+  getCameraCurrentOutput,
   publishCameraCalibration,
   saveCameraCalibrationDraft,
   readPendingCameraPublication,
@@ -512,9 +513,15 @@ const DEFAULT_UI_TEXT = {
   chainReportReady: 'Alerts, analytics, ledger, and reports can share provenance.',
   integrationStepPublish: 'Hub publishes calibration',
   integrationStepRead: 'AI reads topology sync',
+  integrationCursorReported: 'Reported, not verified',
+  integrationCursorReportedDetail: 'Reported cursor: {cursor}. Current application is not verified.',
   integrationStepValidate: 'AI validates rules',
   integrationStepCallback: 'AI reports readiness status',
   integrationStepEmit: 'AI emits events back to Hub',
+  integrationOutputUnverified: 'Not verified',
+  integrationOutputEvidenceUnavailable: 'A readiness report does not verify a committed output.',
+  integrationOutputObserved: 'Output observed',
+  integrationOutputObservedDetail: '{observed} of {total} bindings have a committed output at the owner snapshot.',
   integrationStatusIndicatorLabel:
     '{label}: {status}. Status indicator; select to inspect details.',
   intentCountZone: 'Count Zone',
@@ -1249,6 +1256,7 @@ export default function VideoCanvasOverlay() {
   const [capturingFrame, setCapturingFrame] = useState(false);
   const [calibrationReadiness, setCalibrationReadiness] =
     useState<CameraCalibrationReadinessState | null>(null);
+  const [currentOutput,setCurrentOutput]=useState<{scope:string;data:Awaited<ReturnType<typeof getCameraCurrentOutput>>}|null>(null);
   const [loadingCalibrationReadiness, setLoadingCalibrationReadiness] = useState(false);
   const [operationsAreas, setOperationsAreas] = useState<OperationsArea[]>([]);
   const [operationsRules, setOperationsRules] = useState<OperationsRule[]>([]);
@@ -1569,6 +1577,8 @@ export default function VideoCanvasOverlay() {
     calibrationPublished?.audit.publishedAt ??
     calibrationPublished?.audit.updatedAt ??
     calibrationDraft?.audit.updatedAt;
+  const visibleOutput=currentOutput?.scope===scope&&currentOutput.data.registryId===calibrationRegistryId&&currentOutput.data.tenantId===session?.tenant&&currentOutput.data.calibrationVersion===calibrationVersion?currentOutput.data:null;
+  const observedOutputCount=visibleOutput?.bindings.filter(binding=>binding.status==='observed').length??0;
   const activeReadiness = pickCameraCalibrationReadiness({
     data: {
       ...calibrationReadiness?.data,
@@ -1833,9 +1843,8 @@ export default function VideoCanvasOverlay() {
   const downstreamImpactSummary = calibrationVersion
     ? formatCanvasText(UI_TEXT.publishedCalibrationSummary, { version: calibrationVersion })
     : UI_TEXT.noPublishedCalibration;
-  const latestTopologyCursor =
-    calibrationReadiness?.data?.latestForPublished?.topologyCursor ??
-    calibrationReadiness?.data?.latest?.topologyCursor;
+  const latestTopologyCursor = calibrationVersion != null && calibrationReadiness?.data?.latestForPublished?.calibrationVersion === calibrationVersion
+    ? calibrationReadiness.data.latestForPublished.topologyCursor : undefined;
   const readinessTone: OperationalTone =
     activeReadiness?.status === 'ready'
       ? 'ready'
@@ -2059,9 +2068,9 @@ export default function VideoCanvasOverlay() {
       {
         key: 'read',
         label: UI_TEXT.integrationStepRead,
-        status: latestTopologyCursor ? UI_TEXT.tracked : UI_TEXT.waiting,
-        detail: latestTopologyCursor ?? UI_TEXT.notReported,
-        tone: latestTopologyCursor ? 'ready' : 'waiting',
+        status: latestTopologyCursor ? UI_TEXT.integrationCursorReported : UI_TEXT.waiting,
+        detail: latestTopologyCursor ? formatCanvasText(UI_TEXT.integrationCursorReportedDetail,{cursor:latestTopologyCursor}) : UI_TEXT.notReported,
+        tone: latestTopologyCursor ? 'neutral' : 'waiting',
       },
       {
         key: 'validate',
@@ -2080,23 +2089,16 @@ export default function VideoCanvasOverlay() {
       {
         key: 'emit',
         label: UI_TEXT.integrationStepEmit,
-        status:
-          activeReadiness?.status === 'ready'
-            ? UI_TEXT.ready
-            : activeReadiness?.status === 'blocked' || activeReadiness?.status === 'error'
-              ? UI_TEXT.blocked
-              : activeReadiness?.status === 'stale'
-                ? UI_TEXT.stale
-                : UI_TEXT.awaitingAi,
-        detail:
-          formatCalibrationTimestamp(activeReadiness?.checkedAt ?? activeReadiness?.receivedAt) ??
-          UI_TEXT.notRunYet,
-        tone: activeReadiness ? readinessTone : 'waiting',
+        status: observedOutputCount ? UI_TEXT.integrationOutputObserved : UI_TEXT.integrationOutputUnverified,
+        detail: observedOutputCount && visibleOutput ? formatCanvasText(UI_TEXT.integrationOutputObservedDetail,{observed:observedOutputCount,total:visibleOutput.bindings.length}) : UI_TEXT.integrationOutputEvidenceUnavailable,
+        tone: 'neutral',
       },
     ],
     [
       UI_TEXT,
       activeReadiness,
+      observedOutputCount,
+      visibleOutput,
       aiServiceAcknowledgement,
       calibrationVersion,
       latestTopologyCursor,
@@ -2579,6 +2581,21 @@ export default function VideoCanvasOverlay() {
       document.removeEventListener('click', warnBeforeNavigation, true);
     };
   }, [UI_TEXT.unsavedChangesConfirm, calibrationDirty]);
+
+  useEffect(()=>{
+    setCurrentOutput(null);
+    const tenant=session?.tenant?.trim(),version=calibrationPublished?.calibrationVersion;
+    if(!scope||!tenant||!calibrationRegistryId||!version||sourceType!=='camera')return;
+    let cancelled=false,timer:number|undefined;
+    const refresh=async()=>{
+      if(!pwaCurrent())return;
+      try{const data=await getCameraCurrentOutput(calibrationRegistryId,tenant,version,{scope,signal:pwaLifetime.controller.signal});
+        if(!cancelled&&pwaCurrent())setCurrentOutput({scope,data});}
+      catch{if(!cancelled&&pwaCurrent())setCurrentOutput(null);}
+      finally{if(!cancelled&&pwaCurrent())timer=window.setTimeout(refresh,5000);}
+    };
+    void refresh();return()=>{cancelled=true;window.clearTimeout(timer);};
+  },[scope,session?.tenant,calibrationRegistryId,calibrationPublished?.calibrationVersion,sourceType,pwaCurrent,pwaLifetime]);
 
   useEffect(() => {
     if (!scope || !calibrationRegistryId || sourceType !== 'camera') {
