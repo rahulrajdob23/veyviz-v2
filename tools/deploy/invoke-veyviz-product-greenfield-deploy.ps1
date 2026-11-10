@@ -144,6 +144,9 @@ param(
   # Retain exactly two authenticated derived origins during an ordinary full Builds run.
   [string]$RetainedDerivedSupportPath = '',
   [string]$RetainedDerivedSupportSha256 = '',
+  # Initial signing imports qualified native origins; it never submits image builds.
+  [string]$InitialSigningOriginsPath = '',
+  [string]$InitialSigningOriginsSha256 = '',
   # Staging's focused release path does not require per-image signing. The build digest and
   # source provenance gates remain mandatory; this switch only skips the expensive signing,
   # SBOM-attestation and verification fan-out and the matching Runtime assertion.
@@ -525,10 +528,23 @@ $selectedPhases = if ($Phase -contains 'All') {
 }
 
 if ($Phase -contains 'Signing') {
-  if (@($Phase).Count -ne 1 -or -not $SigningContinuationPath) { throw 'Signing is continuation-only and must be selected alone.' }
+  if (@($Phase).Count -ne 1 -or (-not $SigningContinuationPath -and -not $InitialSigningOriginsPath)) { throw 'Signing is continuation-only and must be selected alone.' }
   $selectedPhases = @('Signing')
 }
 $selectedPhases = @($selectedPhases)
+if ($InitialSigningOriginsPath -or $InitialSigningOriginsSha256) {
+  if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -cne 'Signing' -or
+      $EnvironmentName -cne 'veyviz-staging' -or $project -cne 'veyviz-staging' -or $region -cne 'asia-south1' -or
+      $cluster -cne 'veyviz-staging-gke-asia-south1' -or $namespace -cne 'veyviz-staging' -or $release -cne 'veyviz-staging' -or
+      -not $InitialSigningOriginsPath -or $InitialSigningOriginsSha256 -cnotmatch '^[a-f0-9]{64}$' -or
+      $SigningContinuationPath -or $SigningContinuationSha256 -or $SigningAttemptId -or $SkipImageSigning -or $IncrementalBuilds -or $ExpectedBuildImages -or $UseGitArchiveSource -or
+      $DerivedSupportImages -or $DerivedSupportBaselinePath -or $DerivedSupportBaselineSha256 -or
+      $RetainedDerivedSupportPath -or $RetainedDerivedSupportSha256 -or $RuntimeIterationPath -or $RuntimeIterationSha256 -or
+      $RuntimeRetainedClosurePath -or $RuntimeRetainedClosureSha256 -or $SigningRetainedProofIndexPath -or $SigningRetainedProofIndexSha256 -or $ReviewedRuntimeCustodyPath -or $ReviewedRuntimeCustodySha256 -or $PreserveAdminRuntime -or
+      $AllowOrchestratorOnlyResume -or $AllowInfrastructureOnlyResume -or $RuntimeValuesPath) {
+    throw 'Initial native origins require Signing alone on staging, a pinned packet and the complete ordinary signing path.'
+  }
+}
 if ($RuntimeIterationPath -or $RuntimeIterationSha256) {
   if (@($selectedPhases).Count -ne 1 -or $selectedPhases[0] -cne 'Runtime' -or
       -not $SkipImageSigning -or -not $PreserveAdminRuntime -or -not $ReviewedRuntimeCustodyPath -or
@@ -743,6 +759,7 @@ $externalBuildPath = Join-Path $artifactDir 'cloudbuild-external.json'
 $externalEvidencePath = Join-Path $artifactDir 'external-image-evidence.json'
 $retainedDerivedSelectionPath = Join-Path $artifactDir 'external-image-evidence-selection.json'
 $script:retainedDerivedSelectionPin = $null
+$initialSigningSelectionRelativePath = 'initial-signing-inputs/initial-signing-selection.json'
 $script:runtimeImageSelectionAuthorityPin = $null
 $signingManifestPath = Join-Path $artifactDir 'image-signing-manifest.json'
 $runtimeSignedManifestPath = $signingManifestPath
@@ -1046,14 +1063,24 @@ function Get-ReleaseConfigSnapshot {
   foreach ($relative in @('cloudbuild.web-preflight.yaml','cloudbuild.manifest-preflight.yaml','cloudbuild.tailscale-derived.yaml','docker\tailscale-operator\Dockerfile','docker\tailscale-proxy\Dockerfile')) {
     $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
   }
+  # Linux hides these consumed lockfiles from the ordinary recursive listing.
+  foreach ($relative in @('deploy/terraform/bootstrap-project/.terraform.lock.hcl', 'deploy/terraform/bootstrap-state/.terraform.lock.hcl', 'deploy/terraform/envs/prod/.terraform.lock.hcl')) {
+    $paths.Add((Resolve-Path -LiteralPath (Join-Path $repoRoot $relative)).Path)
+  }
   foreach ($root in @((Join-Path $repoRoot 'deploy\terraform\bootstrap-project'), (Join-Path $repoRoot 'deploy\terraform\bootstrap-state'), (Join-Path $repoRoot 'deploy\terraform\modules'), $terraformDir, (Join-Path $repoRoot 'deploy\helm\veyviz-hub'), $tailscaleChartPath)) {
     foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
-        $_.Extension -in @('.tf', '.hcl', '.yaml', '.yml')
+        $_.Extension -in @('.tf', '.hcl', '.yaml', '.yml') -and $_.FullName -notmatch '[/\\]\.terraform[/\\]'
       }) {
       $paths.Add($file.FullName)
     }
   }
-  $entries = @($paths | Sort-Object -Unique | ForEach-Object {
+  # Helm .Files assets are consumed configuration even when their extension is not YAML.
+  $chartFilesRoot = Join-Path $repoRoot 'deploy\helm\veyviz-hub\files'
+  if (Test-Path -LiteralPath $chartFilesRoot -PathType Container) {
+    foreach ($file in Get-ChildItem -LiteralPath $chartFilesRoot -Recurse -File) { $paths.Add($file.FullName) }
+  }
+  $seenPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+  $entries = @($paths | Where-Object { $seenPaths.Add($_) } | ForEach-Object {
       [pscustomobject]@{
         path = if ($_.StartsWith($repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
           $_.Substring($repoRoot.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, '/')
@@ -1075,6 +1102,10 @@ function Get-ReleaseConfigSnapshot {
     if ($RuntimeRetainedClosurePath) { $entries += [pscustomobject]@{ path = 'reviewed-runtime-retained38-checker'; sha256 = Get-Sha256Digest (Join-Path $repoRoot 'tools\deploy\assert-retained-runtime38.mjs') } }
     $entries += [pscustomobject]@{ path = 'preserve-admin-runtime'; sha256 = Get-TextSha256Digest ([string]$PreserveAdminRuntime.IsPresent) }
   }
+  # Sort physical and synthetic logical entries together, independent of host culture.
+  $ordered = [System.Collections.Generic.SortedDictionary[string, object]]::new([StringComparer]::Ordinal)
+  foreach ($entry in $entries) { $ordered.Add($entry.path, $entry) }
+  $entries = @($ordered.Values)
   $canonical = @($entries | ForEach-Object { "$($_.path)=$($_.sha256)" }) -join "`n"
   return [pscustomobject]@{ digest = Get-TextSha256Digest -Value $canonical; files = $entries }
 }
@@ -1269,7 +1300,7 @@ function Invoke-RemoteManifestPreflight {
 }
 
 function Assert-CurrentCloudBuildPublishedSource {
-  param([string]$Commit, [string[]]$DeploymentPhases = @())
+  param([string]$Commit, [string[]]$DeploymentPhases = @(), [switch]$InitialSigning)
   if ([IO.Path]::DirectorySeparatorChar -ne '/' -or $project -cne 'veyviz-staging' -or
       $region -cne 'asia-south1' -or $env:PROJECT_ID -cne 'veyviz-staging' -or
       $env:BUILD_ID -cnotmatch '^[a-f0-9-]{36}$') { throw 'Exact staging Cloud Build source boundary required.' }
@@ -1278,7 +1309,8 @@ function Assert-CurrentCloudBuildPublishedSource {
   $repository = 'projects/veyviz-staging/locations/asia-south1/connections/veyviz-staging-repo/repositories/veyviz-mobile-app-v2'
   $deploymentOnly = @($DeploymentPhases).Count -gt 0 -and
     @($DeploymentPhases | Where-Object { $_ -notin @('Foundation', 'Runtime') }).Count -eq 0
-  $account = if ($deploymentOnly) { 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com' }
+  $initialSigningOnly = $InitialSigning -and @($DeploymentPhases).Count -eq 1 -and $DeploymentPhases[0] -ceq 'Signing'
+  $account = if ($deploymentOnly -or $initialSigningOnly) { 'projects/veyviz-staging/serviceAccounts/staging-admin-55@veyviz-staging.iam.gserviceaccount.com' }
     else { 'projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com' }
   $buildName = "projects/687844045024/locations/asia-south1/builds/$($env:BUILD_ID)"
   if ($metadata.id -cne $env:BUILD_ID -or $metadata.name -cne $buildName -or
@@ -1289,7 +1321,7 @@ function Assert-CurrentCloudBuildPublishedSource {
   }
 }
 function Get-SourceProvenance {
-  param([switch]$RequirePushed)
+  param([switch]$RequirePushed, [switch]$InitialSigning)
   if ($preview) {
     return [pscustomobject]@{
       commit = '<HEAD>'; branch = '<current-branch>'; remote = $DeclaredSourceRemote
@@ -1322,7 +1354,7 @@ function Get-SourceProvenance {
       throw "Builds requires the current branch to track the declared remote $DeclaredSourceRemote."
     }
     if ([IO.Path]::DirectorySeparatorChar -eq '/' -and $env:BUILD_ID) {
-      Assert-CurrentCloudBuildPublishedSource -Commit $commit -DeploymentPhases $Phase
+      Assert-CurrentCloudBuildPublishedSource -Commit $commit -DeploymentPhases $Phase -InitialSigning:$InitialSigning
     } else {
       Invoke-NativeCommand -Stage 'SourceProvenance' -FilePath 'git' -Arguments @(
         '-C', $repoRoot, 'fetch', '--quiet', '--prune', $DeclaredSourceRemote
@@ -1556,6 +1588,7 @@ function Assert-OrchestratorOnlyResume {
 }
 
 function Initialize-ReleaseRun {
+  param([switch]$InitialSigning)
   $currentSource = Get-SourceProvenance
   $currentConfig = Get-ReleaseConfigSnapshot
   $script:sourceProvenance = $currentSource
@@ -1563,6 +1596,7 @@ function Initialize-ReleaseRun {
   $script:releaseConfigSnapshot = $currentConfig
   if ($preview) { return }
   if (Test-Path -LiteralPath $runManifestPath) {
+    if ($InitialSigning) { throw 'Initial signing requires a fresh RunId; reconcile existing submissions through the existing continuation path.' }
     $existing = Get-Content -LiteralPath $runManifestPath -Raw | ConvertFrom-Json
     Restore-RetainedDerivedSelection -Existing $existing
     if ($RuntimeIterationPath) {
@@ -2418,6 +2452,10 @@ function Restore-RetainedDerivedSelection {
   }
   $anchor = $Existing.PSObject.Properties['externalEvidenceSelection']
   $script:retainedDerivedSelectionPin = if ($anchor) { $anchor.Value } else { $null }
+  if ($script:retainedDerivedSelectionPin -and $script:retainedDerivedSelectionPin.path -ceq 'initial-signing-inputs/initial-signing-selection.json') {
+    Restore-InitialSigningOriginsSelection -Existing $Existing
+    return
+  }
   $record = @($Existing.artifacts | Where-Object { $_.path -ceq 'external-image-evidence-selection.json' })
   if (-not (Test-Path -LiteralPath $selectionPath)) { if ($record.Count -or $script:retainedDerivedSelectionPin) { throw 'Retained derived selection is missing.' }; return }
   if (($SkipImageSigning -and -not $RuntimeIterationPath) -or -not $script:retainedDerivedSelectionPin -or $script:retainedDerivedSelectionPin.path -cne 'external-image-evidence-selection.json' -or
@@ -2433,6 +2471,53 @@ function Restore-RetainedDerivedSelection {
     '--max-old-space-size=128',(Join-Path $repoRoot 'tools\deploy\merge-derived-support-evidence.mjs'),'--check-selection',$selectionPath
   )
   $script:externalEvidencePath = $selection.effectiveEvidence.path
+}
+
+function Restore-InitialSigningOriginsSelection {
+  param($Existing)
+  $selectionPath = Join-Path $artifactDir $initialSigningSelectionRelativePath
+  $records = @($Existing.artifacts | Where-Object { $_.path -ceq $initialSigningSelectionRelativePath })
+  if ($SkipImageSigning -or $RuntimeIterationPath -or $records.Count -ne 1 -or
+      $records[0].sha256 -cne $script:retainedDerivedSelectionPin.sha256 -or
+      (Get-Sha256Digest $selectionPath) -cne $script:retainedDerivedSelectionPin.sha256) {
+    throw 'Initial signing selection custody changed or signing was bypassed.'
+  }
+  $selection = Get-Content -LiteralPath $selectionPath -Raw | ConvertFrom-Json
+  if ($selection.kind -cne 'initial-signing-origins-v1' -or $selection.runId -cne $RunId -or
+      $selection.project -cne $project -or $selection.region -cne $region -or $selection.registry -cne $registry -or
+      $selection.sourceRevision -cne $Existing.source.commit -or $selection.releaseConfigDigest -cne $Existing.config.digest) {
+    throw 'Initial signing selection RunId, target or executor binding changed.'
+  }
+  $directory = Join-Path $artifactDir 'initial-signing-inputs'
+  foreach ($item in @(@('firstPartyBuild','cloudbuild-first-party.json'),@('externalBuild','cloudbuild-external.json'),@('mirroredEvidence','external-image-evidence.json'),@('effectiveEvidence','external-image-evidence-derived.json'))) {
+    if ($selection.($item[0]).path -cne (Join-Path $directory $item[1])) { throw 'Initial signing selection input path changed.' }
+  }
+  Invoke-NativeCommand -Stage 'Signing' -FilePath 'node' -Arguments @(
+    '--max-old-space-size=256',(Join-Path $repoRoot 'tools/deploy/merge-derived-support-evidence.mjs'),'--check-selection',$selectionPath)
+  $script:firstPartyBuildPath = $selection.firstPartyBuild.path
+  $script:externalBuildPath = $selection.externalBuild.path
+  $script:externalEvidencePath = $selection.effectiveEvidence.path
+  if ($selection.fallbackSourceRevision -cnotmatch '^[a-f0-9]{40}$') { throw 'Initial signing selection native fallback source is missing.' }
+  $script:initialSigningFallbackSourceRevision = $selection.fallbackSourceRevision
+}
+
+function Initialize-InitialSigningOrigins {
+  $directory = Join-Path $artifactDir 'initial-signing-inputs'
+  $arguments = @('--max-old-space-size=256',(Join-Path $repoRoot 'tools/deploy/merge-derived-support-evidence.mjs'),
+    '--initial-signing',$InitialSigningOriginsPath,'--executor-source',$script:sourceProvenance.commit,
+    '--executor-config',$script:releaseConfigSnapshot.digest,'--out-dir',$directory)
+  if ($preview) { Write-PlannedCommand -Stage 'Signing' -FilePath 'node' -Arguments $arguments; return }
+  Assert-Artifact -Path $InitialSigningOriginsPath -Description 'initial signing native origin admission'
+  if ((Get-SigningContinuationHash $InitialSigningOriginsPath) -cne $InitialSigningOriginsSha256) { throw 'Initial signing admission pin changed.' }
+  if (Test-Path -LiteralPath $directory) { throw 'Initial signing inputs require a fresh immutable directory.' }
+  $script:sourceProvenance = Get-SourceProvenance -RequirePushed -InitialSigning
+  $script:executorProvenance = $script:sourceProvenance
+  $result = Get-NativeValue -Stage 'Signing' -FilePath 'node' -Arguments $arguments | ConvertFrom-Json
+  if ($result.selection -cne (Join-Path $directory 'initial-signing-selection.json')) { throw 'Initial signing validator returned an unexpected selection path.' }
+  $script:retainedDerivedSelectionPin = [ordered]@{path=$initialSigningSelectionRelativePath;sha256=Get-Sha256Digest $result.selection}
+  Update-ReleaseRunManifest
+  $existing = Get-Content -LiteralPath $runManifestPath -Raw | ConvertFrom-Json
+  Restore-InitialSigningOriginsSelection -Existing $existing
 }
 
 function Get-ImageBuildSet {
@@ -3906,7 +3991,7 @@ function Assert-SigningContinuationRuntimeImages {
 }
 
 function Invoke-ReleaseImageSigning {
-  param([string]$SourceRevision, [string]$SourceUri, [string]$ReleaseServiceAccount, [string]$ReleaseConfigDigest, [string]$EvidenceBucket)
+  param([string]$SourceRevision, [string]$SourceUri, [string]$ReleaseServiceAccount, [string]$ReleaseConfigDigest, [string]$EvidenceBucket, [switch]$InitialOriginSigning)
   if ($SigningContinuationPath) {
     if (-not $preview) { $null = Invoke-SigningContinuation }
     return
@@ -3930,8 +4015,10 @@ function Invoke-ReleaseImageSigning {
   $manifest = Get-Content -LiteralPath $signingManifestPath -Raw | ConvertFrom-Json
   $summary = [System.Collections.Generic.List[object]]::new()
   $records = @($manifest.records)
-  for ($offset = 0; $offset -lt $records.Count; $offset += 5) {
-    $batch = @($records | Select-Object -Skip $offset -First 5)
+  # The typed Cloud controller occupies two of staging's four public-pool CPUs.
+  $batchSize = if ($InitialOriginSigning) { 1 } else { 5 }
+  for ($offset = 0; $offset -lt $records.Count; $offset += $batchSize) {
+    $batch = @($records | Select-Object -Skip $offset -First $batchSize)
     $submitted = [System.Collections.Generic.List[object]]::new()
     foreach ($record in $batch) {
       $submissionPath = Join-Path $signingEvidenceDir "$($record.key).submitted.json"
@@ -4196,7 +4283,7 @@ if ($selectedPhases -contains 'Builds' -and -not $DerivedSupportImages -and -not
 
 if ($project -ceq 'veyviz-staging') {
   # Validate the current pushed executor, before a held RunId can restore its older image source/config.
-  $manifestPreflightSource = Get-SourceProvenance -RequirePushed
+  $manifestPreflightSource = Get-SourceProvenance -RequirePushed -InitialSigning:([bool]$InitialSigningOriginsPath)
   $manifestPreflightConfig = Get-ReleaseConfigSnapshot
   Invoke-RemoteManifestPreflight -SourceRevision $manifestPreflightSource.commit -ConfigDigest $manifestPreflightConfig.digest
 } else {
@@ -4247,7 +4334,7 @@ if (-not $preview) {
   New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
   New-Item -ItemType Directory -Path (Split-Path -Parent $bootstrapAuthorityStatePath) -Force | Out-Null
 }
-Initialize-ReleaseRun
+Initialize-ReleaseRun -InitialSigning:([bool]$InitialSigningOriginsPath)
 if (-not $preview -and -not $script:executorProvenance.clean) {
   throw 'Execute requires a clean committed worktree for every phase so infrastructure and runtime provenance cannot diverge.'
 }
@@ -4265,6 +4352,7 @@ Write-Output "RunId: $RunId"
 # a staging deploy was being prepared, so a Runtime run would have fed production
 # outputs into a staging Helm release. Pin the backend before any read.
 $terraformReadPhases = @('Builds', 'Runtime', 'Dns', 'Certificates')
+if ($InitialSigningOriginsPath) { $terraformReadPhases += 'Signing' }
 
 foreach ($currentPhase in $selectedPhases) {
   Write-Output "PHASE $currentPhase"
@@ -4499,7 +4587,22 @@ foreach ($currentPhase in $selectedPhases) {
     }
     'Signing' {
       # No image Builds submissions, local web compilation or Terraform state mutation.
-      Invoke-ReleaseImageSigning
+      if ($InitialSigningOriginsPath) {
+        Initialize-InitialSigningOrigins
+        if ($preview) {
+          $releaseServiceAccount = "projects/$project/serviceAccounts/$releaseServiceAccountId@$project.iam.gserviceaccount.com"
+          $evidenceBucket = $releaseEvidenceBucket
+          $fallbackSource = $script:sourceProvenance.commit
+        } else {
+          $releaseServiceAccount = Get-NativeValue -Stage 'Signing' -FilePath 'terraform' -Arguments @("-chdir=$terraformDir",'output','-raw','cloud_build_release_service_account_resource')
+          $evidenceBucket = Get-NativeValue -Stage 'Signing' -FilePath 'terraform' -Arguments @("-chdir=$terraformDir",'output','-raw','cloud_build_release_evidence_bucket')
+          $fallbackSource = $script:initialSigningFallbackSourceRevision
+          if ($releaseServiceAccount -cne "projects/$project/serviceAccounts/$releaseServiceAccountId@$project.iam.gserviceaccount.com" -or
+              $evidenceBucket -cne $releaseEvidenceBucket -or $fallbackSource -cnotmatch '^[a-f0-9]{40}$') { throw 'Initial signing release account, bucket or native fallback source changed.' }
+        }
+        Invoke-ReleaseImageSigning -SourceRevision $fallbackSource -SourceUri $script:sourceProvenance.remoteUrl `
+          -ReleaseServiceAccount $releaseServiceAccount -ReleaseConfigDigest $script:releaseConfigSnapshot.digest -EvidenceBucket $evidenceBucket -InitialOriginSigning
+      } else { Invoke-ReleaseImageSigning }
     }
     'Runtime' {
       Assert-Artifact -Path $firstPartyBuildPath -Description 'first-party Cloud Build evidence'

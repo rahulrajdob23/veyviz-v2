@@ -711,6 +711,64 @@ test('profile tenant scopes and measurement activation reject malformed or widen
   ]) assert.throws(() => normalizeEnvironmentInput({ ...environmentInput, measurementV2 }));
 });
 
+test('native staging declarations preserve all accepted settings, ordered scopes and public key bytes', async () => {
+  const input = JSON.parse(await readFile(resolve(repositoryRoot, 'deploy/config/environments/veyviz-staging.json'), 'utf8'));
+  const rendered = await renderEnvironmentProfile(input);
+  assert.deepEqual(JSON.parse(rendered.files[rendered.config.outputs.tfvars]),
+    JSON.parse(await readFile(resolve(repositoryRoot, rendered.config.outputs.tfvars), 'utf8')));
+  const values = yaml.load(rendered.files[rendered.config.outputs.helm]);
+  assert.deepEqual(values, yaml.load(await readFile(resolve(repositoryRoot, rendered.config.outputs.helm), 'utf8')));
+  assert.equal(values.streamTicket.publicKeyPem, input.runtimeBindings.streamTicket.publicKeyPem);
+  assert.deepEqual(JSON.parse(rendered.files[rendered.config.outputs.tfvars]).secret_names.slice(0, 2), [
+    `${rendered.config.secretPrefix}-ledger-alerts-fact-token`,
+    `${rendered.config.secretPrefix}-ledger-iam-task-role-reader-token`,
+  ]);
+  const { secretAccessBindings, additionalSecretNames, runtimeBindings, ...inherited } = input;
+  assert.deepEqual((await renderEnvironmentProfile({
+    ...inherited, secretAccessBindings: {}, additionalSecretNames: [], runtimeBindings: {},
+  })).files, (await renderEnvironmentProfile(inherited)).files);
+  assert.equal(Object.keys(secretAccessBindings).length, 13);
+  assert.equal(additionalSecretNames.length, 4);
+  assert.equal(Object.keys(runtimeBindings).length, 8);
+});
+
+test('native secret declarations replace scopes exactly and reject unknown identities or missing anchors', async () => {
+  const rendered = await renderEnvironmentProfile({
+    ...environmentInput, secretAccessBindings: { 'alerts-mongo-uri': ['alerts-service'] },
+  });
+  assert.deepEqual(JSON.parse(rendered.files[rendered.config.outputs.tfvars]).secret_access_bindings[
+    `${rendered.config.secretPrefix}-alerts-mongo-uri`], ['alerts-service']);
+  for (const input of [
+    { secretAccessBindings: { 'alerts-mongo-uri': ['unknown-workload'] } },
+    { secretAccessBindings: { 'ledger-alerts-fact-token': ['alerts-service'] } },
+    { additionalSecretNames: [{ suffix: 'ledger-alerts-fact-token', before: 'alerts-aisensy-api-campaign-key' }] },
+    { runtimeBindings: { workloadIdentity: { deriveGoogleServiceAccounts: ['unknown-workload'] } } },
+  ]) await assert.rejects(() => renderEnvironmentProfile({ ...environmentInput, ...input }), /native/u);
+});
+
+test('native declaration schema rejects unknown fields, invalid scopes and private key material', () => {
+  for (const value of [null, [], { unknown: ['alerts-service'] }, { 'alerts-mongo-uri': [] },
+    { 'alerts-mongo-uri': ['alerts-service', 'alerts-service'] }, { 'alerts-mongo-uri': ['../outside'] }])
+    assert.throws(() => normalizeEnvironmentInput({ ...environmentInput, secretAccessBindings: value }));
+  for (const value of [null, {}, [{ suffix: 'unknown', before: 'alerts-aisensy-api-campaign-key' }],
+    [{ suffix: 'ledger-alerts-fact-token', before: 'web-oidc-client-secret' }],
+    [{ suffix: 'ledger-alerts-fact-token', before: 'alerts-aisensy-api-campaign-key', value: 'forbidden' }]])
+    assert.throws(() => normalizeEnvironmentInput({ ...environmentInput, additionalSecretNames: value }));
+  for (const runtimeBindings of [
+    null, [], { runtimePlaceholders: {} }, { cloudProcessor: { replicas: 5 } },
+    { cloudProcessor: { enabled: 'true' } }, { cloudProcessor: { readTicketEgressCidr: '8.233.188.49/24' } },
+    { mobileApi: { allowedTenants: ['a', 'a'] } },
+    { redisPublisherLifecycleService: { alertMappingAuthorization: { origin: 'https://other.example' } } },
+    { redisPublisherLifecycleService: { alertMappingAuthorization: { edgeIpv4: 'invalid' } } },
+    { streamTicket: { publicKeyPem: '-----BEGIN PRIVATE KEY-----\nnot-a-key\n-----END PRIVATE KEY-----\n' } },
+    { streamTicket: { publicKeyPem: '-----BEGIN PUBLIC KEY-----\nnot-a-key\n-----END PUBLIC KEY-----\n' } },
+    { forensicsIntegration: { callbackClientIdsByTenantJson: '[]' } },
+    { forensicsIntegration: { evidencePolicyBindingsJson: '{"gated-community":{}}' } },
+    { tenantCatalog: { additionalMenuConfigs: { 'invalid/tenant': {} } } },
+    { tenantCatalog: { additionalMenuConfigs: { 'gated-community': { unknown: true } } } },
+  ]) assert.throws(() => normalizeEnvironmentInput({ ...environmentInput, runtimeBindings }));
+});
+
 test('native owner opt-ins are strict booleans and false preserves inherited output', async () => {
   const baseline = await renderEnvironmentProfile(environmentInput);
   const disabled = await renderEnvironmentProfile({

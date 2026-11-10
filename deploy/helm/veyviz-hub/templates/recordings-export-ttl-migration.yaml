@@ -1,0 +1,136 @@
+{{- $plan := .Values.recordingsExportTtlMigration -}}
+{{- if not (kindIs "map" $plan) -}}{{- fail "recordingsExportTtlMigration must be a map" -}}{{- end -}}
+{{- range $key := list "enabled" "apply" -}}
+{{- if not (kindIs "bool" (get $plan $key)) -}}{{- fail (printf "recordingsExportTtlMigration.%s must be boolean" $key) -}}{{- end -}}
+{{- end -}}
+{{- if $plan.enabled -}}
+{{- if not (and .Values.runtimeBundle.enabled .Values.mongodb.enabled (eq (.Values.mongodb.auth | default dict).phase "enforced") (eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "recordings")) "true")) -}}{{- fail "Recordings TTL migration requires the existing runtime, authenticated Mongo and Recordings owner" -}}{{- end -}}
+{{- if not (regexMatch "^asia-south1-docker\\.pkg\\.dev/veyviz-staging/veyviz/recordings-service@sha256:[a-f0-9]{64}$" (toString $plan.image)) -}}{{- fail "Recordings TTL migration requires an exact staging Recordings digest" -}}{{- end -}}
+{{- if not (regexMatch "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$" (toString $plan.buildId)) -}}{{- fail "Recordings TTL migration requires the actual Cloud operation build ID" -}}{{- end -}}
+{{- $source := required "Recordings TTL migration source missing" (.Files.Get "files/recordings/20261108-recording-export-recovery-ttl.mjs") -}}
+{{- $runner := required "Recordings TTL migration binding missing" (.Files.Get "files/recordings/run-export-ttl.mjs") -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: recordings-export-ttl-migration-source
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recordings-export-ttl-migration
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: '-30'
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  20261108-recording-export-recovery-ttl.mjs: {{ $source | toJson }}
+  run.mjs: {{ $runner | toJson }}
+{{- range $direction := list "ingress" "egress" }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recordings-export-ttl-migration-{{ $direction }}
+  labels:
+    {{- include "veyviz-hub.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: recordings-export-ttl-migration
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: '-25'
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ if eq $direction "ingress" }}{{ $.Values.mongodb.name }}{{ else }}recordings-export-ttl-migration{{ end }}
+      app.kubernetes.io/component: {{ if eq $direction "ingress" }}mongodb{{ else }}recordings-export-ttl-migration{{ end }}
+  policyTypes: [{{ $direction | title }}]
+  {{ $direction }}:
+    - {{ if eq $direction "ingress" }}from{{ else }}to{{ end }}:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ if eq $direction "egress" }}{{ $.Values.mongodb.name }}{{ else }}recordings-export-ttl-migration{{ end }}
+              app.kubernetes.io/component: {{ if eq $direction "egress" }}mongodb{{ else }}recordings-export-ttl-migration{{ end }}
+      ports:
+        - protocol: TCP
+          port: {{ $.Values.mongodb.port }}
+    {{- if eq $direction "egress" }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    {{- end }}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: recordings-export-ttl-migration
+  labels:
+    {{- include "veyviz-hub.labels" . | nindent 4 }}
+    app.kubernetes.io/component: recordings-export-ttl-migration
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: '-20'
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: recordings-export-ttl-migration
+        app.kubernetes.io/component: recordings-export-ttl-migration
+        app.kubernetes.io/part-of: veyviz-hub
+        veyviz.io/service-pack: recordings
+      annotations:
+        checksum.veyviz.com/migration-source: {{ $source | sha256sum }}
+        checksum.veyviz.com/migration-runner: {{ $runner | sha256sum }}
+    spec:
+      serviceAccountName: recordings-service
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: recordings-export-ttl-migration
+          image: {{ $plan.image | quote }}
+          command: [node, /app/tools/migrations/run.mjs]
+          env:
+            - {name: RECORDINGS_MIGRATION_EXECUTION, value: cloud-build}
+            - {name: RECORDINGS_MIGRATION_BUILD_ID, value: {{ $plan.buildId | quote }}}
+            - {name: RECORDING_EXPORT_TTL_APPLY, value: {{ $plan.apply | quote }}}
+            - name: RECORDINGS_MONGO_DB
+              valueFrom:
+                configMapKeyRef: {name: recordings-service-config, key: RECORDINGS_MONGO_DB}
+            - name: NODE_EXTRA_CA_CERTS
+              valueFrom:
+                configMapKeyRef: {name: recordings-service-config, key: NODE_EXTRA_CA_CERTS}
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {cpu: 300m, memory: 192Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: source, mountPath: /app/tools/migrations, readOnly: true}
+            - {name: secret-manager-csi, mountPath: /run/secrets/veyviz, readOnly: true}
+            - {name: internal-http-pki, mountPath: /run/internal-http-pki, readOnly: true}
+      volumes:
+        - name: source
+          configMap: {name: recordings-export-ttl-migration-source}
+        - name: secret-manager-csi
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes: {secretProviderClass: recordings-service-secret-manager-placeholder}
+        - name: internal-http-pki
+          secret: {secretName: {{ .Values.internalHttpPki.secretName | quote }}}
+{{- end }}

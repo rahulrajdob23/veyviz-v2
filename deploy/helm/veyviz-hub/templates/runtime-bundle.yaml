@@ -1,12 +1,12 @@
 {{- if and .Values.runtimeBundle.enabled (or (not .Values.runtimeBundle.profile) (eq .Values.runtimeBundle.profile "default")) }}
 {{- $i5FactVersion := "" -}}{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}
-{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit" "d4-reader-capability-scope" -}}
+{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "i3-generic-point-path-qualified" "i3-generic-initial-effect-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit" "d4-reader-capability-scope" -}}
 {{- if hasKey ($.Values.runtimePlaceholders | default dict) $name -}}{{ fail "connectedRelease fields must not be supplied through runtimePlaceholders" }}{{- end -}}
 {{- end -}}
 {{- $visitGates := .Values.connectedRelease | default dict -}}
 {{- if and (hasKey .Values "connectedRelease") (not (kindIs "map" .Values.connectedRelease)) -}}{{ fail "connectedRelease must be a map" }}{{- end -}}
-{{- range $key, $value := $visitGates -}}{{- if or (not (has $key (list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit"))) (not (kindIs "string" $value)) -}}{{ fail "connectedRelease accepts only reviewed string fields" }}{{- end -}}{{- end -}}
-{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" -}}
+{{- range $key, $value := $visitGates -}}{{- if or (not (has $key (list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "i3-generic-point-path-qualified" "i3-generic-initial-effect-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit"))) (not (kindIs "string" $value)) -}}{{ fail "connectedRelease accepts only reviewed string fields" }}{{- end -}}{{- end -}}
+{{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "i3-generic-point-path-qualified" "i3-generic-initial-effect-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" -}}
 {{- if hasKey $visitGates $name -}}{{- if not (has (index $visitGates $name) (list "false" "true")) -}}{{ fail "Visit qualification gates must be true/false strings" }}{{- end -}}{{- end -}}
 {{- end -}}
 {{- $d4Reader := .Values.d4ReaderRelease | default dict -}}
@@ -665,9 +665,26 @@ data:
   TENANCY_SERVICE_HOST: tenancy-service
   TENANCY_SERVICE_PORT: '7015'
   TENANCY_SERVICE_TLS_ENABLED: 'true'
-  TOPOLOGY_SERVICE_HOST: topology-service
-  TOPOLOGY_SERVICE_PORT: '7001'
   TOPOLOGY_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-service-tls-enabled") | quote }}
+{{- if hasKey $visitGates "i4-source-cutover-permit" }}
+  I4_SOURCE_CUTOVER_PERMIT: {{ index $visitGates "i4-source-cutover-permit" | quote }}
+{{- end }}
+{{- if ne $d4Cohort "" }}
+  D4_COUNT_READER_COHORT: {{ $d4Cohort | quote }}
+  D4_COUNT_READER_PERMIT: {{ $d4Permit | quote }}
+{{- end }}
+{{- if hasKey $visitGates "d4-reader-capability-scope" }}
+  D4_COUNT_READER_CAPABILITY_SCOPE: {{ index $visitGates "d4-reader-capability-scope" | quote }}
+{{- end }}
+  I3_VISIT_PATH_QUALIFIED: {{ index $visitGates "i3-visit-path-qualified" | default "false" | quote }}
+  I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates "i4-configured-path-qualified" | default "false" | quote }}
+  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates "i3-health-path-qualified" | default "false" | quote }}
+  I3_LEDGER_PATH_QUALIFIED: {{ index $visitGates "i3-ledger-path-qualified" | default "false" | quote }}
+  D4_COUNT_PATH_QUALIFIED: {{ index $visitGates "d4-count-path-qualified" | default "false" | quote }}
+  I3_PREDICATE_PATH_QUALIFIED: {{ index $visitGates "i3-predicate-path-qualified" | default "false" | quote }}
+  I3_GENERIC_POINT_PATH_QUALIFIED: {{ index $visitGates "i3-generic-point-path-qualified" | default "false" | quote }}
+  I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED: {{ index $visitGates "i3-generic-initial-effect-path-qualified" | default "false" | quote }}
+  RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: {{ index $visitGates "response-policy-staff-dispatch-enabled" | default "false" | quote }}
   AISENSY_API_BASE_URL: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-api-base-url") | quote }}
   AISENSY_CRITICAL_ALERT_CAMPAIGN: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-critical-alert-campaign") | quote }}
   AISENSY_DEFAULT_ALERT_CAMPAIGN: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-aisensy-default-alert-campaign") | quote }}
@@ -693,8 +710,14 @@ data:
   ALERTS_TIMEZONE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-timezone") | quote }}
   ALERTS_TWILIO_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-enabled") | quote }}
   ALERTS_WHATSAPP_PROVIDER: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-whatsapp-provider")) .Values.alertsRuntime.whatsappProvider | quote }}
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
   ATTACH_IMAGE: {{ default (include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-attach-image")) .Values.alertsRuntime.attachImage | quote }}
   CONFIG_PROFILE: alerts
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
   GCS_ALERTS_BUCKET: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-gcs-bucket") | quote }}
   GCS_ALERTS_PREFIX: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-or-cell-alerts-prefix") | quote }}
   GCS_PROJECT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "gcs-project-id") | quote }}
@@ -708,25 +731,6 @@ data:
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-port") | quote }}
   MONGO_TLS_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-mongodb-tls-mode") | quote }}
-{{- if hasKey $visitGates "i4-source-cutover-permit" }}
-  I4_SOURCE_CUTOVER_PERMIT: {{ index $visitGates "i4-source-cutover-permit" | quote }}
-{{- end }}
-{{- if ne $d4Cohort "" }}
-  D4_COUNT_READER_COHORT: {{ $d4Cohort | quote }}
-  D4_COUNT_READER_PERMIT: {{ $d4Permit | quote }}
-{{- end }}
-{{- if hasKey $visitGates "d4-reader-capability-scope" }}
-  D4_COUNT_READER_CAPABILITY_SCOPE: {{ index $visitGates "d4-reader-capability-scope" | quote }}
-{{- end }}
-  I3_VISIT_PATH_QUALIFIED: {{ index $visitGates "i3-visit-path-qualified" | default "false" | quote }}
-  I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates "i4-configured-path-qualified" | default "false" | quote }}
-  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates "i3-health-path-qualified" | default "false" | quote }}
-  I3_LEDGER_PATH_QUALIFIED: {{ index $visitGates "i3-ledger-path-qualified" | default "false" | quote }}
-  I3_GENERIC_POINT_PATH_QUALIFIED: {{ index $visitGates "i3-generic-point-path-qualified" | default "false" | quote }}
-  I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED: {{ index $visitGates "i3-generic-initial-effect-path-qualified" | default "false" | quote }}
-  D4_COUNT_PATH_QUALIFIED: {{ index $visitGates "d4-count-path-qualified" | default "false" | quote }}
-  I3_PREDICATE_PATH_QUALIFIED: {{ index $visitGates "i3-predicate-path-qualified" | default "false" | quote }}
-  RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: {{ index $visitGates "response-policy-staff-dispatch-enabled" | default "false" | quote }}
   NOTIFICATION_DELIVERY_RETENTION_DAYS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "notification-delivery-retention-days") | quote }}
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   PHASE1_DURABLE_AUTHORITY: managed-mongodb-and-gcs
@@ -746,6 +750,8 @@ data:
   SMTP_SECURE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "smtp-secure") | quote }}
   SMTP_USER: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-smtp-user") | quote }}
   TOPOLOGY_SERVICE_ENDPOINT_REF: topology-service-http
+  TOPOLOGY_SERVICE_HOST: topology-service
+  TOPOLOGY_SERVICE_PORT: '7001'
   TWILIO_ACCOUNT_SID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-account-sid") | quote }}
   TWILIO_WHATSAPP_FROM: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-twilio-whatsapp-from") | quote }}
   WATCHLIST_SERVICE_HOST: watchlist-service
@@ -777,6 +783,8 @@ metadata:
 apiVersion: v1
 data:
   I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates "i3-health-path-qualified" | default "false" | quote }}
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: redis-publisher-lifecycle-service
+  REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT: '7013'
   ALERTS_SERVICE_ENDPOINT_REF: alerts-service-tcp
   ALERTS_SERVICE_HOST: alerts-service
   ALERTS_SERVICE_PORT: '7001'
@@ -790,6 +798,9 @@ data:
   CAMERA_ONLINE_THRESHOLD_MS: '60000'
   CONFIG_PROFILE: analytics
   DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
+  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
+  DEVICE_IDENTITY_SERVICE_PORT: '7012'
+  DEVICE_IDENTITY_SERVICE_TLS_ENABLED: 'true'
   FOOTFALL_STREAM_KEY: analytics:footfall
   INTERNAL_SERVICE_CA_CERT_FILE: /run/internal-http-pki/internal-http-ca.crt
   INTERNAL_SERVICE_CERT_DIR: /run/internal-http-pki
@@ -817,10 +828,6 @@ data:
   MEASUREMENT_V2_RULE_ENGINE_MODE: {{ $measurementV2Mode | squote }}
   MEASUREMENT_V2_TENANT_ALLOWLIST: {{ join "," $measurementV2Tenants | squote }}
   MONGO_ENDPOINT_REF: analytics-mongodb
-  REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: redis-publisher-lifecycle-service
-  REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT: '7013'
-  DEVICE_IDENTITY_SERVICE_HOST: device-identity-service
-  DEVICE_IDENTITY_SERVICE_PORT: '7012'
   MONGO_HOST: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-host") | quote }}
   MONGO_PORT: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-port") | quote }}
   MONGO_TLS_MODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-mongodb-tls-mode") | quote }}
@@ -980,6 +987,7 @@ data:
   RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}
   ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}
   FORENSICS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.forensicsStorageBindings | default list) | quote }}
+  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
   AI_SERVICE_DEPLOYMENT_MODE: {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}"cloud"{{ else }}{{ include "veyviz-hub.aiServiceDeploymentMode" . | default "" | quote }}{{ end }}
   ALERTS_EVENT_CHANNEL: alerts:realtime
   ALERTS_SERVICE_HOST: alerts-service
@@ -1096,7 +1104,6 @@ data:
   REPORTS_SERVICE_HOST: reports-service
   REPORTS_SERVICE_PORT: '7001'
   REPORTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "reports-service-tls-enabled") | quote }}
-  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
   RTSP_PUBLISH_BASE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "rtsp-publish-base") | quote }}
   RTSP_PUBLISH_PUBLIC_BASE: {{ include "veyviz-hub.machineIngressRtspPublicBase" . | quote }}
   RUNTIME_CONFIG_OWNER_BASE_URL: http://runtime-config-controller:4012
@@ -1195,6 +1202,12 @@ metadata:
 ---
 apiVersion: v1
 data:
+  ALERTS_SERVICE_HOST: alerts-service
+  ALERTS_SERVICE_PORT: '7001'
+  ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
+  ANALYTICS_SERVICE_HOST: analytics-service
+  ANALYTICS_SERVICE_PORT: '7001'
+  ANALYTICS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled") | quote }}
   CONFIG_PROFILE: platform-core
   DEVICE_IDENTITY_DB_NAME: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-database") | quote }}
   DEVICE_IDENTITY_DB_SSLMODE: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "device-identity-postgres-ssl-mode") | quote }}
@@ -1706,6 +1719,10 @@ metadata:
 {{- if .Values.operationsLedger.enabled }}
 apiVersion: v1
 data:
+  OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED: {{ index $visitGates "operations-visit-follow-up-qualified" | default "false" | quote }}
+  OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED: {{ index $visitGates "operations-visit-camera-binding-qualified" | default "false" | quote }}
+  OPERATIONS_VISIT_POLICY_LINK_QUALIFIED: {{ index $visitGates "operations-visit-policy-link-qualified" | default "false" | quote }}
+  OPERATIONS_MANUAL_VISITS_ENABLED: {{ index $visitGates "operations-manual-visits-enabled" | default "false" | quote }}
   ANALYTICS_SERVICE_HOST: analytics-service
   ANALYTICS_SERVICE_PORT: '7001'
   CONFIG_PROFILE: platform-core
@@ -1718,10 +1735,6 @@ data:
   ALERTS_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.i5EffectiveAlertsTls" . | quote }}
 {{- end }}
   HOST: 0.0.0.0
-  OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED: {{ index $visitGates "operations-visit-follow-up-qualified" | default "false" | quote }}
-  OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED: {{ index $visitGates "operations-visit-camera-binding-qualified" | default "false" | quote }}
-  OPERATIONS_VISIT_POLICY_LINK_QUALIFIED: {{ index $visitGates "operations-visit-policy-link-qualified" | default "false" | quote }}
-  OPERATIONS_MANUAL_VISITS_ENABLED: {{ index $visitGates "operations-manual-visits-enabled" | default "false" | quote }}
   OPERATIONS_LEDGER_AUTHORITY_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-authority-enabled") | quote }}
   OPERATIONS_LEDGER_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | quote }}
   OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-bootstrap-enabled") | quote }}
@@ -1942,10 +1955,10 @@ metadata:
 {{- if eq (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "live-video")) "true" }}
 apiVersion: v1
 data:
-  CONFIG_PROFILE: live-video
   API_GATEWAY_BASE: {{ printf "https://%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay")) | quote }}
   RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
   NODE_EXTRA_CA_CERTS: /run/gateway-authority-ca/node-extra-ca-bundle.crt
+  CONFIG_PROFILE: live-video
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "public-https-browser-origins-overlay") | quote }}
   ICE_STUNS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "stun-uris-overlay") | quote }}
   ICE_TURNS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "turn-uris-overlay") | quote }}
@@ -7359,21 +7372,21 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.alertsStorageBindings | default list) .Values.alertMediaUploadBinding) | sha256sum | quote }}
+        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates "i3-visit-path-qualified" | default "false") (index $visitGates "i4-configured-path-qualified" | default "false") (index $visitGates "i3-health-path-qualified" | default "false") (index $visitGates "i3-ledger-path-qualified" | default "false") (index $visitGates "d4-count-path-qualified" | default "false") (index $visitGates "i3-predicate-path-qualified" | default "false") (index $visitGates "i3-generic-point-path-qualified" | default "false") (index $visitGates "i3-generic-initial-effect-path-qualified" | default "false") (index $visitGates "response-policy-staff-dispatch-enabled" | default "false") (index $visitGates "i4-source-cutover-permit" | default "") (index $visitGates "d4-reader-capability-scope" | default "")) | sha256sum }}'
+        checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
 {{- end }}
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-owner-credentials: '{{ printf "%v" (index .Values "i5LedgerFactSecretVersion") | sha256sum }}'
 {{- end }}
-        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.alertsStorageBindings | default list) .Values.alertMediaUploadBinding) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
-        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates "i3-visit-path-qualified" | default "false") (index $visitGates "i4-configured-path-qualified" | default "false") (index $visitGates "i3-health-path-qualified" | default "false") (index $visitGates "i3-ledger-path-qualified" | default "false") (index $visitGates "d4-count-path-qualified" | default "false") (index $visitGates "i3-predicate-path-qualified" | default "false") (index $visitGates "response-policy-staff-dispatch-enabled" | default "false") (index $visitGates "i4-source-cutover-permit" | default "") (index $visitGates "d4-reader-capability-scope" | default "")) | sha256sum }}'
-        checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'
         checksum.veyviz.com/alerts-runtime: '{{ toJson .Values.alertsRuntime | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/configmap-alerts-service-config: sha256:2990dd83fad3ce674961b7ce07293be3b8c4ced1234d1ddc50ce9ff1d343dcc6
+        checksum.veyviz.com/configmap-alerts-service-config: sha256:3a613e98cc924c0df97dbbc0203d97deddfa4f21d8ce2ccfef2bdf763ce2a329
         checksum.veyviz.com/alerts-triage-ledger-transport: '{{ printf "sha256:%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | sha256sum) }}'
-        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:1feb5466aad7477a13f831eba5eee08a813482e053ce94bb98163ebde157e63e
+        checksum.veyviz.com/secretproviderclass-alerts-service-secret-manager-placeholder: sha256:6667df96011883fb4287fad900d0358cf56cf42334d3c92f1299ba2491e3793a
       labels:
         app.kubernetes.io/component: alerts
         app.kubernetes.io/name: alerts-service
@@ -7399,12 +7412,12 @@ spec:
                   name: alerts-service-config
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
-            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
-              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
 {{- if $i5FactVersion }}
             - name: LEDGER_FACT_INTERNAL_TOKEN_FILE
               value: /run/secrets/veyviz/LEDGER_FACT_INTERNAL_TOKEN
 {{- end }}
+            - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
             {{- if .Values.mobileApi.alertFactConsumerEnabled }}
             - name: MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN_FILE
               value: /run/secrets/veyviz/MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN
@@ -7548,6 +7561,7 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/connected-health: '{{ toJson (list (index $visitGates "i3-health-path-qualified" | default "false")) | sha256sum }}'
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
 {{- end }}
@@ -7556,12 +7570,11 @@ spec:
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "analytics-service") }}'
 {{- end }}
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
-        checksum.veyviz.com/connected-health: '{{ toJson (list (index $visitGates "i3-health-path-qualified" | default "false")) | sha256sum }}'
-        checksum.veyviz.com/configmap-analytics-service-config: sha256:590646f259356d121bc89a2eb3ccfb5132aa301ee83f7a7c6566fb6a69d2d1d4
+        checksum.veyviz.com/configmap-analytics-service-config: sha256:229f73e56a2a4ea0b2fc8b2680e71af8f761c862c35904d5ea5973cf199fa94e
 {{- if $measurementV2Enabled }}
         checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "countOnlyEnabled" $measurementV2CountOnly "redisIngestEnabled" $measurementV2Redis "redisStartId" $measurementV2Start) | sha256sum }}'
 {{- end }}
-        checksum.veyviz.com/secretproviderclass-analytics-service-secret-manag-d784d94a1b38: sha256:7b4d4814e3fdb28df1eef65be35a812ed462176ebe5339772d1bb4ac3062edc6
+        checksum.veyviz.com/secretproviderclass-analytics-service-secret-manag-d784d94a1b38: sha256:84ab9d14a5400c41df3ec851d30ff30c1ebeaa21ad484ebf55225d875d305382
       labels:
         app.kubernetes.io/component: analytics
         app.kubernetes.io/name: analytics-service
@@ -7586,12 +7599,12 @@ spec:
                   name: analytics-service-config
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
-            - name: ANALYTICS_MONGO_URI_FILE
-              value: /run/secrets/veyviz/MONGO_URI
             - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN
             - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+            - name: ANALYTICS_MONGO_URI_FILE
+              value: /run/secrets/veyviz/MONGO_URI
             - name: ANALYTICS_EXACT_CROSSING_ENABLED
               value: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-exact-crossing-enabled") | quote }}
             - name: ANALYTICS_EXACT_CROSSING_CONFIG_FILE
@@ -7715,10 +7728,10 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/provider-storage: {{ toJson (.Values.alertsStorageBindings | default list) | sha256sum | quote }}
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
 {{- end }}
-        checksum.veyviz.com/provider-storage: {{ toJson (.Values.alertsStorageBindings | default list) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-alerts") }}'
@@ -7876,11 +7889,11 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/stream-ticket-issuer: {{ .Values.streamTicket.issuer | default "veyviz-hub" | sha256sum | quote }}
+        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.recordingsStorageBindings | default list) (.Values.alertsStorageBindings | default list) (.Values.forensicsStorageBindings | default list)) | sha256sum | quote }}
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-alerts-tls: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
 {{- end }}
-        checksum.veyviz.com/stream-ticket-issuer: {{ .Values.streamTicket.issuer | default "veyviz-hub" | sha256sum | quote }}
-        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.recordingsStorageBindings | default list) (.Values.alertsStorageBindings | default list) (.Values.forensicsStorageBindings | default list)) | sha256sum | quote }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
 {{- if .Values.dashboardRuntime }}
         checksum.veyviz.com/dashboard-runtime: '{{ include "veyviz-hub.dashboardRuntimeChecksum" (dict "root" . "owner" "api-gateway-core") }}'
@@ -8327,7 +8340,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
-        checksum.veyviz.com/configmap-device-identity-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:e839e3dcaf898e74c1b2c83da5d5c6be07c331dc8091ea29576b990f9bc3fa7e{{ else }}sha256:a30facc8c4edc5ef2c1c52ddc0b9fbc79286b0cac6a6f5d01499c4fbe7befb2f{{ end }}'
+        checksum.veyviz.com/configmap-device-identity-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:db4aa3e15ee7d64cb534cc1e75d72c8e2b04ef66c3cb7088aaafaac9873c2ad4{{ else }}sha256:7653a40aa5fdf0ac065349c01e0429f33d033e08beaf6db6a7c753c9e93f5492{{ end }}'
         checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:1ea374107256e340070424b253065b8e818ed2cd34bf26f55cbbdccf4de1df9d{{ else }}sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d{{ end }}'
       labels:
         app.kubernetes.io/component: platform-core
@@ -9622,13 +9635,13 @@ spec:
         veyviz.io/scaffold: 'true'
         veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
         workload-identity.veyviz.com/gsa-annotation-owned-by-overlay: 'true'
+        checksum.veyviz.com/visit-policy-gates: '{{ printf "%s|%s|%s|%s" (index $visitGates "operations-visit-follow-up-qualified" | default "false") (index $visitGates "operations-visit-camera-binding-qualified" | default "false") (index $visitGates "operations-visit-policy-link-qualified" | default "false") (index $visitGates "operations-manual-visits-enabled" | default "false") | sha256sum }}'
 {{- if include "veyviz-hub.i5Admission" . }}
         checksum.veyviz.com/i5-owner-credentials: '{{ printf "%v/%v" (index .Values "i5LedgerFactSecretVersion") (index .Values "i5IamTaskRoleReaderSecretVersion") | sha256sum }}'
 {{- end }}
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-operations-ledger-config: sha256:31b230967b028d55b5a072bb034bf29b0e2dd82ac11f5d30741c96c37f1a06d7
-        checksum.veyviz.com/visit-policy-gates: '{{ printf "%s|%s|%s|%s" (index $visitGates "operations-visit-follow-up-qualified" | default "false") (index $visitGates "operations-visit-camera-binding-qualified" | default "false") (index $visitGates "operations-visit-policy-link-qualified" | default "false") (index $visitGates "operations-manual-visits-enabled" | default "false") | sha256sum }}'
         checksum.veyviz.com/alerts-triage-ledger-transport: '{{ printf "sha256:%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "operations-ledger-service-tls-enabled") | sha256sum) }}'
         checksum.veyviz.com/secretproviderclass-operations-ledger-service-secr-c3e43df3d931: sha256:0501f4d7b0a5d33f3926938a31a137769f899b50846f2065650dcca82e1080ac
       labels:
@@ -11474,9 +11487,6 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: lpr-service
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: device-identity-service
       ports:
         - port: 7001
           protocol: TCP
@@ -11552,6 +11562,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: reports-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
       ports:
         - port: 7001
           protocol: TCP
@@ -11621,6 +11634,67 @@ spec:
   policyTypes:
     - Ingress
 {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-prod
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+  labels:
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: platform-core
+    veyviz.io/service-pack: platform-core
+  name: device-identity-measurement-owner-ingress
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: analytics-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alerts-service
+      ports:
+        - port: 7012
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: device-identity-service
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    veyviz.io/gitops-entrypoint: env-prod
+    veyviz.io/scaffold: 'true'
+    veyviz.io/source-doc: docs/k8s-gitops-and-env-profiles.md
+  labels:
+    app.kubernetes.io/part-of: veyviz-hub
+    gitops.veyviz.com/environment: prod
+    gitops.veyviz.com/scope: environment
+    veyviz.io/capability-pack: alerts
+    veyviz.io/service-pack: alerts
+  name: device-identity-to-alerts-measurement-projection
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: device-identity-service
+      ports:
+        - port: 7001
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: alerts-service
+  policyTypes:
+    - Ingress
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -13340,12 +13414,12 @@ spec:
     secrets: |
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-api-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "INTERNAL_SERVICE_TOKEN"
-      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
-        path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"
 {{- if $i5FactVersion }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-ledger-alerts-fact-token/versions/{{ $i5FactVersion }}"
         path: "LEDGER_FACT_INTERNAL_TOKEN"
 {{- end }}
+      - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-device-identity-internal-service-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
+        path: "DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN"
       {{- if .Values.mobileApi.alertFactConsumerEnabled }}
       - resourceName: "projects/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") }}/secrets/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix") }}-mobile-notification-subscriber-token/versions/{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") }}"
         path: "MOBILE_NOTIFICATION_SUBSCRIBER_TOKEN"

@@ -1142,7 +1142,10 @@ function origin(c, r, b) {
     ]);
     demand(
       dockerfile.startsWith('FROM ' + r.baseImageRef + '\n') &&
-        dockerfile.includes('apk add --upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0') &&
+        // Retain successful historical origins; both recipes still need the actual
+        // package, binary and runtime-config checks and authenticated SUCCESS build.
+        (dockerfile.includes('apk add --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0') ||
+          dockerfile.includes('apk add --upgrade --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0')) &&
         dockerfile.includes('cmp /tmp/packages.before /tmp/packages.after') &&
         dockerfile.includes('sha256sum -c /tmp/binaries.before'),
       'derived_origin_base_package_binary_contract_mismatch',

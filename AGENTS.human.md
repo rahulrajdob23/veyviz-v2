@@ -36,6 +36,13 @@ Regenerate AGENTS.md from the rules below with its generated-file banner. Keep t
 - When a failure repeats without new evidence, use the bounded Astra low/medium alternative review in RUN.md and continue unaffected work. Reuse its decision until new evidence changes the problem.
 - Match actual model, reasoning and context to the assignment using RUN.md. Keep optional evaluation bounded and within the existing coordination tree.
 
+## Recurring failure prevention
+
+- Before implementation or a new Root submission, read the current summary and relevant findings in `context/DELIVERY_RCA_20261108.md`. Record the selected failure boundary, accountable outcome owner, first incomplete connection and next distinguishing check in the existing operational flow row. Preserve source, Cloud qualification, built/installed identity and actual actor/scope proof as separate states.
+- New Root controller JSON replacements use `tools/quality/controller-state.py:replace_json` with the observed preimage hash. Cooperating writers must use its exclusive lock, exact backup and readback; never reopen an operational file for truncating text output. Existing locks or conflicting preimages require reconciliation, not automatic retries. This is a controller file helper, not a product service or a multi-file transaction.
+- New generic per-file Mongo qualification constructors and submission continuations use `tools/deploy/validate-qualification-request.py` on the final serialized bytes, before reserving the once journal and posting those same bytes. Retain the recipe's source, counts, dependency, security and custody guards. Other recipes keep their own explicit validators; this guard does not interpret arbitrary shell or prove runtime results. Never rerun an already-submitted historical script to claim adoption.
+- Guidance is manual routing, not automatic execution. Record actual helper adoption and uncovered legacy writers. A passing preparation check cannot award a pack, renew a release lease or replace Cloud/staging proof.
+
 ## Caveman Startup
 
 Three separate things, often confused:

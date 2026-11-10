@@ -548,6 +548,12 @@ runtime:
   integrationDispatcherReplicas: 1
   clamavRequired: true
 
+recordingsExportTtlMigration:
+  enabled: false
+  apply: false
+  image: ''
+  buildId: ''
+
 externalSecrets:
   externalSecretSync:
     enabled: true

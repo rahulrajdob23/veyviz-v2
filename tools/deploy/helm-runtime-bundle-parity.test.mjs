@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import test from 'node:test';
 import yaml from 'js-yaml';
-import { filterRuntimeDocuments, renderBundle, materializeMeasurementV2Runtime } from './render-helm-runtime-bundle.mjs';
+import { assertI5AlertsTlsSources, filterRuntimeDocuments, renderBundle, materializeMeasurementV2Runtime } from './render-helm-runtime-bundle.mjs';
 import { createHash } from 'node:crypto';
 
 test('Measurement V2 scoped current render changes only the two owner maps and checksums without Git', () => {
@@ -80,11 +80,196 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
   }
 });
 
+test('generic I3 gates render only Alerts config and rollout checksum in both canonical profiles', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veyviz-generic-i3-scope-'));
+  try {
+    const chart = path.join(directory, 'chart');
+    fs.cpSync('deploy/helm/veyviz-hub', chart, { recursive: true });
+    // Keep certificate randomness out of resource diffs; this does not qualify TLS.
+    const pkiPath = path.join(chart, 'templates/internal-http-pki.yaml');
+    let fixture = fs.readFileSync(pkiPath, 'utf8');
+    for (const [original, deterministic] of [
+      ['genCA (printf "%s-internal-http-ca" .Release.Name) $days', '(dict "Cert" "SOURCE-DIFF-CA-CERT" "Key" "SOURCE-DIFF-CA-KEY")'],
+      ['genSignedCert $service nil $dns $days $ca', '(dict "Cert" "SOURCE-DIFF-SERVICE-CERT" "Key" "SOURCE-DIFF-SERVICE-KEY")'],
+    ]) {
+      assert.equal(fixture.split(original).length - 1, 1);
+      fixture = fixture.replace(original, deterministic);
+    }
+    fs.writeFileSync(pkiPath, fixture);
+    const gates = {
+      'i3-generic-point-path-qualified': 'I3_GENERIC_POINT_PATH_QUALIFIED',
+      'i3-generic-initial-effect-path-qualified': 'I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED',
+    };
+    const override = path.join(directory, 'flags.json');
+    function render(profile, values = {}) {
+      fs.writeFileSync(override, JSON.stringify({ runtimeBundle: { enabled: true, profile }, ...values }));
+      return spawnSync('helm', ['template', 'generic-i3-scope', chart, '--namespace', 'veyviz-staging', '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml', '-f', override], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
+    }
+    function documents(profile, values) {
+      const result = render(profile, values);
+      assert.equal(result.status, 0, result.stderr);
+      return yaml.loadAll(result.stdout).filter(Boolean);
+    }
+    for (const [profile, source, file] of [
+      ['default', 'deploy/k8s/overlays/env/prod', 'runtime-bundle.yaml'],
+      ['cost-cell', 'deploy/k8s/overlays/env/cost-cell', 'runtime-bundle-cost-cell.yaml'],
+    ]) {
+      const canonical = spawnSync('kubectl', ['kustomize', source], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
+      assert.equal(canonical.status, 0, canonical.stderr);
+      fs.writeFileSync(path.join(chart, 'templates', file), renderBundle(filterRuntimeDocuments(yaml.loadAll(canonical.stdout).filter(Boolean)), { source, profile, strictI5: true }));
+      const held = documents(profile);
+      const alertsConfig = held.find(d => d.kind === 'ConfigMap' && d.metadata.name === 'alerts-service-config');
+      assert.ok(alertsConfig);
+      for (const key of Object.values(gates)) assert.equal(alertsConfig.data[key], 'false');
+      assert.deepEqual(documents(profile, { connectedRelease: Object.fromEntries(Object.keys(gates).map(key => [key, 'false'])) }), held);
+      for (const enabled of [[Object.keys(gates)[0]], [Object.keys(gates)[1]], Object.keys(gates)]) {
+        const actual = documents(profile, { connectedRelease: Object.fromEntries(enabled.map(key => [key, 'true'])) });
+        const expected = structuredClone(held);
+        const touched = [];
+        for (const body of expected) {
+          if (body.kind === 'ConfigMap' && body.metadata.name === 'alerts-service-config') {
+            for (const key of enabled) body.data[gates[key]] = 'true';
+            touched.push('ConfigMap/alerts-service-config');
+          }
+          if (body.kind === 'Deployment' && body.metadata.name === 'alerts-service') {
+            const checksumKey = 'checksum.veyviz.com/connected-release';
+            const checksum = actual.find(d => d.kind === 'Deployment' && d.metadata.name === 'alerts-service').spec.template.metadata.annotations[checksumKey];
+            assert.match(checksum, /^[a-f0-9]{64}$/);
+            assert.notEqual(checksum, body.spec.template.metadata.annotations[checksumKey], profile + ': each consumed gate must roll Alerts');
+            body.spec.template.metadata.annotations[checksumKey] = checksum;
+            touched.push('Deployment/alerts-service');
+          }
+        }
+        assert.deepEqual(touched.sort(), ['ConfigMap/alerts-service-config', 'Deployment/alerts-service']);
+        assert.deepEqual(actual, expected, profile + ': generic I3 gates changed unrelated resources');
+      }
+      for (const gate of Object.keys(gates)) {
+        for (const value of [true, false, 1, 'TRUE', '']) {
+          const rejected = render(profile, { connectedRelease: { [gate]: value } });
+          assert.notEqual(rejected.status, 0, profile + ': reject ' + gate + '=' + JSON.stringify(value));
+          assert.match(rejected.stderr, /connectedRelease accepts only reviewed string fields|Visit qualification gates must be true\/false strings/);
+        }
+        const rejected = render(profile, { runtimePlaceholders: { [gate]: 'true' } });
+        assert.notEqual(rejected.status, 0, profile + ': reject placeholder gate ' + gate);
+        assert.match(rejected.stderr, /connectedRelease fields must not be supplied through runtimePlaceholders/);
+      }
+    }
+  } finally {
+    assert(path.dirname(directory) === fs.realpathSync(os.tmpdir()) && path.basename(directory).startsWith('veyviz-generic-i3-scope-') && !fs.lstatSync(directory).isSymbolicLink());
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('full generator requires I5 markers while partial fixtures may omit them', () => {
   assert.doesNotThrow(() => renderBundle([]));
-  assert.throws(() => renderBundle([], { strictI5: true }), /I5 Alerts TLS source count changed/);
-  const ledger = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config' }, data: {} };
+  assert.throws(() => renderBundle([], { strictI5: true }), /I5 Alerts TLS source inventory changed/);
+  const ledger = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config' }, data: { EXISTING: 'kept' } };
   assert.throws(() => renderBundle([ledger], { strictI5: true }), /I5 ConfigMap\/operations-ledger-config marker missing or ambiguous/);
+});
+
+test('I5 Alerts TLS inventory rejects balanced receiver changes and duplicate bindings', () => {
+  const sources = [
+    ...['alerts-service', 'analytics-service', 'api-gateway-alerts', 'api-gateway-core',
+      'device-identity', 'mobile-experience-service', 'operations-ledger', 'recordings-service', 'reports-service',
+      'topology-service', 'watchlist-service'].map(name => `ConfigMap/${name}-config/ALERTS_SERVICE_TLS_ENABLED`),
+    'Deployment/topology-service/checksum.veyviz.com/alerts-service-tls-enabled',
+    'Deployment/watchlist-service/checksum.veyviz.com/watchlist-alerts-transport',
+  ];
+  assert.doesNotThrow(() => assertI5AlertsTlsSources(sources.toReversed()));
+  for (const changed of [
+    sources.slice(1),
+    [...sources, sources[0]],
+    [sources[1], ...sources.slice(1)],
+    sources.map(source => source.replace('ConfigMap/device-identity-config/', 'ConfigMap/unexpected-service-config/')),
+    sources.map(source => source.replace('/ALERTS_SERVICE_TLS_ENABLED', '/UNRELATED_TLS_ENABLED')),
+  ]) assert.throws(() => assertI5AlertsTlsSources(changed), /I5 Alerts TLS source inventory changed/);
+});
+
+test('owner config insertion anchors data without matching metadata', () => {
+  const source = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'operations-ledger-config', annotations: { 'operator.example/keep': 'preserved' } }, data: { EXISTING: 'kept' } };
+  const original = structuredClone(source);
+  const generated = renderBundle([source]);
+  assert.equal(generated.split('\ndata:\n').length, 2);
+  assert.ok(generated.includes('  EXISTING: kept\n'));
+  assert.ok(generated.includes('    operator.example/keep: preserved\n'));
+  assert.equal(generated.split('  OPERATIONS_MANUAL_VISITS_ENABLED:').length, 2);
+  assert.deepEqual(source, original);
+  assert.throws(() => renderBundle([{ ...source, metadata: { ...source.metadata, name: 'signaling-config' }, data: {} }]), /signaling-config owner binding missing or duplicate/);
+});
+
+test('Recordings generator preserves all reviewed owner bindings in both maintained profiles', () => {
+  const source = yaml.load(fs.readFileSync('deploy/k8s/base/recordings/recordings-service/configmap.yaml', 'utf8'));
+  const original = structuredClone(source);
+  const generated = renderBundle([source]);
+  for (const file of ['runtime-bundle.yaml', 'runtime-bundle-cost-cell.yaml']) {
+    const maintained = fs.readFileSync('deploy/helm/veyviz-hub/templates/' + file, 'utf8')
+      .split('---\n').find(document => /^kind: ConfigMap$/m.test(document) && /^  name: recordings-service-config$/m.test(document));
+    const bindings = maintained.split('\n').filter(line => {
+      const key = line.match(/^  ([A-Z][A-Z0-9_]*):/)?.[1];
+      return key && !Object.hasOwn(source.data, key);
+    });
+    assert.equal(bindings.length, 22, file + ': complete reviewed native binding inventory');
+    for (const binding of bindings) assert.equal(generated.split(binding + '\n').length, 2, file + ': ' + binding);
+  }
+  assert.deepEqual(source, original, 'rendering must not mutate source ConfigMaps');
+  delete source.data.INTERNAL_SERVICE_CERT_DIR;
+  assert.throws(() => renderBundle([source]), /recordings-service-config owner binding missing or duplicate/);
+});
+
+test('current canonical profiles retain reviewed owner gates credentials and rollout controls', () => {
+  const contracts = {
+    'ConfigMap/alerts-service-config': ['ALERTS_STORAGE_BINDINGS_JSON', 'ALERT_MEDIA_UPLOAD_BINDING_ID', 'ALERT_MEDIA_UPLOAD_BINDING_REVISION', 'TENANCY_SERVICE_HOST', 'TENANCY_SERVICE_PORT', 'TENANCY_SERVICE_TLS_ENABLED', 'TOPOLOGY_SERVICE_TLS_ENABLED', 'I4_SOURCE_CUTOVER_PERMIT', 'D4_COUNT_READER_COHORT', 'D4_COUNT_READER_PERMIT', 'D4_COUNT_READER_CAPABILITY_SCOPE', 'I3_VISIT_PATH_QUALIFIED', 'I4_CONFIGURED_PATH_QUALIFIED', 'I3_HEALTH_PATH_QUALIFIED', 'I3_LEDGER_PATH_QUALIFIED', 'D4_COUNT_PATH_QUALIFIED', 'I3_PREDICATE_PATH_QUALIFIED', 'RESPONSE_POLICY_STAFF_DISPATCH_ENABLED'],
+    'ConfigMap/analytics-service-config': ['I3_HEALTH_PATH_QUALIFIED', 'REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST', 'REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT'],
+    'ConfigMap/api-gateway-alerts-config': ['ALERTS_STORAGE_BINDINGS_JSON'],
+    'ConfigMap/api-gateway-core-config': ['RECORDINGS_STORAGE_BINDINGS_JSON', 'ALERTS_STORAGE_BINDINGS_JSON', 'FORENSICS_STORAGE_BINDINGS_JSON', 'RTSP_PUBLISH_JWT_ISSUER'],
+    'ConfigMap/operations-ledger-config': ['OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED', 'OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED', 'OPERATIONS_VISIT_POLICY_LINK_QUALIFIED', 'OPERATIONS_MANUAL_VISITS_ENABLED'],
+    'ConfigMap/signaling-config': ['API_GATEWAY_BASE', 'RTSP_PUBLISH_JWT_ISSUER', 'NODE_EXTRA_CA_CERTS'],
+    'Deployment/alerts-service': ['provider-storage', 'connected-release', 'd4-reader-continuity'],
+    'Deployment/analytics-service': ['connected-health'],
+    'Deployment/api-gateway-alerts': ['provider-storage'],
+    'Deployment/api-gateway-core': ['stream-ticket-issuer', 'provider-storage'],
+    'Deployment/operations-ledger-service': ['visit-policy-gates'],
+    'Deployment/recordings-service': ['recording-actions', 'provider-storage'],
+    'Deployment/signaling': ['historical-authority'],
+    'Deployment/tenancy-service': ['operator-realm'],
+  };
+  function resource(text, identity) {
+    const [kind, name] = identity.split('/');
+    const matches = text.split('---\n').filter(document => new RegExp(`^kind: ${kind}$`, 'm').test(document) && new RegExp(`^  name: ${name}$`, 'm').test(document));
+    assert.equal(matches.length, 1, identity);
+    return matches[0];
+  }
+  for (const [profile, source, file] of [
+    ['default', 'deploy/k8s/overlays/env/prod', 'runtime-bundle.yaml'],
+    ['cost-cell', 'deploy/k8s/overlays/env/cost-cell', 'runtime-bundle-cost-cell.yaml'],
+  ]) {
+    const canonical = spawnSync('kubectl', ['kustomize', source], { encoding: 'utf8', timeout: 30000, maxBuffer: 16 * 1024 * 1024 });
+    assert.equal(canonical.status, 0, canonical.stderr);
+    const generated = renderBundle(filterRuntimeDocuments(yaml.loadAll(canonical.stdout).filter(Boolean)), { profile, strictI5: true });
+    const maintained = fs.readFileSync('deploy/helm/veyviz-hub/templates/' + file, 'utf8');
+    for (const [identity, keys] of Object.entries(contracts)) {
+      const expected = resource(maintained, identity), actual = resource(generated, identity);
+      for (const key of keys) {
+        const prefix = identity.startsWith('ConfigMap/') ? `  ${key}:` : `        checksum.veyviz.com/${key}:`;
+        const lines = expected.split('\n').filter(line => line.startsWith(prefix));
+        assert.equal(lines.length, 1, profile + ': reviewed ' + identity + '/' + key);
+        assert.equal(actual.split(lines[0] + '\n').length, 2, profile + ': retained ' + identity + '/' + key);
+      }
+    }
+    for (const [identity, markers] of [
+      ['Deployment/recordings-service', ['IAM_INTERNAL_SERVICE_TOKEN_FILE', 'ALERTS_INTERNAL_SERVICE_TOKEN_FILE', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE', 'RTSP_PUBLISH_JWT_PUBLIC_KEY_PEM']],
+      ['Deployment/analytics-service', ['REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE']],
+      ['Deployment/tenancy-service', ['PLATFORM_OPERATOR_REALM']],
+      ['SecretProviderClass/recordings-service-secret-manager-placeholder', ['IAM_INTERNAL_SERVICE_TOKEN', 'ALERTS_INTERNAL_SERVICE_TOKEN', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN']],
+      ['SecretProviderClass/analytics-service-secret-manager-placeholder', ['REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN']],
+    ]) {
+      const actual = resource(generated, identity);
+      for (const marker of markers) assert.ok(actual.includes(marker), profile + ': ' + identity + '/' + marker);
+    }
+    const signaling = resource(generated, 'Deployment/signaling');
+    assert.ok(signaling.includes('mountPath: /run/gateway-authority-ca'));
+    assert.ok(signaling.includes("secretName: '{{ .Values.internalHttpPki.secretName }}'"));
+  }
 });
 
 test('Measurement V2 generator and both maintained profile preambles stay byte equal', () => {
@@ -643,13 +828,14 @@ test('runtime feature conditions cover exact config, tenancy and network-policy 
     metadata: { name: 'tenancy-service' },
     spec: {
       template: {
-        metadata: {},
+        metadata: { annotations: { 'checksum.veyviz.com/runtime-placeholders': '{{ toJson .Values.runtimePlaceholders | sha256sum }}' } },
         spec: {
           containers: [
             {
               name: 'service',
               image: 'example@sha256:fixture',
               env: [
+                { name: 'TENANCY_MONGO_URI_FILE', value: '/run/secrets/veyviz/MONGO_URI' },
                 {
                   name: 'MOBILE_NATIVE_CREDENTIAL_LOGIN_ENABLED',
                   value: '<mobile-native-credential-login-enabled>',

@@ -1,0 +1,2151 @@
+{
+  "status": "CONSOLIDATED AVAILABLE EVIDENCE; historical observations and selected chat claims are provisional, not independent runtime proof",
+  "sources": [
+    {
+      "sha256": "e1e2732b8fd8b969f09403a10862fc56a4a3700d496b89bc9c436aa3131faa4f",
+      "copy_sha256": "e1e2732b8fd8b969f09403a10862fc56a4a3700d496b89bc9c436aa3131faa4f",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\e1\\e1e2732b8fd8b969f09403a10862fc56a4a3700d496b89bc9c436aa3131faa4f-DELIVERY_RCA_20261108.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108\\DELIVERY_RCA_20261108.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\context\\DELIVERY_RCA_20261108.md"
+      ],
+      "disposition": "earlier 56-finding canonical content represented in preserved current original body; maintenance note differs"
+    },
+    {
+      "sha256": "b61c2b194b5470a49d9b89801bdeb5147239bf3a5e4693d359324d66e4c51f8f",
+      "copy_sha256": "b61c2b194b5470a49d9b89801bdeb5147239bf3a5e4693d359324d66e4c51f8f",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\b6\\b61c2b194b5470a49d9b89801bdeb5147239bf3a5e4693d359324d66e4c51f8f-api-gateway-thinning-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-08; versions retained"
+    },
+    {
+      "sha256": "530b2a1dda8e25fc66ba993220b8c075e4effd320b0047b5fa6696847c1be0e6",
+      "copy_sha256": "530b2a1dda8e25fc66ba993220b8c075e4effd320b0047b5fa6696847c1be0e6",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\53\\530b2a1dda8e25fc66ba993220b8c075e4effd320b0047b5fa6696847c1be0e6-device-certificate-inactive-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-10; versions retained"
+    },
+    {
+      "sha256": "607b8b10f7bb7db9d351a078376d07678e91b80c727026b34cfd6bb43a7d72e0",
+      "copy_sha256": "607b8b10f7bb7db9d351a078376d07678e91b80c727026b34cfd6bb43a7d72e0",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\60\\607b8b10f7bb7db9d351a078376d07678e91b80c727026b34cfd6bb43a7d72e0-mongodb-shared-fallback-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-07; versions retained"
+    },
+    {
+      "sha256": "da9353c177ceea021d1ec507fef7ecb9a83e5c13e7caeadb302e89fde57fb276",
+      "copy_sha256": "da9353c177ceea021d1ec507fef7ecb9a83e5c13e7caeadb302e89fde57fb276",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\da\\da9353c177ceea021d1ec507fef7ecb9a83e5c13e7caeadb302e89fde57fb276-post-rca-production-readiness-execution-plan.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md"
+      ],
+      "disposition": "historical plan mapped to HIST-20; no independent acceptance"
+    },
+    {
+      "sha256": "9f3f2ebecc7ada5164131649714082d1b643b82b800aabcc3835079e9f879d12",
+      "copy_sha256": "9f3f2ebecc7ada5164131649714082d1b643b82b800aabcc3835079e9f879d12",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\9f\\9f3f2ebecc7ada5164131649714082d1b643b82b800aabcc3835079e9f879d12-product-readiness-rca-vendor-redis-tenant-proof.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-17 through HIST-19; both source versions retained"
+    },
+    {
+      "sha256": "f1f3872b91aa652d3a1f78037043b3c8e7c6fc2db60db4cf089e60f24d37da58",
+      "copy_sha256": "f1f3872b91aa652d3a1f78037043b3c8e7c6fc2db60db4cf089e60f24d37da58",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\f1\\f1f3872b91aa652d3a1f78037043b3c8e7c6fc2db60db4cf089e60f24d37da58-tenant-discovery-workspace-name-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-03; distinct versions retained"
+    },
+    {
+      "sha256": "a0c57b8d0a9afbfd95fac82540a0bb92fa8b0e8eaa341921bfc8ce7665c908a4",
+      "copy_sha256": "a0c57b8d0a9afbfd95fac82540a0bb92fa8b0e8eaa341921bfc8ce7665c908a4",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\a0\\a0c57b8d0a9afbfd95fac82540a0bb92fa8b0e8eaa341921bfc8ce7665c908a4-topology-overload-closure-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-04; distinct versions retained"
+    },
+    {
+      "sha256": "8e756c4f66b3aab52bd74ea5d649bee8fa1c83aff93d0a26fb8012b27e0a2d65",
+      "copy_sha256": "8e756c4f66b3aab52bd74ea5d649bee8fa1c83aff93d0a26fb8012b27e0a2d65",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\8e\\8e756c4f66b3aab52bd74ea5d649bee8fa1c83aff93d0a26fb8012b27e0a2d65-rca-native-login-invalid-scope-2026-07-15.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-02; distinct versions retained"
+    },
+    {
+      "sha256": "a91f57836b248e288521d2cf87e3d0f49b7b53e06e8512dbd7a9b37046ce4479",
+      "copy_sha256": "a91f57836b248e288521d2cf87e3d0f49b7b53e06e8512dbd7a9b37046ce4479",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\a9\\a91f57836b248e288521d2cf87e3d0f49b7b53e06e8512dbd7a9b37046ce4479-track-e-recordings-owner-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-05; distinct versions retained"
+    },
+    {
+      "sha256": "99e292d21603faad83c0e8dab2d0c6b9ab789cb6edfc4b9cf9029446594ae15f",
+      "copy_sha256": "99e292d21603faad83c0e8dab2d0c6b9ab789cb6edfc4b9cf9029446594ae15f",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\99\\99e292d21603faad83c0e8dab2d0c6b9ab789cb6edfc4b9cf9029446594ae15f-deployment-checker-root-cause-2026-10-16.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\operations\\deployment-checker-root-cause-2026-10-16.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-09; versions retained"
+    },
+    {
+      "sha256": "9957de50a2a714e12218f101cfe45dfc4b44398a54fdf2384e52db1fe3f96f09",
+      "copy_sha256": "9957de50a2a714e12218f101cfe45dfc4b44398a54fdf2384e52db1fe3f96f09",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\99\\9957de50a2a714e12218f101cfe45dfc4b44398a54fdf2384e52db1fe3f96f09-deployment-rca-2026-08.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-15; same normalized text, separate hashes retained"
+    },
+    {
+      "sha256": "042daf1adf059a0efe4ccb13bd0736f0fa4eada64282770b339af6412074d42f",
+      "copy_sha256": "042daf1adf059a0efe4ccb13bd0736f0fa4eada64282770b339af6412074d42f",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\04\\042daf1adf059a0efe4ccb13bd0736f0fa4eada64282770b339af6412074d42f-rca-current-product-recurrence-audit.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable"
+    },
+    {
+      "sha256": "2a65f445eb0d9b49602fa2e15d204c4fc4006d3527e9cd2d9610a84f3728da18",
+      "copy_sha256": "f4b56f771cba05ff3e80d1e102615b981ab9a1e57b07885eb18edb138ce1f5e7",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\2a\\2a65f445eb0d9b49602fa2e15d204c4fc4006d3527e9cd2d9610a84f3728da18-rca-current-product-recurrence-audit.json",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json"
+      ],
+      "disposition": "reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable"
+    },
+    {
+      "sha256": "38456fcc5bd32f2a505d12a757bc68e62222a9108b33e8a0be4f2c40e11c6671",
+      "copy_sha256": "be9b50981bf430470ecfa04b085f956fc3cc42f0c7362096c0d20039c8d67d7c",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\38\\38456fcc5bd32f2a505d12a757bc68e62222a9108b33e8a0be4f2c40e11c6671-rca-context-failure-excerpts.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108\\rca-context-failure-excerpts.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108\\git-reconciliation\\rca-context-failure-excerpts.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\git-reconciliation-20261108\\handoff-files\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-context-failure-excerpts.md"
+      ],
+      "disposition": "139-section historical context retained; two unclassified pass-labeled values masked in derived copy"
+    },
+    {
+      "sha256": "86f3201b95092c5854e98d486642c6ccb33f2f5527b66b6ff60a982856f2f1b3",
+      "copy_sha256": "448d7072e6d6a9939c2df7b1809996987823d1f0b57649e47dcbb13bd29abc50",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\86\\86f3201b95092c5854e98d486642c6ccb33f2f5527b66b6ff60a982856f2f1b3-rca-recorded-failure-index.json",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108\\rca-recorded-failure-index.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108\\git-reconciliation\\rca-recorded-failure-index.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\git-reconciliation-20261108\\handoff-files\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\handoff\\20261108\\rca-recorded-failure-index.json"
+      ],
+      "disposition": "282-signal historical failure index retained; signals are not unique defects"
+    },
+    {
+      "sha256": "29ce3651ed4ab5ee10db83afbfe7e23f480197c416e6505682a8bd9a358d2c9e",
+      "copy_sha256": "29ce3651ed4ab5ee10db83afbfe7e23f480197c416e6505682a8bd9a358d2c9e",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\29\\29ce3651ed4ab5ee10db83afbfe7e23f480197c416e6505682a8bd9a358d2c9e-DELIVERY_RCA_20261108.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\team-handoff-20261108\\untracked-source\\worktree-00\\context\\DELIVERY_RCA_20261108.md"
+      ],
+      "disposition": "historical 53-finding canonical version retained by current 56-finding body plus addendum"
+    },
+    {
+      "sha256": "188408bae60de0a11523675ab04620eb98bcb00f6eed1a1493e743aa7412ff4d",
+      "copy_sha256": "188408bae60de0a11523675ab04620eb98bcb00f6eed1a1493e743aa7412ff4d",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\18\\188408bae60de0a11523675ab04620eb98bcb00f6eed1a1493e743aa7412ff4d-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\resume-20261103-070052\\staff-alerts\\rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-01; distinct versions retained"
+    },
+    {
+      "sha256": "df0fa845dc7ae495e6fe12cbf6fa230b738a41f487ee2a59cd84fedf4f886821",
+      "copy_sha256": "df0fa845dc7ae495e6fe12cbf6fa230b738a41f487ee2a59cd84fedf4f886821",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\df\\df0fa845dc7ae495e6fe12cbf6fa230b738a41f487ee2a59cd84fedf4f886821-ASTRA_RCA.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\astra-completion-rca\\ASTRA_RCA.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-12; versions retained"
+    },
+    {
+      "sha256": "ebd231fa2916e736d2cc9ce1e625671bb539463fbab98b477fa616e6f01087a1",
+      "copy_sha256": "ebd231fa2916e736d2cc9ce1e625671bb539463fbab98b477fa616e6f01087a1",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\eb\\ebd231fa2916e736d2cc9ce1e625671bb539463fbab98b477fa616e6f01087a1-d6e-mongo-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\correction\\v2-native-major-qualification\\d6e-mongo-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-06; distinct versions retained"
+    },
+    {
+      "sha256": "cd3781f2937fd50cd320f5f9cd52b97906c58afec9cade7fb8ed5ab1b78e8d17",
+      "copy_sha256": "cd3781f2937fd50cd320f5f9cd52b97906c58afec9cade7fb8ed5ab1b78e8d17",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\cd\\cd3781f2937fd50cd320f5f9cd52b97906c58afec9cade7fb8ed5ab1b78e8d17-api-gateway-thinning-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\architecture\\api-gateway-thinning-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-08; versions retained"
+    },
+    {
+      "sha256": "95baf6d23b72d72cba8f533ac323d12ccdd7c355434e664fd9459dff9182807a",
+      "copy_sha256": "95baf6d23b72d72cba8f533ac323d12ccdd7c355434e664fd9459dff9182807a",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\95\\95baf6d23b72d72cba8f533ac323d12ccdd7c355434e664fd9459dff9182807a-device-certificate-inactive-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\architecture\\device-certificate-inactive-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-10; versions retained"
+    },
+    {
+      "sha256": "eb1ec6b2190bee18927bb05033aed149977f95430aaa90386e3186683ea304a7",
+      "copy_sha256": "eb1ec6b2190bee18927bb05033aed149977f95430aaa90386e3186683ea304a7",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\eb\\eb1ec6b2190bee18927bb05033aed149977f95430aaa90386e3186683ea304a7-mongodb-shared-fallback-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\architecture\\mongodb-shared-fallback-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-07; versions retained"
+    },
+    {
+      "sha256": "31b269cfcc97da8ec8d9f8adb0314ad819d23412a52c3078eaa40b31046ae30d",
+      "copy_sha256": "31b269cfcc97da8ec8d9f8adb0314ad819d23412a52c3078eaa40b31046ae30d",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\31\\31b269cfcc97da8ec8d9f8adb0314ad819d23412a52c3078eaa40b31046ae30d-post-rca-production-readiness-execution-plan.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\architecture\\post-rca-production-readiness-execution-plan.md"
+      ],
+      "disposition": "historical plan mapped to HIST-20; no independent acceptance"
+    },
+    {
+      "sha256": "225d77b77fa64bc288d1cc5f2a61acead8b54ee800faf17d22fb719a2abdb305",
+      "copy_sha256": "225d77b77fa64bc288d1cc5f2a61acead8b54ee800faf17d22fb719a2abdb305",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\22\\225d77b77fa64bc288d1cc5f2a61acead8b54ee800faf17d22fb719a2abdb305-product-readiness-rca-vendor-redis-tenant-proof.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\architecture\\product-readiness-rca-vendor-redis-tenant-proof.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-17 through HIST-19; both source versions retained"
+    },
+    {
+      "sha256": "354b8dfb75ffe8ae8e6700e7cdca82757f04d9c182b37740b578dbfc1905d964",
+      "copy_sha256": "354b8dfb75ffe8ae8e6700e7cdca82757f04d9c182b37740b578dbfc1905d964",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\35\\354b8dfb75ffe8ae8e6700e7cdca82757f04d9c182b37740b578dbfc1905d964-tenant-discovery-workspace-name-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\architecture\\tenant-discovery-workspace-name-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-03; distinct versions retained"
+    },
+    {
+      "sha256": "9bc012ea0b6262c91c15200804d63acab068f594a25bf128890da42b3833cf83",
+      "copy_sha256": "9bc012ea0b6262c91c15200804d63acab068f594a25bf128890da42b3833cf83",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\9b\\9bc012ea0b6262c91c15200804d63acab068f594a25bf128890da42b3833cf83-topology-overload-closure-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\architecture\\topology-overload-closure-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\architecture\\topology-overload-closure-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\architecture\\topology-overload-closure-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\architecture\\topology-overload-closure-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\architecture\\topology-overload-closure-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\architecture\\topology-overload-closure-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-04; distinct versions retained"
+    },
+    {
+      "sha256": "2dd177f6f175bca14b36e845234bad54a640a2fbe8274851a2716b7b0ccdb110",
+      "copy_sha256": "2dd177f6f175bca14b36e845234bad54a640a2fbe8274851a2716b7b0ccdb110",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\2d\\2dd177f6f175bca14b36e845234bad54a640a2fbe8274851a2716b7b0ccdb110-rca-native-login-invalid-scope-2026-07-15.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\mobile-v1\\rca-native-login-invalid-scope-2026-07-15.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-02; distinct versions retained"
+    },
+    {
+      "sha256": "b706e944d6c2e4c8349cc9f66e14ca6854599d469a8fabc6202095ada931be67",
+      "copy_sha256": "b706e944d6c2e4c8349cc9f66e14ca6854599d469a8fabc6202095ada931be67",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\b7\\b706e944d6c2e4c8349cc9f66e14ca6854599d469a8fabc6202095ada931be67-track-e-recordings-owner-rca.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\mobile-v1\\track-e-recordings-owner-rca.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-05; distinct versions retained"
+    },
+    {
+      "sha256": "a3f5cbee046d6670a38c720a3ca258eddef22e8bac64be2fa08abb02e6f0100b",
+      "copy_sha256": "a3f5cbee046d6670a38c720a3ca258eddef22e8bac64be2fa08abb02e6f0100b",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\a3\\a3f5cbee046d6670a38c720a3ca258eddef22e8bac64be2fa08abb02e6f0100b-deployment-rca-2026-08.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\product-readiness\\deployment-rca-2026-08.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-15; same normalized text, separate hashes retained"
+    },
+    {
+      "sha256": "1011d67ac4db6719c65d61933edf8fbbcf354d3d13a0f5bdf340b0e6d7073a42",
+      "copy_sha256": "1011d67ac4db6719c65d61933edf8fbbcf354d3d13a0f5bdf340b0e6d7073a42",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\10\\1011d67ac4db6719c65d61933edf8fbbcf354d3d13a0f5bdf340b0e6d7073a42-rca-current-product-recurrence-audit.md",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\docs\\product-readiness\\rca-current-product-recurrence-audit.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable"
+    },
+    {
+      "sha256": "3297a16e73c0d8d84846c6318d7c60438647d5ad228b97e13e0c00d97a787e3f",
+      "copy_sha256": "55807a13108adfe9c13700af1e21afaab6ef71a81440ed942bc9b4cdc5df3cd4",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\32\\3297a16e73c0d8d84846c6318d7c60438647d5ad228b97e13e0c00d97a787e3f-rca-current-product-recurrence-audit.json",
+      "source_paths": [
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-temporal-owner-919\\source\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-native-pin-2263\\source\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\source\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-location-owner\\joint-source\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\i3-immutable-owner-9a9c\\source\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\d1-issued-broker-route-20261105\\source\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\alerts-543402-repair\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-backend\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-gateway-schema\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-history-receiver\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i3-v2\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-owner-fixture\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-history-producer\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-client-join\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u4-v2-editor\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-v2-owner\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-web-admission\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i2-event-catalog-binding\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\i4-publisher-mapping\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-current-effect-executor\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-gateway-release\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-reviewed-release-control\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\veyviz-web-qualified-executor\\veyviz-mobile-app-v2\\artifacts\\product-readiness\\rca-current-product-recurrence-audit.json"
+      ],
+      "disposition": "reviewed: mapped to HIST-16; structured snapshot and markdown are related, not interchangeable"
+    },
+    {
+      "sha256": "15dc0661525ae18ede3d4b5ee2087c50ac710b08c8817d85102e99ba41f2ffc8",
+      "copy_sha256": "15dc0661525ae18ede3d4b5ee2087c50ac710b08c8817d85102e99ba41f2ffc8",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\15\\15dc0661525ae18ede3d4b5ee2087c50ac710b08c8817d85102e99ba41f2ffc8-ASTRA_RCA.md",
+      "source_paths": [
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-i5-reader\\veyviz-mobile-app-v2\\docs\\workstreams\\recordings-20261108\\ASTRA_RCA.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-integration\\veyviz-mobile-app-v2\\docs\\workstreams\\recordings-20261108\\ASTRA_RCA.md",
+        "C:\\Users\\rahul\\.codex\\worktrees\\recordings-r3-20261108\\veyviz-mobile-app-v2\\docs\\workstreams\\recordings-20261108\\ASTRA_RCA.md"
+      ],
+      "disposition": "reviewed: mapped to HIST-11; versions retained"
+    },
+    {
+      "sha256": "c7eeef8fe5ae7d2237b9359fa6afa6976dd9f0d519e766681d4e55df11dfb688",
+      "copy_sha256": "c7eeef8fe5ae7d2237b9359fa6afa6976dd9f0d519e766681d4e55df11dfb688",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\c7\\c7eeef8fe5ae7d2237b9359fa6afa6976dd9f0d519e766681d4e55df11dfb688-LP10-manual-dialog-focus-root-cause-20261006.json",
+      "source_paths": [
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP10-manual-dialog-focus-root-cause-20261006.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP10-manual-dialog-focus-root-cause-20261006.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP10-manual-dialog-focus-root-cause-20261006.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP10-manual-dialog-focus-root-cause-20261006.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\LP10-manual-dialog-focus-root-cause-20261006.json"
+      ],
+      "disposition": "reviewed: mapped to HIST-14"
+    },
+    {
+      "sha256": "1a63b7e9dafae58ad7e2fc783eede04447d59b2661584f9cf4359604e38dc979",
+      "copy_sha256": "962deeaf0a0b54484bfc27638c7ecdfd6985a2c12d5bae53401d3634da87bbc5",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\1a\\1a63b7e9dafae58ad7e2fc783eede04447d59b2661584f9cf4359604e38dc979-W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json",
+      "source_paths": [
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-m1-recovery\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-preview-diagnostic\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-surface-config\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-gateway-isolated\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json",
+        "C:\\Users\\rahul\\.codex\\worktrees\\handoff-r3-u1-isolated\\veyviz-mobile-app-v2\\artifacts\\workflow-recovery-20261001\\execution\\lpr-watchlist\\W06-reuse-guard-hold-closed-root-cause-2026-10-05T02-57-05.016Z.json"
+      ],
+      "disposition": "reviewed: mapped to HIST-13"
+    },
+    {
+      "sha256": "105d35e1eb46768a5d6685b8bc72c35bc787494ee22447a24fc0063705188c40",
+      "copy_sha256": "105d35e1eb46768a5d6685b8bc72c35bc787494ee22447a24fc0063705188c40",
+      "copy_path": "E:\\vw\\veyviz-mobile-app-v2\\artifacts\\veyviz-readiness-963d39125\\handoff-r3-20261108\\rca-centralization-20261109\\intake\\local-originals\\10\\105d35e1eb46768a5d6685b8bc72c35bc787494ee22447a24fc0063705188c40-RECORDINGS_RCA_ADDENDUM.md",
+      "source_paths": [
+        "C:\\secure\\veyviz-recordings-r3-20261108\\rca-audit-20261109\\RECORDINGS_RCA_ADDENDUM.md"
+      ],
+      "disposition": "all 70 episodes reproduced, 70-row tentative category crosswalk; overlapping findings not additive"
+    }
+  ],
+  "chats": [
+    {
+      "thread_id": "01a19880-8bca-7501-9c2f-c8e6ccdf9554",
+      "title": "Run Veyviz feature packs",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a19880-f43345-000018",
+        "S-01a19880-f43345-006711",
+        "S-01a19880-f43345-012490",
+        "S-01a19880-f43345-013125",
+        "S-01a19880-f43345-015002",
+        "S-01a19880-f43345-015672",
+        "S-01a19880-f43345-017569",
+        "S-01a19880-f43345-021586",
+        "S-01a19880-f43345-021632",
+        "S-01a19880-f43345-023622",
+        "S-01a19880-f43345-034525",
+        "S-01a19880-f43345-034865",
+        "S-01a19880-f43345-035333",
+        "S-01a19880-f43345-035469",
+        "S-01a19880-f43345-035789",
+        "S-01a19880-f43345-037703",
+        "S-01a19880-f43345-037715",
+        "S-01a19880-f43345-037727",
+        "S-01a19880-f43345-038312"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a19ffa-a87a-7321-b185-2d58b05e2616",
+      "title": "Resume Veyviz staging delivery",
+      "api_status": "API history has an inaccessible page; local session archive supplements",
+      "excerpt_ids": [
+        "S-01a19ffa-0398f1-000018",
+        "S-01a19ffa-0398f1-000921",
+        "S-01a19ffa-0398f1-001189",
+        "S-01a19ffa-0398f1-001284",
+        "S-01a19ffa-0398f1-001450",
+        "S-01a19ffa-0398f1-002057",
+        "S-01a19ffa-0398f1-003127",
+        "S-01a19ffa-0398f1-004391",
+        "S-01a19ffa-0398f1-006401",
+        "S-01a19ffa-0398f1-007544",
+        "S-01a19ffa-0398f1-007550",
+        "S-01a19ffa-0398f1-008461",
+        "S-01a19ffa-0398f1-011206",
+        "S-01a19ffa-0398f1-011711",
+        "S-01a19ffa-0398f1-011955",
+        "S-01a19ffa-0398f1-012177",
+        "S-01a19ffa-0398f1-012329",
+        "S-01a19ffa-0398f1-013331",
+        "S-01a19ffa-0398f1-016128",
+        "S-01a19ffa-0398f1-016161",
+        "S-01a19ffa-0398f1-016271",
+        "S-01a19ffa-0398f1-016301",
+        "S-01a19ffa-0398f1-016326",
+        "S-01a19ffa-0398f1-016347",
+        "S-01a19ffa-0398f1-016366",
+        "S-01a19ffa-0398f1-016387",
+        "S-01a19ffa-0398f1-016406",
+        "S-01a19ffa-0398f1-016425",
+        "S-01a19ffa-0398f1-016444",
+        "S-01a19ffa-0398f1-016465",
+        "S-01a19ffa-0398f1-016484",
+        "S-01a19ffa-0398f1-016503",
+        "S-01a19ffa-0398f1-016522",
+        "S-01a19ffa-0398f1-016541",
+        "S-01a19ffa-0398f1-016560",
+        "S-01a19ffa-0398f1-016581",
+        "S-01a19ffa-0398f1-016600",
+        "S-01a19ffa-0398f1-016620",
+        "S-01a19ffa-0398f1-016641",
+        "S-01a19ffa-0398f1-016661",
+        "S-01a19ffa-0398f1-016682",
+        "S-01a19ffa-0398f1-016701",
+        "S-01a19ffa-0398f1-016720",
+        "S-01a19ffa-0398f1-016740",
+        "S-01a19ffa-0398f1-019510",
+        "S-01a19ffa-0398f1-020347",
+        "S-01a19ffa-0398f1-020545",
+        "S-01a19ffa-0398f1-021160",
+        "S-01a19ffa-0398f1-021899",
+        "S-01a19ffa-0398f1-023884",
+        "S-01a19ffa-0398f1-024529",
+        "S-01a19ffa-0398f1-025944",
+        "S-01a19ffa-0398f1-026665",
+        "S-01a19ffa-0398f1-028003",
+        "S-01a19ffa-0398f1-028548",
+        "S-01a19ffa-0398f1-029255",
+        "S-01a19ffa-0398f1-029594",
+        "S-01a19ffa-0398f1-030404",
+        "S-01a19ffa-0398f1-030994",
+        "S-01a19ffa-0398f1-031465",
+        "S-01a19ffa-0398f1-031581",
+        "S-01a19ffa-0398f1-032671",
+        "S-01a19ffa-0398f1-033292",
+        "S-01a19ffa-0398f1-038526",
+        "S-01a19ffa-0398f1-042154",
+        "S-01a19ffa-0398f1-046284",
+        "S-01a19ffa-0398f1-046335",
+        "S-01a19ffa-0398f1-046349",
+        "S-01a19ffa-0398f1-046372",
+        "S-01a19ffa-0398f1-046592",
+        "S-01a19ffa-0398f1-048086",
+        "S-01a19ffa-0398f1-048220",
+        "S-01a19ffa-0398f1-048237",
+        "S-01a19ffa-0398f1-048252",
+        "S-01a19ffa-0398f1-048267",
+        "S-01a19ffa-0398f1-048282",
+        "S-01a19ffa-0398f1-048299",
+        "S-01a19ffa-0398f1-048314",
+        "S-01a19ffa-0398f1-048329",
+        "S-01a19ffa-0398f1-048350",
+        "S-01a19ffa-0398f1-048367",
+        "S-01a19ffa-0398f1-048382",
+        "S-01a19ffa-0398f1-048389",
+        "S-01a19ffa-0398f1-099797",
+        "S-01a19ffa-0398f1-099978",
+        "S-01a19ffa-0398f1-100017",
+        "S-01a19ffa-0398f1-100173",
+        "S-01a19ffa-0398f1-100196",
+        "S-01a19ffa-0398f1-100346",
+        "S-01a19ffa-0398f1-100468",
+        "S-01a19ffa-0398f1-100697",
+        "S-01a19ffa-0398f1-100879",
+        "S-01a19ffa-0398f1-100912",
+        "S-01a19ffa-0398f1-100995",
+        "S-01a19ffa-0398f1-101067",
+        "S-01a19ffa-0398f1-101130",
+        "S-01a19ffa-0398f1-101155",
+        "S-01a19ffa-0398f1-101205",
+        "S-01a19ffa-0398f1-101322",
+        "S-01a19ffa-0398f1-101370",
+        "S-01a19ffa-0398f1-106683",
+        "S-01a19ffa-0398f1-106699"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a185fb-5f82-7602-8254-fca3be0af062",
+      "title": "Explain dashboard graph data setup",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a185fb-0d17ec-000017",
+        "S-01a185fb-0d17ec-000115",
+        "S-01a185fb-0d17ec-000560",
+        "S-01a185fb-0d17ec-002415",
+        "S-01a185fb-0d17ec-002924",
+        "S-01a185fb-0d17ec-003137",
+        "S-01a185fb-0d17ec-003232",
+        "S-01a185fb-0d17ec-003296",
+        "S-01a185fb-0d17ec-003362",
+        "S-01a185fb-0d17ec-003471",
+        "S-01a185fb-0d17ec-003534",
+        "S-01a185fb-0d17ec-010227",
+        "S-01a185fb-0d17ec-013707",
+        "S-01a185fb-0d17ec-015144",
+        "S-01a185fb-0d17ec-015265",
+        "S-01a185fb-0d17ec-015594",
+        "S-01a185fb-0d17ec-015818",
+        "S-01a185fb-0d17ec-016084",
+        "S-01a185fb-0d17ec-017339",
+        "S-01a185fb-0d17ec-017434",
+        "S-01a185fb-0d17ec-017841",
+        "S-01a185fb-0d17ec-018360",
+        "S-01a185fb-0d17ec-018569",
+        "S-01a185fb-0d17ec-019914",
+        "S-01a185fb-0d17ec-020500",
+        "S-01a185fb-0d17ec-022059",
+        "S-01a185fb-0d17ec-022094",
+        "S-01a185fb-0d17ec-022836",
+        "S-01a185fb-0d17ec-023361",
+        "S-01a185fb-0d17ec-025016",
+        "S-01a185fb-0d17ec-025169",
+        "S-01a185fb-0d17ec-025512",
+        "S-01a185fb-0d17ec-025786",
+        "S-01a185fb-0d17ec-026613",
+        "S-01a185fb-0d17ec-026662",
+        "S-01a185fb-0d17ec-026712",
+        "S-01a185fb-0d17ec-026886",
+        "S-01a185fb-0d17ec-028884",
+        "S-01a185fb-0d17ec-029337",
+        "S-01a185fb-0d17ec-031971",
+        "S-01a185fb-0d17ec-032000",
+        "S-01a185fb-0d17ec-032721",
+        "S-01a185fb-0d17ec-032872",
+        "S-01a185fb-0d17ec-035002",
+        "S-01a185fb-0d17ec-035482",
+        "S-01a185fb-0d17ec-035695",
+        "S-01a185fb-0d17ec-035797"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a135f9-7b5e-7112-99ff-beba6389f179",
+      "title": "[Astra] Investigate stalled acceptance tasks",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a135f9-e3e3e7-000012",
+        "S-01a135f9-e3e3e7-000177",
+        "S-01a135f9-e3e3e7-000198",
+        "S-01a135f9-e3e3e7-000208",
+        "S-01a135f9-e3e3e7-000630",
+        "S-01a135f9-71d7ee-000117",
+        "S-01a135f9-71d7ee-002179",
+        "S-01a135f9-71d7ee-002393",
+        "S-01a135f9-71d7ee-002490",
+        "S-01a135f9-71d7ee-003741",
+        "S-01a135f9-71d7ee-003806",
+        "S-01a135f9-71d7ee-003861",
+        "S-01a135f9-71d7ee-003932",
+        "S-01a135f9-71d7ee-004056",
+        "S-01a135f9-71d7ee-004899",
+        "S-01a135f9-71d7ee-006828",
+        "S-01a135f9-71d7ee-010365",
+        "S-01a135f9-71d7ee-012225",
+        "S-01a135f9-71d7ee-013174",
+        "S-01a135f9-71d7ee-014968",
+        "S-01a135f9-71d7ee-017029",
+        "S-01a135f9-71d7ee-017830",
+        "S-01a135f9-71d7ee-017980",
+        "S-01a135f9-71d7ee-022775",
+        "S-01a135f9-71d7ee-023733",
+        "S-01a135f9-71d7ee-025441",
+        "S-01a135f9-71d7ee-029475",
+        "S-01a135f9-71d7ee-029825",
+        "S-01a135f9-71d7ee-031708",
+        "S-01a135f9-71d7ee-032182",
+        "S-01a135f9-71d7ee-032424",
+        "S-01a135f9-71d7ee-032752",
+        "S-01a135f9-71d7ee-034778",
+        "S-01a135f9-71d7ee-038470",
+        "S-01a135f9-71d7ee-038570",
+        "S-01a135f9-71d7ee-040685",
+        "S-01a135f9-71d7ee-040733",
+        "S-01a135f9-71d7ee-041741",
+        "S-01a135f9-71d7ee-042224",
+        "S-01a135f9-71d7ee-044051",
+        "S-01a135f9-71d7ee-046268",
+        "S-01a135f9-71d7ee-048812",
+        "S-01a135f9-71d7ee-050670",
+        "S-01a135f9-71d7ee-050775",
+        "S-01a135f9-71d7ee-054865",
+        "S-01a135f9-71d7ee-055629",
+        "S-01a135f9-71d7ee-055662",
+        "S-01a135f9-71d7ee-057134",
+        "S-01a135f9-71d7ee-057455",
+        "S-01a135f9-71d7ee-057508",
+        "S-01a135f9-71d7ee-057519",
+        "S-01a135f9-71d7ee-058732",
+        "S-01a135f9-71d7ee-059387",
+        "S-01a135f9-71d7ee-059592",
+        "S-01a135f9-71d7ee-059650",
+        "S-01a135f9-71d7ee-059962",
+        "S-01a135f9-71d7ee-059974",
+        "S-01a135f9-71d7ee-060017",
+        "S-01a135f9-71d7ee-060134",
+        "S-01a135f9-71d7ee-061201",
+        "S-01a135f9-71d7ee-061739",
+        "S-01a135f9-71d7ee-062300",
+        "S-01a135f9-71d7ee-062652",
+        "S-01a135f9-71d7ee-063376",
+        "S-01a135f9-71d7ee-063463",
+        "S-01a135f9-71d7ee-064211",
+        "S-01a135f9-71d7ee-065244",
+        "S-01a135f9-71d7ee-065302",
+        "S-01a135f9-71d7ee-065479",
+        "S-01a135f9-71d7ee-067329",
+        "S-01a135f9-71d7ee-068189",
+        "S-01a135f9-71d7ee-068237",
+        "S-01a135f9-71d7ee-068536",
+        "S-01a135f9-71d7ee-070536",
+        "S-01a135f9-71d7ee-072789",
+        "S-01a135f9-71d7ee-076786",
+        "S-01a135f9-71d7ee-076821",
+        "S-01a135f9-71d7ee-077188",
+        "S-01a135f9-71d7ee-079949",
+        "S-01a135f9-71d7ee-083549",
+        "S-01a135f9-71d7ee-085768",
+        "S-01a135f9-71d7ee-085884",
+        "S-01a135f9-71d7ee-094134",
+        "S-01a135f9-71d7ee-095794",
+        "S-01a135f9-71d7ee-095948",
+        "S-01a135f9-71d7ee-097084",
+        "S-01a135f9-71d7ee-097283",
+        "S-01a135f9-71d7ee-098993",
+        "S-01a135f9-71d7ee-100802",
+        "S-01a135f9-71d7ee-101113"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a18786-4700-7e23-8e52-fe668e71d72b",
+      "title": "Add WebGPU report generation fallback",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a18786-ee4a81-000017",
+        "S-01a18786-ee4a81-005274",
+        "S-01a18786-ee4a81-005599",
+        "S-01a18786-ee4a81-007013",
+        "S-01a18786-ee4a81-007786",
+        "S-01a18786-ee4a81-007806",
+        "S-01a18786-ee4a81-012774",
+        "S-01a18786-ee4a81-012848"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a176dd-1407-7c43-a45e-78d7fe399fdf",
+      "title": "[LUNA] Repo Cleanup",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a176dd-a0103e-000849"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a17380-edcb-7de1-8cbf-ab70f0606c70",
+      "title": "Specify watchlist tab UI and UX",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a17380-d044cc-000019"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a16f1f-9d1d-7842-9fd1-c0b2cfd63c17",
+      "title": "Assess redesign integration",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a16f1f-1e27d2-000296",
+        "S-01a16f1f-1e27d2-000475",
+        "S-01a16f1f-1e27d2-000688",
+        "S-01a16f1f-1e27d2-008107",
+        "S-01a16f1f-1e27d2-010397",
+        "S-01a16f1f-1e27d2-013442",
+        "S-01a16f1f-1e27d2-014924",
+        "S-01a16f1f-1e27d2-015810",
+        "S-01a16f1f-1e27d2-016753",
+        "S-01a16f1f-1e27d2-017218"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a17227-946a-75d1-aac9-ddddebd30a9e",
+      "title": "Assess veyviz_alerts_v3 feasibility",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a17227-692765-000019",
+        "S-01a17227-692765-001021"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a171ac-8408-7fc0-83ff-5111b0b4b387",
+      "title": "Populate Rameez dashboard data",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a16e56-3c9b-7fa0-9e51-0351d0c669f9",
+      "title": "Design alerts tab UI",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a16e56-2ce01f-000019"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a15881-dc63-78f1-8073-dab9219753f1",
+      "title": "Audit operator-facing alert labels",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a15881-1b63cd-000238",
+        "S-01a15881-1b63cd-000579",
+        "S-01a15881-1b63cd-012784"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a1335c-77b2-7583-9627-1893b53d518c",
+      "title": "[APK] Handle",
+      "api_status": "API history has an inaccessible page; local session archive supplements",
+      "excerpt_ids": [
+        "S-01a1335c-4b6910-000011",
+        "S-01a1335c-4b6910-000147",
+        "S-01a1335c-4b6910-000584",
+        "S-01a1335c-4b6910-000939",
+        "S-01a1335c-4b6910-001128",
+        "S-01a1335c-4b6910-001845",
+        "S-01a1335c-4b6910-001889",
+        "S-01a1335c-4b6910-002355",
+        "S-01a1335c-4b6910-002406",
+        "S-01a1335c-4b6910-002954",
+        "S-01a1335c-4b6910-003587",
+        "S-01a1335c-4b6910-003633",
+        "S-01a1335c-4b6910-004815",
+        "S-01a1335c-4b6910-005397",
+        "S-01a1335c-4b6910-006179",
+        "S-01a1335c-4b6910-006928",
+        "S-01a1335c-4b6910-007406",
+        "S-01a1335c-4b6910-008837",
+        "S-01a1335c-4b6910-010463",
+        "S-01a1335c-4b6910-011193",
+        "S-01a1335c-4b6910-013393",
+        "S-01a1335c-4b6910-013681",
+        "S-01a1335c-4b6910-013743",
+        "S-01a1335c-4b6910-014168",
+        "S-01a1335c-4b6910-014977",
+        "S-01a1335c-4b6910-015292",
+        "S-01a1335c-4b6910-015428",
+        "S-01a1335c-4b6910-015443",
+        "S-01a1335c-4b6910-015480",
+        "S-01a1335c-4b6910-016421",
+        "S-01a1335c-4b6910-016457",
+        "S-01a1335c-4b6910-016560",
+        "S-01a1335c-4b6910-017287",
+        "S-01a1335c-4b6910-017796",
+        "S-01a1335c-4b6910-019388",
+        "S-01a1335c-4b6910-019684",
+        "S-01a1335c-4b6910-019705",
+        "S-01a1335c-4b6910-019885",
+        "S-01a1335c-4b6910-020145",
+        "S-01a1335c-4b6910-020458",
+        "S-01a1335c-4b6910-021797",
+        "S-01a1335c-4b6910-022164",
+        "S-01a1335c-4b6910-023044",
+        "S-01a1335c-4b6910-023095",
+        "S-01a1335c-4b6910-023488",
+        "S-01a1335c-4b6910-023865",
+        "S-01a1335c-4b6910-024459",
+        "S-01a1335c-4b6910-024535",
+        "S-01a1335c-4b6910-026312",
+        "S-01a1335c-4b6910-026346",
+        "S-01a1335c-4b6910-027547",
+        "S-01a1335c-4b6910-027600",
+        "S-01a1335c-4b6910-028322",
+        "S-01a1335c-4b6910-036668",
+        "S-01a1335c-4b6910-042218",
+        "S-01a1335c-4b6910-045732",
+        "S-01a1335c-4b6910-045828",
+        "S-01a1335c-4b6910-047759",
+        "S-01a1335c-4b6910-048747",
+        "S-01a1335c-4b6910-051126",
+        "S-01a1335c-4b6910-057914",
+        "S-01a1335c-4b6910-058280",
+        "S-01a1335c-4b6910-058321",
+        "S-01a1335c-4b6910-059389",
+        "S-01a1335c-4b6910-060410",
+        "S-01a1335c-4b6910-061112",
+        "S-01a1335c-4b6910-061241",
+        "S-01a1335c-4b6910-063809",
+        "S-01a1335c-4b6910-067731",
+        "S-01a1335c-4b6910-074100",
+        "S-01a1335c-4b6910-074196",
+        "S-01a1335c-4b6910-081037",
+        "S-01a1335c-4b6910-081580",
+        "S-01a1335c-4b6910-082169",
+        "S-01a1335c-4b6910-082320",
+        "S-01a1335c-4b6910-084408",
+        "S-01a1335c-4b6910-084445",
+        "S-01a1335c-4b6910-084496",
+        "S-01a1335c-4b6910-085091",
+        "S-01a1335c-4b6910-086629",
+        "S-01a1335c-4b6910-087325",
+        "S-01a1335c-4b6910-087342",
+        "S-01a1335c-4b6910-087357",
+        "S-01a1335c-4b6910-087372",
+        "S-01a1335c-4b6910-087387",
+        "S-01a1335c-4b6910-087402",
+        "S-01a1335c-4b6910-087468"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a158a6-3348-7511-b7f3-852daa14d634",
+      "title": "Investigate viewer access denial",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a158a6-6275d8-000017",
+        "S-01a158a6-6275d8-000184"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a135e8-abc3-76d2-a766-73fa904e63a5",
+      "title": "[Luna] Investigate stalled task threads",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a135e8-f16add-000012",
+        "S-01a135e8-f16add-000209",
+        "S-01a135e8-f16add-000425",
+        "S-01a135e8-f16add-000773",
+        "S-01a135e8-f16add-001011"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a143e8-78f7-7462-8130-b4a2824db0c6",
+      "title": "[Whatsapp] Mock testing",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a143e8-dfe10f-000336"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a14103-1d6f-7dd0-92ec-c6f46f4d099e",
+      "title": "Map application database schemas",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a13983-060e-7d03-a703-919c02c1530c",
+      "title": "Mobile visual experience review",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a13983-00c774-001078",
+        "S-01a13983-00c774-001123"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a12e63-c930-7142-82d2-310b0b10d6d4",
+      "title": "[V3] Central Orchestrator",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a12e63-8c6ff2-003116",
+        "S-01a12e63-8c6ff2-003931",
+        "S-01a12e63-8c6ff2-004271",
+        "S-01a12e63-8c6ff2-005006",
+        "S-01a12e63-8c6ff2-005732",
+        "S-01a12e63-8c6ff2-006279",
+        "S-01a12e63-8c6ff2-006486",
+        "S-01a12e63-8c6ff2-006549",
+        "S-01a12e63-8c6ff2-007100",
+        "S-01a12e63-8c6ff2-008861",
+        "S-01a12e63-8c6ff2-008919",
+        "S-01a12e63-8c6ff2-008973",
+        "S-01a12e63-8c6ff2-009648",
+        "S-01a12e63-8c6ff2-015690",
+        "S-01a12e63-8c6ff2-016364",
+        "S-01a12e63-8c6ff2-016554",
+        "S-01a12e63-8c6ff2-016614",
+        "S-01a12e63-8c6ff2-016725",
+        "S-01a12e63-8c6ff2-017267",
+        "S-01a12e63-8c6ff2-018097",
+        "S-01a12e63-8c6ff2-018159",
+        "S-01a12e63-8c6ff2-018276",
+        "S-01a12e63-8c6ff2-018362",
+        "S-01a12e63-8c6ff2-019671",
+        "S-01a12e63-8c6ff2-020756",
+        "S-01a12e63-8c6ff2-021759",
+        "S-01a12e63-8c6ff2-023660"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a136a1-783d-7940-94e7-e79a04b7cccd",
+      "title": "Complete MQTT subscription and change",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a136a1-cbc846-002472",
+        "S-01a136a1-cbc846-005983"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a13435-522f-7fd2-a2f4-cf85e278000a",
+      "title": "[111] Verification of 111 acceptance families",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a13435-c0da9d-001792",
+        "S-01a13435-c0da9d-001874",
+        "S-01a13435-c0da9d-003854",
+        "S-01a13435-c0da9d-006058",
+        "S-01a13435-c0da9d-006089"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a13053-0b94-76d2-9c0b-ee4cc1507dcc",
+      "title": "[22] Remaining acceptance handle thread",
+      "api_status": "API history read through terminal cursor",
+      "excerpt_ids": [
+        "S-01a13053-a1a6ce-000883",
+        "S-01a13053-a1a6ce-000967",
+        "S-01a13053-a1a6ce-002366",
+        "S-01a13053-a1a6ce-008984",
+        "S-01a13053-a1a6ce-009810",
+        "S-01a13053-a1a6ce-009954",
+        "S-01a13053-a1a6ce-010644",
+        "S-01a13053-a1a6ce-011629",
+        "S-01a13053-a1a6ce-012598",
+        "S-01a13053-a1a6ce-014589",
+        "S-01a13053-a1a6ce-016917"
+      ],
+      "disposition": "individual mapping pending"
+    },
+    {
+      "thread_id": "01a1b999-03c4-7c71-a6aa-82e47a30e535",
+      "title": "Current coordinator RCA audit",
+      "api_status": "API history has an inaccessible page; local session archive supplements",
+      "excerpt_ids": [
+        "S-01a1b999-1689c4-000018",
+        "S-01a1b999-1689c4-003431",
+        "S-01a1b999-1689c4-006618",
+        "S-01a1b999-1689c4-013607",
+        "S-01a1b999-1689c4-020324",
+        "S-01a1b999-1689c4-021560",
+        "S-01a1b999-1689c4-022759",
+        "S-01a1b999-1689c4-022807",
+        "S-01a1b999-1689c4-026992",
+        "S-01a1b999-1689c4-027124",
+        "PARENT-001",
+        "PARENT-002",
+        "PARENT-003",
+        "PARENT-004",
+        "PARENT-005",
+        "PARENT-006",
+        "PARENT-007",
+        "PARENT-008",
+        "PARENT-009",
+        "PARENT-010",
+        "PARENT-011",
+        "PARENT-012",
+        "PARENT-013",
+        "PARENT-014",
+        "PARENT-015",
+        "PARENT-016",
+        "PARENT-017"
+      ],
+      "disposition": "individual mapping pending"
+    }
+  ],
+  "unassigned_excerpt_ids": [],
+  "recordings_crosswalk": [
+    {
+      "recordings_id": "REC-RCA-01",
+      "related_original_ids": [
+        "RCA-01"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-02",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-03",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-04",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-05",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-06",
+      "related_original_ids": [
+        "RCA-18"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-07",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-08",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-09",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-10",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-11",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-12",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-13",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-14",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-15",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-16",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-17",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-18",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-19",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-20",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-21",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-22",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-23",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-24",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-25",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-26",
+      "related_original_ids": [
+        "RCA-27"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-27",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-28",
+      "related_original_ids": [
+        "RCA-14"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-29",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-30",
+      "related_original_ids": [
+        "RCA-27"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-31",
+      "related_original_ids": [
+        "RCA-27"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-32",
+      "related_original_ids": [
+        "RCA-26"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-33",
+      "related_original_ids": [
+        "RCA-26"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-34",
+      "related_original_ids": [
+        "RCA-26"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-35",
+      "related_original_ids": [
+        "RCA-26"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-36",
+      "related_original_ids": [
+        "RCA-31"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-37",
+      "related_original_ids": [
+        "RCA-25"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-38",
+      "related_original_ids": [
+        "RCA-34"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-39",
+      "related_original_ids": [
+        "RCA-31"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-40",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-41",
+      "related_original_ids": [
+        "RCA-03"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-42",
+      "related_original_ids": [
+        "RCA-23"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-43",
+      "related_original_ids": [
+        "RCA-27"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-44",
+      "related_original_ids": [
+        "RCA-23"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-45",
+      "related_original_ids": [
+        "RCA-36"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-46",
+      "related_original_ids": [
+        "RCA-35"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-47",
+      "related_original_ids": [
+        "RCA-50"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-48",
+      "related_original_ids": [
+        "RCA-32"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-49",
+      "related_original_ids": [
+        "RCA-36"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-50",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-51",
+      "related_original_ids": [
+        "RCA-03"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-52",
+      "related_original_ids": [
+        "RCA-05"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-53",
+      "related_original_ids": [
+        "RCA-14"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-54",
+      "related_original_ids": [
+        "RCA-14"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-55",
+      "related_original_ids": [
+        "RCA-14"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-56",
+      "related_original_ids": [
+        "RCA-14"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-57",
+      "related_original_ids": [
+        "RCA-50"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-58",
+      "related_original_ids": [
+        "RCA-01"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-59",
+      "related_original_ids": [
+        "RCA-45"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-60",
+      "related_original_ids": [
+        "RCA-02"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-61",
+      "related_original_ids": [
+        "RCA-50",
+        "RCA-51"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-62",
+      "related_original_ids": [
+        "RCA-07"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-63",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-64",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-65",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-66",
+      "related_original_ids": [
+        "RCA-09"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-67",
+      "related_original_ids": [],
+      "basis": "no crosswalk asserted; retain standalone episode"
+    },
+    {
+      "recordings_id": "REC-RCA-68",
+      "related_original_ids": [
+        "RCA-03"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-69",
+      "related_original_ids": [
+        "RCA-26"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    },
+    {
+      "recordings_id": "REC-RCA-70",
+      "related_original_ids": [
+        "RCA-56"
+      ],
+      "basis": "related failure class; not a claim of same incident"
+    }
+  ],
+  "reviewed_historical_findings": [
+    {
+      "id": "HIST-01",
+      "source_hash_prefixes": [
+        "188408ba"
+      ],
+      "finding_fix_proof": "Staff Alerts scoped preferences denied although taxonomy succeeded; missing guard admissions were identified. A candidate and later source tests/image were reported, but installed proof remained open. Other observed labels were stale and one HD attempt failed; causes and direct endpoint denials remained unproven.",
+      "related_failure_class": "RCA-27, RCA-42"
+    },
+    {
+      "id": "HIST-02",
+      "source_hash_prefixes": [
+        "2dd177f6",
+        "8e756c4f"
+      ],
+      "finding_fix_proof": "Native login requested offline_access but existing client lacked its optional scope and bootstrap updates did not reconcile it. Source described client-scope reconciliation and contracts; live preflight and signed-client flow remained required.",
+      "related_failure_class": "RCA-12"
+    },
+    {
+      "id": "HIST-03",
+      "source_hash_prefixes": [
+        "354b8dfb",
+        "f1f3872b"
+      ],
+      "finding_fix_proof": "Tenant discovery lacked mounted admin credential and the reverse network path; Analytics lacked workspace catalog wiring. Source described narrowly scoped mounts/network/catalog repairs and historical revision 357 browser evidence, which is not current-state proof.",
+      "related_failure_class": "RCA-14"
+    },
+    {
+      "id": "HIST-04",
+      "source_hash_prefixes": [
+        "9bc012ea",
+        "a0c57b8d"
+      ],
+      "finding_fix_proof": "Extracted owner commands remained in Topology, and migration incorrectly reused strict runtime database authority. Source described routing to owners and separate migration source/target authorities while retaining strict runtime validation; historical owner/database proof is scoped to its recorded receipt.",
+      "related_failure_class": "RCA-18, RCA-39"
+    },
+    {
+      "id": "HIST-05",
+      "source_hash_prefixes": [
+        "a91f5783",
+        "b706e944"
+      ],
+      "finding_fix_proof": "Recording owner projection omitted tenantId, causing Mobile owner-tenant validation to reject otherwise scoped records. Source described additive owner-only tenant projection and focused tests while retaining cross-tenant denial; no deployment was claimed.",
+      "related_failure_class": "RCA-39, RCA-41"
+    },
+    {
+      "id": "HIST-06",
+      "source_hash_prefixes": [
+        "ebd231fa"
+      ],
+      "finding_fix_proof": "Mongo run ended with status 137, no completed suite or report and no retained driver-start or Docker exit state. Timeout, OOM, stall and open handles were indistinguishable. Original members were sealed but Mongo cleanup and test counts were not proven; proposed single-case diagnostic was not qualification.",
+      "related_failure_class": "RCA-35, RCA-36"
+    },
+    {
+      "id": "HIST-07",
+      "source_hash_prefixes": [
+        "607b8b10",
+        "eb1ec6b2"
+      ],
+      "finding_fix_proof": "Service-owned Mongo databases could silently fall back to shared authority. Separate cutover defects were late migration identities, missing DNS and invalid null index options. Source describes strict service-specific authority, pre-upgrade bootstrap, narrow DNS and sanitized index options; final migration and restore readback were not claimed.",
+      "related_failure_class": "RCA-15, RCA-25"
+    },
+    {
+      "id": "HIST-08",
+      "source_hash_prefixes": [
+        "b61c2b19",
+        "cd3781f2"
+      ],
+      "finding_fix_proof": "Gateway ownership was inferred from stale artifacts and filenames; partial extraction left policy in the gateway. Subsequent distinct incidents were missing Alerts IAM network/identity/CSI links, mismatched transcoder token contracts, and a moved Signaling owner missing its public publish base. Repairs and historical scoped tests/rollout are documented; retain current runtime proof separately.",
+      "related_failure_class": "RCA-14, RCA-18, RCA-39"
+    },
+    {
+      "id": "HIST-09",
+      "source_hash_prefixes": [
+        "99e292d2"
+      ],
+      "finding_fix_proof": "The release checker predicted server transformations and compared stale snapshots, yielding multiple pre-Helm refusals involving omission/null, fresh generations, exact newline, clock precision and managed-field ownership. Corrective procedure binds actual renders and API responses and preserves strict ownership; historical failures remain failures. A separate upload transport incident was reconciled by exact object readback, which did not prove rollout.",
+      "related_failure_class": "RCA-14, RCA-17, RCA-21"
+    },
+    {
+      "id": "HIST-10",
+      "source_hash_prefixes": [
+        "530b2a1d",
+        "95baf6d2"
+      ],
+      "finding_fix_proof": "A revoked device certificate correctly failed closed; separately migrated expiry fields could incorrectly mark valid certificates inactive, and an installer could reuse old identity despite a fresh enrollment. Source describes expiry compatibility without revocation bypass and fresh-token enrollment with atomic identity replacement. A later active-certificate 403 had a different cause: missing IAM publisher provisioning after owner extraction; described repair reconciles scoped bindings without weakening exact mappings. The disclosed one-time token required rotation; no secret is reproduced.",
+      "related_failure_class": "RCA-18, RCA-39"
+    },
+    {
+      "id": "HIST-11",
+      "source_hash_prefixes": [
+        "15dc0661"
+      ],
+      "finding_fix_proof": "Independent Recordings review classified actual code, dependency/configuration and fixture defects separately, and identified compilation blocked cases and optional skips as not run. It recommended compiler-first closure, all callers/importers/configuration, real database fixture and exact source identity. Review did not execute the app or award acceptance; client-pool reopen was not server crash proof.",
+      "related_failure_class": "RCA-03, RCA-26, RCA-27"
+    },
+    {
+      "id": "HIST-12",
+      "source_hash_prefixes": [
+        "df0fa845"
+      ],
+      "finding_fix_proof": "Independent programme review attributed delay to component-first scheduling and coordinator saturation while emphasizing that security and recovery controls remain necessary. It proposed connected vertical delivery using real scoped dependencies, bounded diagnosis, and independently eligible flows. Its judgments are inferences from the supplied checkpoint; runtime adoption and whole-pack acceptance were not proven.",
+      "related_failure_class": "RCA-01, RCA-02, RCA-05"
+    },
+    {
+      "id": "HIST-13",
+      "source_hash_prefixes": [
+        "1a63b7e9"
+      ],
+      "finding_fix_proof": "A site-scoped operator received 403 for incident detail and alert preview although owner reads returned authorized camera records; the foreign actor remained denied. The source diagnosis identified those exact GET routes missing from the scoped-binding fallback. An exact-pattern change with downstream camera filtering and foreign/wrong-camera negatives was proposed but explicitly not implemented. The guard held; business/cold acceptance was not awarded.",
+      "related_failure_class": "RCA-43"
+    },
+    {
+      "id": "HIST-14",
+      "source_hash_prefixes": [
+        "c7eeef8f"
+      ],
+      "finding_fix_proof": "LPR manually opened a sibling dialog without a registered trigger or explicit return-focus target, and the actual focus-restoration assertion failed. The evidence proposed capturing independent cases before an affected rebuild and same-user confirmation/cancel/save/retry/focus proof; no source fix or family acceptance was claimed.",
+      "related_failure_class": "RCA-28"
+    },
+    {
+      "id": "HIST-15",
+      "source_hash_prefixes": [
+        "9957de50",
+        "a3f5cbee"
+      ],
+      "finding_fix_proof": "Fresh installation exposed hook ConfigMaps lacking Helm ownership metadata, bootstrap progress-deadline deadlock, a missing Tenancy Mongo network-policy client, and shared-library typecheck gaps. The source describes metadata, deadline, authority-list and early typecheck changes. Separate RunId/provenance refusals were intentional guards with improved messages, not permission to select unpinned artifacts. Evidence-upload fan-out was serialized after a reported auth race; a separate transparency-log retry was reported. Mongo empty-namespace migration had an unawaited tail return and required safe empty-database handling. A database name was investigated and explicitly cleared as evidence of cross-environment access. Historical static checks do not prove a complete clean install.",
+      "related_failure_class": "RCA-14, RCA-15, RCA-17, RCA-27"
+    },
+    {
+      "id": "HIST-16",
+      "source_hash_prefixes": [
+        "042daf1a",
+        "1011d67a",
+        "2a65f445",
+        "3297a16e"
+      ],
+      "finding_fix_proof": "Historical recurrence audit identifies eager heavyweight clients, false-success empty/error rendering, ineffective gates, and controls that accept settings without effect. It describes lazy initialization where semantics permit, explicit error states, measured image budgets and scoped checks, and removing or reconnecting misleading settings. Its LPR count-only guard, notification delivery, policy-audit historical integrity, live Forensics/webhook and field transport were recorded as open at that time; do not treat past closures as current proof. Distinct installation variants include source/generated parity drift; certificate attachment/deletion order; bootstrap network and Helm/HPA field ownership; empty Mongo namespaces; optional-target RBAC; stale pool validator; singleton report scheduler; MQTT generation zero; runtime status ownership; and a camera persisted before a failed policy-audit transport. Source describes bounded repairs and scoped tests for each, without establishing current programme acceptance.",
+      "related_failure_class": "RCA-03, RCA-14, RCA-15, RCA-18, RCA-33, RCA-42"
+    },
+    {
+      "id": "HIST-17",
+      "source_hash_prefixes": [
+        "9f3f2ebe",
+        "225d77b7"
+      ],
+      "finding_fix_proof": "Vendor readiness required distinct Redis connectivity, ACL, tenant isolation, downstream read-model and UI proof; a raw stream write could not establish Analytics visibility. Camera aliases, dashboard time windows, private signed upload versus read, Watchlist person binding/media linkage, Reports GCS versus SMTP, webhook real receiver, disabled Forensics, and durable per-recipient delivery were separate issues with their own claimed repairs or open providers. Machine RTSP identity remained distinct from human sessions. Historic source tests and mock receivers did not prove complete real-provider flows.",
+      "related_failure_class": "RCA-03, RCA-39, RCA-40, RCA-42"
+    },
+    {
+      "id": "HIST-18",
+      "source_hash_prefixes": [
+        "9f3f2ebe",
+        "225d77b7"
+      ],
+      "finding_fix_proof": "The same source records owner-extraction and deployment variants: identity-before-migration, DNS and index options; stale CSI and missing PKI; wrong container entrypoint or token path; overbroad egress isolation; Gateway token-file omission and a cross-document false-positive regex; IAM outbound file loading; facade two-sided network paths; alert public-ID correlation and SMTP configuration; issuing-CA mismatch and policy-audit TLS/batched verification. Source reports targeted corrections and historical observations, but its final digest-set and tenant acceptance were explicitly not established.",
+      "related_failure_class": "RCA-14, RCA-15, RCA-18, RCA-27, RCA-33"
+    },
+    {
+      "id": "HIST-19",
+      "source_hash_prefixes": [
+        "9f3f2ebe",
+        "225d77b7"
+      ],
+      "finding_fix_proof": "Publisher source workers could remain alive while sink queues stalled; bounded reconnection, counters and sustained sink proof were required, with thermal headroom a separate concern. A dead HD idempotency winner, device mapping without durable tenant ACL refresh, and telemetry token/tenant propagation were separate reported defects. Real first frame, release, current telemetry and sustained field continuity are distinct from source or connectivity proof.",
+      "related_failure_class": "RCA-12, RCA-39, RCA-42"
+    },
+    {
+      "id": "HIST-20",
+      "source_hash_prefixes": [
+        "da9353c1",
+        "31b269cf"
+      ],
+      "finding_fix_proof": "The historical execution plan distinguishes source, digest-pinned deployment, operational, actor/tenant and provider proof. It names queue-to-alert-to-ledger-to-report, plate-to-policy-to-visit-to-ledger, private media, report generation versus delivery, webhook receiver and disabled versus live Forensics as separate chains. It is planning evidence rather than an acceptance receipt or present release authorization; current programme controls take precedence over its historical ordering.",
+      "related_failure_class": "RCA-01, RCA-03, RCA-39"
+    },
+    {
+      "id": "HIST-21",
+      "source_excerpt_ids": [
+        "S-01a1335c-4b6910-001845",
+        "S-01a1335c-4b6910-007406",
+        "S-01a1335c-4b6910-016457",
+        "S-01a1335c-4b6910-027547",
+        "S-01a1335c-4b6910-084445",
+        "S-01a1335c-4b6910-084496"
+      ],
+      "finding_fix_proof": "User reported mobile Home/site data absent, camera playback failure, tenant login mismatch, and restricted-user live access failure. These are distinct claims at different times; causes and fixes are not established by the excerpts. Current phone installation and actor-specific end-to-end proof remain open.",
+      "related_failure_class": "RCA-12, RCA-42"
+    },
+    {
+      "id": "HIST-22",
+      "source_excerpt_ids": [
+        "S-01a185fb-0d17ec-003296",
+        "S-01a185fb-0d17ec-003471",
+        "S-01a185fb-0d17ec-018360",
+        "S-01a185fb-0d17ec-028884",
+        "S-01a185fb-0d17ec-032721",
+        "S-01a185fb-0d17ec-035002"
+      ],
+      "finding_fix_proof": "User reported dashboard or Analytics graph becoming unavailable on tab return, loss of last site/area readings, unclear unavailability, and slow loading; current and historical fixes or backend causes cannot be inferred from these requests. Preserve scope, distinguish absent data from failed reads, and verify actual current data/history and actor flow.",
+      "related_failure_class": "RCA-42"
+    },
+    {
+      "id": "HIST-23",
+      "source_excerpt_ids": [
+        "S-01a135f9-71d7ee-095794",
+        "S-01a13983-00c774-001078",
+        "S-01a13983-00c774-001123"
+      ],
+      "finding_fix_proof": "User reported broken Alert thumbnail and unreadable WhatsApp notification, and requested truthful display/readability. Individual provider delivery or installed UI repairs are not proven by those reports.",
+      "related_failure_class": "RCA-42"
+    },
+    {
+      "id": "HIST-24",
+      "source_excerpt_ids": [
+        "S-01a135f9-71d7ee-068189",
+        "S-01a135f9-71d7ee-068237",
+        "S-01a135f9-71d7ee-072789"
+      ],
+      "finding_fix_proof": "User reported previously working live streaming stopped and requested a scoped restoration and preview diagnosis. Stated symptoms do not prove connector, backend or browser cause; the installed source, frames, authorization and actual lifecycle require separate evidence.",
+      "related_failure_class": "RCA-12, RCA-42"
+    },
+    {
+      "id": "HIST-25",
+      "source_excerpt_ids": [
+        "S-01a135f9-71d7ee-083549",
+        "S-01a15881-1b63cd-000238",
+        "S-01a15881-1b63cd-000579",
+        "S-01a16f1f-1e27d2-015810",
+        "S-01a16f1f-1e27d2-017218"
+      ],
+      "finding_fix_proof": "User reported confusing operator labels and Alert delivery presentation and requested fixes across affected surfaces. A historical request for 26 findings and a request concerning pin creation are scope statements, not proof that every item was repaired or installed.",
+      "related_failure_class": "RCA-42, RCA-43"
+    },
+    {
+      "id": "HIST-26",
+      "source_excerpt_ids": [
+        "S-01a185fb-0d17ec-015594",
+        "S-01a185fb-0d17ec-015818",
+        "S-01a18786-ee4a81-007786",
+        "S-01a18786-ee4a81-007806",
+        "S-01a18786-ee4a81-012848"
+      ],
+      "finding_fix_proof": "User reported that generated reports remained verbose and indistinguishable between model and fallback, and requested grounded comparisons and readable actual PDFs. Requests and claimed checks do not prove model inference, report content or current installed behavior.",
+      "related_failure_class": "RCA-42"
+    },
+    {
+      "id": "HIST-27",
+      "source_excerpt_ids": [
+        "S-01a135f9-71d7ee-077188",
+        "S-01a135f9-71d7ee-079949"
+      ],
+      "finding_fix_proof": "User requested tenant isolation and scoped report access repairs and verification, and reported an authorized-sites report failure. Preserve the report as a claim and require current actor/tenant allow and foreign-denial evidence; no cause or fix is established by these excerpts.",
+      "related_failure_class": "RCA-03, RCA-42"
+    },
+    {
+      "id": "HIST-28",
+      "source_excerpt_ids": [
+        "S-01a19880-f43345-034525",
+        "S-01a19880-f43345-034865"
+      ],
+      "finding_fix_proof": "User reported a role-save failure and requested the tested correction be deployed and verified along with the Ledger flow. A request does not establish current correction or whole-flow acceptance.",
+      "related_failure_class": "RCA-43"
+    },
+    {
+      "id": "HIST-29",
+      "source_excerpt_ids": [
+        "S-01a1335c-4b6910-024535"
+      ],
+      "finding_fix_proof": "User reported excessive space for camera-name, floor and favorite controls in mobile stream cards. This is a usability report, not proof of a defect, fix or installed layout; verify the affected screen and accessibility in the actual device context.",
+      "related_failure_class": "RCA-12"
+    }
+  ],
+  "root_post_intake_updates": [
+    "Reported c602 success on 9f3161cbddc0bcf8c59e4b67c1b8c16cbe708322 and request 6440871bf055a5d490e5340dc7470158b9e372f152cf7ab8d9553651febade75: 19/19, seven mandatory guards, both profiles exact parity and 11 authenticated originals; no image, install, UI, phone or provider award.",
+    "Reported 1349 failure before suites because of module resolution and wrong exact Docker error; guard held, 53 originals sealed and cleanup failed. A corrected 57a2 run was working at the supplied checkpoint; no result is asserted.",
+    "Reported backend candidate 5843de68754d155bf60088595d1251fb137d0355 unqualified; actual event, policy, task and provider proof remains open.",
+    "Reports narrow generate/save/reopen/download passed by Root report; variants remain open. Phone package read at 10:02 returned device-not-found.",
+    "Operational ledger was reconstructed from snapshot plus receipts following encoding truncation, not byte-identical to pre-error state. Original programme clock and missed 60/120 minute deadlines remain recorded.",
+    "Root later reported 57a2 FAILURE: 12 files executed, six whole files passed, 89 whole-file assertions passed and individual results 144 pass / 12 fail / 3 compile-blocked; missing seal-step environment and private volume caused pre-clean hold, with 111 originals verified. Exact self-invalidating hash-join mismatch identified; this is a reported diagnosis until the receipt is joined.",
+    "Root reported 5843 was superseded by f52 before qualification after an assertion could print encrypted key bytes; changed to header boolean and hash comparisons. No actual exposure was reported."
+  ]
+}
