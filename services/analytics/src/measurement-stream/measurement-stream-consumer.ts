@@ -1,4 +1,5 @@
 import { MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY, isMeasurementV2StreamId } from '@veyviz/shared/dist/domain/redis-publisher';
+import { MEASUREMENT_V2_LIMITS } from '@veyviz/shared/dist/domain/measurement-v2';
 import { DurableMeasurementOutcomeSchema, type DurableMeasurementOutcome } from './measurement-transport';
 
 type RedisPort = { call(...args: string[]): Promise<unknown> };
@@ -86,7 +87,19 @@ if redis.call('XDEL',KEYS[1],ARGV[1])~=1 then return {0,'measurement_terminal_de
 return {1,'removed'}
 `;
 
-/** Startup detection only: lost in-memory terminal proofs cannot authorize retained-row deletion. */
+/** Read one bounded retained payload without changing transport state. */
+export const MEASUREMENT_RETAINED_TERMINAL_FIELDS = `
+if #KEYS~=1 or #ARGV~=1 or KEYS[1]~='analytics:measurements:v2' then return {0,'contract_unavailable'} end
+local rows=redis.call('XRANGE',KEYS[1],ARGV[1],ARGV[1],'COUNT',1)
+if #rows~=1 or rows[1][1]~=ARGV[1] then return {0,'payload_unavailable'} end
+local fields=rows[1][2]
+if #fields>16 or #fields%2~=0 then return {0,'bounds_unavailable'} end
+local bytes=0;for _,field in ipairs(fields) do bytes=bytes+#field end
+if bytes>${MEASUREMENT_V2_LIMITS.maxFrameBytes + 8192} then return {0,'bounds_unavailable'} end
+return {1,fields}
+`;
+
+/** Startup detection only; retained rows require an independently verified durable proof. */
 export const MEASUREMENT_READER_RETENTION_AUDIT = `
 if #KEYS~=2 or #ARGV~=1 or KEYS[1]~='analytics:measurements:v2' or KEYS[2]~='analytics:measurements:v2:reader-contract' then return {0,'contract_unavailable'} end
 local function less(a,b)
@@ -116,13 +129,19 @@ if summary[1]>128 then return {0,'bounds_unavailable'} end
 local pending=redis.call('XPENDING',KEYS[1],name,'-','+',128)
 if #pending~=summary[1] then return {0,'bounds_unavailable'} end
 local pendingIds={}; for _,entry in ipairs(pending) do pendingIds[entry[1]]=true end
-local rows=redis.call('XRANGE',KEYS[1],'-','+','COUNT',128); local retained={}
+local rows=redis.call('XRANGE',KEYS[1],'-','+','COUNT',128); local retained={}; local orphan=nil
 for _,row in ipairs(rows) do
   retained[row[1]]=true
   if less(row[1],row[1])==nil then return {0,'contract_unavailable'} end
-  if less(ARGV[1],row[1]) and not less(last,row[1]) and not pendingIds[row[1]] then return {0,'terminal_partial_cleanup'} end
+  if less(ARGV[1],row[1]) and not less(last,row[1]) and not pendingIds[row[1]] and not orphan then orphan=row end
 end
 for id,_ in pairs(pendingIds) do if not retained[id] then return {0,'retained_payload_missing',id} end end
+if orphan then
+  if #orphan[2]>16 or #orphan[2]%2~=0 then return {0,'bounds_unavailable'} end
+  local bytes=0; for _,field in ipairs(orphan[2]) do bytes=bytes+#field end
+  if bytes>${MEASUREMENT_V2_LIMITS.maxFrameBytes + 8192} then return {0,'bounds_unavailable'} end
+  return {0,'terminal_partial_cleanup',orphan}
+end
 return {1,'consistent'}
 `;
 
@@ -138,7 +157,8 @@ export class MeasurementStreamConsumer {
 
   constructor(private readonly redis: RedisPort, private readonly consumer: string, private readonly startId: string,
     private readonly accept: (fields: string[], id: string) => Promise<DurableMeasurementOutcome>,
-    private readonly failed: (id: string, code: string) => Promise<void> | void) {
+    private readonly failed: (id: string, code: string) => Promise<void> | void,
+    private readonly verify?: (fields: string[], id: string) => Promise<boolean>) {
     if (!isMeasurementV2StreamId(startId) || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(consumer))
       throw new Error('Measurement consumer needs explicit numeric cutover and bounded worker identity');
   }
@@ -162,6 +182,13 @@ export class MeasurementStreamConsumer {
         const audit = await this.redis.call('EVAL', MEASUREMENT_READER_RETENTION_AUDIT, '2', MEASUREMENT_V2_REDIS_STREAM,
           MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY, this.startId);
         if (!Array.isArray(audit) || audit[0] !== 1) {
+          if(Array.isArray(audit)&&audit[1]==='terminal_partial_cleanup'&&Array.isArray(audit[2])){
+            const [id,fields]=audit[2];
+            if(typeof id==='string'&&isMeasurementV2StreamId(id)&&Array.isArray(fields)&&fields.every(value=>typeof value==='string')&&
+              this.verify&&await this.verify(fields,id)){
+              await this.finishTerminal(id);return;
+            }
+          }
           if (Array.isArray(audit) && audit[1] === 'retained_payload_missing') {
             this.retainedPayloadGap = true; await this.failed(String(audit[2] ?? ''), 'measurement_retained_payload_missing');
           }
@@ -176,6 +203,20 @@ export class MeasurementStreamConsumer {
         groups[0].indexOf('name') < 0 || groups[0][groups[0].indexOf('name') + 1] !== MEASUREMENT_V2_REDIS_GROUP)
         throw new Error('measurement_required_reader_set_changed');
       for (const id of [...this.terminalCleanup].filter(id => (this.retryAt.get(id) ?? 0) <= Date.now()).slice(0, READ_COUNT)) {
+        // A deferred attempt is a new authority observation: retain original bytes and
+        // never re-enter the business writer when committed proof has disappeared.
+        let verified = false;
+        try {
+          const retained = await this.redis.call('EVAL', MEASUREMENT_RETAINED_TERMINAL_FIELDS, '1', MEASUREMENT_V2_REDIS_STREAM, id);
+          if (Array.isArray(retained) && retained[0] === 1 && Array.isArray(retained[1]) &&
+            retained[1].every((value: unknown) => typeof value === 'string') && this.verify)
+            verified = await this.verify(retained[1], id);
+        } catch { /* Unknown payload/authority remains held. */ }
+        if (!verified) {
+          this.operatorRecoveryHold = 'measurement_terminal_partial_cleanup_operator_recovery_required';
+          await this.failed(id, this.operatorRecoveryHold);
+          return;
+        }
         try { await this.finishTerminal(id); }
         catch { await this.retry(id, 'measurement_terminal_cleanup_unconfirmed'); }
       }

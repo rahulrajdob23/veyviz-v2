@@ -92,7 +92,7 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI??process.env.OPERATOR_FIRST_TEST_MO
   });
   async function acceptedFrame(payload:unknown={version:1,frame:fixture.frame,workClaim:fixture.workClaim}){
     const submitDurable=jest.fn(async()=>({version:1 as const,disposition:'committed' as const,receipt:{eventId:fixture.frame.eventId,result:'accepted' as const}}));
-    const result=await new MeasurementStreamAdapter({submitDurable,recordTransportRejection:jest.fn()},new MeasurementStreamAuthority(client)).accept([
+    const result=await new MeasurementStreamAdapter({submitDurable,recordTransportRejection:jest.fn()},new MeasurementStreamAuthority(client),'0-0').accept([
       'tenant_id',source.tenantId,'publisher_id',source.publisherId,'publisher_generation',source.producerGeneration,'source_stream',source.sourceStreamKey,
       'source_message_id',source.sourceMessageId,'payload',JSON.stringify(payload)],'2000-0');return {result,submitDurable};
   }
@@ -103,7 +103,7 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI??process.env.OPERATOR_FIRST_TEST_MO
     const work=[...calls].reverse().find(call=>call.command==='device_identity.ai-work.resolve.v1')!;
     expect(work.input).toEqual({tenantId:'tenant-a',publisherId:'worker-a',registryId:'camera-a',claim:fixture.workClaim,internalToken:'fixture-did-token'});
     expect(work.input.claim).toEqual(fixture.workClaim);expect(work.input).not.toHaveProperty('measurementBindingIds');
-    const accepted=await acceptedFrame();expect(accepted.result.disposition).toBe('committed');expect(accepted.submitDurable).toHaveBeenCalledWith('tenant-a','worker-a',fixture.frame,fixture.fence);
+    const accepted=await acceptedFrame();expect(accepted.result.disposition).toBe('committed');expect(accepted.submitDurable).toHaveBeenCalledWith('tenant-a','worker-a',fixture.frame,fixture.fence,expect.objectContaining({cut:'0-0',deliveryId:'2000-0'}));
   });
   it('keeps association identity immutable while rotating the password',async()=>{
     const before=await publishers.findOne({publisherId:source.publisherId}).lean();

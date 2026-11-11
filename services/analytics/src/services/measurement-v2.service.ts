@@ -13,12 +13,12 @@ import {MeasurementPlanControlInstallSchema,MeasurementPlanControlFenceSchema,Me
 import {readFileSync} from 'node:fs';
 import Redis from 'ioredis';
 import {resolveSecretEnvValue} from '@veyviz/shared/dist/config/secret-env';
-import {CanonicalCameraMeasurementFrameV2Schema,MeasurementConfigProjectionV2Schema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
+import {CanonicalCameraMeasurementFrameV2Schema,MeasurementConfigProjectionV2Schema,MeasurementIngestOutcomeSchema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
 import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/shared/dist/domain/measurement-v2-flags';
 import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS,MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
 import {evaluateMeasurementRuleCondition,type MeasurementRuleEvidence} from './measurement-v2-evaluator';
 import {episodeCloseIntent,episodeOutboxRow,measurementPayloadHash,ruleScheduleActive,firstScheduleEnd} from './measurement-v2-episode';
-import {DurableMeasurementOutcomeSchema,MEASUREMENT_STREAM_RETRY_REASONS,type DurableMeasurementOutcome} from '../measurement-stream/measurement-transport';
+import {DurableMeasurementOutcomeSchema,MEASUREMENT_STREAM_RETRY_REASONS,MeasurementDeliveryIdentitySchema,type MeasurementDeliveryIdentity,type DurableMeasurementOutcome} from '../measurement-stream/measurement-transport';
 import type {BrokerSource} from '../measurement-stream/measurement-stream-authority';
 import {CONFIGURED_EVALUATION_AUTHORITY,CONFIGURED_EVALUATION_CONTRACT,resolveConfiguredEvaluation,
   type ConfiguredEvaluationProof,type ConfiguredEvaluationAuthorityPort} from './measurement-v2-configured-authority';
@@ -219,18 +219,11 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       return {data:{version:1 as const,authorityEventId:install.authorityEventId,payloadHash,fence}};
     }finally{await session.endSession();}
   }
-  /** This write serializes each frame or active bundle against the tenant control transaction. */
-  private async touchMeasurementPlan(tenantId:string,session:ClientSession,expected?:MeasurementCommercialAuthority){
-    await touchMeasurementTenant(this.connection,session,tenantId);
-    const model=this.model('MeasurementWorkFence'),filter={kind:'tenant_control',tenantId};
-    const current=await model.findOne(filter).session(session).lean(),marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
+  private validateMeasurementPlan(tenantId:string,current:Record<string,any>|null,expected?:MeasurementCommercialAuthority):MeasurementCommercialAuthority|undefined{
+    const marker=process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
     if(marker!==undefined&&marker!=='false'&&marker!=='true')throw new FrameRejection('source_handover_required');
     if(!current||current.planGeneration===0&&current.state==='legacy'){
       if(expected||marker!==undefined&&marker!=='false'||current&&(current.fence!==undefined||current.authorityEventId!==undefined||current.payloadHash!==undefined))throw new FrameRejection('source_handover_required');
-      // Retained generation-zero tenant row serializes legacy writes with the first plan install.
-      const legacy=await model.updateOne({...filter,planGeneration:0,state:'legacy',...(current?{_id:current._id}:{})},
-        {$setOnInsert:{...filter,planGeneration:0,state:'legacy'},$inc:{usageFence:1}},{session,upsert:!current});
-      if(current&&legacy.matchedCount!==1)throw new FrameRejection('source_handover_required');
       return undefined;
     }
     const stamp=MeasurementCommercialAuthoritySchema.safeParse({version:1,planGeneration:current.planGeneration,authorityEventId:current.authorityEventId,payloadHash:current.payloadHash});
@@ -238,9 +231,23 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     if(current.state!=='enabled'||!stamp.success||!fence.success||fence.data.tenantId!==tenantId||fence.data.state!=='enabled'||fence.data.planGeneration!==stamp.data.planGeneration||
       createHash('sha256').update(measurementWorkCanonical({version:1,authorityEventId:stamp.data.authorityEventId,expectedGeneration:stamp.data.planGeneration-1,fence:fence.data})).digest('hex')!==stamp.data.payloadHash||
       expected&&measurementWorkCanonical(stamp.data)!==measurementWorkCanonical(expected))throw new FrameRejection('source_handover_required');
-    const result=await model.updateOne({...filter,_id:current._id,planGeneration:stamp.data.planGeneration,state:'enabled',authorityEventId:stamp.data.authorityEventId,payloadHash:stamp.data.payloadHash},{$inc:{usageFence:1}},{session});
-    if(result.matchedCount!==1)throw new FrameRejection('source_handover_required');
     return stamp.data;
+  }
+  /** This write serializes each frame or active bundle against the tenant control transaction. */
+  private async touchMeasurementPlan(tenantId:string,session:ClientSession,expected?:MeasurementCommercialAuthority){
+    await touchMeasurementTenant(this.connection,session,tenantId);
+    const model=this.model('MeasurementWorkFence'),filter={kind:'tenant_control',tenantId};
+    const current=await model.findOne(filter).session(session).lean(),stamp=this.validateMeasurementPlan(tenantId,current,expected);
+    if(!stamp){
+      // Retained generation-zero tenant row serializes legacy writes with the first plan install.
+      const legacy=await model.updateOne({...filter,planGeneration:0,state:'legacy',...(current?{_id:current._id}:{})},
+        {$setOnInsert:{...filter,planGeneration:0,state:'legacy'},$inc:{usageFence:1}},{session,upsert:!current});
+      if(current&&legacy.matchedCount!==1)throw new FrameRejection('source_handover_required');
+      return undefined;
+    }
+    const result=await model.updateOne({...filter,_id:current!._id,planGeneration:stamp.planGeneration,state:'enabled',authorityEventId:stamp.authorityEventId,payloadHash:stamp.payloadHash},{$inc:{usageFence:1}},{session});
+    if(result.matchedCount!==1)throw new FrameRejection('source_handover_required');
+    return stamp;
   }
   /** Maintenance can close or mark evidence lost while serializing with tenant withdrawal. */
   private async touchMeasurementMaintenancePlan(tenantId:string,session:ClientSession):Promise<boolean>{
@@ -342,10 +349,20 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     }finally{await session.endSession();}
   }
 
-  /** The fence write shares the measurement transaction, including duplicate receipts and legacy bootstrap. */
-  private async fenceMeasurementFrame(tenantId:string,publisherId:string,frame:FrameAuthorityScope,assignment:MeasurementWorkFence|undefined,session:ClientSession,configured?:ConfiguredEvaluationProof){
+  private validateFrameAssignment(tenantId:string,publisherId:string,frame:FrameAuthorityScope,assignment:MeasurementWorkFence|undefined){
     if(assignment&&(assignment.tenantId!==tenantId||assignment.registryId!==frame.registryId||assignment.publisherId!==publisherId||
       assignment.sourceInstanceId!==frame.sourceInstanceId||assignment.state!=='active'||Date.parse(assignment.expiresAt)<=Date.now()))throw new FrameRejection('source_handover_required');
+  }
+  private validateMeasurementBinding(current:Record<string,any>|null,measurementBindingId:string,assignment:MeasurementWorkFence,commercial?:MeasurementCommercialAuthority,configured?:ConfiguredEvaluationProof){
+    if(commercial&&measurementWorkCanonical(current?.commercialAuthority??null)!==measurementWorkCanonical(commercial))throw new FrameRejection('source_handover_required');
+    if(configured&&(!current||current.configuredEvaluationAuthorityRef!==configured.authorityRef||
+      current.configuredEvaluationContract!==CONFIGURED_EVALUATION_CONTRACT||Date.parse(configured.expiresAt)<=Date.now()))throw new FrameRejection('capability_disabled');
+    if(!assignment.measurementBindingIds.includes(measurementBindingId)||!current||current.state!=='active'||Date.parse(current.expiresAt)<=Date.now()||
+      measurementWorkCanonical(Object.fromEntries(Object.keys(assignment).map(key=>[key,current[key]])))!==measurementWorkCanonical(assignment))throw new FrameRejection('source_handover_required');
+  }
+  /** The fence write shares the measurement transaction, including duplicate receipts and legacy bootstrap. */
+  private async fenceMeasurementFrame(tenantId:string,publisherId:string,frame:FrameAuthorityScope,assignment:MeasurementWorkFence|undefined,session:ClientSession,configured?:ConfiguredEvaluationProof){
+    this.validateFrameAssignment(tenantId,publisherId,frame,assignment);
     const model=this.model('MeasurementWorkFence');
     const commercial=await this.touchMeasurementPlan(tenantId,session);
     if(commercial&&!assignment)throw new FrameRejection('source_handover_required');
@@ -353,12 +370,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       const filter={kind:'binding',tenantId,registryId:frame.registryId,measurementBindingId};
       const current=await model.findOne(filter).session(session).lean();
       if(assignment){
-        if(commercial&&measurementWorkCanonical(current?.commercialAuthority??null)!==measurementWorkCanonical(commercial))throw new FrameRejection('source_handover_required');
-        if(configured&&(!current||current.configuredEvaluationAuthorityRef!==configured.authorityRef||
-          current.configuredEvaluationContract!==CONFIGURED_EVALUATION_CONTRACT||Date.parse(configured.expiresAt)<=Date.now()))throw new FrameRejection('capability_disabled');
-        if(!assignment.measurementBindingIds.includes(measurementBindingId)||!current||current.state!=='active'||Date.parse(current.expiresAt)<=Date.now()||
-          measurementWorkCanonical(Object.fromEntries(Object.keys(assignment).map(key=>[key,current[key]])))!==measurementWorkCanonical(assignment))throw new FrameRejection('source_handover_required');
-        const result=await model.updateOne({...filter,_id:current._id,workGeneration:assignment.workGeneration,state:'active',expiresAt:current.expiresAt,
+        this.validateMeasurementBinding(current,measurementBindingId,assignment,commercial,configured);
+        const result=await model.updateOne({...filter,_id:current!._id,workGeneration:assignment.workGeneration,state:'active',expiresAt:current!.expiresAt,
           $expr:{$gt:[{$toDate:'$expiresAt'},'$$NOW']}},{$inc:{usageFence:1}},{session});
         if(result.matchedCount!==1)throw new FrameRejection('source_handover_required');
       }else{
@@ -572,46 +585,145 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         ...(page?{historyId:String(row._id),siteId:row.siteId,calibrationVersion:row.calibrationVersion,projectionSeq:row.projectionSeq}:{})};
     }}finally{await cursor.close();}
   }
-  private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string){
+  private async deadLetter(tenantId:string,eventId:string,payloadHash:string,reason:string,delivery?:MeasurementDeliveryIdentity,publisherId?:string,configured?:ConfiguredEvaluationProof,authority?:{frame:CanonicalCameraMeasurementFrameV2;assignment:MeasurementWorkFence}){
     const session=await this.connection.startSession();try{
-      await session.withTransaction(async()=>{await touchMeasurementTenant(this.connection,session,tenantId);
+      await session.withTransaction(async()=>{
+        if(authority&&publisherId)await this.fenceMeasurementFrame(tenantId,publisherId,authority.frame,authority.assignment,session,configured);
+        else await touchMeasurementTenant(this.connection,session,tenantId);
         await this.model('MeasurementDeadLetter').updateOne({tenantId,eventId,payloadHash,reason},{$setOnInsert:{tenantId,eventId,payloadHash,reason,
           body:{version:1,redacted:true},recordedAt:new Date()}},{upsert:true,session});
+        if(delivery&&publisherId){const outcome=reason==='conflict'?{eventId,result:'conflict' as const}:{eventId,result:'rejected' as const,reason:reason as MeasurementRejectReason};
+          await this.sealDelivery(session,delivery,tenantId,publisherId,eventId,payloadHash,outcome,configured);}
       },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
     }finally{await session.endSession();}
   }
   async recordTransportRejection(tenantId:string,publisherId:string,source:BrokerSource,payloadHash:string,
-    reason:'schema_invalid'|'frame_too_large'):Promise<DurableMeasurementOutcome>{
+    reason:'schema_invalid'|'frame_too_large',delivery?:MeasurementDeliveryIdentity):Promise<DurableMeasurementOutcome>{
     if(source.tenantId!==tenantId||!publisherId||publisherId.length>200||!/^[a-f0-9]{64}$/.test(payloadHash))
       return {version:1,disposition:'retry',code:'transport_identity_unavailable'};
+    if(delivery&&(!MeasurementDeliveryIdentitySchema.safeParse(delivery).success||measurementPayloadHash(delivery.source)!==measurementPayloadHash(source)))
+      return {version:1,disposition:'retry',code:'transport_identity_unavailable'};
     const eventId=`transport:${measurementPayloadHash({tenantId,publisherId,source})}`;
-    try{await this.deadLetter(tenantId,eventId,payloadHash,reason);}catch{/* Readback is required after an unknown write outcome. */}
+    try{await this.deadLetter(tenantId,eventId,payloadHash,reason,delivery,publisherId);}catch{/* Readback is required after an unknown write outcome. */}
     try{
       const session=await this.connection.startSession();
       try{
         const saved=await session.withTransaction(async()=>{await touchMeasurementTenant(this.connection,session,tenantId);
-          return !!await this.model('MeasurementDeadLetter').findOne({tenantId,eventId,payloadHash,reason}).session(session).lean();
+          const saved=!!await this.model('MeasurementDeadLetter').findOne({tenantId,eventId,payloadHash,reason}).session(session).lean();
+          if(!saved||!delivery)return saved;
+          const row=await this.model('MeasurementDeliveryReceipt').findOne({stream:delivery.stream,cut:delivery.cut,deliveryId:delivery.deliveryId}).session(session).lean();
+          return this.deliveryMatches(row,delivery,tenantId,publisherId,eventId,payloadHash,{eventId,result:'rejected',reason});
         },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
         if(saved)return {version:1,disposition:'rejection-recorded',receipt:{eventId,result:'rejected',reason}};
       }finally{await session.endSession();}
     }catch{/* The source remains pending. */}
     return {version:1,disposition:'retry',code:'rejection_commit_unconfirmed'};
   }
+  private deliveryMatches(row:Record<string,any>|null,identity:MeasurementDeliveryIdentity,tenantId:string,publisherId:string,eventId:string,payloadHash:string,canonicalOutcome?:MeasurementIngestOutcome){
+    const parsed=MeasurementIngestOutcomeSchema.safeParse(row?.outcome);
+    return !!row&&parsed.success&&row.tenantId===tenantId&&row.publisherId===publisherId&&row.eventId===eventId&&row.payloadHash===payloadHash&&
+      measurementPayloadHash(row.identity)===measurementPayloadHash(identity)&&['accepted','duplicate','rejected','conflict'].includes(row.outcome?.result)&&row.outcome?.eventId===eventId&&
+      (!canonicalOutcome||measurementPayloadHash({...row.outcome,result:row.outcome.result==='duplicate'?'accepted':row.outcome.result})===measurementPayloadHash({...canonicalOutcome,result:canonicalOutcome.result==='duplicate'?'accepted':canonicalOutcome.result}));
+  }
+  private async sealDelivery(session:ClientSession,identity:MeasurementDeliveryIdentity,tenantId:string,publisherId:string,eventId:string,payloadHash:string,outcome:MeasurementIngestOutcome,configured?:ConfiguredEvaluationProof){
+    const parsed=MeasurementDeliveryIdentitySchema.parse(identity);
+    if(parsed.source.tenantId!==tenantId)throw new Error('measurement_delivery_identity_conflict');
+    const model=this.model('MeasurementDeliveryReceipt'),key={stream:parsed.stream,cut:parsed.cut,deliveryId:parsed.deliveryId};
+    const existing=await model.findOne(key).session(session).lean();
+    if(existing){if(!this.deliveryMatches(existing,parsed,tenantId,publisherId,eventId,payloadHash,outcome)||existing.configuredAuthorityRef!==configured?.authorityRef)throw new Error('measurement_delivery_identity_conflict');return;}
+    await model.create([{...key,tenantId,identity:parsed,publisherId,eventId,payloadHash,outcome,...(configured?{configuredAuthorityRef:configured.authorityRef}:{}),recordedAt:new Date()}],{session});
+  }
+  /** Snapshot-only proof for cleanup; never invokes the writer or changes a fence. */
+  async verifyDelivery(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,identity:MeasurementDeliveryIdentity):Promise<boolean>{
+    try{
+      const frame=CanonicalCameraMeasurementFrameV2Schema.parse(input),assignment=MeasurementWorkFenceSchema.parse(trustedAssignment),delivery=MeasurementDeliveryIdentitySchema.parse(identity);
+      if(delivery.source.tenantId!==tenantId)return false;
+      const flags=readMeasurementV2Flags(process.env);
+      if(!isMeasurementV2EnabledForTenant(flags,tenantId)||(flags.ruleEngineMode!=='active'&&!flags.countOnlyEnabled))return false;
+      const key={stream:delivery.stream,cut:delivery.cut,deliveryId:delivery.deliveryId};
+      const retainedDelivery=await this.model('MeasurementDeliveryReceipt').findOne(key).readConcern('majority').lean();
+      if(!retainedDelivery)return false;
+      let configured:ConfiguredEvaluationProof|undefined;
+      if(flags.ruleEngineMode==='active'){
+        const row=await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId,registryId:frame.registryId}).readConcern('majority').lean();
+        if(row){
+          if(row.activeAvailable===false||row.handoffRequired===true&&row.configHandoff?.phase!=='complete')return false;
+          const projection=validateMeasurementProjection(tenantId,row.projection);
+          if(row.payloadHash!==createHash('sha256').update(canonicalProjection(projection)).digest('hex')||row.projectionSeq!==projection.projectionSeq||projection.registryId!==frame.registryId)return false;
+          const eligible=projection.projectionSeq===frame.projectionSeq&&projection.calibrationVersion===frame.calibrationVersion&&projection.rules.some(rule=>rule.active&&rule.enabled&&rule.reviewStatus==='approved'&&!!rule.evaluationPolicy&&rule.measurementBindingIds.some(id=>assignment.measurementBindingIds.includes(id)));
+          if(eligible){
+            if(!retainedDelivery.configuredAuthorityRef||!this.configuredAuthority?.inspectForAssignment)return false;
+            configured=await this.configuredAuthority.inspectForAssignment({tenantId,registryId:frame.registryId,publisherId,fence:assignment,calibrationVersion:frame.calibrationVersion,projectionSeq:frame.projectionSeq!},retainedDelivery.configuredAuthorityRef);
+          }
+        }
+      }
+      if((configured?.authorityRef??undefined)!==(retainedDelivery.configuredAuthorityRef??undefined))return false;
+      const session=await this.connection.startSession();
+      try{
+        const result=await session.withTransaction(async()=>{
+          this.validateFrameAssignment(tenantId,publisherId,frame,assignment);
+          const model=this.model('MeasurementWorkFence'),control=await model.findOne({kind:'tenant_control',tenantId}).session(session).lean();
+          if(!control||control.purgedAt)return false;
+          const commercial=this.validateMeasurementPlan(tenantId,control);
+          const configRow=configured?await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId,registryId:frame.registryId}).session(session).lean():undefined;
+          if(configured&&(!configRow||configRow.activeAvailable===false||configRow.handoffRequired===true&&configRow.configHandoff?.phase!=='complete'||
+            configRow.projectionSeq!==frame.projectionSeq||configRow.payloadHash!==createHash('sha256').update(canonicalProjection(validateMeasurementProjection(tenantId,configRow.projection))).digest('hex')))return false;
+          for(const measurementBindingId of [...new Set(frame.observations.map(o=>o.measurementBindingId!))].sort()){
+            const current=await model.findOne({kind:'binding',tenantId,registryId:frame.registryId,measurementBindingId}).session(session).lean();
+            this.validateMeasurementBinding(current,measurementBindingId,assignment,commercial,configured);
+            if(configured&&(current?.configuredEvaluationProjectionHash!==configRow?.payloadHash||current?.configuredEvaluationProjectionSeq!==frame.projectionSeq||current?.configuredEvaluationExpiresAt!==assignment.expiresAt))return false;
+          }
+          const payloadHash=measurementPayloadHash({tenantId,publisherId,body:frame});
+          const inbox=await this.model('MeasurementInbox').findOne({tenantId,eventId:frame.eventId,publisherId,payloadHash}).session(session).lean();
+          const row=await this.model('MeasurementDeliveryReceipt').findOne({stream:delivery.stream,cut:delivery.cut,deliveryId:delivery.deliveryId}).session(session).lean();
+          if(!row||row.configuredAuthorityRef!==retainedDelivery.configuredAuthorityRef)return false;
+          if(row.outcome?.result==='rejected'||row.outcome?.result==='conflict'){
+            const reason=row.outcome.result==='conflict'?'conflict':row.outcome.reason;
+            if(typeof reason!=='string'||MEASUREMENT_STREAM_RETRY_REASONS.has(reason)||!this.deliveryMatches(row,delivery,tenantId,publisherId,frame.eventId,payloadHash,row.outcome))return false;
+            return !!await this.model('MeasurementDeadLetter').findOne({tenantId,eventId:frame.eventId,payloadHash,reason}).session(session).lean();
+          }
+          const canonical=MeasurementIngestOutcomeSchema.safeParse(inbox?.outcome);
+          if(!inbox?.frame||!canonical.success||canonical.data.result!=='accepted'||canonical.data.eventId!==frame.eventId||
+            measurementPayloadHash({tenantId,publisherId,body:inbox.frame})!==payloadHash||
+            !this.deliveryMatches(row,delivery,tenantId,publisherId,frame.eventId,payloadHash,canonical.data))return false;
+          if(inbox.configuredActionId||inbox.configuredActionHash){
+            if(!inbox.configuredActionId||!inbox.configuredActionHash)return false;
+            const action=await this.model('MeasurementConfiguredAction').findOne({tenantId,registryId:frame.registryId,actionId:inbox.configuredActionId,receiptHash:inbox.configuredActionHash}).session(session).lean();
+            if(!action)return false;const sealed=verifyConfiguredAction(action.receipt);
+            if(sealed.framePayloadHash!==payloadHash)return false;await verifyRetainedConfiguredAction(this.connection,session,sealed);
+          }
+          return true;
+        },{readConcern:{level:'snapshot'}});
+        return result===true;
+      }finally{await session.endSession();}
+    }catch{return false;}
+  }
   /** Broker completion is separate from the unchanged public V2 receipt. */
-  async submitDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown):Promise<DurableMeasurementOutcome>{
+  async submitDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,delivery?:MeasurementDeliveryIdentity):Promise<DurableMeasurementOutcome>{
     const frame=CanonicalCameraMeasurementFrameV2Schema.safeParse(input),assignment=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
     if(!frame.success||!assignment.success)return this.readDurable(tenantId,publisherId,input,trustedAssignment);
     try{
+      if(delivery){
+        if(!MeasurementDeliveryIdentitySchema.safeParse(delivery).success||delivery.source.tenantId!==tenantId)return {version:1,disposition:'retry',code:'transport_authority_unavailable'};
+        if(await this.verifyDelivery(tenantId,publisherId,frame.data,assignment.data,delivery)){
+          const row=await this.model('MeasurementDeliveryReceipt').findOne({stream:delivery.stream,cut:delivery.cut,deliveryId:delivery.deliveryId}).readConcern('majority').lean();
+          const payloadHash=measurementPayloadHash({tenantId,publisherId,body:frame.data});
+          if(!this.deliveryMatches(row,delivery,tenantId,publisherId,frame.data.eventId,payloadHash))return {version:1,disposition:'retry',code:'delivery_receipt_unconfirmed'};
+          const original=MeasurementIngestOutcomeSchema.parse(row!.outcome);
+          if(original.result==='accepted'||original.result==='duplicate')return DurableMeasurementOutcomeSchema.parse({version:1,disposition:'duplicate-committed',receipt:{...original,result:'duplicate'}});
+          return DurableMeasurementOutcomeSchema.parse({version:1,disposition:original.result==='conflict'?'conflict-recorded':'rejection-recorded',receipt:original});
+        }
+      }
       const configured=await this.selectConfiguredAssignment(tenantId,publisherId,frame.data,assignment.data);
-      return this.readDurable(tenantId,publisherId,frame.data,assignment.data,configured);
+      return this.readDurable(tenantId,publisherId,frame.data,assignment.data,configured,delivery);
     }catch{return {version:1,disposition:'retry',code:'configured_authority_unavailable'};}
   }
-  private async readDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,configured?:ConfiguredEvaluationProof):Promise<DurableMeasurementOutcome>{
+  private async readDurable(tenantId:string,publisherId:string,input:unknown,trustedAssignment:unknown,configured?:ConfiguredEvaluationProof,delivery?:MeasurementDeliveryIdentity):Promise<DurableMeasurementOutcome>{
     const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input),assigned=MeasurementWorkFenceSchema.safeParse(trustedAssignment);
     if(!parsed.success||!assigned.success)return {version:1,disposition:'retry',code:'transport_authority_unavailable'};
     const frame=parsed.data,assignment=assigned.data,payloadHash=measurementPayloadHash({tenantId,publisherId,body:frame});
     let receipt:MeasurementIngestOutcome|undefined;
-    try{receipt=(await (configured?this.writeFrame(tenantId,publisherId,frame,assignment,configured):this.submit(tenantId,publisherId,frame,assignment))).data;}catch{/* The committed receipt below decides an unknown outcome. */}
+    try{receipt=(await this.writeFrame(tenantId,publisherId,frame,assignment,configured,undefined,delivery)).data;}catch{/* The committed receipt below decides an unknown outcome. */}
     if(receipt?.result==='rejected'&&MEASUREMENT_STREAM_RETRY_REASONS.has(receipt.reason!))return {version:1,disposition:'retry',code:receipt.reason!};
     let session:ClientSession|undefined;
     try{
@@ -620,6 +732,8 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         await this.fenceMeasurementFrame(tenantId,publisherId,frame,assignment,session!,configured);
         const retained=await this.model('MeasurementInbox').findOne({tenantId,eventId:frame.eventId,payloadHash,publisherId}).session(session!).lean();
         if(retained){
+          if(delivery){const row=await this.model('MeasurementDeliveryReceipt').findOne({stream:delivery.stream,cut:delivery.cut,deliveryId:delivery.deliveryId}).session(session!).lean();
+            if(row?.configuredAuthorityRef!==configured?.authorityRef||!this.deliveryMatches(row,delivery,tenantId,publisherId,frame.eventId,payloadHash,retained.outcome))return {version:1 as const,disposition:'retry' as const,code:'delivery_receipt_unconfirmed' as const};}
           if(configured){
             if(!retained.configuredActionId||!retained.configuredActionHash)return {version:1 as const,disposition:'retry' as const,code:'owner_commit_unconfirmed' as const};
             const action=await this.model('MeasurementConfiguredAction').findOne({tenantId,registryId:frame.registryId,actionId:retained.configuredActionId,receiptHash:retained.configuredActionHash}).session(session!).lean();
@@ -635,8 +749,11 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         if(receipt?.result==='conflict'||receipt?.result==='rejected'){
           const reason=receipt.result==='conflict'?'conflict':receipt.reason!;
           const rejected=await this.model('MeasurementDeadLetter').findOne({tenantId,eventId:frame.eventId,payloadHash,reason}).session(session!).lean();
-          if(rejected)return DurableMeasurementOutcomeSchema.parse({version:1,
+          if(rejected){if(delivery){const row=await this.model('MeasurementDeliveryReceipt').findOne({stream:delivery.stream,cut:delivery.cut,deliveryId:delivery.deliveryId}).session(session!).lean();
+            if(row?.configuredAuthorityRef!==configured?.authorityRef||!this.deliveryMatches(row,delivery,tenantId,publisherId,frame.eventId,payloadHash,receipt))return {version:1 as const,disposition:'retry' as const,code:'delivery_receipt_unconfirmed' as const};}
+            return DurableMeasurementOutcomeSchema.parse({version:1,
             disposition:receipt.result==='conflict'?'conflict-recorded':'rejection-recorded',receipt});
+          }
         }
         return {version:1 as const,disposition:'retry' as const,code:'owner_commit_unconfirmed'};
       },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
@@ -768,12 +885,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       return this.readDurable(tenantId,publisherId,frame.data,assignment.data,proof);
     }catch{return {version:1,disposition:'retry',code:'configured_evaluation_issued_authority_unavailable'};}
   }
-  private async writeFrame(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown,configured?:ConfiguredEvaluationProof,capture?:CaptureContext):Promise<{data:MeasurementIngestOutcome}>{
+  private async writeFrame(tenantId:string,publisherId:string,input:unknown,trustedAssignment?:unknown,configured?:ConfiguredEvaluationProof,capture?:CaptureContext,delivery?:MeasurementDeliveryIdentity):Promise<{data:MeasurementIngestOutcome}>{
     const assignment=trustedAssignment===undefined?undefined:MeasurementWorkFenceSchema.parse(trustedAssignment);
     const parsed=CanonicalCameraMeasurementFrameV2Schema.safeParse(input);
     const eventId=parsed.success?parsed.data.eventId:typeof (input as any)?.eventId==='string'?(input as any).eventId.slice(0,200):'invalid-frame';
     const payloadHash=measurementPayloadHash({tenantId,publisherId,body:parsed.success?parsed.data:input});
-    const rejected=async(reason:MeasurementRejectReason)=>{await this.deadLetter(tenantId,eventId,payloadHash,reason);return {data:{eventId,result:'rejected' as const,reason}};};
+    const rejected=async(reason:MeasurementRejectReason)=>{const proof=delivery&&!MEASUREMENT_STREAM_RETRY_REASONS.has(reason)?delivery:undefined;
+      await this.deadLetter(tenantId,eventId,payloadHash,reason,proof,publisherId,configured,proof&&parsed.success&&assignment?{frame:parsed.data,assignment}:undefined);return {data:{eventId,result:'rejected' as const,reason}};};
     if(!parsed.success)return rejected('schema_invalid');
     const frame=parsed.data;
     if(Buffer.byteLength(JSON.stringify(frame))>MEASUREMENT_V2_LIMITS.maxFrameBytes)return rejected('frame_too_large');
@@ -808,7 +926,9 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
                 if(action.framePayloadHash!==payloadHash)throw new ServiceUnavailableException('configured_action_receipt_unavailable');
                 await verifyRetainedConfiguredAction(this.connection,session,action);
               }
-              outcome={...existing.outcome,result:'duplicate'};return;
+              outcome={...existing.outcome,result:'duplicate'};
+              if(delivery)await this.sealDelivery(session,delivery,tenantId,publisherId,eventId,payloadHash,outcome,configured);
+              return;
             }
             if(!isMeasurementV2EnabledForTenant(flags,tenantId)||(flags.ruleEngineMode!=='active'&&!flags.countOnlyEnabled))throw new FrameRejection('capability_disabled');
             if(now-at>86_400_000)throw new FrameRejection('replay_too_old');
@@ -921,13 +1041,14 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
             }
             outcome={eventId,result:'accepted',...(reason?{reason}:{})};
             await this.model('MeasurementInbox').create([{tenantId,eventId,payloadHash,frame,publisherId,acceptedAt:new Date(now),outcome,appliedBindingChanges,...(captureClockReceipt?{captureClockReceipt}:{}),...(assignment?{bindingOutcomes}:{}),...(sealedAction?{configuredActionId:sealedAction.actionId,configuredActionHash:sealedAction.receiptHash}:{})}],{session});
+            if(delivery)await this.sealDelivery(session,delivery,tenantId,publisherId,eventId,payloadHash,outcome,configured);
            },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});break;
         }catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
       }
       return {data:outcome};
     }catch(error){
       if(error instanceof FrameRejection)return rejected(error.reason);
-      if(error instanceof FrameConflict){await this.deadLetter(tenantId,eventId,payloadHash,'conflict');return {data:{eventId,result:'conflict'}};}
+      if(error instanceof FrameConflict){await this.deadLetter(tenantId,eventId,payloadHash,'conflict',delivery,publisherId,configured,delivery&&assignment?{frame,assignment}:undefined);return {data:{eventId,result:'conflict'}};}
       throw error;
     }finally{await session.endSession();}
   }

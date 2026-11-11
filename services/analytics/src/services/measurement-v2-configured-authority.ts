@@ -16,6 +16,7 @@ export type ConfiguredEvaluationRequest = { tenantId: string; registryId: string
 export type ConfiguredEvaluationAuthorityPort = {
   resolveCurrent(request: ConfiguredEvaluationRequest & { context: z.infer<typeof contextSchema> }): Promise<unknown>;
   issueForAssignment?(request: ConfiguredEvaluationRequest): Promise<ConfiguredEvaluationProof>;
+  inspectForAssignment?(request: ConfiguredEvaluationRequest, authorityRef: string): Promise<ConfiguredEvaluationProof>;
 };
 export class ConfiguredEvaluationUnavailable extends Error {
   constructor() { super('configured_evaluation_issued_authority_unavailable'); }

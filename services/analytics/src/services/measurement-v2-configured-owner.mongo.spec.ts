@@ -9,6 +9,7 @@ import { MeasurementConfigProjectionService } from './measurement-config-project
 import { MeasurementConfiguredEvaluationOwner } from './measurement-v2-configured-owner';
 import { CONFIGURED_EVALUATION_CONTRACT, ConfiguredEvaluationUnavailable } from './measurement-v2-configured-authority';
 import { projectionFixture } from './__fixtures__/measurement-config.fixture';
+import { MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP } from '@veyviz/shared/dist/domain/redis-publisher';
 
 const uri = process.env.ANALYTICS_V2_MONGO_URI;
 // Real local owner transactions; the D1 RPC response is a fixture, not a live-grant acceptance proof.
@@ -97,6 +98,32 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     expect(await model('MeasurementWorkFence').find({}).sort({ _id: 1 }).lean()).toEqual(before);
     expect(await model(MeasurementConfigProjectionEntity.name).findOne({ tenantId: 'tenant-a' }).lean()).toEqual(configBefore);
   });
+  it('inspects the exact issued authority without writes and refuses changed work or projection', async () => {
+    const proof=await issuer.issueForAssignment(request());
+    const before=await model('MeasurementWorkFence').find({}).sort({_id:1}).lean();
+    const configBefore=await model(MeasurementConfigProjectionEntity.name).findOne({tenantId:'tenant-a'}).lean();
+    expect(await issuer.inspectForAssignment(request(),proof.authorityRef)).toEqual(proof);
+    expect(await model('MeasurementWorkFence').find({}).sort({_id:1}).lean()).toEqual(before);
+    expect(await model(MeasurementConfigProjectionEntity.name).findOne({tenantId:'tenant-a'}).lean()).toEqual(configBefore);
+    await expect(issuer.inspectForAssignment(request(),'configured:'+'0'.repeat(64))).rejects.toBeInstanceOf(ConfiguredEvaluationUnavailable);
+    await model('MeasurementWorkFence').updateOne({kind:'binding',measurementBindingId:'queue'},{$set:{workGeneration:99}});
+    await expect(issuer.inspectForAssignment(request(),proof.authorityRef)).rejects.toBeInstanceOf(ConfiguredEvaluationUnavailable);
+    await model('MeasurementWorkFence').updateOne({kind:'binding',measurementBindingId:'queue'},{$set:{workGeneration:fence.workGeneration}});
+    await model(MeasurementConfigProjectionEntity.name).updateOne({tenantId:'tenant-a'},{$set:{activeAvailable:false}});
+    await expect(issuer.inspectForAssignment(request(),proof.authorityRef)).rejects.toBeInstanceOf(ConfiguredEvaluationUnavailable);
+  });
+  it('proves a configured delivery from its original committed authority without reissuing or advancing fences', async () => {
+    const value=frame(),delivery={version:1 as const,stream:MEASUREMENT_V2_REDIS_STREAM,group:MEASUREMENT_V2_REDIS_GROUP,cut:'0-0',deliveryId:'2000-0',
+      source:{tenantId:'tenant-a',publisherId:'broker-a',producerGeneration:'generation-a',sourceStreamKey:'tenant:tenant-a:publisher:redis_a:analytics:measurements:v2',sourceMessageId:'1000-0'},fieldsHash:'a'.repeat(64)};
+    expect((await writer.submitDurable('tenant-a',fence.publisherId,value,fence,delivery)).disposition).toBe('committed');
+    const before=await model('MeasurementWorkFence').find({}).sort({_id:1}).lean();
+    const configBefore=await model(MeasurementConfigProjectionEntity.name).findOne({tenantId:'tenant-a'}).lean();
+    expect(await writer.verifyDelivery('tenant-a',fence.publisherId,value,fence,delivery)).toBe(true);
+    expect(await model('MeasurementWorkFence').find({}).sort({_id:1}).lean()).toEqual(before);
+    expect(await model(MeasurementConfigProjectionEntity.name).findOne({tenantId:'tenant-a'}).lean()).toEqual(configBefore);
+    await model('MeasurementWorkFence').updateOne({kind:'binding',measurementBindingId:'queue'},{$set:{state:'revoked'}});
+    expect(await writer.verifyDelivery('tenant-a',fence.publisherId,value,fence,delivery)).toBe(false);
+  });
   it('refuses a remote proof for another tenant or publisher before issuing local authority', async () => {
     resolve.mockResolvedValue({ fence: { ...fence, tenantId: 'tenant-b' }, authorityEventId: workEvent, projectionSeq: projection.projectionSeq,
       calibrationVersion: projection.calibrationVersion });
@@ -123,5 +150,10 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     resolve.mockRejectedValue(new Error('Current owner unavailable'));
     await expect(issuer.issueForAssignment(request())).rejects.toThrow('Current owner unavailable');
     expect(await model('MeasurementWorkFence').countDocuments({ configuredEvaluationAuthorityRef: { $exists: true } })).toBe(0);
+  });
+  it('does not inspect an old authority after commercial disable', async () => {
+    const proof=await issuer.issueForAssignment(request());
+    await plan('disabled',2);
+    await expect(issuer.inspectForAssignment(request(),proof.authorityRef)).rejects.toBeInstanceOf(ConfiguredEvaluationUnavailable);
   });
 });

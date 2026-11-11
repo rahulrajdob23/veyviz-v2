@@ -39,6 +39,17 @@ export class MeasurementConfiguredEvaluationOwner implements ConfiguredEvaluatio
     return this.issue(request);
   }
 
+  async inspectForAssignment(request: IssueRequest, authorityRef: string): Promise<ConfiguredEvaluationProof> {
+    if(!authorityRef)unavailable();
+    const before=await this.resolveWork(request);
+    const proof=await this.issue(request,authorityRef,true);
+    const current=await this.resolveWork(request);
+    if(current.authorityEventId!==before.authorityEventId||measurementWorkCanonical(current.fence)!==measurementWorkCanonical(before.fence)||
+      measurementWorkCanonical(current.fence)!==measurementWorkCanonical(proof.fence)||
+      current.projectionSeq!==proof.projectionSeq||current.calibrationVersion!==proof.calibrationVersion)unavailable();
+    return proof;
+  }
+
   private async resolveWork(request: IssueRequest) {
     const file = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE?.trim();
     const internalToken = (file ? readFileSync(file, 'utf8') : process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN)?.trim();
@@ -54,7 +65,7 @@ export class MeasurementConfiguredEvaluationOwner implements ConfiguredEvaluatio
     }).pipe(timeout(5000)))).data;
   }
 
-  private async issue(request: IssueRequest, expectedRef?: string): Promise<ConfiguredEvaluationProof> {
+  private async issue(request: IssueRequest, expectedRef?: string, inspectOnly=false): Promise<ConfiguredEvaluationProof> {
     const fence = MeasurementWorkFenceSchema.parse(request.fence);
     if (fence.tenantId !== request.tenantId || fence.registryId !== request.registryId || fence.publisherId !== request.publisherId ||
       fence.state !== 'active' || Date.parse(fence.expiresAt) <= Date.now()) unavailable();
@@ -67,7 +78,7 @@ export class MeasurementConfiguredEvaluationOwner implements ConfiguredEvaluatio
     const session = await this.connection.startSession();
     try {
       const proof = await session.withTransaction(async () => {
-        await touchMeasurementTenant(this.connection,session,request.tenantId);
+        if(!inspectOnly)await touchMeasurementTenant(this.connection,session,request.tenantId);
         const row = await config.findOne({ tenantId: request.tenantId, registryId: request.registryId }).session(session).lean().exec();
         if (!row || row.activeAvailable === false || row.handoffRequired === true && row.configHandoff?.phase !== 'complete') unavailable();
         const projection = validateMeasurementProjection(request.tenantId, row.projection);
@@ -82,16 +93,16 @@ export class MeasurementConfiguredEvaluationOwner implements ConfiguredEvaluatio
         const stamp = MeasurementCommercialAuthoritySchema.safeParse(tenant && { version: 1, planGeneration: tenant.planGeneration,
           authorityEventId: tenant.authorityEventId, payloadHash: tenant.payloadHash });
         const plan = MeasurementPlanControlFenceSchema.safeParse(tenant?.fence);
-        if (!tenant || tenant.state !== 'enabled' || !stamp.success || !plan.success || plan.data.state !== 'enabled' ||
+        if (!tenant || tenant.purgedAt || tenant.state !== 'enabled' || !stamp.success || !plan.success || plan.data.state !== 'enabled' ||
           plan.data.tenantId !== request.tenantId || plan.data.planGeneration !== stamp.data.planGeneration ||
           hash({ version: 1, authorityEventId: stamp.data.authorityEventId, expectedGeneration: stamp.data.planGeneration - 1, fence: plan.data }) !== stamp.data.payloadHash) unavailable();
-        const heldPlan = await work.updateOne({ _id: tenant._id, kind: 'tenant_control', tenantId: request.tenantId,
+        if(!inspectOnly){const heldPlan = await work.updateOne({ _id: tenant._id, kind: 'tenant_control', tenantId: request.tenantId,
           state: 'enabled', planGeneration: stamp.data.planGeneration, authorityEventId: stamp.data.authorityEventId,
           payloadHash: stamp.data.payloadHash }, { $inc: { usageFence: 1 } }, { session });
         if (heldPlan.matchedCount !== 1) unavailable();
         const heldConfig = await config.updateOne({ _id: row._id, tenantId: request.tenantId, registryId: request.registryId,
           projectionSeq: request.projectionSeq, payloadHash: row.payloadHash }, { $inc: { executionFence: 1 } }, { session });
-        if (heldConfig.matchedCount !== 1) unavailable();
+        if (heldConfig.matchedCount !== 1) unavailable();}
         const authorityRef = 'configured:' + hash({ version: 1, workAuthorityEventId: owner.authorityEventId,
           fence, projectionHash: row.payloadHash, projectionSeq: projection.projectionSeq,
           calibrationVersion: projection.calibrationVersion, commercialAuthority: stamp.data });
@@ -102,6 +113,12 @@ export class MeasurementConfiguredEvaluationOwner implements ConfiguredEvaluatio
           if (!binding || binding.authorityEventId !== owner.authorityEventId || !/^[a-f0-9]{64}$/.test(binding.payloadHash) ||
             measurementWorkCanonical(Object.fromEntries(Object.keys(fence).map(key => [key, binding[key]]))) !== measurementWorkCanonical(fence) ||
             measurementWorkCanonical(binding.commercialAuthority) !== measurementWorkCanonical(stamp.data)) unavailable();
+          if(inspectOnly){
+            if(binding.configuredEvaluationAuthorityRef!==authorityRef||binding.configuredEvaluationContract!==CONFIGURED_EVALUATION_CONTRACT||
+              binding.configuredEvaluationProjectionHash!==row.payloadHash||binding.configuredEvaluationProjectionSeq!==projection.projectionSeq||
+              binding.configuredEvaluationExpiresAt!==fence.expiresAt)unavailable();
+            continue;
+          }
           const changed = await work.updateOne({ ...filter, _id: binding._id, authorityEventId: owner.authorityEventId,
             payloadHash: binding.payloadHash, workGeneration: fence.workGeneration, state: 'active', expiresAt: fence.expiresAt,
             $expr: { $gt: [{ $toDate: '$expiresAt' }, '$$NOW'] } }, {

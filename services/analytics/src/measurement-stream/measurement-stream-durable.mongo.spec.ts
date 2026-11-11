@@ -101,10 +101,37 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
   it.each(['tenant', 'camera', 'claim'])('wrong %s current authority produces zero business effects', async kind => {
     const fence = { ...fixture.fence, ...(kind === 'tenant' ? { tenantId: 'tenant-b' } : kind === 'camera' ? { registryId: 'other-camera' } : { workGeneration: 2 }) };
     const adapter = new MeasurementStreamAdapter(writer, new MeasurementStreamAuthority({ ...fixture.ports,
-      resolveCurrentWork: async () => ({ ...fixture.authority, fence }) }));
+      resolveCurrentWork: async () => ({ ...fixture.authority, fence }) }), '0-0');
     expect((await adapter.accept(fixture.fields(), '2000-0')).disposition).toBe('retry');
     expect(await counts()).toEqual([0, 0, 0, 0, 0]);
   });
+
+  (process.env.D2_REDIS_TEST_URL ? it.each(['revoked', 'tampered']) : it.skip.each(['revoked', 'tampered']))('deferred partial ACK checks actual %s receipt/authority again before deletion', async fault => {
+    const redis=new Redis(process.env.D2_REDIS_TEST_URL!,{maxRetriesPerRequest:1,commandTimeout:5000});
+    const adapter=new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority(fixture.ports),'0-0');
+    const accept=jest.fn((fields:string[],id:string)=>adapter.accept(fields,id));const verify=jest.fn((fields:string[],id:string)=>adapter.verify(fields,id));
+    const clock=jest.spyOn(Date,'now');const now=Date.now();clock.mockReturnValue(now);let owned=false,inject=true;
+    const consumer=new MeasurementStreamConsumer({call:async(...args:string[])=>{
+      if(args[0]==='EVAL'&&args[1]===MEASUREMENT_TERMINAL_ACK_DELETE&&inject){inject=false;return redis.eval("redis.call('XACK',KEYS[1],ARGV[1],ARGV[2]);return redis.error_reply('partial ACK')",1,MEASUREMENT_V2_REDIS_STREAM,MEASUREMENT_V2_REDIS_GROUP,args[5]);}
+      return redis.call(args[0],...args.slice(1));
+    }},'worker','0-0',accept,()=>{},verify);
+    try{
+      expect(await redis.exists(MEASUREMENT_V2_REDIS_STREAM,MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY)).toBe(0);owned=true;
+      await consumer.pollOnce();const id=await redis.xadd(MEASUREMENT_V2_REDIS_STREAM,'*',...fixture.fields());await consumer.pollOnce();
+      expect(id).toBeTruthy();expect(await model('MeasurementInbox').countDocuments({tenantId:'tenant-a'})).toBe(1);
+      expect(await model('MeasurementDeliveryReceipt').countDocuments({tenantId:'tenant-a'})).toBe(1);
+      if(fault==='revoked')await model('MeasurementWorkFence').updateMany({tenantId:'tenant-a',kind:'binding'},{$set:{state:'revoked'}});
+      else {
+        const changed=await model('MeasurementDeliveryReceipt').updateOne({tenantId:'tenant-a',deliveryId:id},{$set:{'identity.fieldsHash':'f'.repeat(64)}});
+        expect(changed.matchedCount).toBe(1);
+        expect((await model('MeasurementDeliveryReceipt').findOne({tenantId:'tenant-a',deliveryId:id}).lean())?.identity?.fieldsHash).toBe('f'.repeat(64));
+      }
+      clock.mockReturnValue(now+1001);await consumer.pollOnce();await consumer.pollOnce();
+      expect(consumer.health().operatorRecoveryHold).toBe('measurement_terminal_partial_cleanup_operator_recovery_required');
+      expect(await redis.xrange(MEASUREMENT_V2_REDIS_STREAM,id!,id!)).toHaveLength(1);expect(accept).toHaveBeenCalledTimes(1);expect(verify).toHaveBeenCalledTimes(1);
+      expect(await model('MeasurementInbox').countDocuments({tenantId:'tenant-a'})).toBe(1);
+    }finally{consumer.stop();clock.mockRestore();if(owned)await redis.del(MEASUREMENT_V2_REDIS_STREAM,MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY);redis.disconnect();}
+  },15000);
 
   it('owner proof unavailable stays pending and revoked generation cannot replay an old committed receipt', async () => {
     expect((await writer.submitDurable('tenant-a', 'worker-a', fixture.frame, fixture.fence)).disposition).toBe('committed');
@@ -117,19 +144,20 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     expect(await counts()).toEqual([1, 1, 1, 0, 0]);
   });
 
-  (process.env.D2_REDIS_TEST_URL ? it.each(['before', 'after']) : it.skip.each(['before', 'after']))('REAL Redis loss %s terminal ACK/delete after Mongo commit yields one receipt/effect', async loss => {
+  (process.env.D2_REDIS_TEST_URL ? it.each(['before', 'after', 'partial']) : it.skip.each(['before', 'after', 'partial']))('REAL Redis loss %s terminal ACK/delete after Mongo commit yields one receipt/effect', async loss => {
     const redis = new Redis(process.env.D2_REDIS_TEST_URL!, { maxRetriesPerRequest: 1, commandTimeout: 5000 });
     let owned = false;
     try {
       // This fixed dedicated stream test must run serially in an explicit disposable Cloud Redis.
       expect(await redis.exists(MEASUREMENT_V2_REDIS_STREAM)).toBe(0);
       expect(await redis.exists(MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY)).toBe(0); owned = true;
-      const adapter = new MeasurementStreamAdapter(writer, new MeasurementStreamAuthority(fixture.ports));
+      const adapter = new MeasurementStreamAdapter(writer, new MeasurementStreamAuthority(fixture.ports), '0-0');
       let dropAck = true;
       const first = new MeasurementStreamConsumer({ call: async (...args) => {
         if (args[0] === 'EVAL' && args[1] === MEASUREMENT_TERMINAL_ACK_DELETE && dropAck) {
           dropAck = false;
           if (loss === 'after') await redis.call(args[0], ...args.slice(1));
+          if (loss === 'partial') await redis.xack(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, args[5]);
           throw new Error('lost terminal cleanup response');
         }
         return redis.call(args[0], ...args.slice(1));
@@ -139,10 +167,10 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
       await first.pollOnce(); first.stop();
       expect(await counts()).toEqual([1, 1, 1, 0, 0]);
       expect((await redis.xpending(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP) as unknown[])[0]).toBe(loss === 'before' ? 1 : 0);
-      expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(loss === 'before' ? 1 : 0);
+      expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(loss === 'after' ? 0 : 1);
       if (loss === 'before') await redis.call('XCLAIM', MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, 'dead-consumer', '0', id!, 'IDLE', '2000', 'JUSTID');
       const restarted = new MeasurementStreamConsumer({ call: (...args) => redis.call(args[0], ...args.slice(1)) },
-        'restarted-consumer', '0-0', (fields, messageId) => adapter.accept(fields, messageId), () => {});
+        'restarted-consumer', '0-0', (fields, messageId) => adapter.accept(fields, messageId), () => {}, (fields,messageId)=>adapter.verify(fields,messageId));
       await restarted.pollOnce(); restarted.stop();
       expect((await redis.xpending(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP) as unknown[])[0]).toBe(0);
       expect(await counts()).toEqual([1, 1, 1, 0, 0]);
@@ -151,4 +179,58 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
       expect(await counts()).toEqual([1, 1, 1, 0, 0]);
     } finally { if (owned) await redis.del(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY); redis.disconnect(); }
   }, 15000);
+  it('requires exact delivery, cut, current work and retained canonical receipt without replaying effects', async () => {
+    const adapter=new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority(fixture.ports),'0-0');
+    expect((await adapter.accept(fixture.fields(),'2000-0')).disposition).toBe('committed');
+    const before=await counts();
+    expect((await adapter.accept(fixture.fields(),'2000-0')).disposition).toBe('duplicate-committed');
+    expect(await model('MeasurementDeliveryReceipt').countDocuments({tenantId:'tenant-a'})).toBe(1);
+    const fences=await model('MeasurementWorkFence').find({tenantId:'tenant-a'}).sort({_id:1}).lean();
+    expect(await adapter.verify(fixture.fields(),'2000-0')).toBe(true);
+    expect(await model('MeasurementWorkFence').find({tenantId:'tenant-a'}).sort({_id:1}).lean()).toEqual(fences);
+    expect(await adapter.verify(fixture.fields(),'2001-0')).toBe(false);
+    expect(await new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority(fixture.ports),'1-0').verify(fixture.fields(),'2000-0')).toBe(false);
+    expect(await new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority({...fixture.ports,resolveIssuedRoute:async()=>undefined}),'0-0').verify(fixture.fields(),'2000-0')).toBe(false);
+    expect(await new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority({...fixture.ports,resolveCurrentWork:async()=>({...fixture.authority,fence:{...fixture.fence,expiresAt:'2000-01-01T00:00:00.000Z'}})}),'0-0').verify(fixture.fields(),'2000-0')).toBe(false);
+    const altered=[...fixture.fields()];altered[altered.length-1]+=' ';
+    expect(await adapter.verify(altered,'2000-0')).toBe(false);
+    const original=await model('MeasurementDeliveryReceipt').findOne({deliveryId:'2000-0'}).lean();
+    await model('MeasurementDeliveryReceipt').updateOne({deliveryId:'2000-0'},{$set:{outcome:{eventId:fixture.frame.eventId,result:'rejected',reason:'binding_disabled'}}});
+    expect((await adapter.accept(fixture.fields(),'2000-0')).disposition).toBe('retry');
+    expect(await adapter.verify(fixture.fields(),'2000-0')).toBe(false);
+    await model('MeasurementDeliveryReceipt').updateOne({deliveryId:'2000-0'},{$set:{outcome:original!.outcome}});
+    await model('MeasurementWorkFence').updateMany({tenantId:'tenant-a',kind:'binding'},{$set:{state:'revoked'}});
+    expect(await adapter.verify(fixture.fields(),'2000-0')).toBe(false);
+    await model('MeasurementWorkFence').updateMany({tenantId:'tenant-a',kind:'binding'},{$set:{state:'active'}});
+    await model('MeasurementDeliveryReceipt').deleteOne({deliveryId:'2000-0'});
+    expect(await adapter.verify(fixture.fields(),'2000-0')).toBe(false);
+    expect(await counts()).toEqual(before);
+  });
+  it('records malformed delivery identity without making an unverifiable orphan eligible for cleanup', async () => {
+    const adapter=new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority(fixture.ports),'0-0');
+    const malformed={version:1,frame:{...fixture.frame,forged:true},workClaim:fixture.workClaim},fields=fixture.fields(malformed);
+    expect((await adapter.accept(fields,'2000-0')).disposition).toBe('rejection-recorded');
+    const row=await model('MeasurementDeliveryReceipt').findOne({deliveryId:'2000-0'}).lean();
+    expect(row?.outcome?.result).toBe('rejected');expect(JSON.stringify(row)).not.toContain('forged');
+    expect(await adapter.verify(fields,'2000-0')).toBe(false);
+    expect(await counts()).toEqual([0,0,0,0,0]);
+  });
+  it('returns the original permanent rejection on an exact delivery retry without a business effect', async () => {
+    const adapter=new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority(fixture.ports),'0-0');
+    const frame={...fixture.frame,occurredAt:new Date(Date.now()+180000).toISOString()},fields=fixture.fields({version:1,frame,workClaim:fixture.workClaim});
+    const first=await adapter.accept(fields,'2000-0'),second=await adapter.accept(fields,'2000-0');
+    expect(first).toEqual(second);expect(first).toMatchObject({disposition:'rejection-recorded',receipt:{reason:'clock_skew_too_large'}});
+    expect(await adapter.verify(fields,'2000-0')).toBe(true);
+    expect(await model('MeasurementDeliveryReceipt').countDocuments({tenantId:'tenant-a'})).toBe(1);
+    expect(await counts()).toEqual([0,0,0,0,0]);
+  });
+  it('does not commit a terminal rejection when local work was revoked after the issued-route read', async () => {
+    const adapter=new MeasurementStreamAdapter(writer,new MeasurementStreamAuthority(fixture.ports),'0-0');
+    await model('MeasurementWorkFence').updateMany({tenantId:'tenant-a',kind:'binding'},{$set:{state:'revoked'}});
+    const frame={...fixture.frame,occurredAt:new Date(Date.now()+180000).toISOString()},fields=fixture.fields({version:1,frame,workClaim:fixture.workClaim});
+    expect((await adapter.accept(fields,'2000-0')).disposition).toBe('retry');
+    expect(await model('MeasurementDeliveryReceipt').countDocuments({tenantId:'tenant-a'})).toBe(0);
+    expect(await model('MeasurementDeadLetter').countDocuments({tenantId:'tenant-a'})).toBe(0);
+    expect(await counts()).toEqual([0,0,0,0,0]);
+  });
 });

@@ -36,10 +36,11 @@ export class MeasurementStreamRuntime implements OnApplicationBootstrap, OnModul
     if (!url) { this.unavailable = 'measurement_broker_unavailable'; this.warn(); return; }
     this.redis = new Redis(url, { lazyConnect: true, commandTimeout: 5000, maxRetriesPerRequest: 1 });
     this.redis.on('error', () => { this.unavailable = 'measurement_broker_unavailable'; });
-    const adapter = new MeasurementStreamAdapter(this.writer, new MeasurementStreamAuthority(this.ports));
+    const adapter = new MeasurementStreamAdapter(this.writer, new MeasurementStreamAuthority(this.ports), cutover);
     this.consumer = new MeasurementStreamConsumer({ call: (...args) => this.redis!.call(args[0], ...args.slice(1)) },
       process.env.HOSTNAME?.trim() || 'analytics-measurement-worker', cutover,
-      (fields, id) => adapter.accept(fields, id), (_id, code) => { this.unavailable = code; this.warn(); });
+      (fields, id) => adapter.accept(fields, id), (_id, code) => { this.unavailable = code; this.warn(); },
+      (fields, id) => adapter.verify(fields,id));
     this.schedule();
   }
 

@@ -67,12 +67,13 @@ const url = process.env.D2_REDIS_TEST_URL;
     await first.pollOnce(); expect(first.health()).not.toHaveProperty('operatorRecoveryHold'); first.stop();
     await redis.xadd(stream, '1001-0', 'payload', 'committed-before-partial-cleanup');
     await redis.xreadgroup('GROUP', group, 'dead', 'STREAMS', stream, '>'); await redis.xack(stream, group, '1001-0');
-    const before = await redis.dump(stream), accepted = jest.fn(), failed = jest.fn();
-    const restarted = new MeasurementStreamConsumer({ call: (...args) => redis.call(args[0], ...args.slice(1)) }, 'restart', '1000-0', accepted, failed);
+    const before = await redis.dump(stream), accepted = jest.fn(), failed = jest.fn(), verify=jest.fn().mockResolvedValue(false);
+    const restarted = new MeasurementStreamConsumer({ call: (...args) => redis.call(args[0], ...args.slice(1)) }, 'restart', '1000-0', accepted, failed, verify);
     await restarted.pollOnce(); await restarted.pollOnce();
     expect(restarted.health()).toHaveProperty('operatorRecoveryHold', 'measurement_terminal_partial_cleanup_operator_recovery_required');
     expect(failed).toHaveBeenCalledWith('', 'measurement_terminal_partial_cleanup_operator_recovery_required');
-    expect(accepted).not.toHaveBeenCalled(); expect(await redis.dump(stream)).toEqual(before);
+    expect(accepted).not.toHaveBeenCalled(); expect(verify).toHaveBeenCalledWith(['payload','committed-before-partial-cleanup'],'1001-0');
+    expect(await redis.dump(stream)).toEqual(before);
   });
 
   it.each(['partial-after-ack', 'reply-lost-after-both'])('same-process confirmed terminal proof reconciles %s without a second owner call', async fault => {
@@ -86,15 +87,35 @@ const url = process.env.D2_REDIS_TEST_URL;
         await redis.call(args[0], ...args.slice(1)); throw new Error('reply lost after ACK/delete');
       }
       return redis.call(args[0], ...args.slice(1));
-    } }, 'worker', '0-0', accepted, () => {});
+    } }, 'worker', '0-0', accepted, () => {}, jest.fn().mockResolvedValue(true));
     try {
       await consumer.pollOnce(); await redis.xadd(stream, '1000-0', 'payload', 'committed'); await consumer.pollOnce();
       expect(consumer.health().retrying).toBe(1); expect((await redis.xpending(stream, group) as unknown[])[0]).toBe(0);
       expect(await redis.xlen(stream)).toBe(fault === 'partial-after-ack' ? 1 : 0);
       clock.mockReturnValue(now + 1001); await consumer.pollOnce();
-      expect(consumer.health().retrying).toBe(0); expect(await redis.xlen(stream)).toBe(0); expect(accepted).toHaveBeenCalledTimes(1);
+      if (fault === 'partial-after-ack') expect(consumer.health().retrying).toBe(0);
+      else expect(consumer.health().operatorRecoveryHold).toBe('measurement_terminal_partial_cleanup_operator_recovery_required');
+      expect(await redis.xlen(stream)).toBe(0); expect(accepted).toHaveBeenCalledTimes(1);
     } finally { clock.mockRestore(); consumer.stop(); }
   }, 10000);
+
+  it.each(['revoked', 'tampered'])('holds a deferred %s proof without invoking the writer again', async state => {
+    await initialize(); const clock=jest.spyOn(Date,'now');const now=Date.now();clock.mockReturnValue(now);
+    const accepted=jest.fn(async()=>({version:1 as const,disposition:'committed' as const,receipt:{eventId:'owner',result:'accepted' as const}}));
+    let valid=true,inject=true;const verify=jest.fn(async(fields:string[])=>valid && fields[1]==='committed');
+    const consumer=new MeasurementStreamConsumer({call:async(...args)=>{
+      if(args[0]==='EVAL'&&args[1]===MEASUREMENT_TERMINAL_ACK_DELETE&&inject){inject=false;return redis.eval("redis.call('XACK',KEYS[1],ARGV[1],ARGV[2]);return redis.error_reply('injected after ACK')",1,stream,group,args[5]);}
+      return redis.call(args[0],...args.slice(1));
+    }},'worker','0-0',accepted,()=>{},verify);
+    try{
+      await consumer.pollOnce();await redis.xadd(stream,'1000-0','payload','committed');await consumer.pollOnce();
+      expect(await redis.xlen(stream)).toBe(1);valid=false;clock.mockReturnValue(now+1001);
+      await consumer.pollOnce();await consumer.pollOnce();
+      expect(consumer.health().operatorRecoveryHold).toBe('measurement_terminal_partial_cleanup_operator_recovery_required');
+      expect(await redis.xrange(stream,'1000-0','1000-0')).toHaveLength(1);expect(accepted).toHaveBeenCalledTimes(1);
+      expect(verify).toHaveBeenCalledWith(['payload','committed'],'1000-0');
+    }finally{clock.mockRestore();consumer.stop();}
+  });
 
   it('checks XDEL ACL before XACK so denied terminal deletion leaves both payload and pending receipt untouched', async () => {
     await initialize(); await redis.xadd(stream, '1000-0', 'payload', 'committed'); await redis.xreadgroup('GROUP', group, 'worker', 'STREAMS', stream, '>');

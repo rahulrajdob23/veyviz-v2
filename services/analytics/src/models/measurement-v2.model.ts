@@ -40,6 +40,11 @@ export const MeasurementInboxSchema=ownerSchema('measurement_inbox',{
   appliedBindingChanges:{type:[Object],default:undefined},captureClockReceipt:Object,
 });
 MeasurementInboxSchema.index({tenantId:1,eventId:1},{unique:true,name:'measurement_inbox_tenant_event'});
+export const MeasurementDeliveryReceiptSchema=ownerSchema('measurement_delivery_receipts',{
+  stream:requiredString,cut:requiredString,deliveryId:requiredString,identity:{type:Object,required:true},
+  publisherId:requiredString,eventId:requiredString,payloadHash:requiredString,outcome:{type:Object,required:true},configuredAuthorityRef:String,recordedAt:{type:Date,required:true},
+});
+MeasurementDeliveryReceiptSchema.index({stream:1,cut:1,deliveryId:1},{unique:true,name:'measurement_delivery_stream_cut_id_v1'});
 export const MeasurementCurrentStateSchema=ownerSchema('measurement_current_state',{
   registryId:requiredString,geometryId:requiredString,measurementKind:requiredString,measurementBindingId:requiredString,
   bindingRevisionId:String,bindingHash:String,projectionSeq:Number,publisherId:String,sourceInstanceId:String,
@@ -143,6 +148,7 @@ MeasurementRuleActionableOperationSchema.index({tenantId:1,operationId:1},{uniqu
 MeasurementRuleActionableOperationSchema.set('autoIndex',false);
 
 export const MEASUREMENT_V2_DURABLE_MODELS=[
+  {name:'MeasurementDeliveryReceipt',schema:MeasurementDeliveryReceiptSchema},
   ...POLICY_COVERAGE_MODELS,
   {name:POLICY_COVERAGE_DELIVERY_MODEL,schema:PolicyCoverageDeliverySchema},
   {name:'MeasurementRuleActionableOperation',schema:MeasurementRuleActionableOperationSchema},
@@ -158,4 +164,4 @@ export const MEASUREMENT_V2_DURABLE_MODELS=[
   {name:'MeasurementDeadLetter',schema:MeasurementDeadLetterSchema},
   {name:'MeasurementWorkFence',schema:MeasurementWorkFenceSchema},
 ] as const;
-export const MEASUREMENT_V2_PURGE_KEYS={PolicyCoverageDelivery:'policyCoverageDelivery',PolicyCoverageCurrent:'policyCoverageCurrent',PolicyCoverageJournal:'policyCoverageJournal',MeasurementRuleActionableOperation:'measurementRuleActionableOperations',MeasurementCaptureClock:'measurementCaptureClocks',MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;
+export const MEASUREMENT_V2_PURGE_KEYS={MeasurementDeliveryReceipt:'measurementDeliveryReceipts',PolicyCoverageDelivery:'policyCoverageDelivery',PolicyCoverageCurrent:'policyCoverageCurrent',PolicyCoverageJournal:'policyCoverageJournal',MeasurementRuleActionableOperation:'measurementRuleActionableOperations',MeasurementCaptureClock:'measurementCaptureClocks',MeasurementConfiguredAction:'measurementConfiguredActions',MeasurementRuleCheckpoint:'measurementRuleCheckpoints',MeasurementRuleDecision:'measurementRuleDecisions',MeasurementInbox:'measurementInbox',MeasurementCurrentState:'measurementCurrentState',MeasurementHistory:'measurementHistory',RuleEpisode:'ruleEpisodes',AnalyticsBusinessOutbox:'analyticsBusinessOutbox',MeasurementDeadLetter:'measurementDeadLetters',MeasurementWorkFence:'measurementWorkFences'} as const;
