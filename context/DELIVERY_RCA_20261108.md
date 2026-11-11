@@ -1032,3 +1032,268 @@ Root integrated atomic task-status v2 with identity/current-policy witnesses, M1
 The candidate generic coverage contract is not physical completeness. Neither client declaration, admin label, point receipts nor health samples prove gap-free detection. The pre-observation epoch, actual supported detector capability/clock, common writer participation, full committed frontier and mounted durable timer remain necessary; absent these, absence remains pending/unknown. An earlier Root suggestion to add Bridge paging was withdrawn after source showed bounded backlog ownership upstream; the actual correction binds the independently expected internal Redis cut and retains backpressure. No guessed cut, unapproved quota lift or hidden timing default is acceptable.
 
 Last authenticated installed baseline remains Helm272. No new staging mutation occurred in these operations. Phone proof remains waived, not passed; NVR remains paused. Original full28 scope, programme clock, failed87/96 native result and all remaining implementation/feature/final variants remain open. The9 functional failures do not block the human-authorized installation, but security/migration/recovery guards remain. Source, focused qualification, installed identity and customer proof remain separate ledger states.
+
+
+## Recordings source-observation false success: PowerShell stdin statement blocks
+
+Observed failure: Cloud attempt 550a7386-e0bb-408d-9977-43d6a4577b9f completed Foundation and mandatory child 7290fbf7-4da7-44b6-897b-167f7880bf14 successfully. Observer setup installed packages successfully, observer step exited 0, collector.exit contained 0, but source-observation.actual.json was absent. Final evidence-retention guard correctly failed the build. This was not deployment success.
+
+Mechanism supported by evidence: collector supplied a multiline PowerShell script to pwsh -Command -. That mode consumes statement blocks from stdin. A controller-only synthetic script with matching multiline block shape reproduced exit 0 without its final marker. The same unchanged synthetic body executed with pwsh -File wrote the marker; a terminating error returned exit 1. This establishes a concrete invocation defect, not an application or provider failure. Actual Cloud success remains separately required.
+
+Why earlier checks missed it: grammar, hashes, request-shape and source qualification did not establish that this stdin invocation executed every statement. Exit status was treated as sufficient by the observer wrapper; the independent final required-file guard caught the missing result. Preparation must exercise exact shell/process invocation behavior when transport changes. Do not treat parsing or source tests as runtime proof.
+
+Small correction: write the exact unchanged canonical PowerShell body to a private .ps1 under shell set-e; invoke pwsh -File with stdin closed; retain stdout, stderr and true exit code. Preserve canonical source checks, source/run/config identities, native collector hash, strict package setup and missing-output refusal. No synthesized JSON, relaxed guard, added dependency or application rebuild.
+
+Current proposal: request 870ccc6b4bf071f107d551d3a554f4f29ff39ec366afe84f44246e7f016f7c6d; collector 6feb651c5ffc63d4c28913ecb0a032d4e55295566bf2c745e5df5127f6c31331; helper 0009d264de3ed1bf015f1094cea09053c6f527e1334f6b030a9fddf81e5f0586. Root independently reviewed and submitted once as a0f2f2a3-8dcc-440a-bbb8-efae3056a29e. Status at entry creation WORKING; result pending.
+
+Evidence: controller-preparation.result.json, synthetic-body.ps1, stdin-incomplete-block.stdout/stderr, file-complete-block.stdout/stderr, synthetic-throw.ps1, file-error.stderr, collector-only.diff; authenticated v12 native/log/sealed originals retained in sibling retention-v12-proposed/native-550a-authenticated.
+
+Release effect: signing and staging remain gated on genuine source observation. Source qualification 30/21/7 and native application 27 remain valid and reused. No Root release authority transferred.
+
+Actual closure: replacement a0f2f2a3-8dcc-440a-bbb8-efae3056a29e terminal SUCCESS, all four steps/exits matched exact native request. 339 logs retained. Both GCS envelopes generation/SHA/MD5/latest verified. Observation envelope10 members authenticated/decrypted; genuine source-observation SHAa3fb3e9107e72f7bb46c10b93cd063ea6ffadcd1f5ad7ede76ed36caedb635c4 matches unchanged genuine release-run SHA61856c8cb26496e8b4f55c4bb1f32f8285492b5abbd30bb893f4c983e6b22fe2, D03/tree6b27f05e/config2176/137files, actual collector6feb and native identity. Source-observation blocker resolved; signing/deployment/user-flow acceptance remain separate and pending. source-proof-verified.json retains exact source paths and joins.
+
+Additional current closure facts for the same centralized RCA update:
+- v11 4c4facd6 terminal FAILURE: observer package installation exited100 for four official Perl security archives returning404, before canonical observation. Retained output did not establish whether inherited cache or upstream consistency caused stale references; later public HTTP200 does not prove the prior Cloud state. v12 isolated fresh package lists, strict official HTTPS acquisition and retained setup diagnostics; package setup actually succeeded.
+- v12 550a retained collector.exit=0 and absent source-observation.actual.json after successful package setup. This distinguishes its PowerShell invocation defect from v10 missing collector.exit and v11 APT100.
+- Current successor source35109/config60ab passed actual Cloud6ec700ad source controls30/30 and release-configuration renderer21/21; actual manifest a181bdc4 passed all7 steps. Full result/native/log/generation receipts retained. These are release-tool qualifications, not deployed UI acceptance.
+- Closed-input preparation found genuine control.tap incompatible with existing admitted .txt asset extension. Used a byte-identical custody copy control-tap.original.txt, SHA b56fb41d0386714c33240cd67c28ea934243df0eefb1ee1ffec41b028b5b739b; original and constructor unchanged. bindings-custody-derivations.json records both paths.
+- Exact parent-byte audit distinguished raw CRLF Node source SHA7bf0ebf6.../11715B from constructor's LF embedded source SHAa456d030.../11628B. Existing read_text removes exactly87 CRLF carriage returns. Actual embedded grammar passed, matching reviewed a456; both raw source and consumed body retained. Do not mislabel a normalized-text hash as raw-file hash.
+- Root-only fresh Signing RunId stg133-20261010-49769b96-95d8-439d-a697-fe7a90c1f470 authorized closed-input preparation. Constructor exit0 created21 assets509298B and exact source/config/origin linkage. Root stage/signing/deployment not yet claimed; no E1 uploads or Cloud Build POSTs.
+
+Signing metadata correction: Root staged22 generation-bound evidence objects. Original request05ff5bfa... was refused HTTP400 INVALID_ARGUMENT because _SOURCE_REVISION and _RELEASE_CONFIG_DIGEST were declared but not consumed. Constructor copied Foundation env and added only EXECUTOR_COMMIT. Earlier closure/hash/grammar checks missed this provider request constraint.
+Corrected successor e534e0cb... adds exactly SOURCE_REVISION=${_SOURCE_REVISION} and RELEASE_CONFIG_DIGEST=${_RELEASE_CONFIG_DIGEST} to signing env, plus distinct tag. All7 substitutions consumed;35109/60ab resolve exactly. Source/body/assets/runId/native27 unchanged. Independent positive and18 negative controller cases passed, receipt d9a7d8a0...; original400 request itself rejected. Root accepted successor baaf242e-52dd-4fbd-a8c9-73177c7f083d, observed WORKING. Signing outcomes/deployment pending. Original constructor/request/journal/error stay archival, not approved future generation without equivalent env/consumption guard. E1 zero uploads/POSTs.
+Preparation method recurrence: two authoring calls hit unescaped JavaScript template interpolation before file creation/execution. First while writing check script; second while appending this checkpoint/RCA text. Corrected by removing template literals from data-bearing command generation: ordinary quoted JS values, JSON serialization, Python json.loads, separately PS-single-quoted command text. No consumed request changed; no pass announced before actual checker exit0. Controller authoring errors, not product failures.
+
+Actual signing failure closure: parent baaf242e terminal FAILURE; authentic source/config/run/selection stayed35109/60ab/145 and RootRunId49769b96. Sealed capsule d7236edf... generation/SHA/MD5/latest verified; all46 members authenticated/decrypted, R01 private key never transferred. Final receipt f99eb9fa... joins manifest38 first Alerts0562 to unchanged native27 c076/1cd/d93 and exact child474 metadata in genuine sealed copy and provider readback. Grype threshold error under --fail-on critical and only-fixed:true proved. No cosign/attestation/export steps ran. Exact original CVE report was not exported because report export follows successful signing.
+First-party metadata role clarification: original build configd93 remains in image manifest/native27. Child signing-policy config60ab is separate. ORIGIN_RELEASE_CONFIG_DIGEST=NONE is expected for first-party; canonical code4038/4042 sets that field only for derived-support. An initial custody assertion wrongly conflated those roles; source inspection corrected the assertion, not the original evidence.
+Monitoring correction: active-only job listings missed children that had already completed between samples. Terminal-inclusive history identified manifest child7b63SUCCESS and failed scanner child474. Silence/private console and empty active-child list cannot prove a hang; use known IDs across terminal states.
+Root selected Isolation's file-retaining9-step diagnostic180a. E1 stdout d956 proposal is unsubmitted/not selected; no second diagnostic. Requested read-only Astra review identified full-report truncation/pagination risks, exact package/base attribution before smallest correction, no waiver/speculative rebuild, separate image origin and signing executor, and matching deployed dependencies for E1 acceptance. Vulnerable package/image fix belongs Isolation/Root; E1 stays on runtime/migration/Helm/UI/provider readiness. Phone waived; NVR paused. No deployment or archive completion.
+
+## 10 November: dependency remediation and final consumer integration
+
+The retained diagnostic 12bfcbea succeeded only as diagnostic capture; Grype still returned 2. Its original report (SHA 8ecb7a54de83a1b07d075f43853e43eb53c6e3c8605a523230fdfd7eb76dc300) identified CVE-2026-111497 in Node 22.23.2 (fixed 22.23.4) and CVE-2026-4738 in Alpine zlib 1.3.2-r0 (fixed 1.4-r0). No security exception was extended. Alerts replacement build 0928800d succeeded at digest 8023bb96; scan cfdb5e63 succeeded with zero critical matches and both findings absent. Root retained report SHA 8573aea21345c036c0369c62b76ea904677b50a6f5d4f3b71f1873f1024e1e1f. This does not prove the remaining images or deployment.
+
+The first remediation map covered 20 consumers of one Node base. E1 traced the exact native 27 build commands and Dockerfile inputs and found three additional Node consumers: Gateway, Signaling and the Debian-based Reports printer. Root expanded the affected cohort to 23, preserving the Reports Debian ABI. The common lesson is to close the actual consumed input graph across every base digest, rather than match only the first vulnerable base string. Alerts is one origin at source 1aa8a30; the remaining 22 build 07bfa915 uses source 6ffdf5e and was WORKING at the latest direct read. Four non-Node first-party images retain their actual original origins.
+
+E1 found a producer/consumer contract mismatch before SigningContinuation submission. Actual Alerts native/request and current 22 request contain no substitutions; their connected-repository sources are genuine. The existing ordinary merger requires source/config substitutions, and the generic signing core origin check at 1098 independently requires the source substitution. Source-split support alone did not establish compatibility with the actual native fields. Do not invent substitutions in original metadata, relabel these genuine builds, or repeat 23 paid builds by default. Root assigned Isolation the bounded native-schema support, keeping E1 on Runtime. Qualify one actual returned native record through every final consumer before further fan-out; request parsing and successful compilation alone do not establish this contract.
+
+Evidence correction: E1 initially inspected only the legacy provenance entry, which had empty source provenance/materials, and incorrectly described resolved source as unavailable. Root inspected the SLSA v1 entry in the same actual Registry response and located buildDefinition.resolvedDependencies with gitCommit 1aa8, the actual invocation and digest. That newer entry must be independently consumed and validated; the legacy entry alone was an incomplete read. All 144 real configuration Git blobs match the qualified 35109 snapshot at 35109/1aa8/6ff; the virtual selection entry separately matches hash('none'). Controller preparation artifact SHA 7cf56707977daad35d7d105f5b6e82ceabab31bdcc9a173c030f737c1587284d is supplemental config reconstruction, not a substitute for actual provider execution provenance.
+
+Runtime preparation found the TTL hook accepted any UUID-shaped build ID but the controller supplied no actual operation ID. A source-build ID cannot truthfully stand in for the later Helm operation. Root authorized a private narrow correction: immutable reviewed sentinel, actual authenticated WORKING Cloud operation binding, final Helm string override, complete raw render retained, and normalization of only that validated field for comparison with the reviewed render. Historical initial-selection evidence also requires the unchanged qualified validator in its real old Git context when a newer Runtime executor is selected; it must not skip the original HEAD/source checks.
+
+The selected full signed Runtime route exposed two caller gaps during review: the operation-budget helper dereferences optional selectedImages before its intended ordinary 30-minute branch; and selected-only deployment readback returns early for a full ordinary deployment. The TTL check must reach the actual ordinary caller, preserving full candidate/resource/values/hook/digest readback, the original 30-minute Helm/recovery behavior, admin/TURN/Mongo preservation and strict signing. The first private draft also placed normalized resource comparison after an earlier selected comparison; review caught the ordering defect before integration or Cloud execution. These are preparation findings; private draft grammar checks are not Cloud qualification or staging proof. No Home/currentApplicationImageReuse authority expansion is authorized.
+
+Root retains central RCA integration, publication, every Cloud POST and deployment authority. E1 has performed no upload, Cloud POST or runtime effect. New UI/private HTTP/backend/provider acceptance remains open. Phone testing is waived; connector/NVR remains paused. Archive is incomplete.
+
+## 11 November resume reconciliation: pending central additions
+
+Actual provider read on 11 November confirms 07bfa915-cd01-4459-9477-8c754f98f783 FAILURE at Web; results.images empty. Earlier successful stages/cache do not establish published release images. Web-only recovery a0220e7b-034e-40f0-885c-7e05d4e265be SUCCESS published source6ffdf5e at sha256:b83f188f3886bba22abdfe6c4fd1028c446eae52cf6a95fc85e9f5bdc11098a2; required scan/sign/install proof remains separate. Three fixture-repair suites fa2e257c-7f97-4dc4-8b87-a18ac34e909f SUCCESS on e0bd: Alerts5/Web27/mobile21,53 total; no deployment/device/provider acceptance.
+
+Actual readonly TTL probe adb20240-03b2-4e95-9d45-32b1511af14b read the expected old recording_export_purge_ttl index with purgeAt:1/expiry0/no unique/no partial and proved its owner Deployment unchanged, then failed temporary-directory cleanup at root.rmdir/OSError39. This is E1's invocation cleanup defect: removing kubeconfig was incorrectly assumed to remove all generated files. Do not call whole build a pass, infer absence, or rerun a read to conceal cleanup. Retained exact receipt0054877159645d7a6b27e018b2dfe8800da883a21a7eaff7eb3a3db9e40e6a32; no index/database write occurred.
+
+Root selected unchanged canonical migration module242523f042309f098b0626e83e6a58eba25b0dd12a32392d9e18070dd7278a51 instead of expanding the dynamic Helm UUID controller. Prepared requesta00dd7cee1927031a30cc9e2401cfe67d52c521deaa5e6105a1e3fcff9ef2756 retains actual source/account/owner binding, before/apply/after and other-index equality, stable owner identity, exact owned private-file cleanup and final outcome after cleanup. It is prepared only; no successful APPLY or new-owner absence result was found. Unknown leftovers fail sanitized; no unbounded cleanup. No claim of migration completion.
+
+Resume audit found stale changing-state files and removed worktree paths: current E1 HEAD9f3161c with two preserved untracked TTL tests; integration/i5-reader paths missing but Git objects available. Main RCA working copy45404B and release-admission working copy153430B are older than committed e0bd/e600 RCA213425B SHA416071d70e1e315004162627676e70493b80590da107e8d0a62f3bc257119d14. That newer body contains observation/signing/first vulnerability results but not later07bfa/adb/a00dd entries or native-schema mismatch. Do not claim all centralized findings are current or overwrite the latest body with an older working copy. Root's latest turn stopped on usage limit; no deployment is proven. Fresh-session continuation is C:/secure/veyviz-recordings-r3-20261108/RESUME_RECORDINGS_20261111.md. All original/frozen text remains unchanged; this is a pending append for Root integration.
+
+
+# Continuation RCA and cross-feature prevention — 11 November 2026
+
+This additive section supplements the preserved REC-RCA01–75 and later coordinator findings. It covers known issues documented in this Recordings lane through the11November resume audit. It is not an exhaustive forensic audit of every other chat, bill or unrecorded incident.
+
+The historical70-entry annex and REC-RCA71–75 already contain detailed implementation, UX, backend, provider, recovery, integration and workflow defects. They remain unchanged. The following register covers later defects and corrections, including our own methods.
+
+| ID | Problem, cause and why earlier checks missed it | Fix, actual proof and remaining limit | General prevention / accountable boundary |
+|---|---|---|---|
+| CONT01 | Foundation used Terraform1.9.8 against sensitive iteration/write-only source features requiring newer tooling. Preparation did not verify actual Cloud executable compatibility. | Pinned/verified Cloud1.11.4; later canonical evidence retained. Original failed runs stay failed. | Compare source/dependency features with actual executable path/version/platform before paid execution; request owner. |
+| CONT02 | HTTP package acquisition timed out; missing shell fail-fast printed misleading later markers. Later four official Perl URLs returned404; cache versus upstream cause was not established. | Fail-fast shell, strict HTTPS/fresh package lists and retained setup diagnostics; later package setup succeeded. Later200 does not explain historical404. | Check exact bootstrap/environment and first error; never infer whole success from a late marker; Cloud preparation owner. |
+| CONT03 | Redundant wrapper terraform-show ran from wrong root and produced partial/invalid output, breaking retention after useful canonical work. | Removed redundant exporter, reused canonical metadata; failed history preserved. | Reuse owner output; trace cwd/output/retention contract rather than add a wrapper; release-tool author. |
+| CONT04 | Pipe-fed shell input could be consumed by child tools; PowerShell -Command - multiline blocks then exited0 without required JSON. Grammar/native status missed semantic nonexecution. | Redirected package stdin; unchanged observer body executed through pwsh -File. Actual a0f2 semantic output/custody passed. | Check exact invocation plus required parsed output, not syntax or exit alone; file-based multiline execution. |
+| CONT05 | Windows/Linux snapshots differed by hidden lockfiles/order; virtual runtime-values-selection was initially read as a real file. | Explicit hidden-input/deterministic closure and separate virtual hash; actual145/config60ab matched. Historical137/140 remain distinct. | Inventory hidden/external/virtual consumed inputs on actual platforms; snapshot owner. |
+| CONT06 |13 security exceptions expired before release and refused before scanning. Policy clock was checked too late. | Removed entries without extending dates; exact three-path successor35109 qualified. Strict scan/KMS/provenance preserved. | Check exception expiry and vendor fixes at intake/image planning; no blind renewals. |
+| CONT07 | Parent request declared source/config substitutions without consuming them; provider400. Grammar/hash review missed provider-specific consumption rule. | Exact two env bindings and new tag;18 negatives passed; correctede534 accepted asbaaf. Original400/journal retained. | Validate final request against all provider fields and metadata bindings, not constructor intent. |
+| CONT08 | Genuine TAP extension failed transport allowlist; raw CRLF hash differed from actually embedded LF script. | Byte-identical .txt alias; raw and consumed hashes separately recorded, original unchanged. | Review transport extensions and normalization; verify actual embedded bytes before staging. |
+| CONT09 | Grype critical failure prevented report export because evidence export followed successful signing. Original detailed report unavailable. | One file-retaining diagnostic captured exact CVEs. Original signing remains failed; no proof fabricated. | Retain failure artifacts independently of security/pass branches; exercise failed retention path early. |
+| CONT10 | Alerts Node22.23.2/zlib1.3.2-r0 had fixed findings. Initial base map matched only one digest, missing3 Node consumers. | Exact27 input closure expanded20→23; Alerts8023 built/rescanned clean. Reports retains Debian ABI. Other images require own proof. | Trace all actual consumed recipes/bases and variants before fan-out; image/security owner. |
+| CONT11 | New actual native build records lacked substitutions required by merger/core. Successful compile/source split was mistaken for evidence-schema compatibility. | Isolation assigned minimal explicit schema adaptation; no raw metadata edits. Completed Cloud qualification not established. | Send one actual returned record through every downstream consumer before bulk work; joint producer/consumer responsibility. |
+| CONT12 | E1 inspected only legacy Registry provenance and reported resolved source unavailable; SLSA v1 in same response carried resolvedDependencies/build/subject. | Root located v1; E1 corrected claim.432-blob config equality remains supplemental, not execution proof. | Inspect supported variants/cardinality and exact invocation; first array entry/request label is insufficient. |
+| CONT13 |22-image build failed during Web export after successful stages; native image results empty. Large publication unit amplified lost delivery. Exact export cause limited to retained diagnostics. | Web-only a022 recovery succeeded atb83f; Root selected bounded cache-backed batches. Stages/cache are not published origins. | Bound publication units, inspect actual registry/native output, reuse cache honestly without inventing artifacts. |
+| CONT14 | Active-only job listings missed terminal children and encouraged false hang inference. | Known-ID terminal-inclusive reads found real manifest/signing results. | Monitor immutable IDs across all states; empty active list does not mean no completed work. |
+| CONT15 | Migration existed in source but unsafe TTL remained installed. Model removal was not database migration. | adb actual read proved exact old index present; unchanged canonical apply route selected, execution still unproven. | Inspect installed state early; migration is part of feature definition; verify after apply and new-owner start. |
+| CONT16 | Hook required future operation UUID, but immutable reviewed overlay could not know it and controller supplied no actual binding. | Private typed-ID draft prepared; Root chose simpler existing Cloud module route. No unnecessary draft integration. | Separate immutable plan/actual metadata; first inspect state and reuse existing supported migration path. |
+| CONT17 | Ordinary full Runtime dereferenced absent selectedImages before intended30m return; selected-only readback skipped ordinary delivery. Narrow-path review missed actual caller. | Minimal private guards/call-chain tests prepared, not integrated/qualified. Final consumed executor still needs check. | Test ordinary/default and optional-absent path; specialized-mode success is not whole-route proof. |
+| CONT18 | Draft normalized TTL field after an earlier guard, so correct operation ID could still fail. | Moved narrow validation/normalization before reviewed comparison; actual raw hashes retained. Draft held/unqualified. | Trace every consumer before/after transformation; normalize only explicit metadata, never other resource fields. |
+| CONT19 | Draft fetched complete deployment state but retained only derived proof and compared only TTL values subtree. | Astra found gap; no runtime acceptance awarded. Preserve raw/full-values requirement if reused. | Retain/hash raw readbacks and compare complete expected state required by scope; proof owner. |
+| CONT20 | Changed Runtime executor would replay historical selection against current HEAD and fail valid old-source guard. | Typed join proposal runs unchanged qualified validator in real detached35109 view after current admission. Held; no guard bypass. | Separate origin/application/executor/validator/config identity; historical reuse needs explicit proof, not forged HEAD. |
+| CONT21 | Read probe read index successfully, then root.rmdir/OSError39 failed because generated cache files remained. E1 assumed kubeconfig was sole file. | adb wholeFAILURE retained with read receipt005487…; no DB writes. New prep restricts cleanup to exact owned files with path/UID/symlink/size checks and final status after cleanup. Not executed. | Inventory actual generated artifacts and exercise cleanup on success/failure; unknown leftovers refuse safely. |
+| CONT22 | Prepared apply could be mistaken for actual migration/worker/schema readiness; absent env is not stopped-worker evidence. | a00dd pins unchanged2425 module, owner identity and before/after/all-other-index checks. Actual apply/new-owner absence and Forensics schema remain open. | Track prepared/submitted/executed/verified/activated separately; no process inference from absent flags. |
+| CONT23 | Higher same-code version initially treated as functional phone recovery; SDK composite uploads could exceed two-object lease. | Recovery uses actual accepted00aedd app; upload incident retained, process-effective SDK behavior required. Phone later waived, not passed. | Recovery must restore compatible behavior; inspect SDK side effects and exact custody, not intended count/version. |
+| CONT24 | Fixtures omitted actual actor/tenant/simulation/init contracts; broad runs obscured valid passing scopes. | Root repaired three whole suites;fa2 passed53, original60b failure and matching scoped passes preserved. No ACL loosened. | Use actual handlers/contracts, satisfy earlier guards, justify independent oracle and rerun only invalidated suites. |
+| CONT25 | Repeated PowerShell/JS/Python quoting, cp1252/template interpolation and builtin-routing failures; pass wording sometimes preceded checking failed preparation. | File-based UTF8/structured argv and embedded-byte checks; claims corrected. No failed result relabelled. | Treat command text as code; inspect exit and semantic result before announcement; avoid layered shell payloads. |
+| CONT26 | E1 wrongly inferred canonical resource values were strings; actual helper returns objects. | Worker inspected implementation, corrected assumption. No false zero-Jobs product defect recorded. | Inspect actual helper output/contract and use real helper in integration tests; challenge diagnosis. |
+| CONT27 | Oversized tool output truncated evidence and wasted context; resume audit repeated this. | Full originals retained, switched to bounded projections. No invented cost total. | Bound fields/count/lines before output; keep full evidence on disk. |
+| CONT28 | Repeated handoff/status blurred source/preparation and actual delivery. E1 initially promised five-minute success without proof. | Promise corrected; missing gates explicit. No zero-defect/ETA/percentage invented. | Promise verified deliverables only; report first missing assertion and concrete next action; task owner remains accountable. |
+| CONT29 | Stale resume/RCA copies and removed worktrees differed from newest committed state; old pointers could overwrite newer source. | Audit saved latest213425-bytee0bd RCA, inventory/untracked copies and authoritative note. Central append not yet applied. | Verify HEAD/path/latest canonical hash before edit/handoff; preserve tracked/untracked/history and use one fresh pointer. |
+| CONT30 | Root stopped on usage limit; roster/assignment could still imply active release. | Actual idle/failed-turn state recorded; authority preserved, no new runtime writer. | Verify actual liveness/productive results; preserve stop/resource constraints and continue only authorized independent work. |
+| CONT31 | During this documentation update, long inline Python exceeded Windows process command-length limit before execution. This repeated known inline-payload method error. | No files/effects from rejected call. Switched to filesystem writes through Node document authoring and independent byte/structure checks. | Use file APIs or short file-based commands for long content; estimate final invocation size before shell launch. |
+
+## Primary causal explanation
+
+Too much review stopped at edited source or synthetic happy path. Final built package, actual provider record, ordinary runtime branch, installed migration state, failing evidence/cleanup path and complete actor/owner journey were not consistently exercised early. Repeated higher-layer controller fixes consumed time without closing installed feature behavior. Some parallel assignments did not correspond to productive running work. Staging acceptance started too late.
+
+These are engineering/process defects, not reasons to weaken safety/security or blame the user. Corrective action is full consumed-contract tracing from intake, one actual path before fan-out, reuse of unchanged valid evidence, real installed verification as part of feature definition, and one bounded root-cause loop. Preserve uncertainty: a cascade is not automatically many independent product defects.
+
+## Required proof and owner for prevention
+
+Adopt FEATURE_DELIVERY_PREVENTION_20261111.md,12 gates. For each changed interface the implementation owner supplies caller/receiver/config/dependency coverage and focused positives/negatives. The integration owner checks composition and actual metadata. The release owner checks final consumed request, one operation, migrations, rollback and full preservation. The feature owner proves real deployed user/provider outcomes. Root integrates the centralized RCA and records final hash/commit.
+
+Use existing tooling. This is not authorization to build a new generic release framework. A checklist or successful source test does not substitute for the gate's actual output.
+
+## Current scope and central integration status
+
+Feature remains incomplete. PhoneWAIVED; connector/NVRPAUSED. Remaining image/provenance, migration, security/signing, ordinary rollout and UI/backend/provider gates remain open.
+
+This is a completed PROPOSED additive central update. Actual central working-copy integration and Git publication remain pending with Root. Original latest213425-byte central body must remain an exact prefix; do not overwrite it with stale45404/153430-byte working copies. Preserve historical failed results and frozen annex. The successor manifest records hashes and structural checks; no deployment claim follows.
+
+
+# Feature implementation, integration and delivery prevention guide
+
+11 November 2026. Applies to every feature, not only Recordings. Use existing repository owners, validators and release routes. These controls reduce known failure classes; they cannot guarantee zero future defects. A checklist is not proof it ran.
+
+## Gate 1 — Establish actual scope and starting state
+
+Read the latest user directions, AGENTS, current task/decisions/runbook and feature/final acceptance policy. Verify actual checkout/HEAD, dirty and untracked files, current installed baseline, accepted source evidence and active/terminal jobs. Preserve original design/archive identity.
+
+Name the user flow, actor/scope, observable pass condition, affected owners/interfaces, evidence destination and recovery constraints. Separate implementation, qualification, installation and actual acceptance. Record paused/waived scope without calling it passed. Preserve one release owner and disjoint file/runtime/browser ownership; independent work continues without borrowing another lane's lease.
+
+Do not assume a branch name, old paragraph, prepared request or assigned agent is current productive execution.
+
+## Gate 2 — Define observable behavior and failure paths before coding
+
+Map each action: UI intent → current authority → actual command/query owner → persistence/effect → acknowledgement/read model → visible result. Include empty/loading/error/permission states, accessibility, paging, navigation, stale callbacks, unsupported capabilities and actual recovery.
+
+Use original design and house components. Freeze the minimum shared interface early for parallel implementation. A schema/catalog entry alone does not establish a registered, reachable receiver.
+
+For each flow specify one positive, one meaningful denial and the persistence/readback evidence. Avoid a large collection of implementation-mirroring tests.
+
+## Gate 3 — Trace the complete changed contract
+
+Before editing, find callers, receivers, schemas, catalogs, dependency importers, fixtures, image recipes, renderers, migrations, flags and exports. Use current source/indexes appropriately; import rankings are not execution proof.
+
+Enforce current tenant/site/camera and human-versus-machine authority at the real I/O owner. Fix fixtures missing actors rather than weakening guards. Keep destructive work out of implicit reads. Use existing CQRS/owner boundaries and durable orchestration/state machines where required; do not claim a universal Saga bus or force video bytes through business messages.
+
+## Gate 4 — Design durable lifecycle, migration and rollback first
+
+List rows/indexes, native versions, leases, capabilities, journals and temporary files, with one create/settle/delete owner. Expiry, cancellation, timeout or one404 does not prove remote writer settlement. Preserve unknown outcomes and exact version/hold/replacement fences.
+
+Inspect actual installed schema/indexes before selecting a mutation. Source/model removal does not migrate a database. Prefer an existing qualified migration module; exact before/apply/after proof and new-owner recheck are required. Keep unrelated indexes/rows unchanged.
+
+Order schema migration and compatible readers before dependent activation. Check code defaults: an absent worker flag may mean ON. Stopping a poller does not drain writers. Rollback must preserve compatible readers, native references and recovery journals, not merely increase a version number.
+
+## Gate 5 — Close dependencies, packaging and security before fan-out
+
+Check every direct import against its package importer and lock closure, including tests. Trace actual Docker install/copy/export paths and every consumed workspace. Use canonical affected-image selection; global inputs can invalidate the whole image set.
+
+Inspect all consumed base digests, preserving OS/ABI variants. Check vulnerability exception expiry and vendor fixes early; never extend dates just to pass. When build request/evidence shape changes, qualify one actual provider-returned record through downstream merger/validator before a large batch.
+
+Compiler success is not image packaging, provenance completeness or deployment proof.
+
+## Gate 6 — Validate exact final consumed request and process behavior
+
+Review final bytes, not just constructor source:
+- Explicit target/region/namespace/account/source, immutable pins and authorized operation.
+- Every substitution valid and consumed; metadata-only fields still correctly bound.
+- Distinct application/origin/executor/config/validator/security identities.
+- Length/name/argument limits, paths, extension rules, newline/encoding normalization.
+- Actual executable version/platform and per-container bootstrap/environment.
+- Hidden files, external inputs and virtual selections included truthfully.
+
+Use structured argv, UTF-8 and file-based scripts for long or nested content. JSON serialization is not shell escaping. Dollar-bearing JavaScript templates can execute interpolation. Validate actual embedded bytes; an exit0 must also produce required parsed output.
+
+Inspect effective SDK upload/cache/parallel/cleanup behavior against the operation scope. Do not change global settings to fix one call.
+
+## Gate 7 — Run the right source checks in the right place
+
+Here, application/server compilation, unit/contract/database checks run in Cloud Build. Controller parsing/hash/preparation remains separate; do not recreate a Windows product stack.
+
+Compile changed closures first; select affected contracts/migrations/interfaces and reuse unchanged qualified evidence. Verify named test discovery, enable prerequisites and no required skips. Fixtures must satisfy every earlier guard except the intended negative. Derive methods/headers/actors from actual handlers, not conventions.
+
+Distinguish product defect, fixture defect, tool failure and NOT_RUN. Pool reopen is not process restart. Controlled retained-volume recovery with instrumented providers does not prove real provider, failover or disk-loss recovery.
+
+## Gate 8 — Preserve genuine evidence, including failure
+
+Keep immutable provider requests/responses, actual status/steps, source resolution, digest results and exact retrieval identity. Label merged evidence as derived and retain per-image origins. Never add invented substitutions or relabel old images as new builds.
+
+Inspect all supported provenance representations; select the exact invocation when one digest has multiple notes. Requested source differs from resolved source. Independently hashed files still require a trustworthy relationship.
+
+Pin the validator and sibling/shared code actually executed. Historical reuse needs an explicit validated join, not removal of HEAD/source guards. Retain failure reports before gated signing/export stages. Preserve paginated logs, authenticated object generation/hash closure and cleanup status. Keep secrets out of logs.
+
+A successful body with failed retention/cleanup remains a failed operation.
+
+## Gate 9 — Use one bounded root-cause loop
+
+1. Save exact source/request/job ID/status, first failing boundary, outputs and cleanup state.
+2. Classify code/contract, fixture, environment/toolchain, provider, evidence transport or unknown.
+3. Trace the real producer/caller/consumer and distinguish causes with one targeted observation.
+4. After repeated unchanged failure, get a bounded independent/Astra review; challenge alternatives and uncertainty.
+5. Make the smallest complete fix across callers/tests/configuration without weakening the original oracle.
+6. Rerun only invalidated checks; continue independent eligible work.
+7. Reconcile unknown effects before any retry or duplicate submission.
+
+Do not repeatedly increase timeouts, add wrappers, waive exceptions or rebuild green layers. Active-only job lists miss terminal children; monitor actual IDs across their full lifecycle.
+
+## Gate 10 — Freeze a genuinely releasable composition
+
+Close exact application source, executor/validator/policy, immutable images/per-image origins, migration/activation order, full live-preservation values/resources/hooks, rollback identities, operation budget and once journal.
+
+A source-ready candidate is not release-ready if images package old code, downstream readers reject returned metadata, or migration is merely prepared. Do not add unrelated newer feature code silently or block eligible release on unrelated unrequired work.
+
+Test actual ordinary/default paths, optional metadata absent, and final consumed arguments. A narrow special-mode pass does not qualify the ordinary route. Never enlarge a shortcut to fit a broader change.
+
+## Gate 11 — Deploy and prove the real feature
+
+Use canonical Cloud Build/Terraform/Helm staging route with explicit target and mandatory security/signing/recovery guards. Preserve the30-minute waited Helm behavior and settings outside the admitted change. No local stack/push or direct Kubernetes mutation.
+
+Verify before/after revisions, complete resource/hook multiset, values, actual image digests, schema/index state, ready owners and rollback identity. Check prerequisites after new owners start.
+
+Then use the real authorized browser/actor against matching deployed dependencies. Prove UI→backend→saved state→UI, changed interfaces, meaningful permission negatives and real provider effects in designated disposable resources. Do not alter customer retention or delete unknown objects.
+
+Keep focused feature verification after the feature rollout. Broad product campaign belongs at the actual final gate. Waived hardware is WAIVED; paused work is PAUSED.
+
+## Gate 12 — Maintain RCA and make resumption reliable
+
+For every known issue record: symptom/evidence; supported cause and uncertainty; why earlier review missed it; smallest fix/source; actual proof and remaining obligation; general prevention; owner/trigger/refusal condition.
+
+Update latest centralized RCA additively, preserving frozen/original text and recording resulting commit/hash. A proposed append or sent message is not central integration.
+
+Handoff must inventory tracked/untracked source, actual paths/objects, jobs/journals, current baseline, owners, resources and exact next action. Keep one authoritative fresh resume pointer. State implementation, source qualification, installation and actual feature acceptance separately. No invented completion percentage, ETA, zero-defect guarantee or idle-as-active narrative.
+
+## Historical issue mapping
+
+| Known family | Existing Recordings entries | Gates applied from the beginning |
+|---|---|---|
+| Incomplete scope, implicit playback, stale UI, paging/coverage |01–07,11–13,24 |1–3,11 |
+| Human/machine authority, defaults, query cleanup, owner mediation |08–10,14–15,25 |2–4,7,11 |
+| TTL, uncertain writes, lease/upload/purge races, disposition |16–21,29,72 |4,8,10–11 |
+| Types/importers/image workspace closure |22–23,26–27,30–31 |3,5–7 |
+| Fixture authority, skip/bootstrap/resource/recovery errors |32–49 |6–9 |
+| Runtime profile/generator/caller parity and custody |50–70,75 |3,6,8,10–11 |
+| Broad package upgrade, fake recovery, source/infrastructure confusion |71,73–74 |4–5,10–11 |
+| Repeated handoff/status/ownership/failure loops |Central coordination register and continuation entries |1,9,12 |
+
+Use existing validators and focused checks. This guide does not authorize a new generic framework, new release owner, skipped gate or changed user scope.
+
+## Root integration and resume checkpoint — 11 November 2026
+
+The preceding E1 continuation/prevention append is now integrated additively into the canonical RCA, not merely proposed. Its status paragraphs describe their preparation time. Root verified the latest213425-byte central prefix SHA416071d70e1e315004162627676e70493b80590da107e8d0a62f3bc257119d14 before consuming proposal22913f37. The original body and frozen annex remain unchanged. This file is the same canonical RCA; no stale release-admission or main copy replaced its newer body.
+
+After the account usage-limit interruption, former integration and feature worktree folders were removed while Git objects survived. The app attachment list still named them as active; restore_worktree found no archived attachment. Root used managed create_worktree to recover clean executor35109 and feature3898 in integration-resume and feature-resume, preserving dirty release-admission files and every source object. Current assignments were restarted through existing owner names, not a seventh delivery lane. A roster is not proof of a running worker; actual file/result progress remains required. No passing check was rerun simply to recover a folder.
+
+Actual07bfa FAILURE has no native image results:18 successful per-image stages and unique cache objects do not establish published images. Independent bounded Web recoverya022 SUCCESS published b83f188f3886bba22abdfe6c4fd1028c446eae52cf6a95fc85e9f5bdc11098a2 with standard consumed native source/config metadata. This crossed export/publication but does not prove its security scan or install. The successful Alerts0928/8023 origin still needs the explicit literal-native compatibility mode; failed07bf is not an admissible origin. Cache objects accelerate new qualified builds and never substitute for provenance.
+
+Original60b0 source aggregate remains FAILURE. Passing whole scopes include364 unaffected Jest assertions,94 Node assertions, all five TSC checks and prerequisite builds. Dedicated fixture-only e0bd changed exactly three test files, retaining product inputs. Actualfa2e passed all53 repaired-file assertions (5Alerts+27Web+21mobile), zero skips/failures; these53 include31 assertions that already passed inside the earlier failed files, so do not add395+53 as unique coverage. No actual handset proof follows.
+
+Root resumed actual cached4 build615cfa9e-413a-40d6-b1c6-2197a104613d on exact request2b9708, and real-Mongo Ledger status job4a4f55fc-329f-4ba3-b4f2-6222900c639c on exact17-step request2d55. Each POST has a fresh provider/tag/capacity check, exclusive journal and no automatic retry. Ledger fixture proves only its actual Mongo owner transactions; seeded accepted facts and controlled Alerts opening RPC do not establish real producer/Alerts/Gateway authority. At submission two ordinary2CPU jobs consume the4CPU ceiling. No new staging effect was started.
+
+Pre-submit review held J2 catalog request70be before any POST: it generated both tracked architecture inventory files and then demanded a catalog-only diff without restoring inventory. Root confirmed both tracked Git objects. The v2 proposal now retains new inventory first, restores the original tracked inventory, and checks only the intended catalog delta using the already qualified generator pattern. The old request remains unsubmitted/held. Final serialized semantic checks must include generated tracked-file side effects, not merely hashes and Python grammar.
+
+Actual Recordings TTL readadb found the exact old index; cleanup failure keeps the job FAILED, and the successful read remains diagnosis only. The unchanged apply module/requesta00dd is still unexecuted pending a fresh effect lease/current pinned owner. Do not assume the hook can remain OFF until actual successful index absence and new-owner recheck. No fake migration, stale lease renewal or raw native metadata edits are authorized. Last authenticated installed baseline remains historical Helm272; current installation and customer flows are open. Original full28 scope/clock, phone waiver and NVR pause remain unchanged.
