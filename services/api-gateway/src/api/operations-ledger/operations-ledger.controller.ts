@@ -1,4 +1,6 @@
 import {OperationsLedgerIncidentTaskContextBodySchema,type OperationsLedgerIncidentTaskContextBody} from './operations-ledger.schemas';
+import { GuestIdentityPolicyWriteV2Schema, GuestIdentityCreateV2Schema, GuestIdentityListV2Schema, GuestArrivalV2Schema } from '@veyviz/contracts/dist/manual-guest-identity-v2';
+import type { z } from 'zod';
 import {
   Body,
   Controller,
@@ -279,6 +281,45 @@ export class OperationsLedgerController {
   @RequirePermission('operations.events.review')
   taskAssignees(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Param('id') eventId: string, @Query('query') query?: string, @Query('workflowId') workflowId?: string) {
     return this.operationsLedger.taskAssignees({ tenantId, eventId, query, workflowId, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
+  @Post('v2/guest-visits')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.write')
+  createGuestVisitV2(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(GuestIdentityCreateV2Schema)) body: z.infer<typeof GuestIdentityCreateV2Schema>) {
+    return this.operationsLedger.createGuestVisitV2({ tenantId, user: req.user, sourceIp: this.sourceIp(req), body });
+  }
+
+  @Post('v2/guest-visits/arrive')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.write')
+  arriveGuestVisitV2(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(GuestArrivalV2Schema)) body: z.infer<typeof GuestArrivalV2Schema>) {
+    return this.operationsLedger.arriveGuestVisitV2({ tenantId, user: req.user, sourceIp: this.sourceIp(req), body });
+  }
+
+  @Post('v2/guest-visits/list')
+  @Roles('admin', 'viewer')
+  @RequirePermission('operations.ledger_visits.read')
+  listGuestVisitsV2(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(GuestIdentityListV2Schema)) body: z.infer<typeof GuestIdentityListV2Schema>) {
+    return this.operationsLedger.listGuestVisitsV2({ tenantId, user: req.user, sourceIp: this.sourceIp(req), body });
+  }
+
+  @Get('v2/guest-identity-policy')
+  @Roles('admin')
+  @RequirePermission('operations.rules.write')
+  guestIdentityPolicyRead(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    return this.operationsLedger.guestIdentityPolicyRead({ tenantId, user: req.user, sourceIp: this.sourceIp(req) });
+  }
+
+  @Put('v2/guest-identity-policy')
+  @Roles('admin')
+  @RequirePermission('operations.rules.write')
+  guestIdentityPolicyWrite(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(GuestIdentityPolicyWriteV2Schema)) body: z.infer<typeof GuestIdentityPolicyWriteV2Schema>) {
+    return this.operationsLedger.guestIdentityPolicyWrite({ tenantId, user: req.user, sourceIp: this.sourceIp(req), body });
   }
 
   @Post('v1/task-policies/list')

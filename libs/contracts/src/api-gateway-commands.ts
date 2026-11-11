@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { RecordingManualActorSchema } from './recording-deletion';
 import { ManualIncidentCommandSchema } from './manual-incident-v1';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from './manual-guest-v1';
+import { GuestIdentityPolicyOwnerWriteV2Schema, GuestIdentityOwnerCreateBodyV2Schema, GuestIdentityListV2Schema, GuestArrivalOwnerV2Schema } from './manual-guest-identity-v2';
 import { RECORDING_SITE_ARCHIVE_COMMAND, RecordingsSiteArchiveRequestSchema } from './recording-site-archive';
 export const ForensicsMediaPathSchema = z.array(z.string().min(1).max(80)
   .regex(/^[A-Za-z0-9_-]+$/)
@@ -748,6 +749,11 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     visitsCreate: 'operations.ledger.visits.create.v1',
     visitsList: 'operations.ledger.visits.list.v1',
     visitsTransition: 'operations.ledger.visits.transition.v1',
+    guestIdentityPolicyRead: 'operations.ledger.guest-identity-policy.read.v2',
+    guestIdentityPolicyWrite: 'operations.ledger.guest-identity-policy.write.v2',
+    guestVisitsCreate: 'operations.ledger.guest-visits.create.v2',
+    guestVisitsList: 'operations.ledger.guest-visits.list.v2',
+    guestVisitsArrive: 'operations.ledger.guest-visits.arrive.v2',
     alertTriageList: 'operations.ledger.alert-triage.list.v1',
     reportData: 'operations.ledger.report_data',
     exceptionsDecision: 'operations.ledger.exceptions.decision',
@@ -871,6 +877,11 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsList,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsTransition,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestIdentityPolicyRead,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestIdentityPolicyWrite,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsCreate,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsList,
+  API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsArrive,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReviewV2,
   API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.exceptionsDecisionV2,
@@ -1037,6 +1048,11 @@ const payloadSchemas = {
     allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: ManualGuestOwnerChoicesBodySchema }).strict(),
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.visitsCreate]: scopedEnvelopeSchema.extend({
     allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: ManualGuestOwnerCreateBodySchema }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestIdentityPolicyRead]: scopedEnvelopeSchema.strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestIdentityPolicyWrite]: scopedEnvelopeSchema.extend({ body: GuestIdentityPolicyOwnerWriteV2Schema }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsCreate]: scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: GuestIdentityOwnerCreateBodyV2Schema }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsList]: scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: GuestIdentityListV2Schema }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsArrive]: scopedEnvelopeSchema.extend({ allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500), body: GuestArrivalOwnerV2Schema }).strict(),
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.alertTriageList]: OperationsLedgerAlertTriageListPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.reportData]: OperationsLedgerReportDataPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.eventsReview]: operationDecisionSchema

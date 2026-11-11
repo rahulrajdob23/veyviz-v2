@@ -1,5 +1,6 @@
 import {IncidentTaskContextOwnerBodySchema,IncidentTaskStatusV2OwnerBodySchema,IncidentTaskStatusV2ResultSchema,IncidentTaskContextResultSchema,ResolveLedgerOpeningBodySchema} from '@veyviz/contracts/dist/incident-task-context-v1';
 import {VisitFollowUpReceiptReadSchema,VisitFollowUpReceiptResultSchema,VisitFollowUpSavedBindingReadSchema,VisitFollowUpBindingResultSchema} from '@veyviz/contracts/dist/visit-follow-up-v1';
+import { GuestIdentityPolicyOwnerWriteV2Schema, GuestIdentityPolicyResultV2Schema, GuestIdentityOwnerCreateBodyV2Schema, GuestIdentityListV2Schema, GuestIdentityOwnerReadV2Schema, GuestArrivalOwnerV2Schema } from '@veyviz/contracts/dist/manual-guest-identity-v2';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema, StaffTaskAssignPayloadSchema, StaffTaskAssignResultSchema, StaffTaskAssignV2PayloadSchema, StaffTaskAssignmentReadPayloadSchema, StaffTaskAssignmentReadResultSchema,StaffTaskCurrentReadPayloadSchema,StaffTaskCurrentReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
@@ -148,6 +149,29 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     const allowedCameraIds = this.cameraScope(input.allowedCameraIds);
 
     switch (command) {
+      case 'operations.ledger.guest-identity-policy.read.v2':
+        return this.domain.readGuestIdentityPolicy(input.tenantId).then(result => GuestIdentityPolicyResultV2Schema.parse(result));
+      case 'operations.ledger.guest-identity-policy.write.v2': {
+        const body = GuestIdentityPolicyOwnerWriteV2Schema.parse(input.body);
+        return this.domain.writeGuestIdentityPolicy({ tenantId: input.tenantId, ...body }).then(result => GuestIdentityPolicyResultV2Schema.parse(result));
+      }
+      case 'operations.ledger.guest-visits.create.v2': {
+        if (!allowedCameraIds?.length) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        const { actorId, actorRole, request } = GuestIdentityOwnerCreateBodyV2Schema.parse(input.body);
+        return this.domain.writeVisit({ tenantId: input.tenantId, allowedCameraIds, actorId, actorRole,
+          siteId: request.siteId, areaId: request.areaId, commandId: request.commandId, expectedVersion: 0, action: 'create',
+          visitRef: request.visitRef, hostRef: null, expectedFrom: request.expectedFrom, expectedUntil: request.expectedUntil, guestV2: request.particulars });
+      }
+      case 'operations.ledger.guest-visits.list.v2': {
+        if (!allowedCameraIds?.length) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        const body = GuestIdentityListV2Schema.parse(input.body);
+        return this.domain.listGuestIdentities({ tenantId: input.tenantId, allowedCameraIds, ...body }).then(result => GuestIdentityOwnerReadV2Schema.array().max(body.limit).parse(result));
+      }
+      case 'operations.ledger.guest-visits.arrive.v2': {
+        if (!allowedCameraIds?.length) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        const { packagePresent, ...body } = GuestArrivalOwnerV2Schema.parse(input.body);
+        return this.domain.writeVisit({ tenantId: input.tenantId, allowedCameraIds, ...body, action: 'arrive', guestPackagePresentAtArrival: packagePresent });
+      }
       case 'operations.ledger.visits.choices.v1': {
         if (!allowedCameraIds?.length) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
         const parsed = ManualGuestOwnerChoicesBodySchema.safeParse(input.body);

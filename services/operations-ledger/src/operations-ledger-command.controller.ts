@@ -44,6 +44,16 @@ export class OperationsLedgerCommandController {
 
   @MessagePattern({ cmd: 'operations.ledger.visits.create.v1' })
   createVisit(@Payload() payload: unknown) { return this.delegate('operations.ledger.visits.create.v1', payload); }
+  @MessagePattern({ cmd: 'operations.ledger.guest-identity-policy.read.v2' })
+  readGuestIdentityPolicy(@Payload() payload: unknown) { return this.delegate('operations.ledger.guest-identity-policy.read.v2', payload); }
+  @MessagePattern({ cmd: 'operations.ledger.guest-identity-policy.write.v2' })
+  writeGuestIdentityPolicy(@Payload() payload: unknown) { return this.delegate('operations.ledger.guest-identity-policy.write.v2', payload); }
+  @MessagePattern({ cmd: 'operations.ledger.guest-visits.create.v2' })
+  createGuestVisit(@Payload() payload: unknown) { return this.delegate('operations.ledger.guest-visits.create.v2', payload); }
+  @MessagePattern({ cmd: 'operations.ledger.guest-visits.list.v2' })
+  listGuestVisits(@Payload() payload: unknown) { return this.delegate('operations.ledger.guest-visits.list.v2', payload); }
+  @MessagePattern({ cmd: 'operations.ledger.guest-visits.arrive.v2' })
+  arriveGuestVisit(@Payload() payload: unknown) { return this.delegate('operations.ledger.guest-visits.arrive.v2', payload); }
 
   @MessagePattern({ cmd: 'operations.ledger.visits.choices.v1' })
   visitChoices(@Payload() payload: unknown) { return this.delegate('operations.ledger.visits.choices.v1', payload); }

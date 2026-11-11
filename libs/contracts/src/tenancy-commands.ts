@@ -1322,6 +1322,8 @@ export const TENANT_PURGE_OWNED_COLLECTIONS: Readonly<
     'evidenceHealth',
     'ledgerReports',
     'visits',
+    'guestIdentities',
+    'guestIdentityPolicies',
     'alertTriageTransitions',
   ],
   'recordings.tenant.purge': ['recordings', 'recording_deletion_intents', 'recording_retention_policies', 'recording_historical_sessions', 'recording_historical_sources', 'recording_export_jobs', 'recording_site_write_barriers', 'recording_upload_grants', 'recording_thumbnail_jobs'],

@@ -15,6 +15,8 @@ import {
 } from './operations-camera-capability.model';
 import { OperationsContextEntity, OperationsContextSchema } from './operations-context.model';
 import { OperationsVisitEntity, OperationsVisitSchema } from './operations-visit.model';
+import { OperationsGuestIdentityEntity, OperationsGuestIdentitySchema } from './operations-guest-identity.model';
+import { OperationsGuestIdentityPolicyEntity, OperationsGuestIdentityPolicySchema } from './operations-guest-identity-policy.model';
 import {
   OperationsDeadLetterEntity,
   OperationsDeadLetterSchema,
@@ -80,6 +82,8 @@ export const OPERATIONS_LEDGER_MODEL_DEFINITIONS = [
   { name: OperationsFinancialBasisEntity.name, schema: OperationsFinancialBasisSchema },
   { name: OperationsContextEntity.name, schema: OperationsContextSchema },
   { name: OperationsVisitEntity.name, schema: OperationsVisitSchema },
+  { name: OperationsGuestIdentityEntity.name, schema: OperationsGuestIdentitySchema },
+  { name: OperationsGuestIdentityPolicyEntity.name, schema: OperationsGuestIdentityPolicySchema },
   { name: OperationsCameraCapabilityEntity.name, schema: OperationsCameraCapabilitySchema },
   {
     name: OperationsEvidenceHealthSnapshotEntity.name,

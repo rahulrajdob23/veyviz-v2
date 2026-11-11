@@ -1,6 +1,7 @@
 import {IncidentTaskStatusV2BodySchema,IncidentTaskStatusV2ResultSchema} from '@veyviz/contracts/dist/incident-task-context-v1';
 import {OperationsLedgerIncidentTaskContextBodySchema,OperationsLedgerIncidentTaskContextResultSchema,type OperationsLedgerIncidentTaskContextBody} from './operations-ledger.schemas';
 import { StaffLabelReadResultSchema } from '@veyviz/contracts/dist/staff-label-read-v1';
+import { GuestIdentityPolicyWriteV2Schema, GuestIdentityPolicyResultV2Schema, GuestIdentityCreateV2Schema, GuestIdentityListV2Schema, GuestIdentityOwnerReadV2Schema, GuestIdentityReadV2Schema, GuestArrivalV2Schema } from '@veyviz/contracts/dist/manual-guest-identity-v2';
 import { z } from 'zod';
 import { VisitFollowUpChoicesResultSchema,VisitFollowUpBindingResultSchema,VisitFollowUpLabelResultSchema } from '@veyviz/contracts/dist/visit-follow-up-v1';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
@@ -197,6 +198,59 @@ export class OperationsLedgerService {
     if (!parsed.success || parsed.data.state !== 'expected' || parsed.data.version !== 1)
       throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
     return parsed.data;
+  }
+
+  private async assertCurrentGuestHost(tenantId: string, actorId: string) {
+    if (!this.iam) throw new ServiceUnavailableException('Current staff identity is unavailable.');
+    const result = StaffEnabledReadResultSchema.safeParse(await this.iam.readStaffEnabled(tenantId, [actorId]));
+    if (!result.success || !result.data.available || result.data.items.length !== 1 || result.data.items[0].id !== actorId || !result.data.items[0].enabled)
+      throw new ForbiddenException('Current staff identity is unavailable.');
+  }
+
+  async createGuestVisitV2(input: ScopedInput & { body: z.infer<typeof GuestIdentityCreateV2Schema> }) {
+    const request = GuestIdentityCreateV2Schema.parse(input.body);
+    const scope = await this.visitScope(input, 'operations.ledger_visits.write');
+    await this.assertCurrentGuestHost(scope.tenantId, scope.actorId);
+    const fresh = await this.visitScope(input, 'operations.ledger_visits.write');
+    if (fresh.actorId !== scope.actorId || fresh.tenantId !== scope.tenantId ||
+      JSON.stringify([...fresh.allowedCameraIds].sort()) !== JSON.stringify([...scope.allowedCameraIds].sort())) throw new ForbiddenException('Visit scope changed.');
+    await this.assertCurrentGuestHost(fresh.tenantId, fresh.actorId);
+    const result = await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsCreate,
+      { tenantId: fresh.tenantId, allowedCameraIds: fresh.allowedCameraIds, body: { actorId: fresh.actorId, actorRole: fresh.actorRole, request } });
+    const parsed = ManualGuestMutationResultSchema.safeParse(result);
+    if (!parsed.success || parsed.data.state !== 'expected' || parsed.data.version !== 1) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return parsed.data;
+  }
+
+  async arriveGuestVisitV2(input: ScopedInput & { body: z.infer<typeof GuestArrivalV2Schema> }) {
+    const body = GuestArrivalV2Schema.parse(input.body);
+    const scope = await this.visitScope(input, 'operations.ledger_visits.write');
+    const result = ManualGuestMutationResultSchema.parse(await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsArrive,
+      { tenantId: scope.tenantId, allowedCameraIds: scope.allowedCameraIds, body: { ...body, actorId: scope.actorId, actorRole: scope.actorRole } }));
+    if (result.id !== body.visitId || result.state !== 'arrived' || result.version !== body.expectedVersion + 1)
+      throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    return result;
+  }
+
+  async listGuestVisitsV2(input: ScopedInput & { body: z.infer<typeof GuestIdentityListV2Schema> }) {
+    const body = GuestIdentityListV2Schema.parse(input.body);
+    const scope = await this.visitScope(input, 'operations.ledger_visits.read');
+    const result = GuestIdentityOwnerReadV2Schema.array().max(body.limit).parse(await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsList,
+      { tenantId: scope.tenantId, allowedCameraIds: scope.allowedCameraIds, body }));
+    if (result.some(item => item.siteId !== body.siteId || item.areaId !== body.areaId)) throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
+    const labels = new Map<string, string>();
+    if (this.iam) for (const id of new Set(result.map(item => item.hostUserId).filter((value): value is string => value !== undefined))) {
+      try { const label = StaffLabelReadResultSchema.safeParse(await this.iam.readStaffLabels(scope.tenantId, [id]));
+        if (label.success && label.data.available && label.data.items.length === 1 && label.data.items[0].id === id) labels.set(id, label.data.items[0].label);
+      } catch { /* An unavailable label never becomes a fabricated identity. */ }
+    }
+    const fresh = await this.visitScope(input, 'operations.ledger_visits.read');
+    if (fresh.tenantId !== scope.tenantId || JSON.stringify([...fresh.allowedCameraIds].sort()) !== JSON.stringify([...scope.allowedCameraIds].sort()))
+      throw new ForbiddenException('Visit scope changed.');
+    const current = GuestIdentityOwnerReadV2Schema.array().max(body.limit).parse(await this.sendVisit(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestVisitsList,
+      { tenantId: fresh.tenantId, allowedCameraIds: fresh.allowedCameraIds, body }));
+    if (JSON.stringify(current) !== JSON.stringify(result)) throw new ServiceUnavailableException('Guest visit data changed.');
+    return GuestIdentityReadV2Schema.array().parse(current.map(({ hostUserId, ...item }) => ({ ...item, ...(hostUserId && labels.has(hostUserId) ? { hostLabel: labels.get(hostUserId)! } : {}) })));
   }
 
   async transitionVisit(input: ScopedInput & { body: ManualGuestTransitionBody }) {
@@ -540,6 +594,23 @@ export class OperationsLedgerService {
     if (!permissions.some(value => expandPermissionAliases(value).has('operations.rules.write')))
       throw new ForbiddenException('Tenant-wide policy permission is required.');
     return { tenantId, actor };
+  }
+
+  async guestIdentityPolicyRead(input: ScopedInput) {
+    const { tenantId } = await this.taskPolicyActor(input);
+    const result = GuestIdentityPolicyResultV2Schema.parse(await this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestIdentityPolicyRead, { tenantId }));
+    await this.taskPolicyActor(input);
+    return result;
+  }
+
+  async guestIdentityPolicyWrite(input: ScopedInput & { body: z.infer<typeof GuestIdentityPolicyWriteV2Schema> }) {
+    const body = GuestIdentityPolicyWriteV2Schema.parse(input.body);
+    const { tenantId, actor } = await this.taskPolicyActor(input);
+    await this.taskPolicyActor(input);
+    const result = GuestIdentityPolicyResultV2Schema.parse(await this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.guestIdentityPolicyWrite,
+      { tenantId, body: { ...body, actorId: actor.actorId, actorRole: actor.actorRole } }));
+    if (result.revision !== body.expectedRevision + 1) throw new ServiceUnavailableException('Guest identity policy is unavailable.');
+    return result;
   }
 
   async taskPolicyList(input: ScopedInput & { body: { cursor?: string; limit?: number } }) {

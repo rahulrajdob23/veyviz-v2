@@ -2,6 +2,8 @@ import { ManualGuestChoicesResultSchema, ManualGuestExtendedChoicesResultSchema,
   ManualGuestCreateBodySchema, ManualGuestTransitionBodySchema, type ManualGuestCreateBody,
   type ManualGuestTransitionBody } from '@veyviz/contracts/dist/manual-guest-v1';
 import {VisitFollowUpChoicesResultSchema,VisitFollowUpLabelResultSchema} from '@veyviz/contracts/dist/visit-follow-up-v1';
+import { GuestIdentityCreateV2Schema, GuestIdentityListV2Schema, GuestIdentityReadV2Schema, GuestArrivalV2Schema, type GuestIdentityCreateV2 } from '@veyviz/contracts/dist/manual-guest-identity-v2';
+import type { z } from 'zod';
 import { authenticatedFetch } from './authenticated-fetch';
 import { AUTHENTICATED_SCOPE_HEADER } from './authenticated-scope';
 
@@ -47,6 +49,25 @@ export async function createGuest(scope: string, body: ManualGuestCreateBody, si
   const result = ManualGuestMutationResultSchema.parse(await request(scope, base, { method: 'POST', signal,
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ManualGuestCreateBodySchema.parse(body)) }));
   if (result.state !== 'expected' || result.version !== 1) throw new ManualGuestError(503);
+  return result;
+}
+export async function createGuestV2(scope: string, body: GuestIdentityCreateV2, signal?: AbortSignal) {
+  const result = ManualGuestMutationResultSchema.parse(await request(scope, '/web-api/operations-ledger/v2/guest-visits', { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(GuestIdentityCreateV2Schema.parse(body)) }));
+  if (result.state !== 'expected' || result.version !== 1) throw new ManualGuestError(503);
+  return result;
+}
+export async function guestIdentitiesV2(scope: string, siteId: string, areaId: string, signal?: AbortSignal, afterId?: string) {
+  const body = GuestIdentityListV2Schema.parse({ siteId, areaId, limit: 100, ...(afterId === undefined ? {} : { afterId }) });
+  const result = GuestIdentityReadV2Schema.array().max(100).parse(await request(scope, '/web-api/operations-ledger/v2/guest-visits/list', { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+  if (result.some(item => item.siteId !== siteId || item.areaId !== areaId)) throw new ManualGuestError(503);
+  return result;
+}
+export async function arriveGuestV2(scope: string, body: z.infer<typeof GuestArrivalV2Schema>, signal?: AbortSignal) {
+  const result = ManualGuestMutationResultSchema.parse(await request(scope, '/web-api/operations-ledger/v2/guest-visits/arrive', { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(GuestArrivalV2Schema.parse(body)) }));
+  if (result.id !== body.visitId || result.state !== 'arrived' || result.version !== body.expectedVersion + 1) throw new ManualGuestError(503);
   return result;
 }
 export async function transitionGuest(scope: string, body: ManualGuestTransitionBody, signal?: AbortSignal) {

@@ -10,6 +10,8 @@ export class OperationsVisitEntity {
   @Prop({ type: String }) cameraRegistryId?: string;
   @Prop({ required: true }) visitRef!: string;
   @Prop({ type: String, default: null }) hostRef!: string | null;
+  @Prop({ type: Number }) guestIdentityVersion?: 2;
+  @Prop({ type: Boolean }) packagePresentAtArrival?: boolean;
   @Prop({ required: true }) expectedFrom!: Date;
   @Prop({ required: true }) expectedUntil!: Date;
   @Prop({ type: Object }) arrivalFollowUp?: { deadlineAt: Date; status: 'pending' | 'fulfilled' | 'missed'; cycleId: string; missedAt?: Date; binding?: VisitFollowUpBinding };

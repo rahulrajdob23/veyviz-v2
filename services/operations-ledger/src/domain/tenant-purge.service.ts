@@ -9,6 +9,8 @@ import { OperationsLedgerEventEntity } from '../models/operations-ledger-event.m
 import { OperationsReportEntity } from '../models/operations-report.model';
 import { OperationsRuleEntity } from '../models/operations-rule.model';
 import { OperationsVisitEntity } from '../models/operations-visit.model';
+import { OperationsGuestIdentityEntity } from '../models/operations-guest-identity.model';
+import { OperationsGuestIdentityPolicyEntity } from '../models/operations-guest-identity-policy.model';
 import { AlertsTriageProjectionService } from '../alerts-triage-projection.service';
 
 /**
@@ -29,6 +31,8 @@ const OWNED_COLLECTIONS = [
   'ledgerReports',
   'taskWorkflows',
   'visits',
+  'guestIdentities',
+  'guestIdentityPolicies',
 ] as const;
 
 @Injectable()
@@ -104,6 +108,8 @@ export class OperationsLedgerTenantPurgeService {
       this.ledgerReports,
       this.taskWorkflows,
       this.ledgerEvents.db.model(OperationsVisitEntity.name),
+      this.ledgerEvents.db.model(OperationsGuestIdentityEntity.name),
+      this.ledgerEvents.db.model(OperationsGuestIdentityPolicyEntity.name),
     ] as unknown as Model<unknown>[];
     if (models.length !== OWNED_COLLECTIONS.length) {
       throw new Error('operations-ledger purge collection list and model list disagree');

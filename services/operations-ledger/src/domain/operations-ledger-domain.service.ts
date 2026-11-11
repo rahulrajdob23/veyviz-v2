@@ -49,6 +49,8 @@ import {
 import { OperationsAreaCameraMappingEntity } from '../models/operations-area-camera-mapping.model';
 import { OperationsAreaEntity } from '../models/operations-area.model';
 import { OperationsVisitEntity } from '../models/operations-visit.model';
+import { OperationsGuestIdentityPolicyEntity } from '../models/operations-guest-identity-policy.model';
+import { OperationsGuestIdentityEntity } from '../models/operations-guest-identity.model';
 import { OperationsAuditLogEntity } from '../models/operations-audit-log.model';
 import { OperationsCalibrationSyncEntity } from '../models/operations-calibration-sync.model';
 import { OperationsCameraCapabilityEntity } from '../models/operations-camera-capability.model';
@@ -2727,6 +2729,56 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if(session)query.session(session);const rows=await query.lean().exec();if(rows.length>5000)throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');return [...new Set(rows.map(row=>row.cameraId))];
   }
 
+  async readGuestIdentityPolicy(tenantId: string) {
+    const policies = this.eventModel.db.model<OperationsGuestIdentityPolicyEntity>(OperationsGuestIdentityPolicyEntity.name);
+    const row = await policies.findOne({ tenantId }).lean().exec();
+    if (!row) return { revision: 0, policy: null, retentionSemantics: 'original_expiry_per_identity' as const };
+    return { revision: row.revision, policy: { enabled: row.enabled, purpose: row.purpose,
+      allowedParticulars: row.allowedParticulars, retentionDays: row.retentionDays }, retentionSemantics: 'original_expiry_per_identity' as const };
+  }
+
+  async writeGuestIdentityPolicy(input: { tenantId: string; actorId: string; actorRole: string; commandId: string; expectedRevision: number;
+    policy: { enabled: boolean; purpose: 'guest_visit'; allowedParticulars: Array<'displayName' | 'phone'>; retentionDays: number } }) {
+    const policy = input.policy;
+    if (!input.actorId || !input.commandId || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0 ||
+      !policy || typeof policy.enabled !== 'boolean' || policy.purpose !== 'guest_visit' ||
+      !Array.isArray(policy.allowedParticulars) || policy.allowedParticulars.some(value => value !== 'displayName' && value !== 'phone') ||
+      new Set(policy.allowedParticulars).size !== policy.allowedParticulars.length ||
+      !Number.isSafeInteger(policy.retentionDays) || policy.retentionDays < 1 || policy.retentionDays > 36500)
+      throw new BadRequestException('GUEST_IDENTITY_POLICY_INVALID');
+    const policies = this.eventModel.db.model<OperationsGuestIdentityPolicyEntity>(OperationsGuestIdentityPolicyEntity.name);
+    let indexes: Awaited<ReturnType<typeof policies.collection.indexes>>;
+    let auditIndexes: typeof indexes;
+    try { indexes = await policies.collection.indexes(); auditIndexes = await this.auditModel.collection.indexes(); } catch { throw new ServiceUnavailableException('GUEST_IDENTITY_POLICY_UNAVAILABLE'); }
+    if (!indexes.some(index => index.name === 'guest_identity_policy_tenant' && JSON.stringify(index.key) === JSON.stringify({ tenantId: 1 }) &&
+      index.unique && !index.sparse && !index.partialFilterExpression && !index.collation && index.hidden !== true && index.expireAfterSeconds === undefined) ||
+      !auditIndexes.some(index => JSON.stringify(index.key) === JSON.stringify({ tenantId: 1, commandId: 1 }) && index.unique &&
+        JSON.stringify(index.partialFilterExpression) === JSON.stringify({ commandId: { $type: 'string' } }) && !index.sparse && !index.collation &&
+        index.hidden !== true && index.expireAfterSeconds === undefined))
+      throw new ServiceUnavailableException('GUEST_IDENTITY_POLICY_UNAVAILABLE');
+    const digest = createHash('sha256').update(JSON.stringify({ action: 'guest-identity-policy.write', actorId: input.actorId,
+      actorRole: input.actorRole, expectedRevision: input.expectedRevision, policy })).digest('hex');
+    return this.withActiveTenantFence(input.tenantId, async session => {
+      const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
+      if (receipt) { if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT'); return receipt.commandOutcome; }
+      const prior = await policies.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
+      if ((prior?.revision ?? 0) !== input.expectedRevision) throw new ConflictException('GUEST_IDENTITY_POLICY_VERSION_CONFLICT');
+      const revision = input.expectedRevision + 1;
+      if (!Number.isSafeInteger(revision)) throw new ConflictException('GUEST_IDENTITY_POLICY_VERSION_CONFLICT');
+      const now = new Date();
+      if (prior) {
+        const result = await policies.updateOne({ tenantId: input.tenantId, revision: input.expectedRevision },
+          { $set: { ...policy, revision, updatedBy: input.actorId, updatedAt: now } }, { session });
+        if (result.matchedCount !== 1) throw new ConflictException('GUEST_IDENTITY_POLICY_VERSION_CONFLICT');
+      } else await policies.create([{ tenantId: input.tenantId, ...policy, revision, updatedBy: input.actorId, updatedAt: now }], { session });
+      const outcome = { revision, policy, retentionSemantics: 'original_expiry_per_identity' as const };
+      await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-guest-identity-policy', entityId: input.tenantId,
+        action: 'guest-identity-policy.write', actorId: input.actorId, actorRole: input.actorRole, createdAt: now,
+        commandId: input.commandId, commandDigest: digest, commandOutcome: outcome }], { session });
+      return outcome;
+    });
+  }
+
   private async visitScope(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[] }) {
     if (process.env.OPERATIONS_MANUAL_VISITS_ENABLED !== 'true') throw new ServiceUnavailableException('MANUAL_VISITS_UNAVAILABLE');
     if (!Array.isArray(input.allowedCameraIds) || !input.allowedCameraIds.length) throw new ForbiddenException('Operations scope does not allow this area.');
@@ -2767,6 +2819,59 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     });
   }
 
+  async listGuestIdentities(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; limit: number; afterId?: string }) {
+    const visits = await this.listVisits(input);
+    const policies = this.eventModel.db.model<OperationsGuestIdentityPolicyEntity>(OperationsGuestIdentityPolicyEntity.name);
+    const identities = this.eventModel.db.model<OperationsGuestIdentityEntity>(OperationsGuestIdentityEntity.name);
+    let policyIndexes: Awaited<ReturnType<typeof policies.collection.indexes>>;
+    let identityIndexes: typeof policyIndexes;
+    try { policyIndexes = await policies.collection.indexes(); identityIndexes = await identities.collection.indexes(); }
+    catch { throw new ServiceUnavailableException('GUEST_IDENTITY_UNAVAILABLE'); }
+    const usable = (index: typeof policyIndexes[number]) => !index.sparse && !index.partialFilterExpression && !index.collation &&
+      index.hidden !== true && index.expireAfterSeconds === undefined;
+    if (!policyIndexes.some(index => index.name === 'guest_identity_policy_tenant' && JSON.stringify(index.key) === JSON.stringify({ tenantId: 1 }) && index.unique && usable(index)) ||
+      !identityIndexes.some(index => index.name === 'guest_identity_tenant_visit' && JSON.stringify(index.key) === JSON.stringify({ tenantId: 1, visitId: 1 }) && index.unique && usable(index)))
+      throw new ServiceUnavailableException('GUEST_IDENTITY_UNAVAILABLE');
+    const policy = await policies.findOne({ tenantId: input.tenantId }).lean().exec();
+    const visitsModel = this.eventModel.db.model<OperationsVisitEntity>(OperationsVisitEntity.name);
+    const v2 = await visitsModel.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
+      id: { $in: visits.map(visit => visit.id) }, guestIdentityVersion: 2 }).select({ _id: 0, id: 1, packagePresentAtArrival: 1 }).lean().exec();
+    const v2Ids = new Set(v2.map(visit => visit.id));
+    const packages = new Map(v2.map(visit => [visit.id, visit.packagePresentAtArrival]));
+    const policyUsable = policy?.enabled === true && policy.purpose === 'guest_visit' && Number.isSafeInteger(policy.revision) && policy.revision > 0 &&
+      Array.isArray(policy.allowedParticulars) && policy.allowedParticulars.every(value => value === 'displayName' || value === 'phone');
+    const rows = policyUsable ? await identities.find({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
+      visitId: { $in: [...v2Ids] }, expiresAt: { $gt: new Date() } }).lean().exec() : [];
+    if (new Set(rows.map(row => row.visitId)).size !== rows.length) throw new ServiceUnavailableException('GUEST_IDENTITY_UNAVAILABLE');
+    const byVisit = new Map(rows.map(row => [row.visitId, row]));
+    let auditIndexes: Awaited<ReturnType<typeof policies.collection.indexes>>;
+    try { auditIndexes = await this.auditModel.collection.indexes(); } catch { throw new ServiceUnavailableException('GUEST_IDENTITY_UNAVAILABLE'); }
+    if (!auditIndexes.some(index => JSON.stringify(index.key) === JSON.stringify({ tenantId: 1, entityType: 1, entityId: 1, createdAt: -1 }) &&
+      !index.sparse && !index.partialFilterExpression && !index.collation && index.hidden !== true && index.expireAfterSeconds === undefined))
+      throw new ServiceUnavailableException('GUEST_IDENTITY_UNAVAILABLE');
+    const timelines = new Map(await Promise.all([...v2Ids].map(async visitId => {
+      const entries = await this.auditModel.find({ tenantId: input.tenantId, entityType: 'operations-visit', entityId: visitId,
+        action: { $in: ['visit.create', 'visit.arrive', 'visit.admit', 'visit.deny', 'visit.depart'] } })
+        .select({ _id: 0, action: 1, createdAt: 1 }).sort({ createdAt: -1 }).limit(20).lean().exec();
+      return [visitId, entries.reverse().map(entry => ({ action: entry.action.slice(6), at: entry.createdAt.toISOString(), provenance: 'staff_confirmed' as const }))] as const;
+    })));
+    const fresh = await policies.findOne({ tenantId: input.tenantId }).lean().exec();
+    if ((fresh?.revision ?? 0) !== (policy?.revision ?? 0)) throw new ServiceUnavailableException('GUEST_IDENTITY_POLICY_CHANGED');
+    const current = new Set((await this.listVisits(input)).map(visit => visit.id));
+    return visits.flatMap(visit => {
+      const row = byVisit.get(visit.id);
+      if (!current.has(visit.id) || !v2Ids.has(visit.id)) return [];
+      const permitted = row && row.expiresAt instanceof Date && row.expiresAt.getTime() > Date.now() && policyUsable;
+      const visible = permitted && row && policy ? { ...(policy.allowedParticulars.includes('displayName') ? { displayName: row.displayName } : {}),
+        ...(row.phone && policy.allowedParticulars.includes('phone') ? { phone: row.phone } : {}) } : {};
+      return [{ visitId: visit.id, visitRef: visit.visitRef, siteId: visit.siteId, areaId: visit.areaId, state: visit.state, version: visit.version,
+        expectedFrom: new Date(visit.expectedFrom).toISOString(), expectedUntil: new Date(visit.expectedUntil).toISOString(), hostMode: 'current_staff' as const,
+        ...(permitted && row ? { hostUserId: row.hostUserId } : {}), particulars: Object.keys(visible).length ? visible : null,
+        retentionUntil: permitted && row ? row.expiresAt.toISOString() : null,
+        ...(typeof packages.get(visit.id) === 'boolean' ? { packagePresentAtArrival: packages.get(visit.id) } : {}), timeline: timelines.get(visit.id) ?? [] }];
+    });
+  }
+
   async readVisitFollowUpBinding(input:{tenantId:string;siteId:string;areaId:string;visitId:string;allowedCameraIds:string[]}){
     const visits=await this.visitScope(input),cameras=await this.visitAllowedCameras(input);
     const visit=await visits.findOne({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,id:input.visitId,cameraRegistryId:{$in:cameras}}).lean().exec();
@@ -2775,12 +2880,29 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
   async writeVisit(input: { tenantId: string; siteId: string; areaId: string; allowedCameraIds: string[]; actorId: string; actorRole: string;
     commandId: string; expectedVersion: number; action: 'create' | 'arrive' | 'admit' | 'deny' | 'depart' | 'bind_camera';
-    visitId?: string; visitRef?: string; hostRef?: string | null; expectedFrom?: string; expectedUntil?: string; cameraRegistryId?:string; arrivalFollowUp?: { deadlineAt: string; binding?: VisitFollowUpBinding } }) {
+    visitId?: string; visitRef?: string; hostRef?: string | null; expectedFrom?: string; expectedUntil?: string; cameraRegistryId?:string; arrivalFollowUp?: { deadlineAt: string; binding?: VisitFollowUpBinding };
+    guestV2?: { displayName: string; phone?: string }; guestPackagePresentAtArrival?: boolean }) {
     const visits = await this.visitScope(input);
+    if (input.guestPackagePresentAtArrival !== undefined && (input.action !== 'arrive' || typeof input.guestPackagePresentAtArrival !== 'boolean'))
+      throw new BadRequestException('GUEST_ARRIVAL_INVALID');
     const digest = createHash('sha256').update(JSON.stringify({ tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
       actorId: input.actorId, actorRole: input.actorRole, expectedVersion: input.expectedVersion, action: input.action,
       visitId: input.visitId, visitRef: input.visitRef, hostRef: input.hostRef, expectedFrom: input.expectedFrom, expectedUntil: input.expectedUntil,
-      ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}), ...(input.arrivalFollowUp===undefined?{}:{arrivalFollowUp:input.arrivalFollowUp}) })).digest('hex');
+      ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}), ...(input.arrivalFollowUp===undefined?{}:{arrivalFollowUp:input.arrivalFollowUp}),
+      ...(input.guestV2 === undefined ? {} : { guestIdentityVersion: 2 }),
+      ...(input.guestPackagePresentAtArrival === undefined ? {} : { guestPackagePresentAtArrival: input.guestPackagePresentAtArrival }) })).digest('hex');
+    const identities = input.guestV2 ? this.eventModel.db.model<OperationsGuestIdentityEntity>(OperationsGuestIdentityEntity.name) : undefined;
+    const policies = input.guestV2 ? this.eventModel.db.model<OperationsGuestIdentityPolicyEntity>(OperationsGuestIdentityPolicyEntity.name) : undefined;
+    if (identities && policies) {
+      let indexes: Awaited<ReturnType<typeof identities.collection.indexes>>; let policyIndexes: typeof indexes;
+      try { indexes = await identities.collection.indexes(); policyIndexes = await policies.collection.indexes(); }
+      catch { throw new ServiceUnavailableException('GUEST_IDENTITY_UNAVAILABLE'); }
+      const usable = (index: typeof indexes[number]) => !index.sparse && !index.partialFilterExpression && !index.collation && index.hidden !== true;
+      if (!indexes.some(i => i.name === 'guest_identity_tenant_visit' && JSON.stringify(i.key) === JSON.stringify({ tenantId: 1, visitId: 1 }) && i.unique && usable(i) && i.expireAfterSeconds === undefined) ||
+        !indexes.some(i => i.name === 'guest_identity_expiry' && JSON.stringify(i.key) === JSON.stringify({ expiresAt: 1 }) && !i.unique && i.expireAfterSeconds === 0 && usable(i)) ||
+        !policyIndexes.some(i => i.name === 'guest_identity_policy_tenant' && JSON.stringify(i.key) === JSON.stringify({ tenantId: 1 }) && i.unique && usable(i) && i.expireAfterSeconds === undefined))
+        throw new ServiceUnavailableException('GUEST_IDENTITY_UNAVAILABLE');
+    }
     return this.withActiveTenantFence(input.tenantId, async session => {
       await this.assertVisitArea(input, session);
       const cameras=await this.visitAllowedCameras(input,session);
@@ -2788,13 +2910,33 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const visible={$or:[{cameraRegistryId:{$exists:false}},{cameraRegistryId:{$in:cameras}}]};
       const pin=async(id:string)=>{const result=await this.mappingModel.collection.updateOne({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,cameraId:id,enabled:true},{$inc:{visitScopeFence:1}},{session});if(result.matchedCount!==1)throw new ForbiddenException('Operations scope does not allow this camera.');};
       const receipt = await this.auditModel.findOne({ tenantId: input.tenantId, commandId: input.commandId }).session(session).lean().exec();
+      let guestPolicy: OperationsGuestIdentityPolicyEntity | null = null;
+      if (input.guestV2 && identities && policies) {
+        if (input.action !== 'create' || input.hostRef != null) throw new BadRequestException('GUEST_IDENTITY_INVALID');
+        guestPolicy = await policies.findOne({ tenantId: input.tenantId }).session(session).lean().exec();
+        if (!guestPolicy?.enabled || guestPolicy.purpose !== 'guest_visit' || !Number.isSafeInteger(guestPolicy.revision) || guestPolicy.revision < 1 ||
+          !Number.isSafeInteger(guestPolicy.retentionDays) || guestPolicy.retentionDays < 1 || guestPolicy.retentionDays > 36500 ||
+          !Array.isArray(guestPolicy.allowedParticulars) || !guestPolicy.allowedParticulars.includes('displayName') ||
+          (input.guestV2.phone !== undefined && !guestPolicy.allowedParticulars.includes('phone')))
+          throw new ServiceUnavailableException('GUEST_IDENTITY_CONFIGURE_FIRST');
+        const pinPolicy = await policies.collection.updateOne({ tenantId: input.tenantId, revision: guestPolicy.revision, enabled: true }, { $inc: { admissionFence: 1 } }, { session });
+        if (pinPolicy.matchedCount !== 1) throw new ServiceUnavailableException('GUEST_IDENTITY_CONFIGURE_FIRST');
+      }
       if (receipt) {
         if (receipt.commandDigest !== digest) throw new ConflictException('LEDGER_COMMAND_CONFLICT');
         const existing=await visits.findOne({tenantId:input.tenantId,siteId:input.siteId,areaId:input.areaId,id:receipt.entityId,...visible}).session(session).lean().exec();
         if(!existing)throw new ForbiddenException('Operations scope does not allow this visit.');
+        if (input.guestV2 && identities && guestPolicy) {
+          const identity = await identities.findOne({ tenantId: input.tenantId, visitId: existing.id, siteId: input.siteId, areaId: input.areaId,
+            hostUserId: input.actorId, expiresAt: { $gt: new Date() } }).session(session).lean().exec();
+          if (!identity || identity.displayName !== input.guestV2.displayName || identity.phone !== input.guestV2.phone)
+            throw new ConflictException('LEDGER_COMMAND_CONFLICT');
+        }
         if(existing.cameraRegistryId)await pin(existing.cameraRegistryId);
         return receipt.commandOutcome;
       }
+      if (input.action === 'create' && input.hostRef != null)
+        throw new ServiceUnavailableException('VISIT_HOST_IDENTITY_UNAVAILABLE');
       if(input.cameraRegistryId!==undefined&&process.env.OPERATIONS_VISIT_CAMERA_BINDING_QUALIFIED!=='true')throw new ServiceUnavailableException('VISIT_CAMERA_BINDING_UNAVAILABLE');
       if(input.arrivalFollowUp && (input.action !== 'create' || !input.cameraRegistryId || process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED !== 'true')) throw new ServiceUnavailableException('VISIT_FOLLOW_UP_UNAVAILABLE');
       if(input.arrivalFollowUp && (!Number.isFinite(Date.parse(input.arrivalFollowUp.deadlineAt)) || Date.parse(input.arrivalFollowUp.deadlineAt) <= Date.now())) throw new BadRequestException('INVALID_VISIT_FOLLOW_UP_DEADLINE');
@@ -2809,10 +2951,15 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       if (input.action === 'create') {
         try {
           const created = await visits.create([{ id: `visit:${randomUUID()}`, tenantId: input.tenantId, siteId: input.siteId, areaId: input.areaId,
-            visitRef: input.visitRef, hostRef: input.hostRef, ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}), expectedFrom: new Date(input.expectedFrom!), expectedUntil: new Date(input.expectedUntil!),
+            visitRef: input.visitRef, hostRef: input.hostRef, ...(input.guestV2 ? { guestIdentityVersion: 2 } : {}), ...(input.cameraRegistryId===undefined?{}:{cameraRegistryId:input.cameraRegistryId}), expectedFrom: new Date(input.expectedFrom!), expectedUntil: new Date(input.expectedUntil!),
             ...(input.arrivalFollowUp ? { arrivalFollowUp: { deadlineAt: new Date(input.arrivalFollowUp.deadlineAt), status: 'pending', cycleId: input.commandId, ...(input.arrivalFollowUp.binding ? { binding: input.arrivalFollowUp.binding } : {}) } } : {}),
             state: 'expected', version: 1, updatedAt: now }], { session });
           result = created[0].toObject();
+          if (input.guestV2 && identities && guestPolicy) {
+            await identities.create([{ tenantId: input.tenantId, visitId: result.id, siteId: input.siteId, areaId: input.areaId,
+              hostUserId: input.actorId, ...input.guestV2, purpose: 'guest_visit', policyRevision: guestPolicy.revision,
+              createdAt: now, expiresAt: new Date(now.getTime() + guestPolicy.retentionDays * 86400000) }], { session });
+          }
         } catch (error) {
           const duplicate = error as { code?: number; keyPattern?: Record<string, unknown> } | null;
           const keys = duplicate?.keyPattern;
@@ -2828,7 +2975,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         if (input.action === 'admit') { filter.expectedFrom = { $lte: now }; filter.expectedUntil = { $gte: now }; }
         if (input.action === 'arrive') {
           const current = await visits.findOne(filter).session(session).lean().exec();
-          if (!current) throw new ConflictException('VISIT_TRANSITION_CONFLICT');
+          if (!current || input.guestPackagePresentAtArrival !== undefined && current.guestIdentityVersion !== 2) throw new ConflictException('VISIT_TRANSITION_CONFLICT');
+          if (input.guestPackagePresentAtArrival !== undefined) filter.guestIdentityVersion = 2;
           const follow = current.arrivalFollowUp;
           let late: { before: unknown; after: unknown; occurredAt: Date } | undefined;
           let followUpdate: Record<string, unknown> = {};
@@ -2841,7 +2989,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             if (bound.upperAt < follow.deadlineAt.getTime()) followUpdate = { 'arrivalFollowUp.status': 'fulfilled' };
             else { late = { before, after, occurredAt }; followUpdate = { 'arrivalFollowUp.status': 'missed', 'arrivalFollowUp.missedAt': occurredAt }; }
           }
-          result = await visits.findOneAndUpdate(filter, { $set: { state: 'arrived', updatedAt: now, ...followUpdate }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+          result = await visits.findOneAndUpdate(filter, { $set: { state: 'arrived', updatedAt: now, ...followUpdate,
+            ...(input.guestPackagePresentAtArrival === undefined ? {} : { packagePresentAtArrival: input.guestPackagePresentAtArrival }) }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
           if (result && late && follow && current.cameraRegistryId) await this.recordMissedVisitArrival(input.tenantId, result, follow, current.cameraRegistryId, late.occurredAt, { before: late.before, after: late.after }, session);
         } else result = await visits.findOneAndUpdate(filter, { $set: { state: next[input.action], updatedAt: now, ...(input.action==='bind_camera'?{cameraRegistryId:input.cameraRegistryId}: {}) }, $inc: { version: 1 } },
           { new: true, session }).lean().exec();
