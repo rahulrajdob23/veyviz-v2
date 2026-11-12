@@ -122,6 +122,7 @@ export const LNPR_MESSAGES = {
         notificationStatuses: {
           pending: 'Pending',
           processing: 'Processing',
+          unknown: 'Unknown; reconciliation required',
         },
         decisionDialog: {
           title: 'Confirm visit decision',
@@ -539,6 +540,7 @@ export const LNPR_MESSAGES = {
         notificationStatuses: {
           pending: 'معلّق',
           processing: 'قيد المعالجة',
+          unknown: 'غير معروفة؛ يلزم التحقق من النتيجة',
         },
         decisionDialog: {
           title: 'تأكيد قرار الزيارة',

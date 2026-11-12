@@ -288,6 +288,7 @@ function formatConfidence(value?: number) {
 function formatNotificationStatus(status: string, t: TranslationFn, locale: string) {
   if (status === 'pending') return t('inspector.notificationStatuses.pending');
   if (status === 'processing') return t('inspector.notificationStatuses.processing');
+  if (status === 'unknown') return t('inspector.notificationStatuses.unknown');
   return operatorTerm(status, locale);
 }
 
@@ -1121,7 +1122,7 @@ export default function LnprPage() {
   }, [inspector.inspector, policyMap, principalReadbackVisit, selectedVisitId, visibleEvents, resolveCurrentResources]);
   const pendingEscalation =
     selectedVisit?.latestVisitDecision?.decision === 'escalated' &&
-    ['pending', 'processing'].includes(selectedVisit.latestVisitDecision.notificationStatus ?? '')
+    selectedVisit.latestVisitDecision.notificationStatus === 'pending'
       ? selectedVisit.latestVisitDecision
       : undefined;
   const canRetryPendingEscalation = Boolean(
@@ -1130,17 +1131,21 @@ export default function LnprPage() {
       pendingEscalation?.createdBySubject === authenticatedPrincipalId &&
       pendingEscalation.idempotencyKey,
   );
+  const unresolvedEscalation = selectedVisit?.latestVisitDecision?.decision === 'escalated' &&
+    ['processing', 'unknown'].includes(selectedVisit.latestVisitDecision.notificationStatus ?? '');
   const pendingEscalationByAnotherPrincipal = Boolean(
-    pendingEscalation && !canRetryPendingEscalation,
+    (pendingEscalation && !canRetryPendingEscalation) || unresolvedEscalation,
   );
   const retryDecision = selectedVisit
-    ? pendingEscalation
-      ? canRetryPendingEscalation
-        ? pendingEscalation.decision
-        : undefined
-      : decisionStorageReady
-        ? decisionRetries[selectedVisit.id]
-        : undefined
+    ? unresolvedEscalation
+      ? undefined
+      : pendingEscalation
+        ? canRetryPendingEscalation
+          ? pendingEscalation.decision
+          : undefined
+        : decisionStorageReady
+          ? decisionRetries[selectedVisit.id]
+          : undefined
     : undefined;
 
   React.useEffect(() => {

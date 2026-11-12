@@ -1895,6 +1895,32 @@ test.describe('LPR browser slice', () => {
     await expect(inspector.getByText('mock-escalation-operator')).toHaveCount(1);
   });
 
+  for (const status of ['processing', 'unknown'] as const) {
+    test(`an unresolved ${status} escalation cannot be resent`, async ({ page }) => {
+      const action = {
+        id: `unresolved-${status}`, decision: 'escalated', action: 'visit_decision',
+        idempotencyKey: 'saved-escalation-key', createdAt: '2026-04-14T05:10:00.000Z',
+        createdBy: 'e2e-admin', createdBySubject: 'e2e-admin', notificationStatus: status,
+      };
+      let decisionWrites = 0;
+      await installBrowserStubs(page);
+      await mockLprApis(page, { visitDetailPayload: { ...visitRow, operatorActions: [action] } });
+      await seedLocalSession(page.context(), 'admin');
+      await page.route('**/web-api/lpr/visit-sessions/*/decision', async route => {
+        decisionWrites += 1;
+        await route.fulfill({ json: { status: 'recorded' } });
+      });
+      await page.goto('/en/lnpr', { waitUntil: 'domcontentloaded' });
+      await page.getByRole('row', { name: /DL10CV8821/i }).click();
+      const inspector = page.getByRole('dialog', { name: 'Visit inspector' });
+      await expect(inspector.locator(`[data-raw-notification-status="${status}"]`)).toHaveText(
+        status === 'unknown' ? 'Secondary notification status: Unknown; reconciliation required' : 'Secondary notification status: Processing',
+      );
+      await expect(inspector.getByRole('button', { name: 'Escalated', exact: true })).toBeDisabled();
+      expect(decisionWrites).toBe(0);
+    });
+  }
+
   test('another principal cannot replay a pending escalation idempotency key', async ({ page }) => {
     const action = {
       id: 'pending-escalation-owned-by-admin',
