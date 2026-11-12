@@ -56,13 +56,13 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
   const [cameraCursor, setCameraCursor] = useState<string>(); const [workflowCursor, setWorkflowCursor] = useState<string>(); const [configCursor, setConfigCursor] = useState<string>();
   const [cameras, setCameras] = useState<Cameras>(); const [workflows, setWorkflows] = useState<WorkflowPage>(); const [configs, setConfigs] = useState<SupervisionPage>(); const [policies, setPolicies] = useState<Policies>(); const [roles, setRoles] = useState<Roles>();
   const [cameraId, setCameraId] = useState(''); const [catalog, setCatalog] = useState<ResponsePolicyCatalog>(); const [drawing, setDrawing] = useState(''); const [policyId, setPolicyId] = useState(''); const [workflowId, setWorkflowId] = useState('');
-  const [opened, setOpened] = useState<SupervisionPage['items'][number]>();
+  const [opened, setOpened] = useState<SupervisionPage['items'][number]>(); const [opening, setOpening] = useState(false);
   const [name, setName] = useState(''); const [workflowName, setWorkflowName] = useState(''); const [roleId, setRoleId] = useState(''); const [minutes, setMinutes] = useState('5');
   const [acceptanceMinutes, setAcceptanceMinutes] = useState(''); const [reminderMinutes, setReminderMinutes] = useState('');
   const [refresh, setRefresh] = useState(0); const [error, setError] = useState(false); const [busy, setBusy] = useState(false); const [loadingPolicies, setLoadingPolicies] = useState(false);
   const pending = useRef<{ kind: 'workflow'; body: WorkflowSave } | { kind: 'configuration'; body: { configuration: Configuration; expectedRevision: number; commandId: string } }>();
-  const live = useRef(true); const request = useRef<AbortController>(); const policyRequest = useRef<AbortController>();
-  useEffect(() => { live.current = true; return () => { live.current = false; request.current?.abort(); policyRequest.current?.abort(); }; }, []);
+  const live = useRef(true); const request = useRef<AbortController>(); const policyRequest = useRef<AbortController>(); const openRequest = useRef<AbortController>();
+  useEffect(() => { live.current = true; return () => { live.current = false; request.current?.abort(); policyRequest.current?.abort(); openRequest.current?.abort(); }; }, []);
   useEffect(() => {
     const controller = new AbortController(); policyRequest.current?.abort(); setLoadingPolicies(false); setError(false); setCameras(undefined); setWorkflows(undefined); setConfigs(undefined); setPolicies(undefined); setRoles(undefined);
     Promise.all([listPolicyCameras(scope, cameraCursor ?? null, controller.signal), listWorkflows(scope, workflowCursor, controller.signal), listConfigurations(scope, configCursor, controller.signal), listPolicies(scope, controller.signal), listRoles(scope, controller.signal)])
@@ -100,7 +100,18 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
     return policy.tenantId === tenantId && description && policy.location.kind === 'drawing' && policy.location.revision === chosenDrawing.geometryRevisionId ? [{ id: policy.policyId, label: description.label }] : [];
   }) : [];
   const eligibleWorkflows = workflows?.items.filter(item => selectedCamera && item.cameraIds.includes(selectedCamera.registryId)) ?? [];
-  const canSave = Boolean(configure && selectedCamera && chosenDrawing && choices.some(item => item.id === policyId) && eligibleWorkflows.some(item => item.workflowId === workflowId) && name.trim());
+  const viewingMulti = Boolean(opened && opened.configuration.cameras.length > 1);
+  const canSave = Boolean(!opening && !viewingMulti && configure && selectedCamera && chosenDrawing && choices.some(item => item.id === policyId) && eligibleWorkflows.some(item => item.workflowId === workflowId) && name.trim());
+  async function openConfiguration(item: SupervisionPage['items'][number]) {
+    openRequest.current?.abort(); const controller = new AbortController(); openRequest.current = controller; setOpened(undefined); setOpening(true); setError(false);
+    try {
+      const value = await readConfiguration(scope, item.configuration.configId, controller.signal);
+      if (!live.current || controller.signal.aborted) return;
+      if (value.configuration.configId !== item.configuration.configId || value.configuration.siteId !== item.configuration.siteId || (siteId !== 'all' && value.configuration.siteId !== siteId)) { setError(true); return; }
+      setOpened(value); setCameraId(value.configuration.cameras.length === 1 ? value.configuration.cameras[0].registryId : '');
+    } catch { if (live.current && !controller.signal.aborted) setError(true); }
+    finally { if (live.current && !controller.signal.aborted) setOpening(false); }
+  }
   useEffect(() => {
     if (!opened || !catalog || !selectedCamera || !workflows || !policies) return;
     const value = opened.configuration;
@@ -110,7 +121,7 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
     setDrawing(drawings[0].geometryRevisionId); setPolicyId(value.policyId); setWorkflowId(value.workflowId); setName(value.name);
   }, [opened, catalog, selectedCamera, workflows, policies]);
   async function send(attempt: NonNullable<typeof pending.current>) {
-    if (busy || !configure || !selectedCamera || (pending.current && JSON.stringify(pending.current) !== JSON.stringify(attempt))) return;
+    if (busy || !configure || !selectedCamera || ((opening || viewingMulti) && attempt.kind === 'configuration') || (pending.current && JSON.stringify(pending.current) !== JSON.stringify(attempt))) return;
     pending.current = attempt; setBusy(true); setError(false); const controller = new AbortController(); request.current = controller;
     try {
       // Re-read owner-authorized selections immediately before the write.
@@ -151,9 +162,11 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
     <p>{ar ? 'مسودة فقط؛ التنفيذ والتحقق من المراجع غير متاحين.' : 'Draft configuration only. Activation and referenced policy and workflow verification are unavailable.'}</p>
     {error && <p role="alert">{ar ? 'البيانات غير متاحة. أعد المحاولة بنفس الطلب.' : 'Data unavailable. Retry the same pending request.'}</p>}
     {!cameras || !workflows || !configs || !policies || !roles ? <p role="status">{ar ? 'جارٍ التحميل…' : 'Loading authorized choices…'}</p> : <>
-      <ul>{configs.items.filter(item => siteId === 'all' || item.configuration.siteId === siteId).map((item, i) => <li key={item.configuration.configId}>{item.configuration.name} ({i + 1}) — {item.cameras.some(camera => camera.geometry === 'unavailable') ? (ar ? 'الرسم غير متاح' : 'Drawing unavailable') : (ar ? 'تمت ملاحظة الرسم عند آخر قراءة' : 'Drawing observed at last read')} <button disabled={busy || Boolean(pending.current)} onClick={() => { setOpened(item); setCameraId(item.configuration.cameras[0]?.registryId ?? ''); }}>{ar ? 'فتح' : 'Open'}</button></li>)}</ul>
+      <ul>{configs.items.filter(item => siteId === 'all' || item.configuration.siteId === siteId).map((item, i) => <li key={item.configuration.configId}>{item.configuration.name} ({i + 1}) — {item.cameras.some(camera => camera.geometry === 'unavailable') ? (ar ? 'الرسم غير متاح' : 'Drawing unavailable') : (ar ? 'تمت ملاحظة الرسم عند آخر قراءة' : 'Drawing observed at last read')} <button disabled={busy || Boolean(pending.current)} onClick={() => void openConfiguration(item)}>{ar ? 'فتح' : 'Open'}</button></li>)}</ul>
+      {opened && opened.configuration.cameras.length > 1 && <SupervisionLive key={JSON.stringify([scope, tenantId, siteId, opened.configuration.configId, opened.revision])} cameraIds={opened.configuration.cameras.map(camera => camera.registryId)} siteId={opened.configuration.siteId} />}
+      {viewingMulti && <p role="status">{ar ? 'عرض الإعداد متعدد الكاميرات للقراءة فقط.' : 'This multi-camera configuration is read-only.'}</p>}
       {opened && (!selectedCamera || !catalog || drawing !== opened.configuration.cameras[0]?.geometryRevisionId || policyId !== opened.configuration.policyId || workflowId !== opened.configuration.workflowId) && <p role="status">{ar ? 'المراجع الحالية لهذا الإعداد غير متاحة.' : 'Current references for this configuration are unavailable.'}</p>}
-      {opened && selectedCamera && catalog && drawing === opened.configuration.cameras[0]?.geometryRevisionId && policyId === opened.configuration.policyId && workflowId === opened.configuration.workflowId && <SupervisionLive key={JSON.stringify([scope, tenantId, siteId, opened.configuration.configId, selectedCamera.registryId])} cameraIds={[selectedCamera.registryId]} siteId={opened.configuration.siteId} />}
+      {opened && opened.configuration.cameras.length === 1 && selectedCamera && catalog && drawing === opened.configuration.cameras[0]?.geometryRevisionId && policyId === opened.configuration.policyId && workflowId === opened.configuration.workflowId && <SupervisionLive key={JSON.stringify([scope, tenantId, siteId, opened.configuration.configId, selectedCamera.registryId])} cameraIds={[selectedCamera.registryId]} siteId={opened.configuration.siteId} />}
       {configs.nextCursor && <button disabled={busy || Boolean(pending.current)} onClick={() => setConfigCursor(configs.nextCursor ?? undefined)}>{ar ? 'المزيد من الإعدادات' : 'More configurations'}</button>}
       <label>{ar ? 'الكاميرا' : 'Camera'} <select value={selectedCamera?.registryId ?? ''} disabled={busy || Boolean(pending.current)} onChange={event => setCameraId(event.target.value)}><option value="">{ar ? 'اختر كاميرا' : 'Select camera'}</option>{eligible.map((item, i) => <option key={item.registryId} value={item.registryId}>{item.name} ({i + 1})</option>)}</select></label>
       {cameras.nextCursor && <button disabled={busy || Boolean(pending.current)} onClick={() => { setCameraId(''); setCameraCursor(cameras.nextCursor ?? undefined); }}>{ar ? 'المزيد من الكاميرات' : 'More cameras'}</button>}

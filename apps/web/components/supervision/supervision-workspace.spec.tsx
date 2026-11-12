@@ -16,7 +16,7 @@ jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['admin'], permissions: granted ? ['topology.supervision.read', 'topology.supervision.configure', 'alerts.response_policies.read', 'operations.rules.write'] : [], scopedPermissions: [] }, loading: false, error: null }) }));
 jest.mock('@/components/alerts/response-policy/response-policy-camera-workspace', () => ({ ...jest.requireActual('@/components/alerts/response-policy/response-policy-camera-workspace'), describeCameraPolicy: () => ({ label: 'Entrance policy' }) }));
 jest.mock('@/components/alerts/response-policy/response-policy-client', () => ({ listPolicies: jest.fn(), listPolicyCameras: jest.fn(), readPolicy: jest.fn(), readPolicyCatalog: jest.fn() }));
-jest.mock('./supervision-client', () => ({ listConfigurations: jest.fn(), listRoles: jest.fn(), listWorkflows: jest.fn(), saveConfiguration: jest.fn(), saveWorkflow: jest.fn() }));
+jest.mock('./supervision-client', () => ({ listConfigurations: jest.fn(), readConfiguration: jest.fn(), listRoles: jest.fn(), listWorkflows: jest.fn(), saveConfiguration: jest.fn(), saveWorkflow: jest.fn() }));
 const mockLive = jest.fn();
 jest.mock('./supervision-live', () => ({ SupervisionLive: (props: { cameraIds: string[]; siteId: string }) => { mockLive(props); return <p>Scoped live view</p>; } }));
 const camera = { registryId: 'camera', name: 'Entrance', siteId: 'site' };
@@ -47,6 +47,10 @@ beforeEach(() => {
   jest.mocked(policy.readPolicy).mockResolvedValue({ data: { policyId:'policy', tenantId:'tenant', location:{kind:'drawing',id:'drawing',revision:'revision',siteId:'site'} }, runtimeAvailable:false } as never);
   jest.mocked(api.listWorkflows).mockResolvedValue({ defaultAvailable: true, items: [{ workflowId: 'one', name: 'Day', revision: 'v1', cameraIds: ['camera'] }, { workflowId: 'two', name: 'Night', revision: 'v2', cameraIds: ['camera'] }], nextCursor: null });
   jest.mocked(api.listConfigurations).mockResolvedValue({ items: [], nextCursor: null, runtimeAvailable: false });
+  jest.mocked(api.readConfiguration).mockReset().mockImplementation(async (scope, id, signal) => {
+    const page = await api.listConfigurations(scope, undefined, signal); const item = page.items.find(row => row.configuration.configId === id);
+    if (!item) throw new Error('Unavailable'); return item;
+  });
   jest.mocked(api.listRoles).mockResolvedValue({ data: [{ id: 'staff', name: 'Staff', status: 'active' }, { id: 'supervisor', name: 'Supervisor', status: 'active' }] });
   jest.mocked(api.saveConfiguration).mockImplementation(async (_scope, body) => ({ configuration: body.configuration, revision: 1, state: 'draft', cameras: [{ registryId: 'camera', geometry: 'observed_active_at_snapshot', observedAt: '2026-01-01T00:00:00.000Z' }], references: { policy: 'unverified', workflow: 'unverified' }, activation: 'unverified', runtimeAvailable: false }));
 });
@@ -70,6 +74,7 @@ it('mounts only authorized choices, saves the selected owned workflow, and conce
 it('opens either saved configuration only after resolving its current authorized references', async () => {
   const saved = (name: string, workflowId: string) => ({ configuration: { configId: name, name, siteId: 'site', cameras: [{ registryId: 'camera', geometryRevisionId: 'revision' }], policyId: 'policy', workflowId }, revision: 1, state: 'draft' as const, cameras: [{ registryId: 'camera', geometry: 'observed_active_at_snapshot' as const, observedAt: '2026-01-01T00:00:00.000Z' }], references: { policy: 'unverified' as const, workflow: 'unverified' as const }, activation: 'unverified' as const, runtimeAvailable: false as const });
   jest.mocked(api.listConfigurations).mockResolvedValue({ items: [saved('Day desk', 'one'), saved('Night desk', 'two')], nextCursor: null, runtimeAvailable: false });
+  jest.mocked(api.readConfiguration).mockImplementation(async (_scope, id) => saved(id, id === 'Night desk' ? 'two' : 'one'));
   const host = document.createElement('div'); const root = createRoot(host);
   try {
     await act(async () => root.render(<SupervisionWorkspace />));
@@ -80,6 +85,38 @@ it('opens either saved configuration only after resolving its current authorized
     expect(mockLive).toHaveBeenLastCalledWith({ cameraIds: ['camera'], siteId: 'site' });
     granted = false; await act(async () => root.render(<SupervisionWorkspace />));
     expect(host.textContent).not.toContain('Night desk');
+  } finally { await act(async () => root.unmount()); }
+});
+it('reads the current owner configuration before displaying all saved cameras and rejects stale or foreign reads', async () => {
+  const saved = (id: string, siteId = 'site') => ({ configuration: { configId: id, name: id, siteId, cameras: [{ registryId: 'camera', geometryRevisionId: 'revision' }, { registryId: 'camera-b', geometryRevisionId: 'two' }], policyId: 'policy', workflowId: 'one' }, revision: 1, state: 'draft' as const, cameras: [{ registryId: 'camera', geometry: 'unavailable' as const, observedAt: '2026-01-01T00:00:00.000Z' }, { registryId: 'camera-b', geometry: 'unavailable' as const, observedAt: '2026-01-01T00:00:00.000Z' }], references: { policy: 'unverified' as const, workflow: 'unverified' as const }, activation: 'unverified' as const, runtimeAvailable: false as const });
+  jest.mocked(api.listConfigurations).mockResolvedValue({ items: [saved('first'), saved('second')], nextCursor: null, runtimeAvailable: false });
+  let release!: (value: ReturnType<typeof saved>) => void;
+  jest.mocked(api.readConfiguration).mockImplementationOnce(() => new Promise(resolve => { release = resolve; })).mockResolvedValueOnce(saved('second')).mockResolvedValueOnce(saved('first', 'foreign')).mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+  const host = document.createElement('div'); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<SupervisionWorkspace />));
+    const click = (name: string) => [...host.querySelectorAll('li')].find(row => row.textContent?.includes(name))!.querySelector('button')!.click();
+    await act(async () => click('first'));
+    await act(async () => click('second'));
+    expect(mockLive).toHaveBeenLastCalledWith({ cameraIds: ['camera', 'camera-b'], siteId: 'site' });
+    await act(async () => select(host, 'Camera', 'camera'));
+    await act(async () => select(host, 'Drawing', 'revision'));
+    await act(async () => select(host, 'Response policy', 'policy'));
+    await act(async () => select(host, 'Workflow', 'one'));
+    await act(async () => input(host, 'Configuration name', 'Do not overwrite'));
+    expect(host.textContent).toContain('This multi-camera configuration is read-only.');
+    expect([...host.querySelectorAll('p')].filter(p => p.textContent === 'Scoped live view')).toHaveLength(1);
+    const save = [...host.querySelectorAll('button')].find(button => button.textContent === 'Save new configuration')!;
+    expect(save.disabled).toBe(true); await act(async () => save.click()); expect(api.saveConfiguration).not.toHaveBeenCalled();
+    await act(async () => release({ ...saved('first'), configuration: { ...saved('first').configuration, cameras: [{ registryId: 'old-camera', geometryRevisionId: 'old' }, { registryId: 'old-camera-b', geometryRevisionId: 'old-b' }] } }));
+    expect(mockLive).toHaveBeenLastCalledWith({ cameraIds: ['camera', 'camera-b'], siteId: 'site' });
+    await act(async () => click('first'));
+    expect(host.textContent).toContain('Data unavailable'); expect(host.textContent).not.toContain('Scoped live view');
+    await act(async () => click('second'));
+    expect([...host.querySelectorAll('button')].find(button => button.textContent === 'Save new configuration')!.disabled).toBe(true);
+    granted = false; await act(async () => root.render(<SupervisionWorkspace />));
+    await act(async () => release(saved('second')));
+    expect(host.textContent).not.toContain('Scoped live view');
   } finally { await act(async () => root.unmount()); }
 });
 it('creates separate named workflows with the selected role and timing', async () => {
