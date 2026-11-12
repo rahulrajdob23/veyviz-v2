@@ -13,7 +13,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useNavigationContainerRef, type NavigationContainerRefWithCurrent, type NavigationState } from '@react-navigation/native';
+import { useNavigationContainerRef, type NavigationState } from '@react-navigation/native';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -28,7 +28,7 @@ import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlert
 import { createExpoAlertEvidenceRuntimeFromEnv } from '../services/mobileAlertEvidenceRuntime';
 import { NativeMobileLnprTriageRuntime } from '../services/mobileLnprTriageRuntime';
 import { hasPendingMobileAuthorityCleanup, purgeMobileAuthorityIntents, registerMobileServerSessionClear } from '../services/mobileServerEndpoints';
-import type { AuthSession, MobileNotificationResolution } from '../services/veyvizPorts';
+import type { AuthSession } from '../services/veyvizPorts';
 import { createBiometricFlagStorage } from './auth/protectedStorage';
 import { signOutConsequence } from './auth/signOutCopy';
 import { SplashScreen } from './auth/SplashScreen';
@@ -57,17 +57,15 @@ import {
   type UnlockDelayOption,
 } from './more/settingsModel';
 import { RootNavigator } from './navigation/RootNavigator';
-import { navigateFromRootToTabScreen } from './navigation/crossTabNavigation';
-import { resolveNotificationRoute } from './navigation/linking';
 import type { RootStackParamList } from './navigation/routes';
 import { validSiteTimezone } from './home/homeProjection';
 import { useNativePushListeners } from './push/nativePushListeners';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
 import { ReduceMotionProvider, useModalAnimationType } from './state/ReduceMotionContext';
-import { ServicesProvider, useServices, type Services } from './state/ServicesContext';
+import { ServicesProvider, type Services } from './state/ServicesContext';
 import { buildNameMaps } from './state/records';
-import { primeStoredScope, ScopeProvider, useScope } from './state/ScopeContext';
+import { primeStoredScope, ScopeProvider } from './state/ScopeContext';
 
 const GestureRootView = GestureHandlerRootView as React.ComponentType<
   React.PropsWithChildren<ViewProps>
@@ -426,60 +424,8 @@ function AccountSheet({
   );
 }
 
-function AuthenticatedPushBridge({ navigationRef, ready, navigationRevision }: {
-  navigationRef: NavigationContainerRefWithCurrent<RootStackParamList>;
-  ready: boolean;
-  navigationRevision: number;
-}) {
-  const { t } = useTranslation('shell');
-  const services = useServices();
-  const { scope, setScope } = useScope();
-  const latest = useRef(services);
-  latest.current = services;
-  const [pending, setPending] = useState<{ resolution: MobileNotificationResolution; session: AuthSession; siteApproved?: boolean } | null>(null);
-  const askingFor = useRef<typeof pending>(null);
-  const lastAttempt = useRef<{ pending: typeof pending; navigationRevision: number } | null>(null);
-  useNativePushListeners({ session: services.session, api: services.api,
-    onResolved: (resolution) => setPending({ resolution, session: services.session }) });
-  useEffect(() => {
-    if (!pending) return;
-    const discard = () => setPending((current) => current === pending ? null : current);
-    if (pending.session !== services.session) { discard(); return; }
-    if (!ready || !navigationRef.isReady()) return;
-    const resolution = pending.resolution;
-    if (resolution.notification.expiresAt &&
-        (!Number.isFinite(Date.parse(resolution.notification.expiresAt)) || Date.parse(resolution.notification.expiresAt) <= Date.now())) { discard(); return; }
-    const target = resolution.target;
-    if (!target || !services.session.tenantId ||
-        (resolution.notification.tenantId && resolution.notification.tenantId !== services.session.tenantId)) { discard(); return; }
-    const destination = resolveNotificationRoute({ type: target.resourceType, id: target.resourceId });
-    if (!destination) { discard(); return; }
-    const needed = ROUTE_CAPABILITY[destination.screen];
-    if (needed === undefined || (needed && !services.access.granted.some((grant) => grant === needed))) { discard(); return; }
-    const held = services.session;
-    const siteId = resolution.notification.scope.siteId;
-    const site = siteId ? services.sites.find((candidate) => candidate.id === siteId) : undefined;
-    if (siteId && !site) { discard(); return; }
-    if (site && (scope.kind !== 'site' || scope.siteId !== site.id) && !pending.siteApproved) {
-      if (askingFor.current === pending) return;
-      askingFor.current = pending;
-      Alert.alert(t('push.openSite', { name: isolateData(site.name) }), t('push.differentSite'), [
-        { text: t('push.cancel'), style: 'cancel', onPress: discard },
-        { text: t('push.open'), onPress: () => {
-          if (latest.current.session !== held) { discard(); return; }
-          setPending((current) => current === pending ? { ...current, siteApproved: true } : current);
-        } },
-      ]);
-      return;
-    }
-    // One attempt per real router revision. A container can be ready before its tab state exists.
-    if (lastAttempt.current?.pending === pending && lastAttempt.current.navigationRevision === navigationRevision) return;
-    lastAttempt.current = { pending, navigationRevision };
-    if (navigateFromRootToTabScreen(navigationRef, destination.tab, destination.screen, destination.params)) {
-      if (site && (scope.kind !== 'site' || scope.siteId !== site.id)) setScope({ kind: 'site', siteId: site.id, siteName: site.name });
-      discard();
-    }
-  }, [pending, ready, navigationRevision, navigationRef, services, scope, setScope, t]);
+function PushReadinessBridge() {
+  useNativePushListeners();
   return null;
 }
 
@@ -496,8 +442,6 @@ function AuthenticatedApp({
   const { t: authT } = useTranslation('auth');
   const theme = useTheme();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
-  const [navigationReady, setNavigationReady] = useState(false);
-  const [navigationRevision, setNavigationRevision] = useState(0);
   const [revision, setRevision] = useState(0);
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
@@ -816,14 +760,21 @@ function AuthenticatedApp({
     <ServicesProvider value={services}>
       <CapabilityProvider granted={services.access.granted}>
         <ScopeProvider sitesComplete={sitesComplete}>
-          <AuthenticatedPushBridge navigationRef={navigationRef} ready={navigationReady} navigationRevision={navigationRevision} />
+          <PushReadinessBridge />
           <RootNavigator
             controller={authorityController}
             navigationRef={navigationRef}
-            onReady={() => setNavigationReady(true)}
+            notificationAccessRevision={services.access.accessRevision}
+            canOpenNotification={(screen) => {
+              const needed = ROUTE_CAPABILITY[screen];
+              return Boolean(services.access.accessRevision && needed !== undefined && (!needed || services.access.granted.includes(needed)));
+            }}
+            confirmNotificationSite={(name) => new Promise(resolve => Alert.alert(t('push.openSite', { name: isolateData(name) }), t('push.differentSite'), [
+              { text: t('push.cancel'), style: 'cancel', onPress: () => resolve(false) },
+              { text: t('push.open'), onPress: () => resolve(true) },
+            ], { cancelable: true, onDismiss: () => resolve(false) }))}
             initialState={navigationSnapshot.current?.state}
             onStateChange={(state) => {
-              setNavigationRevision((current) => current + 1);
               if (state && currentAuthority && mayRestoreNavigation(state, loaded.access.granted)) {
                 navigationSnapshot.current = { authority: currentAuthority, state };
               }

@@ -33,6 +33,7 @@ export type NativeNotificationNavigationTarget = Omit<MobileNotificationTarget, 
   screenId: ScreenId;
   tenantId: string;
   siteId?: string;
+  expiresAt?: string;
 };
 
 export type NativeNotificationTapResult =
@@ -40,9 +41,10 @@ export type NativeNotificationTapResult =
   | {
       status: 'site-switch-required';
       notificationId: string;
+      intentGeneration: number;
       target: NativeNotificationNavigationTarget;
     }
-  | { status: 'resolved'; notificationId: string; target: NativeNotificationNavigationTarget }
+  | { status: 'resolved'; notificationId: string; target: NativeNotificationNavigationTarget; completionGeneration: number }
   | {
       status: 'informational';
       notificationId: string;
@@ -151,10 +153,11 @@ export class NativeNotificationTapRuntime {
   async resumeDeferredTapAfterSiteSwitch(
     session: AuthSession,
     siteId: string,
+    intent: { notificationId: string; generation: number },
   ): Promise<NativeNotificationTapResult> {
     const normalizedSiteId = normalizeIdentifier(siteId, 256);
     const pending = await this.loadPendingIfNeeded();
-    if (!normalizedSiteId || !pending) return { status: 'ignored', reason: 'no-pending-tap' };
+    if (!normalizedSiteId || !pending || pending.notificationId !== intent.notificationId || pending.generation !== intent.generation) return { status: 'ignored', reason: 'no-pending-tap' };
     const scope = sessionScope(session);
     if (!scope || (pending.sessionScope && pending.sessionScope !== scope)) {
       await this.clearDeferredTap();
@@ -179,6 +182,22 @@ export class NativeNotificationTapRuntime {
         // The stored value is only a bounded opaque id and expires before reuse.
       }
     });
+  }
+
+  async discardDeferredTap(session: AuthSession, intent: { notificationId: string; generation: number }): Promise<void> {
+    const pending = this.pending;
+    const scope = sessionScope(session);
+    if (!pending || !scope || pending.notificationId !== intent.notificationId || pending.generation !== intent.generation || !this.isCurrent(pending, scope)) return;
+    await this.clearIfCurrent(pending);
+  }
+
+  isPendingIntentCurrent(session: AuthSession, intent: { notificationId: string; generation: number }): boolean {
+    const pending = this.pending; const scope = sessionScope(session);
+    return Boolean(pending && scope && !sessionExpired(session, this.clock()) && !pendingExpired(pending, this.clock(), this.pendingTtlMs) && pending.notificationId === intent.notificationId && pending.generation === intent.generation && this.isCurrent(pending, scope));
+  }
+
+  isCompletedIntentCurrent(generation: number): boolean {
+    return Number.isSafeInteger(generation) && this.generation === generation && !this.pending;
   }
 
   private async handleTap(
@@ -230,9 +249,13 @@ export class NativeNotificationTapRuntime {
         if (!result.error.retryable) await this.clearIfCurrent(pending);
         return { status: 'error', notificationId: pending.notificationId, error: result.error };
       }
-      const authorized = authorizedTarget(result.data, session);
-      if (authorized.informational) {
+      if (result.data.notification?.id !== pending.notificationId) {
         await this.clearIfCurrent(pending);
+        return { status: 'ignored', reason: 'no-permitted-target' };
+      }
+      const authorized = authorizedTarget(result.data, session, this.clock());
+      if (authorized.informational) {
+        if (!await this.consumeIfCurrent(pending)) return { status: 'ignored', reason: 'no-pending-tap' };
         return {
           status: 'informational',
           notificationId: pending.notificationId,
@@ -244,18 +267,20 @@ export class NativeNotificationTapRuntime {
         return { status: 'ignored', reason: authorized.reason ?? 'no-permitted-target' };
       }
       const activeSiteId = normalizeIdentifier(explicitSiteId ?? this.currentSiteId?.(), 256);
-      if (authorized.target.siteId && activeSiteId && authorized.target.siteId !== activeSiteId) {
+      if (authorized.target.siteId && authorized.target.siteId !== activeSiteId) {
         return {
           status: 'site-switch-required',
           notificationId: pending.notificationId,
+          intentGeneration: pending.generation,
           target: authorized.target,
         };
       }
-      await this.clearIfCurrent(pending);
+      if (!await this.consumeIfCurrent(pending)) return { status: 'ignored', reason: 'no-pending-tap' };
       return {
         status: 'resolved',
         notificationId: pending.notificationId,
         target: authorized.target,
+        completionGeneration: pending.generation + 1,
       };
     } catch {
       if (!this.isCurrent(pending, scope)) return { status: 'ignored', reason: 'no-pending-tap' };
@@ -281,6 +306,12 @@ export class NativeNotificationTapRuntime {
 
   private async clearIfCurrent(pending: PendingTap) {
     if (this.isCurrent(pending)) await this.clearDeferredTap();
+  }
+
+  private async consumeIfCurrent(pending: PendingTap): Promise<boolean> {
+    if (!this.isCurrent(pending)) return false;
+    await this.clearDeferredTap();
+    return this.isCompletedIntentCurrent(pending.generation + 1);
   }
 
   private async loadPendingIfNeeded() {
@@ -331,6 +362,7 @@ export class NativeNotificationTapRuntime {
 function authorizedTarget(
   resolution: MobileNotificationResolution,
   session: AuthSession,
+  now: Date,
 ): {
   target?: NativeNotificationNavigationTarget;
   informational?: boolean;
@@ -338,6 +370,7 @@ function authorizedTarget(
 } {
   const target = resolution?.target;
   const notification = resolution?.notification;
+  if (notification?.expiresAt != null && (typeof notification.expiresAt !== 'string' || !Number.isFinite(Date.parse(notification.expiresAt)) || Date.parse(notification.expiresAt) <= now.getTime())) return { reason: 'no-permitted-target' };
   if (!target || !notification || !permittedType(target.resourceType))
     return { reason: 'no-permitted-target' };
   const resourceId = normalizeIdentifier(target.resourceId, 256);
@@ -363,6 +396,7 @@ function authorizedTarget(
       screenId: SCREEN_BY_RESOURCE[target.resourceType],
       tenantId,
       ...(siteId ? { siteId } : {}),
+      ...(notification.expiresAt ? { expiresAt: notification.expiresAt } : {}),
     },
   };
 }

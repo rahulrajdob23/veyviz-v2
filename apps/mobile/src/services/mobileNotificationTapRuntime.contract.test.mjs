@@ -79,7 +79,9 @@ function runtimeHarness(options = {}) {
     api: {
       resolveNotification: async (authenticatedSession, notificationId) => {
         calls.push({ authenticatedSession, notificationId });
-        return options.resolve?.(authenticatedSession, notificationId) ?? resolution();
+        const result = await (options.resolve?.(authenticatedSession, notificationId) ?? resolution());
+        if (result.ok && !options.preserveNotificationId) return { ...result, data: { ...result.data, notification: { ...result.data.notification, id: notificationId } } };
+        return result;
       },
     },
   });
@@ -183,21 +185,63 @@ test('requires explicit site switch and re-authorizes after the handoff', async 
   assert.equal(first.target.siteId, 'site-a');
   assert.equal(harness.storage.values.size, 1);
 
-  const resumed = await harness.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a');
+  const resumed = await harness.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: first.notificationId, generation: first.intentGeneration });
   assert.equal(resumed.status, 'resolved');
   assert.equal(harness.calls.length, 2);
   assert.equal(harness.storage.values.size, 0);
 });
 
-test('all-sites scope opens an authorized target without narrowing the saved scope', async () => {
+test('all-sites scope requires confirmation and a fresh owner read before opening', async () => {
   const harness = runtimeHarness({ session, currentSiteId: '' });
   const result = await harness.runtime.handleWarmTap({ notificationId: 'notification-all-sites' });
-  assert.equal(result.status, 'resolved');
+  assert.equal(result.status, 'site-switch-required');
   assert.equal(result.target.siteId, 'site-a');
   assert.equal(harness.calls.length, 1);
+  assert.equal(harness.storage.values.size, 1);
+  assert.equal((await harness.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: result.notificationId, generation: result.intentGeneration })).status, 'resolved');
+  assert.equal(harness.calls.length, 2);
+});
+
+test('rejects invalid or expired notification time on initial and confirmed reads', async () => {
+  for (const expiresAt of ['not-a-date', '2028-01-01T00:00:00.000Z']) {
+    const h = runtimeHarness({ session, resolve: () => resolution('alert', 'alert-1', { notification: { expiresAt } }) });
+    assert.equal((await h.runtime.handleWarmTap({ notificationId: 'notification-expiry' })).status, 'ignored');
+  }
+  let reads = 0;
+  const h = runtimeHarness({ session, currentSiteId: 'site-b', resolve: () => resolution('alert', 'alert-1', { notification: { expiresAt: ++reads === 1 ? '2030-01-01T00:00:00.000Z' : '2028-01-01T00:00:00.000Z' } }) });
+  const first = await h.runtime.handleWarmTap({ notificationId: 'notification-expiry' });
+  assert.equal(first.status, 'site-switch-required');
+  assert.equal((await h.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: first.notificationId, generation: first.intentGeneration })).status, 'ignored');
+});
+
+test('declining an older intent cannot clear or resume a newer one', async () => {
+  const h = runtimeHarness({ session, currentSiteId: 'site-b' });
+  const old = await h.runtime.handleWarmTap({ notificationId: 'notification-old' });
+  const next = await h.runtime.handleWarmTap({ notificationId: 'notification-new' });
+  assert.equal(old.status, 'site-switch-required'); assert.equal(next.status, 'site-switch-required');
+  await h.runtime.discardDeferredTap(session, { notificationId: old.notificationId, generation: old.intentGeneration });
+  assert.equal((await h.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: old.notificationId, generation: old.intentGeneration })).status, 'ignored');
+  assert.equal((await h.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: next.notificationId, generation: next.intentGeneration })).status, 'resolved');
+});
+
+test('a newer intent supersedes a confirmed result while its storage deletion is held', async () => {
+  const storage = memoryStorage(); let release; let entered;
+  const started = new Promise(resolve => { entered = resolve; });
+  const originalDelete = storage.deleteItemAsync.bind(storage);
+  storage.deleteItemAsync = async key => { entered(); await new Promise(resolve => { release = resolve; }); await originalDelete(key); };
+  const h = runtimeHarness({ session, currentSiteId: 'site-b', storage });
+  const first = await h.runtime.handleWarmTap({ notificationId: 'notification-a' });
+  const old = h.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: first.notificationId, generation: first.intentGeneration });
+  await started;
+  const newer = h.runtime.handleWarmTap({ notificationId: 'notification-b' });
+  release(); assert.equal((await old).status, 'ignored');
+  const second = await newer; assert.equal(second.status, 'site-switch-required'); assert.equal(second.notificationId, 'notification-b');
+  assert.equal(h.runtime.isPendingIntentCurrent(session, { notificationId: second.notificationId, generation: second.intentGeneration }), true);
 });
 
 test('rejects cross-tenant and mismatched target responses', async () => {
+  const wrongId = runtimeHarness({ session, preserveNotificationId: true, resolve: () => resolution('alert', 'alert-1') });
+  assert.equal((await wrongId.runtime.handleWarmTap({ notificationId: 'other-notification' })).status, 'ignored');
   const crossTenant = runtimeHarness({
     session,
     resolve: () => resolution('alert', 'alert-1', { notification: { tenantId: 'tenant-b' } }),
@@ -321,6 +365,6 @@ test('newer intent supersedes an older in-flight resolver without stale navigati
     status: 'ignored',
     reason: 'no-pending-tap',
   });
-  resolvers[1].resolve(resolution('alert', 'alert-new'));
+  resolvers[1].resolve(resolution('alert', 'alert-new', { notification: { id: 'notification-new' } }));
   assert.equal((await newResult).status, 'resolved');
 });

@@ -64,29 +64,35 @@ export function navigationActionForTapResult(
   };
 }
 
+export type NotificationTapListenerHandle = (() => void) & { markConsumed(notificationId: string): void; release(notificationId: string): void };
+
 export function startNotificationTapListener(options: {
   notifications: NotificationResponseSource;
   runtime: NotificationTapRuntimePort;
-  onResult: (result: NativeNotificationTapResult) => void | Promise<void>;
-}): () => void {
+  onResult: (result: NativeNotificationTapResult) => void | 'pending-navigation' | Promise<void | 'pending-navigation'>;
+}): NotificationTapListenerHandle {
   let active = true;
-  const handledResponseIds = new Set<string>();
+  const handledNotificationIds = new Set<string>();
+  const inFlight = new Set<string>();
 
   async function handle(response: unknown, source: 'cold' | 'warm') {
     const notificationId = notificationIdFromResponse(response);
     if (!notificationId || !active) return;
-    const responseId = responseIdentifier(response);
-    if (responseId && handledResponseIds.has(responseId)) return;
-    if (responseId) {
-      handledResponseIds.add(responseId);
-      if (handledResponseIds.size > 32) {
-        handledResponseIds.delete(handledResponseIds.values().next().value as string);
+    if (handledNotificationIds.has(notificationId) || inFlight.has(notificationId)) return;
+    inFlight.add(notificationId);
+    let keepInFlight = false;
+    try {
+      const result = await (source === 'cold'
+        ? options.runtime.handleColdStartTap({ notificationId })
+        : options.runtime.handleWarmTap({ notificationId }));
+      if (!active) return;
+      if (result.status === 'resolved' || result.status === 'deferred' || result.status === 'informational') {
+        handledNotificationIds.add(notificationId);
+        if (handledNotificationIds.size > 32) handledNotificationIds.delete(handledNotificationIds.values().next().value as string);
       }
-    }
-    const result = await (source === 'cold'
-      ? options.runtime.handleColdStartTap({ notificationId })
-      : options.runtime.handleWarmTap({ notificationId }));
-    if (active) await options.onResult(result);
+      const disposition = await options.onResult(result);
+      keepInFlight = result.status === 'site-switch-required' && disposition === 'pending-navigation' && !handledNotificationIds.has(notificationId);
+    } finally { if (!keepInFlight) inFlight.delete(notificationId); }
   }
 
   const subscription = options.notifications.addNotificationResponseReceivedListener((response) => {
@@ -100,14 +106,15 @@ export function startNotificationTapListener(options: {
       options.notifications.clearLastNotificationResponseAsync?.().catch(() => undefined),
     );
 
-  return () => {
+  const stop = () => {
     active = false;
     subscription.remove();
   };
+  return Object.assign(stop, { markConsumed(notificationId: string) {
+    if (!active || !notificationId) return;
+    inFlight.delete(notificationId);
+    handledNotificationIds.add(notificationId);
+    if (handledNotificationIds.size > 32) handledNotificationIds.delete(handledNotificationIds.values().next().value as string);
+  }, release(notificationId: string) { inFlight.delete(notificationId); } });
 }
 
-function responseIdentifier(response: unknown): string | undefined {
-  if (!response || typeof response !== 'object') return undefined;
-  const value = (response as NotificationResponse).notification?.request?.identifier;
-  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 256) : undefined;
-}

@@ -15,7 +15,7 @@ import { AuthNavigator } from '../auth/AuthNavigator';
 import { SplashScreen } from '../auth/SplashScreen';
 import type { AuthController } from '../auth/useAuthController';
 import { AppTabs } from './AppTabs';
-import { buildLinkingConfig } from './linking';
+import { buildLinkingConfig, resolveNotificationRoute } from './linking';
 import type { RootStackParamList } from './routes';
 
 declare const require: (specifier: string) => unknown;
@@ -56,29 +56,43 @@ export function RootNavigator({
   onStateChange,
   navigationRef,
   onReady,
+  canOpenNotification,
+  notificationAccessRevision,
+  confirmNotificationSite,
 }: {
   controller: AuthController;
   initialState?: NavigationState;
   onStateChange?: (state: NavigationState | undefined) => void;
   navigationRef?: React.Ref<NavigationContainerRef<RootStackParamList>>;
   onReady?: () => void;
+  canOpenNotification?: (screen: string) => boolean;
+  notificationAccessRevision?: string;
+  confirmNotificationSite?: (name: string) => Promise<boolean>;
 }) {
   const [availableHeight, setAvailableHeight] = useState<number>();
   const { isRTL } = useAppLanguage();
   const destination = controller.destination;
   const containerRef = useRef<NavigationContainerRef<RootStackParamList> | null>(null);
-  const pendingNavigation = useRef<{ action: NotificationNavigationAction; authority: object } | null>(null);
+  const pendingNavigation = useRef<{ action: NotificationNavigationAction; authority: object; notificationId: string; completionGeneration: number; expiresAt?: string; siteId?: string; scopeGeneration?: number } | null>(null);
+  const tapListener = useRef<ReturnType<typeof startNotificationTapListener> | null>(null);
   const services = useOptionalServices();
-  const { scope, setScope } = useScope();
+  const { scope, scopeReady, scopeGeneration: ownerScopeGeneration, setScope } = useScope();
   const destinationRef = useRef(destination?.route);
   const servicesRef = useRef(services);
   const sessionRef = useRef(controller.session);
   const activeSiteId = useRef<string | undefined>(undefined);
+  const scopeIdentity = JSON.stringify([scope.kind, scope.kind === 'site' ? scope.siteId : null, ownerScopeGeneration]);
+  const scopeGeneration = useRef(ownerScopeGeneration); scopeGeneration.current = ownerScopeGeneration;
+  const scopeReadyRef = useRef(scopeReady); scopeReadyRef.current = scopeReady;
+  const canOpenRef = useRef(canOpenNotification); canOpenRef.current = canOpenNotification;
+  const accessRevisionRef = useRef(notificationAccessRevision); accessRevisionRef.current = notificationAccessRevision;
+  const hasCurrentAccess = useCallback((screen: string) => Boolean(accessRevisionRef.current && /^[a-f0-9]{64}$/.test(accessRevisionRef.current) && canOpenRef.current?.(screen)), []);
+  const confirmSiteRef = useRef(confirmNotificationSite); confirmSiteRef.current = confirmNotificationSite;
   destinationRef.current = destination?.route;
   servicesRef.current = services;
   sessionRef.current = controller.session;
   activeSiteId.current = scope.kind === 'site' ? scope.siteId : undefined;
-  const actorKey = JSON.stringify([destination?.route, controller.session?.tenantId, controller.session?.principalId, controller.session?.sessionId, services?.activeWorkspaceId]);
+  const actorKey = JSON.stringify([destination?.route, controller.session?.tenantId, controller.session?.principalId, controller.session?.sessionId, services?.activeWorkspaceId, notificationAccessRevision]);
   const authorityRef = useRef({ actorKey, api: controller.api });
   if (authorityRef.current.actorKey !== actorKey || authorityRef.current.api !== controller.api) {
     authorityRef.current = { actorKey, api: controller.api };
@@ -88,7 +102,7 @@ export function RootNavigator({
   const tapRuntime = useMemo(() => new NativeNotificationTapRuntime({
     api: controller.api,
     // A held biometric session must not authorize navigation before unlock.
-    sessionRuntime: { loadSession: async () => destinationRef.current === 'Tabs' && (!servicesRef.current?.activeWorkspaceId || servicesRef.current.activeWorkspaceId === sessionRef.current?.tenantId) ? sessionRef.current : null },
+    sessionRuntime: { loadSession: async () => destinationRef.current === 'Tabs' && scopeReadyRef.current && (!servicesRef.current?.activeWorkspaceId || servicesRef.current.activeWorkspaceId === sessionRef.current?.tenantId) ? sessionRef.current : null },
     currentSiteId: () => activeSiteId.current,
   }), [controller.api]);
   const setNavigationRef = useCallback((value: NavigationContainerRef<RootStackParamList> | null) => {
@@ -99,50 +113,83 @@ export function RootNavigator({
   const flushNavigation = useCallback(() => {
     const pending = pendingNavigation.current;
     const navigation = containerRef.current;
-    if (!pending || pending.authority !== authorityRef.current) { pendingNavigation.current = null; return; }
-    if (destinationRef.current !== 'Tabs' || !sessionRef.current || !navigation?.isReady() || (servicesRef.current?.activeWorkspaceId && servicesRef.current.activeWorkspaceId !== sessionRef.current.tenantId)) return;
+    const discard = () => { if (pending) tapListener.current?.release(pending.notificationId); pendingNavigation.current = null; };
+    if (!pending || pending.authority !== authorityRef.current || !tapRuntime.isCompletedIntentCurrent(pending.completionGeneration)) { discard(); return; }
+    if (pending.expiresAt !== undefined && (!Number.isFinite(Date.parse(pending.expiresAt)) || Date.parse(pending.expiresAt) <= Date.now())) { discard(); return; }
+    if (pending.siteId && pending.scopeGeneration !== undefined) {
+      if (scopeGeneration.current > pending.scopeGeneration + 1 || (scopeGeneration.current > pending.scopeGeneration && activeSiteId.current !== pending.siteId)) { discard(); return; }
+      if (activeSiteId.current !== pending.siteId) return;
+    } else if (pending.scopeGeneration !== undefined && scopeGeneration.current !== pending.scopeGeneration) { discard(); return; }
+    if (destinationRef.current !== 'Tabs' || !scopeReadyRef.current || !sessionRef.current || !navigation?.isReady() || (servicesRef.current?.activeWorkspaceId && servicesRef.current.activeWorkspaceId !== sessionRef.current.tenantId)) return;
     const { screen: tab, params: target } = pending.action.params;
+    if (!hasCurrentAccess(target.screen)) { discard(); return; }
     pendingNavigation.current = null;
-    if (!navigateFromRootToTabScreen(navigation, tab, target.screen, target.params) && pending.authority === authorityRef.current) pendingNavigation.current = pending;
-  }, []);
+    if (navigateFromRootToTabScreen(navigation, tab, target.screen, target.params)) tapListener.current?.markConsumed(pending.notificationId);
+    else if (pending.authority === authorityRef.current) pendingNavigation.current = pending;
+  }, [hasCurrentAccess, tapRuntime]);
   const handleTapResult = useCallback(async (result: Awaited<ReturnType<NativeNotificationTapRuntime['handleWarmTap']>>) => {
-    if (authority !== authorityRef.current || destinationRef.current !== 'Tabs' || !sessionRef.current || (servicesRef.current?.activeWorkspaceId && servicesRef.current.activeWorkspaceId !== sessionRef.current.tenantId)) return;
-    let current = result;
+    if (authority !== authorityRef.current || destinationRef.current !== 'Tabs' || !scopeReadyRef.current || !sessionRef.current || (servicesRef.current?.activeWorkspaceId && servicesRef.current.activeWorkspaceId !== sessionRef.current.tenantId)) return;
+    if (result.status === 'resolved' || result.status === 'site-switch-required') {
+      const destination = resolveNotificationRoute({ type: result.target.resourceType, id: result.target.resourceId });
+      if (!destination || !hasCurrentAccess(destination.screen) || (result.target.expiresAt !== undefined && (!Number.isFinite(Date.parse(result.target.expiresAt)) || Date.parse(result.target.expiresAt) <= Date.now()))) {
+        if (result.status === 'site-switch-required') await tapRuntime.discardDeferredTap(sessionRef.current!, { notificationId: result.notificationId, generation: result.intentGeneration });
+        return;
+      }
+      if (result.status === 'resolved' && result.target.siteId && activeSiteId.current !== result.target.siteId) return;
+    }
+    let current = result; let confirmedSiteId: string | undefined; let confirmedScopeGeneration: number | undefined;
     if (result.status === 'site-switch-required') {
       const session = sessionRef.current;
+      const siteBeforeConfirmation = activeSiteId.current;
+      const generationBeforeConfirmation = scopeGeneration.current;
       const site = servicesRef.current?.sites.find(candidate => candidate.id === result.target.siteId);
-      if (!site || result.target.tenantId !== session.tenantId) return;
+      const intent = { notificationId: result.notificationId, generation: result.intentGeneration };
+      if (!site || result.target.tenantId !== session.tenantId) { await tapRuntime.discardDeferredTap(session, intent); return; }
+      if (!await confirmSiteRef.current?.(site.name)) { await tapRuntime.discardDeferredTap(session, intent); return; }
+      const destination = resolveNotificationRoute({ type: result.target.resourceType, id: result.target.resourceId });
+      if (authority !== authorityRef.current || sessionRef.current !== session || destinationRef.current !== 'Tabs' || !scopeReadyRef.current || activeSiteId.current !== siteBeforeConfirmation || scopeGeneration.current !== generationBeforeConfirmation || !destination || !hasCurrentAccess(destination.screen) || !servicesRef.current?.sites.some(candidate => candidate.id === site.id) || !tapRuntime.isPendingIntentCurrent(session, intent)) { await tapRuntime.discardDeferredTap(session, intent); return; }
+      if (result.target.expiresAt !== undefined && (!Number.isFinite(Date.parse(result.target.expiresAt)) || Date.parse(result.target.expiresAt) <= Date.now())) { await tapRuntime.discardDeferredTap(session, intent); return; }
+      current = await tapRuntime.resumeDeferredTapAfterSiteSwitch(session, site.id, intent);
+      if (authority !== authorityRef.current || sessionRef.current !== session || destinationRef.current !== 'Tabs' || !scopeReadyRef.current || activeSiteId.current !== siteBeforeConfirmation || scopeGeneration.current !== generationBeforeConfirmation || !hasCurrentAccess(destination.screen) || !servicesRef.current?.sites.some(candidate => candidate.id === site.id)) { await tapRuntime.discardDeferredTap(session, intent); return; }
+      if (current.status !== 'resolved' || !tapRuntime.isCompletedIntentCurrent(current.completionGeneration) || current.notificationId !== result.notificationId || current.target.tenantId !== session.tenantId || current.target.siteId !== site.id || current.target.resourceType !== result.target.resourceType || current.target.resourceId !== result.target.resourceId) return;
+      if (current.target.expiresAt !== undefined && (!Number.isFinite(Date.parse(current.target.expiresAt)) || Date.parse(current.target.expiresAt) <= Date.now())) return;
+      confirmedScopeGeneration = scopeGeneration.current;
       setScope({ kind: 'site', siteId: site.id, siteName: site.name });
-      current = await tapRuntime.resumeDeferredTapAfterSiteSwitch(session, site.id);
+      confirmedSiteId = site.id;
     }
-    if (authority !== authorityRef.current || destinationRef.current !== 'Tabs') return;
+    if (authority !== authorityRef.current || destinationRef.current !== 'Tabs' || !scopeReadyRef.current || (confirmedSiteId && confirmedScopeGeneration !== undefined && (scopeGeneration.current > confirmedScopeGeneration + 1 || (scopeGeneration.current > confirmedScopeGeneration && activeSiteId.current !== confirmedSiteId)))) return;
     const action = navigationActionForTapResult(current);
-    if (!action) return;
-    pendingNavigation.current = { action, authority };
+    if (!action || !hasCurrentAccess(action.params.params.screen)) return;
+    if (current.status !== 'resolved' || !tapRuntime.isCompletedIntentCurrent(current.completionGeneration)) return;
+    if (pendingNavigation.current && pendingNavigation.current.notificationId !== current.notificationId) tapListener.current?.release(pendingNavigation.current.notificationId);
+    pendingNavigation.current = { action, authority, notificationId: current.notificationId, completionGeneration: current.completionGeneration, expiresAt: current.target.expiresAt, scopeGeneration: confirmedScopeGeneration ?? scopeGeneration.current, ...(confirmedSiteId ? { siteId: confirmedSiteId } : {}) };
     flushNavigation();
-  }, [authority, flushNavigation, setScope, tapRuntime]);
+    if (pendingNavigation.current?.notificationId === current.notificationId) return 'pending-navigation' as const;
+  }, [authority, flushNavigation, hasCurrentAccess, setScope, tapRuntime]);
   useEffect(() => {
     let notifications: NotificationResponseSource;
     try { notifications = require('expo-notifications') as NotificationResponseSource; } catch { return; }
-    return startNotificationTapListener({ notifications, runtime: tapRuntime, onResult: handleTapResult });
+    const listener = startNotificationTapListener({ notifications, runtime: tapRuntime, onResult: handleTapResult });
+    tapListener.current = listener;
+    return () => { if (tapListener.current === listener) tapListener.current = null; listener(); };
   }, [handleTapResult, tapRuntime]);
   useEffect(() => registerMobileServerSessionClear(() => {
     authorityRef.current = { ...authorityRef.current };
     pendingNavigation.current = null;
     return tapRuntime.clearDeferredTap();
   }), [tapRuntime]);
-  const previousActor = useRef({ session: controller.session, api: controller.api, route: destination?.route, workspaceId: services?.activeWorkspaceId });
+  const previousActor = useRef({ session: controller.session, api: controller.api, route: destination?.route, workspaceId: services?.activeWorkspaceId, accessRevision: notificationAccessRevision });
   useEffect(() => {
     const previous = previousActor.current;
-    previousActor.current = { session: controller.session, api: controller.api, route: destination?.route, workspaceId: services?.activeWorkspaceId };
-    if (previous.session && (previous.session.tenantId !== controller.session?.tenantId || previous.session.principalId !== controller.session?.principalId || previous.session.sessionId !== controller.session?.sessionId || previous.api !== controller.api || previous.workspaceId !== services?.activeWorkspaceId || (previous.route === 'Tabs' && destination?.route !== 'Tabs'))) {
+    previousActor.current = { session: controller.session, api: controller.api, route: destination?.route, workspaceId: services?.activeWorkspaceId, accessRevision: notificationAccessRevision };
+    if (previous.session && (previous.session.tenantId !== controller.session?.tenantId || previous.session.principalId !== controller.session?.principalId || previous.session.sessionId !== controller.session?.sessionId || previous.api !== controller.api || previous.workspaceId !== services?.activeWorkspaceId || previous.accessRevision !== notificationAccessRevision || (previous.route === 'Tabs' && destination?.route !== 'Tabs'))) {
       void tapRuntime.clearDeferredTap();
     }
-    if (controller.session && destination?.route === 'Tabs' && (!services?.activeWorkspaceId || services.activeWorkspaceId === controller.session.tenantId)) {
+    if (controller.session && destination?.route === 'Tabs' && scopeReady && (!services?.activeWorkspaceId || services.activeWorkspaceId === controller.session.tenantId)) {
       void tapRuntime.resumeDeferredTapAfterAuthentication(controller.session).then(handleTapResult).catch(() => undefined);
     }
-  }, [controller.session, controller.api, destination?.route, services?.activeWorkspaceId, handleTapResult, tapRuntime]);
-  useEffect(flushNavigation, [destination?.route, flushNavigation]);
+  }, [controller.session, controller.api, destination?.route, scopeReady, services?.activeWorkspaceId, notificationAccessRevision, handleTapResult, tapRuntime]);
+  useEffect(flushNavigation, [destination?.route, scopeIdentity, flushNavigation]);
 
   const authScreen = () => <AuthNavigator controller={controller} key={destination?.route} />;
   const splashScreen = () => <SplashScreen />;

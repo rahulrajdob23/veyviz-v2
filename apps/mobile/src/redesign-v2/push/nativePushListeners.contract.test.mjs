@@ -43,44 +43,26 @@ test('disabled build loads no native push capability; inbox remains independent'
   assert.match(h.model.pushReadinessCopy(h.model.usePushReadiness()), /in-app inbox remains available/);
 });
 
-test('foreground receipt does not navigate; a tap resolves the authenticated matching inbox item', async () => {
+test('foreground readiness does not install a second tap listener or resolve navigation', async () => {
   const h = harness();
   h.received();
   assert.equal(h.resolved.length, 0);
   h.tap();
   await settle();
-  assert.equal(h.resolved.length, 1);
+  assert.equal(h.resolved.length, 0);
   h.tap();
   await settle();
-  assert.equal(h.resolved.length, 1);
+  assert.equal(h.resolved.length, 0);
   assert.match(h.model.pushReadinessCopy(h.model.usePushReadiness()), /have not been verified/);
   h.cleanup();
 });
 
-test('account replacement rejects a delayed authenticated tap result', async () => {
-  let finish;
-  const h = harness(true, () => new Promise((resolve) => { finish = resolve; }));
-  h.tap();
-  h.changeSession({ tenantId: 'tenant-2' });
-  finish({ ok: true, data: resolution() });
-  await settle();
-  assert.equal(h.resolved.length, 0);
-  h.cleanup();
-});
-
-test('cold response resolves once and listener teardown rejects delayed work', async () => {
+test('readiness does not consume a cold response owned by the root listener', async () => {
   const response = { notification: { request: { identifier: 'cold-request', content: { data: { notificationId: 'note-1' } } } } };
   const cold = harness(true, undefined, response);
   await settle();
-  assert.equal(cold.resolved.length, 1);
+  assert.equal(cold.resolved.length, 0);
   cold.cleanup();
-  let finish;
-  const closed = harness(true, () => new Promise((resolve) => { finish = resolve; }));
-  closed.tap();
-  closed.cleanup();
-  finish({ ok: true, data: resolution() });
-  await settle();
-  assert.equal(closed.resolved.length, 0);
 });
 
 test('cross-tenant, mismatched, expired and report resources cannot authorize a destination', () => {

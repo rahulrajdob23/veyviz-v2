@@ -1,6 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
-import type { AuthSession, MobileNotificationResolution, VeyvizApiPorts } from '../../services/veyvizPorts';
+import type { AuthSession, MobileNotificationResolution } from '../../services/veyvizPorts';
 import { resolveNotificationRoute } from '../navigation/linking';
 import { REGISTERED_ROUTES } from '../navigation/routes';
 import { pushRegistrationEnabled } from './registerDeviceForPush';
@@ -64,54 +64,22 @@ export function permittedResolution(resolution: MobileNotificationResolution, se
   return destination !== null && (REGISTERED_ROUTES[destination.tab] as readonly string[]).includes(destination.screen);
 }
 
-export function useNativePushListeners(options: {
-  session: AuthSession | null;
-  api: Pick<VeyvizApiPorts, 'resolveNotification'>;
-  onResolved: (resolution: MobileNotificationResolution) => void;
-}): void {
-  const current = useRef(options);
-  current.current = options;
+export function useNativePushListeners(): void {
   const configured = pushRegistrationEnabled();
   useEffect(() => {
     publish({ configured, foregroundReceived: false });
     if (!configured) return;
     let active = true;
-    let generation = 0;
-    const handled = new Set<string>();
     const subscriptions: Array<{ remove(): void }> = [];
-    const resolveTap = async (response: Awaited<ReturnType<NotificationsModule['getLastNotificationResponseAsync']>>) => {
-      if (!active || !response) return;
-      const notificationId = notificationIdFromData(response.notification.request.content.data);
-      const requestId = response.notification.request.identifier;
-      if (!notificationId || handled.has(requestId)) return;
-      const held = current.current;
-      const session = held.session;
-      if (!session) return;
-      const attempt = ++generation;
-      try {
-        const result = await held.api.resolveNotification(session, notificationId);
-        if (!active || attempt !== generation || current.current.session !== session) return;
-        if (!result.ok || result.data.notification.id !== notificationId || !permittedResolution(result.data, session)) return;
-        handled.add(requestId);
-        current.current.onResolved(result.data);
-      } catch {
-        // A refused or unavailable inbox lookup cannot authorize navigation.
-      }
-    };
     try {
       const notifications = require('expo-notifications') as NotificationsModule;
       subscriptions.push(notifications.addNotificationReceivedListener(() => {
         if (active) publish({ foregroundReceived: true });
       }));
-      subscriptions.push(notifications.addNotificationResponseReceivedListener((response) => { void resolveTap(response); }));
       publish({ listener: 'active' });
       void notifications.getPermissionsAsync().then((permission) => {
         if (active) publish({ permission: permission.granted ? 'granted' : permission.status === 'denied' ? 'denied' : 'undetermined' });
       }).catch(() => { if (active) publish({ permission: 'unknown' }); });
-      const initialGeneration = generation;
-      void notifications.getLastNotificationResponseAsync().then((response) => {
-        if (active && generation === initialGeneration) void resolveTap(response);
-      }).catch(() => { /* No cold response is available. */ });
     } catch {
       subscriptions.forEach((subscription) => subscription.remove());
       subscriptions.length = 0;
@@ -119,7 +87,6 @@ export function useNativePushListeners(options: {
     }
     return () => {
       active = false;
-      generation += 1;
       subscriptions.forEach((subscription) => subscription.remove());
       publish({ listener: 'inactive', permission: 'unknown', foregroundReceived: false });
     };
