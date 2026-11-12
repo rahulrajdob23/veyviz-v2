@@ -1,5 +1,6 @@
 import {GenericObservationDeviceFence} from './domain/generic-observation-device-fence.service';
 import {GenericObservationDeviceController} from './domain/generic-observation-device.controller';
+import {GenericObservationIamArmClient} from './domain/generic-observation-iam-arm.client';
 import {GenericObservationGrantClient} from './domain/generic-observation-grant.client';
 import { Module } from '@nestjs/common';
 import { DeviceIdentityPostgresService } from './persistence/device-identity-postgres.service';
@@ -34,6 +35,7 @@ import { MeasurementPlanIntentClient } from './domain/measurement-plan-intent.cl
   ],
   providers: [
     GenericObservationGrantClient,
+    GenericObservationIamArmClient,
     {provide:GenericObservationDeviceFence,useFactory:(db:DeviceIdentityPostgresService,client:GenericObservationGrantClient)=>new GenericObservationDeviceFence(db,client),inject:[DeviceIdentityPostgresService,GenericObservationGrantClient]},
     DeviceIdentityPostgresService,
     DeviceIdentityStore,

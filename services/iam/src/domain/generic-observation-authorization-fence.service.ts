@@ -46,6 +46,17 @@ export class GenericObservationAuthorizationFence {
   if(ack.tenantId!==confirm.tenantId||ack.registryId!==confirm.registryId||ack.clientId!==confirm.clientId||ack.issuer!==confirm.issuer||ack.generation!==confirm.generation||ack.commandId!==commandId||ack.requestHash!==confirm.requestHash||ack.currentGeneration!==confirm.generation||(ack.state!=='confirmed'||ack.result==='stale'))throw unavailable();
   await this.transaction(async session=>{const changed=await this.guards.updateOne({_id:command.scope,pending:commandId},{$set:{pending:null}},{session});if(changed.modifiedCount!==1){const guard=await this.guards.findOne({_id:command.scope},{session});if(!guard||guard.pending)throw unavailable();return;}const count=await this.guards.updateOne({_id:'global',activeTenants:{$gt:0}},{$inc:{activeTenants:-1,revision:1}},{session});if(count.modifiedCount!==1)throw unavailable();});return confirm;
  }
+ /** A single IAM-owned snapshot; later effects must still fence the Alerts generation. */
+ async readCurrentArm(input:{tenantId:string;registryId:string;clientId:string;requestId:string;payloadHash:string}){
+  if(!/^[a-f0-9]{64}$/.test(input.payloadHash))throw unavailable();const commandId=`observation-arm:${digest([input.tenantId,input.clientId,input.requestId,'iam'])}`;
+  return this.transaction(async session=>{const global=await this.guards.findOne({_id:'global'},{session}),guard=await this.guards.findOne({_id:`tenant:${input.tenantId}`},{session});
+   if(!global||global.globalPending||!guard||guard.pending)throw unavailable();
+   const command=await this.commands.findOne({_id:commandId,phase:'applied'},{session}),cohort=await this.cohorts.findOne({_id:digest([input.tenantId,input.registryId,input.clientId]),enabled:true},{session});
+   if(!command||command.blocks.length!==1||command.confirmations?.length!==1||!cohort)throw unavailable();const block=command.blocks[0],confirmed=command.confirmations[0];
+   const requestHash=digest({version:1,tenantId:input.tenantId,registryId:input.registryId,clientId:input.clientId,issuer:'iam',generation:block.generation,commandId,operation:'enroll',payloadHash:input.payloadHash});
+   if(block.tenantId!==input.tenantId||block.registryId!==input.registryId||block.clientId!==input.clientId||block.issuer!=='iam'||block.commandId!==commandId||block.requestHash!==requestHash||cohort.generation!==block.generation||!confirmed.enabled||confirmed.outcome!=='applied'||confirmed.tenantId!==input.tenantId||confirmed.registryId!==input.registryId||confirmed.clientId!==input.clientId||confirmed.issuer!=='iam'||confirmed.commandId!==commandId||confirmed.generation!==block.generation||confirmed.requestHash!==requestHash||confirmed.authorityHash!==digest({version:1,block:{version:1,tenantId:block.tenantId,registryId:block.registryId,clientId:block.clientId,issuer:block.issuer,generation:block.generation,commandId:block.commandId,requestHash:block.requestHash},authority:'current-machine-ingest'}))throw unavailable();
+   return {version:1 as const,...input,generation:block.generation,commandId,requestHash};});
+ }
  async readCommand(commandId:string){const command=await this.commands.findOne({_id:commandId},{readConcern:{level:'majority'}});if(!command)throw unavailable();return command;}
  /** Recovery redelivers only the retained BLOCK command, never the user mutation. */
  async redeliverBlocks(commandId:string){
