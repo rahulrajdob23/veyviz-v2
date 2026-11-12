@@ -1,0 +1,52 @@
+import {policyHash,ref} from './response-policy.contract';
+import {sourceControlPolicyId} from '../notification-decisions/source-owner/notification-source-owner.contract';
+import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
+import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
+import {GenericObservationSimulatedContractSchema} from './response-policy-v2-generic-observation-capability.owner';
+import type {ClientSession,Connection} from 'mongoose';
+import {GenericObservationCheckpointBodySchema} from '@veyviz/contracts/dist/generic-observation-checkpoint-v1';
+import {GenericObservationGrantEnrollmentClient} from './generic-observation-grant-enrollment.client';
+import {GenericObservationGrantProjection} from './response-policy-v2-generic-grant-projection';
+import {GenericObservationSimulatedCapabilityOwner} from './response-policy-v2-generic-observation-capability.owner';
+import {GenericObservationCompletenessOwner,GenericObservationEpochStartSchema} from './response-policy-v2-generic-completeness.owner';
+import {GenericObservationEpochClockOwner} from './response-policy-v2-generic-observation-clock.owner';
+import {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
+/** Receives only a Gateway-authenticated service-client; producer body never supplies its principal. */
+export class GenericObservationReceiver {
+ constructor(private readonly connection:Connection,private readonly enrollment:GenericObservationGrantEnrollmentClient,private readonly grants:GenericObservationGrantProjection,
+  private readonly camera:GenericCameraScopeProjection,private readonly capability:GenericObservationSimulatedCapabilityOwner,private readonly completeness:GenericObservationCompletenessOwner,private readonly clock:GenericObservationEpochClockOwner){this.capability.bindClock(clock);}
+ private async transaction<T>(work:(session:ClientSession)=>Promise<T>){const session=await this.connection.startSession();try{return await session.withTransaction(()=>work(session),{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});}finally{await session.endSession();}}
+ async readCompleted(identity:{tenantId:string;principalId:string},requestId:string,payloadHash:string){
+  ref.parse(requestId);if(!/^[a-f0-9]{64}$/.test(payloadHash))throw new Error('generic_observation_request_unavailable');
+  return this.transaction(async session=>{await touchActiveAlertsTenant(this.connection,session,identity.tenantId);const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),row=await rows.findOne({tenantId:identity.tenantId,policyId:sourceControlPolicyId(identity.tenantId),kind:'i3.generic-observation-signed-request',key:policyHash([identity.tenantId,identity.principalId,requestId])}).session(session).lean().exec();
+   if(!row)return null;const data=row.data as {version?:unknown;payloadHash?:unknown;state?:unknown;outcome?:unknown;outcomeHash?:unknown};if(data.version!==1||data.payloadHash!==payloadHash)throw new Error('generic_observation_request_conflict');if(data.state==='completed'){if(data.outcome===undefined||data.outcomeHash!==policyHash(data.outcome))throw new Error('generic_observation_request_unavailable');return {outcome:data.outcome};}return null;});
+ }
+ /** Exact signed requests retain a single outcome; pending retries reuse owner idempotency. */
+ async executeSigned(identity:{tenantId:string;principalId:string},requestId:string,payloadHash:string,work:()=>Promise<unknown>){
+  ref.parse(requestId);if(!/^[a-f0-9]{64}$/.test(payloadHash))throw new Error('generic_observation_request_unavailable');
+  const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),scope={tenantId:identity.tenantId,policyId:sourceControlPolicyId(identity.tenantId),kind:'i3.generic-observation-signed-request',key:policyHash([identity.tenantId,identity.principalId,requestId])};
+  const prior=await this.transaction(async session=>{await touchActiveAlertsTenant(this.connection,session,identity.tenantId);const row=await rows.findOne(scope).session(session).lean().exec();
+   if(row){const data=row.data as {version?:unknown;payloadHash?:unknown;state?:unknown;outcome?:unknown;outcomeHash?:unknown};if(data.version!==1||data.payloadHash!==payloadHash)throw new Error('generic_observation_request_conflict');if(data.state==='completed'){if(data.outcome===undefined||data.outcomeHash!==policyHash(data.outcome))throw new Error('generic_observation_request_unavailable');return {done:true as const,outcome:data.outcome};}if(data.state!=='pending')throw new Error('generic_observation_request_unavailable');return {done:false as const};}
+   await rows.create([{...scope,data:{version:1,payloadHash,state:'pending'}}],{session,ordered:true});return {done:false as const};});
+  if(prior.done)return prior.outcome;const outcome=await work();
+  return this.transaction(async session=>{await touchActiveAlertsTenant(this.connection,session,identity.tenantId);const changed=await rows.updateOne({...scope,'data.payloadHash':payloadHash,'data.state':'pending'},{$set:{'data.state':'completed','data.outcome':outcome,'data.outcomeHash':policyHash(outcome)}},{session}).exec();if(changed.modifiedCount===1)return outcome;
+   const row=await rows.findOne(scope).session(session).lean().exec(),data=row?.data as {payloadHash?:unknown;state?:unknown;outcome?:unknown;outcomeHash?:unknown}|undefined;if(!data||data.payloadHash!==payloadHash||data.state!=='completed'||data.outcomeHash!==policyHash(data.outcome)||policyHash(data.outcome)!==policyHash(outcome))throw new Error('generic_observation_request_conflict');return data.outcome;});
+ }
+ async arm(identity:{tenantId:string;principalId:string},input:{requestId:string;registryId:string;sourceId:string},signed:unknown){
+  ref.parse(input.requestId);const rows=this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL),scopeKey={tenantId:identity.tenantId,policyId:sourceControlPolicyId(identity.tenantId),kind:'i3.generic-observation-arm',key:policyHash([identity.tenantId,identity.principalId,input.requestId])},requestHash=policyHash({identity,input});
+  const reserved=await this.transaction(async session=>{await touchActiveAlertsTenant(this.connection,session,identity.tenantId);const existing=await rows.findOne(scopeKey).session(session).lean().exec();
+   if(existing){const data=existing.data as {requestHash?:unknown;capability?:unknown;state?:unknown};if(data.requestHash!==requestHash)throw new Error('generic_observation_arm_conflict');if(data.state==='pending'&&data.capability===undefined)return null;const retained=GenericObservationSimulatedContractSchema.safeParse(data.capability);if(data.state!=='issued'||!retained.success)throw new Error('generic_observation_arm_pending');return retained.data;}
+   await rows.create([{...scopeKey,data:{version:1,requestHash,state:'pending'}}],{session,ordered:true});return null;});
+  if(reserved){const body={registryId:reserved.registryId,sourceId:reserved.sourceId,sourceRevision:reserved.sourceRevision,capabilityId:reserved.capabilityId,capabilityRevision:reserved.capabilityRevision,correlationDomain:reserved.correlationDomain,epoch:reserved.epoch};await this.transaction(session=>this.completeness.startEpochInSession(session,identity,body,Date.now()));await this.resume(identity,body);return reserved;}
+  const enrollment=await this.enrollment.arm({version:1,tenantId:identity.tenantId,registryId:input.registryId,clientId:identity.principalId,requestId:input.requestId},signed);
+  const issued=await this.transaction(async session=>{const camera=await this.camera.currentScopeInSession(session,identity.tenantId,input.registryId),generations=await this.grants.readCurrentInSession(session,{tenantId:identity.tenantId,registryId:input.registryId,clientId:identity.principalId});
+   if(generations.iamGeneration!==enrollment.iam.generation||generations.deviceGeneration!==enrollment.device.generation)throw new Error('generic_observation_enrollment_unavailable');
+   const capability=await this.capability.issueInSession(session,{...identity,registryId:input.registryId,siteId:camera.siteId,...(camera.agentId?{agentId:camera.agentId}:{}),...(camera.floorId?{floorId:camera.floorId}:{}),...(camera.zoneId?{zoneId:camera.zoneId}:{}),sourceId:input.sourceId},Date.now());
+   const saved=await rows.updateOne({...scopeKey,'data.requestHash':requestHash,'data.state':'pending'},{$set:{'data.state':'issued','data.capability':capability}},{session}).exec();if(saved.modifiedCount!==1)throw new Error('generic_observation_arm_pending');return capability;});
+  const scope={tenantId:identity.tenantId,principalId:identity.principalId,registryId:issued.registryId,sourceId:issued.sourceId,sourceRevision:issued.sourceRevision,capabilityId:issued.capabilityId,capabilityRevision:issued.capabilityRevision,correlationDomain:issued.correlationDomain,epoch:issued.epoch};
+  await this.transaction(session=>this.completeness.startEpochInSession(session,identity,{registryId:scope.registryId,sourceId:scope.sourceId,sourceRevision:scope.sourceRevision,capabilityId:scope.capabilityId,capabilityRevision:scope.capabilityRevision,correlationDomain:scope.correlationDomain,epoch:scope.epoch},Date.now()));
+  await this.clock.issueAfterCommittedArming(scope);await this.transaction(session=>this.completeness.activateEpochInSession(session,identity,{registryId:scope.registryId,sourceId:scope.sourceId,sourceRevision:scope.sourceRevision,capabilityId:scope.capabilityId,capabilityRevision:scope.capabilityRevision,correlationDomain:scope.correlationDomain,epoch:scope.epoch},Date.now()));return issued;
+ }
+ async resume(identity:{tenantId:string;principalId:string},raw:unknown){const body=GenericObservationEpochStartSchema.parse(raw),scope={...identity,...body};await this.clock.issueAfterCommittedArming(scope);return this.transaction(session=>this.completeness.activateEpochInSession(session,identity,body,Date.now()));}
+ async close(identity:{tenantId:string;principalId:string},raw:unknown){const body=GenericObservationEpochStartSchema.parse(raw);return this.transaction(session=>this.completeness.closeEpochInSession(session,identity,body,Date.now()));} async checkpoint(identity:{tenantId:string;principalId:string},raw:unknown){const body=GenericObservationCheckpointBodySchema.parse(raw);return this.transaction(session=>this.completeness.commitInSession(session,identity,body,Date.now()));}
+}

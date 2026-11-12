@@ -119,7 +119,8 @@ export class ResponsePolicyResultProjection{
       const severity=[actionable.severity,...selected.map(fact=>fact.originalSeverity)].sort((a,b)=>severityRank(b)-severityRank(a))[0];
       const view=ResponsePolicyResultV1Schema.parse({version:1,decisionId:actionable.id,tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,
         caseId:state.id,stageId:actionable.stageId,state:'active',severity,occurredAt:actionable.occurredAt,
-        ...(policy.schemaVersion==='responsePolicyV2'&&state.v2?.committedStages[actionable.stageId]?.timeKind==='unknown'?{occurredAtAuthority:'owner_decision' as const}:{}),policyName:policy.name??'Response policy',
+        ...(policy.schemaVersion==='responsePolicyV2'&&state.v2?.committedStages[actionable.stageId]?.timeKind==='unknown'?{occurredAtAuthority:'owner_decision' as const}:{}),
+        ...(policy.schemaVersion==='responsePolicyV2'&&state.v2?.committedStages[actionable.stageId]?.coverageOrigin==='simulated'?{coverageOrigin:'simulated' as const}:{}),policyName:policy.name??'Response policy',
         ...(policy.staffInstruction?{staffInstruction:policy.staffInstruction}:{}),explanation:policy.schemaVersion==='responsePolicyV2'
           ? formatResponsePolicyV2Explanation(policy,actionable.stageId,selected,actionable.kind)
           : formatResponsePolicyExplanation(policy,actionable.stageId,selected,actionable.kind),registryIds,incidentIds,

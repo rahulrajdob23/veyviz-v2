@@ -1,3 +1,4 @@
+import {GENERIC_OBSERVATION_COMMANDS,GenericObservationSignedRequestSchema,type GenericObservationSignedRequest} from '@veyviz/contracts/dist/generic-observation-checkpoint-v1';
 import {expandPermissionAliases} from '../../auth/permission-aliases';
 import {AlertIngestCameraPreflightResultSchema} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
 import {
@@ -154,6 +155,15 @@ export class MediaService {
     });
   }
 
+  async ingestObservation(raw:unknown,tenantId:string,caller:{user?:RequestUser;sourceIp?:string}) {
+    const signed:GenericObservationSignedRequest=GenericObservationSignedRequestSchema.parse(raw),user=caller.user;
+    if(!user||user.principalType!=='client'||user.authnMethod!=='service-client-mtls'||user.tenantId!==tenantId||!user.sub?.trim())throw new ForbiddenException('generic_observation_forbidden');
+    if(signed.tenantId!==tenantId||signed.clientId!==user.sub)throw new ForbiddenException('generic_observation_forbidden');const registryId=signed.registryId;
+    let permissions:string[];try{permissions=await this.permissionsResolver.resolvePermissions(tenantId,'client',user.sub,{cameraId:registryId,...(caller.sourceIp?{sourceIp:caller.sourceIp}:{})});}catch{throw new ForbiddenException('generic_observation_forbidden');}
+    if(!expandPermissionAliases(permissions).has('alerts.ingest.write'))throw new ForbiddenException('generic_observation_forbidden');
+    const payload=withInternalToken({version:1,tenantId,principalId:user.sub,signed});
+    try{return await this.sendMediaIngest(this.alertsClient,{command:GENERIC_OBSERVATION_COMMANDS.ingest,tenantId,payload});}catch{throw new ForbiddenException('generic_observation_forbidden');}
+  }
   async ingestAlert(dto:AlertIngestInput,tenantId:string,caller?:{user?:RequestUser;sourceIp?:string}) {
     let cameraAdmission:InternalMessage<AlertIngestInput>['cameraAdmission'];
     if(caller){const user=caller.user;if(!user||user.principalType!=='client'||user.authnMethod!=='service-client-mtls'||user.tenantId!==tenantId||!user.sub?.trim())throw new ForbiddenException('alert_ingest_forbidden');

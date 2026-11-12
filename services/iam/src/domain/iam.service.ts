@@ -1,3 +1,4 @@
+import {GenericObservationAuthorizationFence} from './generic-observation-authorization-fence.service';
 import {
   BadRequestException,
   ConflictException,
@@ -769,6 +770,7 @@ export class IamService implements OnModuleInit {
     private readonly audit: PolicyAuditClient,
     private readonly securityOutbox?: LiveReaderSecurityOutboxService,
     private readonly topologyReferences?: TopologyCameraReferencesClient,
+    private readonly observationFence?: GenericObservationAuthorizationFence,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -1071,14 +1073,18 @@ export class IamService implements OnModuleInit {
       action: resolvedAction,
     };
 
-    const permission = await this.permissionModel
+    const writePermission = async (session?:ClientSession) => this.permissionModel
       .findOneAndUpdate({ key }, payload, {
         upsert: true,
         new: true,
         setDefaultsOnInsert: true,
+        ...(session ? {session} : {}),
       })
       .lean<IamPermissionEntity>()
       .exec();
+    const permission = key==='alerts.ingest.write'
+      ? await this.withAuthorizationMutation({global:true}, 'permission_upserted', writePermission)
+      : await writePermission();
 
     await this.audit.record({
       tenantId: 'global',
@@ -1114,7 +1120,7 @@ export class IamService implements OnModuleInit {
     }
 
     const detachedMappings = await this.withAuthorizationMutation(
-      'permission_deleted',
+      key==='alerts.ingest.write'?{global:true}:null, 'permission_deleted',
       async (session) => {
         const mappingLookup = this.rolePermissionModel.find({ permissionId: key });
         if (session) mappingLookup.session(session);
@@ -1484,7 +1490,7 @@ export class IamService implements OnModuleInit {
       return roleDoc;
     };
 
-    const role = await this.withAuthorizationMutation('role_permissions_changed', runUpsert);
+    const role = await this.withAuthorizationMutation({tenantId}, 'role_permissions_changed', runUpsert);
 
     const permissions = (await this.rolePermissionModel
       .find({ tenantId, roleId: id }, { permissionId: 1, explicitGrant: 1, _id: 0 })
@@ -1517,6 +1523,9 @@ export class IamService implements OnModuleInit {
       throw new ForbiddenException(`built-in role "${id}" cannot be deleted`);
     }
     const runDelete = async (session?: ClientSession) => {
+      const roleLookup=this.roleModel.findOne({tenantId,id});if(session)roleLookup.session(session);
+      const currentRole=await roleLookup.lean<IamRoleEntity>().exec();
+      if(this.isImmutableBuiltInRole(id,currentRole))throw new ForbiddenException('built-in role cannot be deleted: ' + id);
       const bindingLookup = this.bindingModel.find({ tenantId, roleId: id });
       if (session) bindingLookup.session(session);
       const affectedBindings = (await bindingLookup.lean().exec()) as IamPrincipalBindingEntity[];
@@ -1530,7 +1539,7 @@ export class IamService implements OnModuleInit {
         'reduction',
       );
     };
-    await this.withAuthorizationMutation('role_deleted', runDelete);
+    await this.withAuthorizationMutation({tenantId}, 'role_deleted', runDelete);
     await this.audit.record({
       tenantId,
       actorId,
@@ -1560,9 +1569,11 @@ export class IamService implements OnModuleInit {
   }
 
   private async withAuthorizationMutation<T>(
+    scope: {tenantId:string}|{global:true}|null,
     operation: string,
     handler: (session?: ClientSession) => Promise<T>,
   ): Promise<T> {
+    if (scope && this.observationFence) return this.observationFence.run(scope,operation,handler);
     if (this.securityOutbox) {
       return this.securityOutbox.withSecurityTransaction(operation, (session) => handler(session));
     }
@@ -1751,7 +1762,7 @@ export class IamService implements OnModuleInit {
       constraintsHash,
     });
     const { binding, id, payload } = await this.withAuthorizationMutation(
-      'binding_changed',
+      {tenantId}, 'binding_changed',
       async (session) => {
         const naturalLookup = this.bindingModel.findOne(naturalKey);
         if (session) naturalLookup.session(session);
@@ -1845,7 +1856,7 @@ export class IamService implements OnModuleInit {
   async deleteBinding(bindingId: string, tenantId: string, actorId: string) {
     const id = bindingId.trim();
     const deletedEquivalentBindings = await this.withAuthorizationMutation(
-      'binding_deleted',
+      {tenantId}, 'binding_deleted',
       async (session) => {
         const lookup = this.bindingModel.findOne({ tenantId, id });
         if (session) lookup.session(session);
@@ -1981,19 +1992,21 @@ export class IamService implements OnModuleInit {
         }
       });
 
-      await this.rolePermissionModel.deleteMany({ tenantId, roleId }).exec();
-      if (expandedIds.length) {
-        try {
-          await this.rolePermissionModel.insertMany(
-            expandedIds.map((permissionId) => ({ tenantId, roleId, permissionId })),
-            { ordered: false, throwOnValidationError: true },
-          );
-        } catch (error) {
-          // Concurrent migrations racing the same role produce duplicates; any
-          // other failure is a real permission loss and must surface (C7 class).
-          if (!isDuplicateKeyError(error)) throw error;
+      await this.withAuthorizationMutation({tenantId}, 'legacy_role_permissions_migrated', async (session) => {
+        await this.rolePermissionModel.deleteMany({ tenantId, roleId }, {session}).exec();
+        if (expandedIds.length) {
+          try {
+            await this.rolePermissionModel.insertMany(
+              expandedIds.map((permissionId) => ({ tenantId, roleId, permissionId })),
+              { ordered: false, throwOnValidationError: true, session },
+            );
+          } catch (error) {
+            // A transaction write error aborts its transaction; only the legacy non-session
+            // path can retain its existing duplicate handling.
+            if (session || !isDuplicateKeyError(error)) throw error;
+          }
         }
-      }
+      });
       updatedRoles += 1;
       updatedMappings += expandedIds.length;
     }
@@ -2008,24 +2021,22 @@ export class IamService implements OnModuleInit {
         (permissionId) => !existing.has(permissionId),
       );
       if (toCreate.length) {
-        try {
-          await this.permissionModel.insertMany(
-            toCreate.map((permissionId) => {
-              const parsed = parseCanonicalPermissionKey(permissionId);
-              return {
-                key: permissionId,
-                service: parsed?.service,
-                resource: parsed?.resource,
-                action: parsed?.action,
-                description: 'Created during legacy permission migration',
-              };
-            }),
-            { ordered: false, throwOnValidationError: true },
-          );
-        } catch (error) {
-          // Same C7 class: only concurrent-migration duplicates are benign.
-          if (!isDuplicateKeyError(error)) throw error;
-        }
+        const createPermissions = async (session?: ClientSession) => {
+          try {
+            await this.permissionModel.insertMany(
+              toCreate.map((permissionId) => {
+                const parsed = parseCanonicalPermissionKey(permissionId);
+                return {key:permissionId, service:parsed?.service, resource:parsed?.resource,
+                  action:parsed?.action, description:'Created during legacy permission migration'};
+              }), {ordered:false, throwOnValidationError:true, session},
+            );
+          } catch (error) {
+            if (session || !isDuplicateKeyError(error)) throw error;
+          }
+        };
+        if (toCreate.includes('alerts.ingest.write'))
+          await this.withAuthorizationMutation({global:true}, 'legacy_permission_catalog_created', createPermissions);
+        else await createPermissions();
       }
     }
 

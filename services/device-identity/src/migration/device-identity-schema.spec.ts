@@ -17,8 +17,8 @@ describe('device identity schema migration', () => {
     );
 
     assert.equal(queries.length, 1);
-    assert.equal(result.migration, '004_measurement_plan_control');
-    assert.equal(result.tableCount, 16);
+    assert.equal(result.migration, '005_generic_observation_grants');
+    assert.equal(result.tableCount, 19);
     assert.doesNotMatch(JSON.stringify(result), /postgres|password|secret/i);
   });
 
@@ -54,22 +54,22 @@ describe('device identity schema migration', () => {
     assert.doesNotMatch(sql, /expires_at|interval|delete from/i);
   });
 
-  it('requires the native 003 and 004 inputs and refuses a missing plan table', async () => {
+  it('requires native 003–005 inputs and refuses a missing grant table', async () => {
     const files = ['001_device_identity_authority.sql', '002_service_client_ai_assignment_audit.sql',
-      '003_measurement_work_assignments.sql', '004_measurement_plan_control.sql'];
+      '003_measurement_work_assignments.sql', '004_measurement_plan_control.sql', '005_generic_observation_grants.sql'];
     const sql = files.map(file => readFileSync(resolve(process.cwd(), 'migrations', file), 'utf8')).join('\n');
     let called = false;
     const result = await applyDeviceIdentitySchema({ query: async () => void (called = true) }, sql);
     assert.equal(called, true);
-    assert.equal(result.migration, '004_measurement_plan_control');
+    assert.equal(result.migration, '005_generic_observation_grants');
     called = false;
     await assert.rejects(applyDeviceIdentitySchema({ query: async () => void (called = true) },
-      files.slice(0, 3).map(file => readFileSync(resolve(process.cwd(), 'migrations', file), 'utf8')).join('\n')),
+      files.slice(0, 4).map(file => readFileSync(resolve(process.cwd(), 'migrations', file), 'utf8')).join('\n')),
       /DEVICE_IDENTITY_SCHEMA_CONTRACT_INCOMPLETE/);
     assert.equal(called, false);
     const cli = readFileSync(resolve(process.cwd(), 'src/migration/apply-device-identity-schema.ts'), 'utf8');
     assert.ok(cli.indexOf('003_measurement_work_assignments.sql') < cli.indexOf('004_measurement_plan_control.sql'));
-    assert.ok(cli.includes('003_measurement_work_assignments.sql') && cli.includes('004_measurement_plan_control.sql'));
+    assert.ok(cli.includes('003_measurement_work_assignments.sql') && cli.includes('004_measurement_plan_control.sql') && cli.includes('005_generic_observation_grants.sql'));
   });
 
   it('fails closed when a required authority table is absent', async () => {

@@ -11,6 +11,7 @@ async function main() {
     readRequiredFile(join(dirname(args.schemaFile), '002_service_client_ai_assignment_audit.sql')),
     readRequiredFile(join(dirname(args.schemaFile), '003_measurement_work_assignments.sql')),
     readRequiredFile(join(dirname(args.schemaFile), '004_measurement_plan_control.sql')),
+    readRequiredFile(join(dirname(args.schemaFile), '005_generic_observation_grants.sql')),
   ].join('\n');
   const pool = new Pool({
     application_name: 'veyviz-device-identity-schema-migration',

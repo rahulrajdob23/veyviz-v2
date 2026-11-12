@@ -9,11 +9,12 @@ import {CaseState,locationKey,policyHash,type PolicyTransaction} from './respons
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from './response-policy.store';
 import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema,GenericHttpAdmissionSchema,validateGenericHttpAdmission} from './response-policy-v2-generic-admission';
 import {ResponsePolicyV2EvidenceOwner,type ResponsePolicyV2EvidenceRequest,type ResponsePolicyV2EvidenceCut} from './response-policy-v2-evidence.owner';
-import type {ResponseV2OwnerFact} from './response-policy-evaluator';
+import type {ResponseV2OwnerFact,ResponseV2OwnerContext} from './response-policy-evaluator';
 import {selectUniqueCatalogType} from './alert-type-catalog-selection';
 import type {ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 import {GenericCameraScopeProjection} from './response-policy-v2-generic-camera-authority';
 import type {GenericProducerTimeOwner} from './response-policy-v2-producer-time.owner';
+import type {GenericObservationCompletenessOwner} from './response-policy-v2-generic-completeness.owner';
 
 type Receipt=ReturnType<typeof GenericEventAdmissionReceiptSchema.parse>;
 /** Current authority is a mutation-linked Alerts projection, never a remote snapshot lease. */
@@ -39,7 +40,8 @@ export class ResponsePolicyV2GenericEvidence {
   readonly owner:ResponsePolicyV2EvidenceOwner;
   constructor(private readonly connection:Connection,private readonly source:Pick<MongoNotificationSourceOwner,'readCurrentInSession'|'readRetainedGenericInSession'>,
     private readonly cameraAuthority:GenericCameraAuthority,private readonly boundedAuthority:GenericAdmissionAuthority|undefined,
-    private readonly leaseMs:number,private readonly clock:()=>number=Date.now,private readonly producerTime?:GenericProducerTimeOwner){
+    private readonly leaseMs:number,private readonly clock:()=>number=Date.now,private readonly producerTime?:GenericProducerTimeOwner,
+    private readonly completeness?:GenericObservationCompletenessOwner){
     this.rows=connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL);this.alerts=connection.model<AlertEntity>(AlertEntity.name);
     this.types=connection.model<AlertTypeEntity>(AlertTypeEntity.name);
     this.owner=new ResponsePolicyV2EvidenceOwner(connection,(tx,request)=>this.read(tx,request),clock,(tx,request,fact)=>this.currentEvent(tx,request,fact));
@@ -81,13 +83,14 @@ export class ResponsePolicyV2GenericEvidence {
     if(accepted.length!==ids.size||accepted.length>256)return null;
     if(request.operation==='event'&&request.eventRef)ids.add(request.eventRef);
     if(ids.size>256)return null;
-    const facts:ResponseV2OwnerFact[]=[],metadata:Array<{factId:string;payloadHash:string;incidentId:string;registryId:string}>=[];
+    const facts:ResponseV2OwnerFact[]=[],metadata:Array<{factId:string;payloadHash:string;incidentId:string;registryId:string}>=[],producerIds=new Set<string>();
     const scope={tenantId:policy.tenantId,policyId:sourceControlPolicyId(policy.tenantId)};
     for(const id of [...ids].sort((a,b)=>a.localeCompare(b))){
       const enrollment=await tx.get<{caseId:string;revision:number;incidentId:string;registryId:string;factId:string;factHash:string;catalogBindingHash:string}>('v2.source-enrollment',id);
       const row=await this.rows.findOne({...scope,kind:GENERIC_EVENT_ADMISSION_KIND,key:id}).session(session).lean().exec();
       const parsed=GenericEventAdmissionReceiptSchema.safeParse(row?.data);if(!enrollment||!parsed.success)return null;
       const receipt=parsed.data,admission=receipt.admission,reference=receipt.reference;
+      producerIds.add(admission.principalId);
       if(reference.kind!=='source_actionable'||reference.id!==id||enrollment.factId!==id||enrollment.caseId!==state.id||
         enrollment.revision!==state.revision||enrollment.registryId!==reference.registryId||enrollment.factHash!==reference.hash||
         enrollment.incidentId!==receipt.incidentId||enrollment.catalogBindingHash!==receipt.catalogBindingHash)return null;
@@ -128,8 +131,18 @@ export class ResponsePolicyV2GenericEvidence {
         onset:admission.assurance==='bounded'?{lower:admission.lowerAt,upper:admission.upperAt}:null,kind:'point'});
       metadata.push({factId:id,payloadHash:reference.hash,incidentId:fact.incidentId,registryId:fact.registryId});
     }
+    const completeness:ResponseV2OwnerContext['completeness'][number][]=[];
+    if(this.completeness&&this.completeness.usesConnection(this.connection)&&producerIds.size===1){
+      const principalId=[...producerIds][0];
+      for(const selector of policy.selectors){
+        if(selector.kind!=='alert_type'||!selector.sourceRevision||selector.registryIds.length!==1)continue;
+        const evidence=await this.completeness.readSelectorInSession(session,{tenantId:policy.tenantId,principalId},
+          {id:selector.id,sourceId:selector.sourceId,sourceRevision:selector.sourceRevision,registryId:selector.registryIds[0],scopeHash:state.locationKey},facts.map(fact=>fact.id),now);
+        if(evidence){if(evidence.validUntil<=now)return null;validUntil=Math.min(validUntil,evidence.validUntil);completeness.push(evidence.proof);}
+      }
+    }
     return {context:{tenantId:policy.tenantId,policyId:policy.policyId,policyRevision:policy.revision,policyHash:policyHash(policy),locationHash:state.locationKey,
-      sourceRevisions:Object.fromEntries(policy.selectors.map(s=>[s.id,s.sourceRevision!])),facts,completeness:[],orderProofs:[],retainedFactHashes:new Set(facts.map(f=>f.payloadHash))},
+      sourceRevisions:Object.fromEntries(policy.selectors.map(s=>[s.id,s.sourceRevision!])),facts,completeness,orderProofs:[],retainedFactHashes:new Set(facts.map(f=>f.payloadHash))},
       facts:metadata,validUntil};
   }
 }

@@ -1,3 +1,5 @@
+import type {PoolClient} from 'pg';
+import {GenericObservationDeviceFence} from './generic-observation-device-fence.service';
 import { MeasurementWorkLifecycleAuthorityV2Schema } from '@veyviz/contracts/dist/measurement-work-lifecycle-v2';
 import {AiWorkerAuthorityService} from './ai-worker-authority.service';
 import {MeasurementWorkAdminChangeSchema,MeasurementWorkLifecycleAuthoritySchema,MeasurementWorkTransitionSchema,MeasurementWorkFenceSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
@@ -63,8 +65,12 @@ export class DeviceIdentityAuthorityService {
     @Inject(AI_ASSIGNMENT_VALIDATOR)
     private readonly assignmentValidator?: AiAssignmentValidator,
     @Optional() private readonly measurementWorkAuthority?:AiWorkerAuthorityService,
+    @Optional() private readonly observationFence?:GenericObservationDeviceFence,
   ) {}
 
+  private runObservationMutation<T>(tenantId:string,clientId:string,operation:string,handler:(client?:PoolClient)=>Promise<T>){
+    return this.observationFence ? this.observationFence.run(tenantId,clientId,operation,handler) : handler();
+  }
   async deviceEnroll(tenantId: string, body: JsonRecord, actorId: string) {
     const deviceId = this.required(body.deviceId, 'deviceId');
     const mqttIdentityEnabled =
@@ -495,8 +501,8 @@ export class DeviceIdentityAuthorityService {
         if (transport === 'mqtt')
           await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, binding, this.store, this.topology, false);
       }
-      await this.store.saveTopologySyncBinding(tenantId, clientId, { ...patch, topologySyncTransport: transport },
-        change.data.expectedAssociationVersion, binding);
+      await this.runObservationMutation(tenantId,clientId,'topology_sync_binding_changed',client=>this.store.saveTopologySyncBinding(tenantId, clientId, { ...patch, topologySyncTransport: transport },
+        change.data.expectedAssociationVersion, binding,client));
     } else if (Object.prototype.hasOwnProperty.call(body, 'aiWorkerAssignment')) {
       await this.saveAiAssignment(
         tenantId,
@@ -507,7 +513,9 @@ export class DeviceIdentityAuthorityService {
         false,
       );
     } else {
-      await this.store.updateServiceClient(tenantId, clientId, patch);
+      if ('adminStatus' in patch || 'requestedPurposes' in patch)
+        await this.runObservationMutation(tenantId,clientId,'service_client_access_changed',client=>this.store.updateServiceClient(tenantId,clientId,patch,client));
+      else await this.store.updateServiceClient(tenantId, clientId, patch);
     }
     return this.serviceClientGet(tenantId, clientId);
   }
@@ -538,15 +546,8 @@ export class DeviceIdentityAuthorityService {
         validator: this.assignmentValidator,
       },
     );
-    await this.store.saveServiceClientAssignment(
-      tenantId,
-      clientId,
-      patch,
-      change.expectedAssociationVersion,
-      assignment,
-      actorId,
-      create,
-    );
+    const save=(client?:PoolClient)=>this.store.saveServiceClientAssignment(tenantId,clientId,patch,change.expectedAssociationVersion,assignment,actorId,create,client);
+    if(create)await save();else await this.runObservationMutation(tenantId,clientId,'ai_assignment_changed',save);
   }
 
   async issueServiceClientBootstrapToken(tenantId: string, body: JsonRecord, actorId: string) {
@@ -711,11 +712,8 @@ export class DeviceIdentityAuthorityService {
       document: { ...issued, tenantId, [kind === 'device' ? 'deviceId' : 'clientId']: subjectId },
     };
     if (replaceActive) {
-      await this.store.revokeActiveAndInsertCertificate({
-        ...record,
-        actorId,
-        reason: 'rotated',
-      });
+      const rotate=(client?:PoolClient)=>this.store.revokeActiveAndInsertCertificate({...record,actorId,reason:'rotated'},client);
+      if(kind==='service_client')await this.runObservationMutation(tenantId,subjectId,'service_client_certificate_rotated',rotate);else await rotate();
     } else {
       await this.store.insertCertificate(record);
     }
@@ -791,13 +789,8 @@ export class DeviceIdentityAuthorityService {
     subjectId: string,
     actorId: string,
   ) {
-    const revoked = await this.store.revokeActiveCertificate({
-      tenantId,
-      kind,
-      subjectId,
-      actorId,
-      reason: 'revoked',
-    });
+    const revoke=(client?:PoolClient)=>this.store.revokeActiveCertificate({tenantId,kind,subjectId,actorId,reason:'revoked'},client);
+    const revoked=kind==='service_client'?await this.runObservationMutation(tenantId,subjectId,'service_client_certificate_revoked',revoke):await revoke();
     return {
       data: {
         [kind === 'device' ? 'deviceId' : 'clientId']: subjectId,

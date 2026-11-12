@@ -1,3 +1,4 @@
+import {guardUncertifiedObservationEventInSession} from './response-policy/response-policy-v2-generic-completeness.owner';
 import type {AlertIngestCameraAdmission} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
 import type {GenericHttpAdmissionInput} from './response-policy/response-policy-v2-generic-admission';
 import {responsePolicyResultStages} from './response-policy/response-policy-result';
@@ -1768,6 +1769,11 @@ export class AppService {
           session,
         );
         const captureInput=linked?{tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true}:undefined;
+        // Unlinked or unmounted SOURCE cannot silently cross an active observation frontier.
+        if(session&&(!captureInput||!this.notificationSourceCapture)){
+          const connection=this.mongoTransactionConnection();if(!connection)throw new ServiceUnavailableException('generic_observation_completeness_unavailable');
+          await guardUncertifiedObservationEventInSession(connection,session,{tenantId,registryId:resolvedCameraId,sourceId:normalizedType});
+        }
         let source:typeof sourceResult;
         if(this.notificationSourceCapture){
           if(captureInput)source=genericAdmission?

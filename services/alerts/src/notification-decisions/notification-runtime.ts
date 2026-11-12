@@ -1,3 +1,11 @@
+import {z} from 'zod';
+import {GenericObservationGrantProjection} from '../response-policy/response-policy-v2-generic-grant-projection';
+import {GenericObservationSimulatedCapabilityOwner} from '../response-policy/response-policy-v2-generic-observation-capability.owner';
+import {GenericObservationCompletenessOwner} from '../response-policy/response-policy-v2-generic-completeness.owner';
+import {GenericObservationEpochClockOwner} from '../response-policy/response-policy-v2-generic-observation-clock.owner';
+import {GenericObservationGrantEnrollmentClient} from '../response-policy/generic-observation-grant-enrollment.client';
+import {GenericObservationReceiver} from '../response-policy/generic-observation-receiver';
+import {GenericObservationSignatureOwner} from '../response-policy/generic-observation-signature.owner';
 import {hasMountedPredicateOwner} from '../measurement-rule-counts/measurement-rule-counts-mounted';
 import {bindVisitRuntime,type VisitRuntimeCapability} from './visit-runtime-capability';
 import type {VisitHistoricalAuthority} from './visit-historical-authority';
@@ -81,6 +89,7 @@ export function ledgerPolicyScopeAllowed(policy:import('../response-policy/respo
 export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   private readonly source:MongoNotificationSourceOwner;
   private readonly v2Source?:ResponsePolicyV2SourceEnrollment;
+  private readonly simulatedReceiver?:GenericObservationReceiver;private readonly simulatedSignature?:GenericObservationSignatureOwner;
   private readonly genericCapability?:Readonly<object>;
   private genericInitialEffectCapability?:Readonly<object>;
   private genericOrderedCapability?:Readonly<object>;
@@ -116,7 +125,9 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     @Optional() @Inject('I3_PREDICATE_PATH_QUALIFIED') predicateQualified?:boolean,
     @Optional() @Inject('I3_GENERIC_POINT_PATH_QUALIFIED') genericQualified?:boolean,
     @Optional() cameraProjection?:GenericCameraScopeProjection,@Optional() producerTime?:GenericProducerTimeOwner,
-    @Optional() @Inject('I3_GENERIC_ORDERED_PATH_QUALIFIED') orderedQualified?:boolean){
+    @Optional() @Inject('I3_GENERIC_ORDERED_PATH_QUALIFIED') orderedQualified?:boolean,
+    @Optional() @Inject('I3_GENERIC_SIMULATED_CONFIG') simulatedConfig?:unknown){
+    if(simulatedConfig!==undefined&&simulatedConfig!==null&&genericQualified!==true)throw new Error('notification_simulated_owner_unavailable');
     if(orderedQualified===true&&(!(producerTime instanceof GenericProducerTimeOwner)||!producerTime.usesConnection(connection)||genericQualified!==true||configuredQualified!==true||!cameraProjection))throw new Error('notification_generic_ordered_owner_unavailable');
     this.orderedProducer=orderedQualified===true?producerTime:undefined;
     this.cutover=new SourceCutoverCoordinator(connection,notification);
@@ -127,8 +138,17 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
     if(genericQualified===true){
       if(configuredQualified!==true||!cameraProjection)throw new Error('notification_generic_owner_unavailable');
       const policies=new MongoResponsePolicyStore(connection),camera=new GenericCameraAuthority(connection,cameraProjection);
-      // This receiver makes no bounded physical clock claim without a producer-config owner.
-      genericEvidence=new ResponsePolicyV2GenericEvidence(connection,this.source,camera,undefined,5000,Date.now,this.orderedProducer);
+      let completeness:GenericObservationCompletenessOwner|undefined;
+      if(simulatedConfig!==undefined&&simulatedConfig!==null){
+        if(orderedQualified!==true||!this.orderedProducer)throw new Error('notification_simulated_owner_unavailable');
+        const cfg=z.object({tenantId:z.string().min(1).max(200),principalId:z.string().min(1).max(200),registryId:z.string().min(1).max(200),maxLatenessMs:z.number().int().nonnegative().safe(),maxEpochMs:z.number().int().positive().max(86400000),authMaxAgeMs:z.number().int().positive().safe(),authFutureSkewMs:z.number().int().nonnegative().safe()}).strict().parse(simulatedConfig);
+        const grants=new GenericObservationGrantProjection(connection),capability=new GenericObservationSimulatedCapabilityOwner(connection,this.orderedProducer,grants,cameraProjection,{tenantId:cfg.tenantId,principalId:cfg.principalId,registryId:cfg.registryId,maxLatenessMs:cfg.maxLatenessMs,maxEpochMs:cfg.maxEpochMs});
+        completeness=new GenericObservationCompletenessOwner(connection,capability,grants,this.source);const clock=new GenericObservationEpochClockOwner(connection,this.source,capability);
+        this.simulatedReceiver=new GenericObservationReceiver(connection,new GenericObservationGrantEnrollmentClient(),grants,cameraProjection,capability,completeness,clock);
+        this.simulatedSignature=new GenericObservationSignatureOwner(new GenericProducerTimeAccess(),cfg.authMaxAgeMs,cfg.authFutureSkewMs);
+      }
+      // Simulated completeness is admitted only through the explicitly scoped owner composition.
+      genericEvidence=new ResponsePolicyV2GenericEvidence(connection,this.source,camera,undefined,5000,Date.now,this.orderedProducer,completeness);
       const noConfigurationAuthority:PolicyAuthority={verifyMilestone:async()=>null,verifyExternal:async()=>null,
         assertCurrent:async()=>false,authorizePolicy:async()=>false};
       genericService=new ResponsePolicyService(policies,noConfigurationAuthority,undefined,undefined,Date.now,undefined,undefined,undefined,
@@ -276,6 +296,8 @@ export class NotificationRuntime implements OnModuleInit,OnModuleDestroy {
   predicateEvaluationOwner(){return this.predicateEvaluation;}
   // SOURCE cut still requires V2-aware current-owner evidence. Do not advertise V2 until it is mounted.
   v2NativeOccurrenceCapability():undefined{return undefined;}
+  genericObservationReceiver(){return this.simulatedReceiver;}
+  genericObservationSignature(){return this.simulatedSignature;}
   v2GenericPointCapability(){return this.genericCapability;}
   v2GenericInitialEffectsCapability(){return this.genericInitialEffectCapability;}
   v2GenericOrderedCapability(){return this.genericOrderedCapability;}

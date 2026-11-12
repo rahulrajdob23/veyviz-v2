@@ -1,3 +1,4 @@
+import {GenericTimerOriginSchema} from './response-policy-v2-generic-timer-origin';
 import {isResolutionExecutionCapability,type ResolutionExecutionCapability} from '../notification-decisions/policy-resolution-capability';
 import {formatResponsePolicyExplanation} from '@veyviz/contracts/dist/response-policy-explanation-v1';
 import type {RuleActionableTimerOperationV1} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
@@ -471,6 +472,21 @@ export class ResponsePolicyService {
       const state = await tx.get<CaseState>('case', fact.caseId);
       const rawPolicy=state&&await tx.get<unknown>('revision',String(state.revision)),generic=ResponsePolicyV2Schema.safeParse(rawPolicy);
       if(generic.success){
+        const timerOrigin=GenericTimerOriginSchema.safeParse(await tx.get('i3.generic-timer-actionable-origin',fact.id));
+        if(timerOrigin.success){
+          const origin=timerOrigin.data,policy=generic.data,witness=state?.v2?.committedStages[fact.stageId];
+          if(!state||state.status!=='active'||state.revision<=policyWithdrawalCutoff(head)||policy.tenantId!==tenantId||policy.policyId!==policyId||
+            policy.revision!==state.revision||!validateV2CaseProgress(state)||!state.v2||state.v2.policyHash!==policyHash(policy)||
+            origin.tenantId!==tenantId||origin.policyId!==policyId||origin.policyRevision!==policy.revision||origin.policyHash!==policyHash(policy)||
+            origin.caseId!==state.id||origin.stageId!==fact.stageId||origin.actionableId!==fact.id||origin.actionableHash!==policyHash(fact)||origin.caseHash!==policyHash(state)||
+            !witness||witness.coverageOrigin!=='simulated'||policyHash(witness.simulatedGrantRefs)!==policyHash(origin.simulatedGrantRefs)||state.v2.contestedStages.includes(fact.stageId)||
+            policyHash([...new Set(witness.factIds)].sort())!==policyHash([...fact.factIds].sort())||!(this.v2EvidenceOwner instanceof ResponsePolicyV2EvidenceOwner))return null;
+          const request:ResponsePolicyV2EvidenceRequest={policy,caseId:state.id,caseVersion:state.version,caseHash:policyHash(state),operation:'timer',timerGeneration:origin.timer.generation,dueAt:origin.timer.dueAt};
+          const capability=await this.v2EvidenceOwner.prepareInSession(tx,request);if(!capability)return null;
+          const cut=this.v2EvidenceOwner.inspect(capability);if(!cut||!v2ProgressMatchesPolicy(policy,state,cut)||!origin.simulatedGrantRefs.every(item=>cut.context.completeness.some(proof=>proof.origin==='simulated'&&policyHash(proof.simulatedGrantRef)===policyHash(item)))||
+            !await this.v2EvidenceOwner.currentInSession(tx,capability,request))return null;
+          return fact;
+        }
         const policy=generic.data,origin=await tx.get<{version:number;tenantId:string;policyId:string;policyRevision:number;policyHash:string;caseId:string;stageId:string;sourceFactId:string;actionableHash:string}>('i3.generic-actionable-origin',fact.id);
         if(!state||state.status!=='active'||state.revision<=policyWithdrawalCutoff(head)||policy.tenantId!==tenantId||policy.policyId!==policyId||
           policy.revision!==state.revision||!validateV2CaseProgress(state)||!state.v2||state.v2.policyHash!==policyHash(policy)||

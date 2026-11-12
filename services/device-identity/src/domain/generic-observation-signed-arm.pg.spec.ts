@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createHash,createSign,randomUUID,X509Certificate} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
+import {DeviceIdentityPostgresService} from '../persistence/device-identity-postgres.service';
+import {GenericObservationDeviceFence} from './generic-observation-device-fence.service';
+import {GenericObservationDeviceController} from './generic-observation-device.controller';
+const digest=(value:Buffer)=>createHash('sha256').update(value).digest('hex');
+const openssl=(args:string[])=>execFileSync('openssl',args,{stdio:'ignore'});
+const uri=process.env.DEVICE_IDENTITY_D1_PG_TEST_URI;
+test('signed device ARM retains one generation and refuses changed body and revoked leaf',{skip:!uri,timeout:60000},async()=>{
+ const location=new URL(uri!);assert.ok(['127.0.0.1','localhost','[::1]'].includes(location.hostname));assert.match(location.pathname,/^\/veyviz_[a-z0-9_]+$/);
+ const names=['DEVICE_IDENTITY_DB_URL','DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN','DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE','GENERIC_OBSERVATION_ARM_ENABLED','GENERIC_OBSERVATION_AUTH_MAX_AGE_MS','GENERIC_OBSERVATION_AUTH_FUTURE_SKEW_MS'] as const,prior=Object.fromEntries(names.map(name=>[name,process.env[name]]));
+ process.env.DEVICE_IDENTITY_DB_URL=uri!;process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN='fixture-token';delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE;process.env.GENERIC_OBSERVATION_ARM_ENABLED='true';process.env.GENERIC_OBSERVATION_AUTH_MAX_AGE_MS='60000';process.env.GENERIC_OBSERVATION_AUTH_FUTURE_SKEW_MS='1000';
+ const dir=mkdtempSync(join(tmpdir(),'observation-pg-')),db=new DeviceIdentityPostgresService(),tenant=`tenant-${randomUUID()}`,client='client',camera='camera';
+ try{const caKey=join(dir,'ca.key'),caPem=join(dir,'ca.crt'),key=join(dir,'key'),csr=join(dir,'csr'),crt=join(dir,'crt'),ext=join(dir,'ext');
+  openssl(['req','-x509','-newkey','rsa:2048','-nodes','-keyout',caKey,'-out',caPem,'-days','1','-subj','/CN=fixture-ca','-addext','basicConstraints=critical,CA:TRUE']);openssl(['req','-newkey','rsa:2048','-nodes','-keyout',key,'-out',csr,'-subj','/CN=client']);
+  writeFileSync(ext,`basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\nsubjectAltName=URI:urn:veyviz:service-client:${tenant}:${client}\n`);openssl(['x509','-req','-in',csr,'-CA',caPem,'-CAkey',caKey,'-CAcreateserial','-out',crt,'-days','1','-sha256','-extfile',ext]);
+  const certificatePem=readFileSync(crt,'utf8'),leaf=new X509Certificate(certificatePem),ca=new X509Certificate(readFileSync(caPem,'utf8')),now=Date.now();
+  const payload={version:1 as const,audience:'alerts.generic-observation.v1' as const,tenantId:tenant,clientId:client,registryId:camera,requestId:'request',issuedAt:now,expiresAt:now+30000,body:{kind:'arm' as const,requestId:'request',registryId:camera,sourceId:'custom'},certificateFingerprint:digest(leaf.raw)};
+  const sign=(body:typeof payload)=>{const signer=createSign('sha256');signer.update(Buffer.from(ruleEpisodeHash(body),'hex'));return {...body,certificatePem,signature:signer.sign(readFileSync(key)).toString('base64')};};let active=true,fail=true,revokeBeforeApply=true,mutationInvoked=false;
+  const store={requireServiceClient:async()=>({tenantId:tenant,clientId:client,adminStatus:'active'}),getActiveCertificate:async()=>active?{fingerprint:digest(leaf.raw),publicKeyFingerprint:digest(leaf.publicKey.export({type:'spki',format:'der'})),serial:leaf.serialNumber,validFrom:new Date(leaf.validFrom).toISOString(),validTo:new Date(leaf.validTo).toISOString()}:null};
+  const caOwner={existingPublicBundle:async()=>({caCertificatePem:readFileSync(caPem,'utf8'),caCertificateFingerprint:digest(ca.raw),issuer:'fixture-ca'})};
+  const owner=new GenericObservationDeviceFence(db,{block:async value=>{if(fail){fail=false;throw new Error('fixture unknown block');}if(revokeBeforeApply){revokeBeforeApply=false;await assert.rejects(owner.run(tenant,client,'certificate_revoked',async()=>{mutationInvoked=true;}));assert.equal(mutationInvoked,false);active=false;}return {...value,state:'blocked',currentGeneration:value.generation,result:'duplicate'};},confirm:async value=>{const {enabled:_e,authorityHash:_a,outcome:_o,...base}=value;return {...base,state:'confirmed',currentGeneration:value.generation,result:'accepted'};}});
+  const controller=new GenericObservationDeviceController(owner,store as never,caOwner as never),body={version:1,tenantId:tenant,clientId:client,registryId:camera,requestId:'request',signed:sign(payload),internalToken:'fixture-token'};
+  await assert.rejects(controller.arm(body),/fixture unknown block/);await assert.rejects(controller.arm(body));active=true;const result=await controller.arm(body);assert.equal(mutationInvoked,false);assert.equal(result.generation,1);assert.equal((await controller.arm(body)).commandId,result.commandId);
+  await assert.rejects(controller.arm({...body,signed:sign({...payload,body:{...payload.body,sourceId:'other'}})}));active=false;await assert.rejects(controller.arm(body));
+ }finally{await db.onModuleDestroy();for(const name of names){if(prior[name]===undefined)delete process.env[name];else process.env[name]=prior[name];}rmSync(dir,{recursive:true,force:true});}
+});

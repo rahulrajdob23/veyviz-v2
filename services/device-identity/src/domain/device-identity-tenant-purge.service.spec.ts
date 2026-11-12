@@ -52,6 +52,9 @@ const TABLE_BY_KEY: Record<string, string> = {
   device_identity_measurement_work: 'device_identity_measurement_work',
   device_identity_measurement_plan_commands: 'device_identity_measurement_plan_commands',
   device_identity_measurement_plan_control: 'device_identity_measurement_plan_control',
+  device_identity_observation_grant_commands: 'device_identity_observation_grant_commands',
+  device_identity_observation_grant_cohorts: 'device_identity_observation_grant_cohorts',
+  device_identity_observation_grant_guards: 'device_identity_observation_grant_guards',
 };
 
 function seedTwoTenants() {

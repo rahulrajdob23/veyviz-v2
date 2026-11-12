@@ -1,3 +1,4 @@
+import {GenericObservationSignedRequestSchema} from '@veyviz/contracts/dist/generic-observation-checkpoint-v1';
 import {
   BadRequestException,
   ForbiddenException,
@@ -205,6 +206,12 @@ export class MediaController {
     return this.mediaService.ingestAlert(body,tenantId,mode.kind==='client'?{user:req.user,sourceIp:req.ip??req.socket?.remoteAddress}:undefined);
   }
 
+  @Post('alerts/observations')
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  ingestObservation(@Tenant() tenantId:string,@Body(new ZodValidationPipe(GenericObservationSignedRequestSchema)) body:unknown,@Req() req:Request & {user?:RequestUser}){
+    const mode=consumeAlertIngestMode(req);if(!mode||mode.kind!=='client'||mode.tenantId!==tenantId||req.user?.tenantId!==tenantId||req.user?.sub!==mode.principalId)throw new ForbiddenException('generic_observation_forbidden');
+    return this.mediaService.ingestObservation(body,tenantId,{user:req.user,sourceIp:req.ip??req.socket?.remoteAddress});
+  }
   @Post('alerts/upload-url')
   @ApiOperation({
     summary: 'Issue a short-lived tenant-scoped alert media upload URL',

@@ -86,6 +86,9 @@ export class DeviceIdentityPostgresService
         'device_identity_measurement_work_commands',
         'device_identity_measurement_work',
         'device_identity_measurement_plan_control',
+        'device_identity_observation_grant_guards',
+        'device_identity_observation_grant_cohorts',
+        'device_identity_observation_grant_commands',
         'device_identity_measurement_plan_commands',
       ];
       const result = await this.getPool().query<{ table_name: string }>(

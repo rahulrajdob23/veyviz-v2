@@ -1,3 +1,4 @@
+import {guardGenericObservationEventInSession,guardUncertifiedObservationEventInSession} from '../../response-policy/response-policy-v2-generic-completeness.owner';
 import type {ResponsePolicySourceOwner} from '../../response-policy/response-policy-source.owner';
 import type {GenericProducerTimeOwner} from '../../response-policy/response-policy-v2-producer-time.owner';
 import {GENERIC_EVENT_ADMISSION_KIND,GenericEventAdmissionReceiptSchema,genericEventAdmissionReceipt,
@@ -64,6 +65,16 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
   }
   supportsV2Enrollment(connection:Connection){return this.connection===connection&&typeof this.enrollV2==='function';}
   usesProducerTime(connection:Connection,owner:GenericProducerTimeOwner){return this.connection===connection&&this.producerTime===owner&&owner.usesConnection(connection);}
+  usesObservationConnection(connection:Connection){return this.connection===connection;}
+  async assertObservationWriterInSession(session:ClientSession,tenantId:string){
+    if(!session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient())throw unavailable();
+    await touchActiveAlertsTenant(this.connection,session,tenantId);
+    const workspace=await this.connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name).findOne({tenantId}).session(session).lean().exec();
+    const control=await this.controlInSession(session,tenantId);
+    if(workspace?.i4EverAdmitted!==true||!control||!await this.fenceControl(session,tenantId,control))throw unavailable();
+    return {controlHash:control.hash,writerGeneration:control.control.writerGeneration};
+  }
+
 
   async captureInSession(session:ClientSession,raw:SourceCaptureInput,catalog?:CatalogCaptureSelection,admission?:GenericHttpAdmissionInput){
     const input=SourceCaptureInputSchema.parse(raw);
@@ -122,6 +133,7 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
       if(!current||typeSemanticRevision(current)!==selection.revision)throw unavailable();
       selectedCatalog=selection;
     }
+    if(!prior&&(!admission||!selectedCatalog))await guardUncertifiedObservationEventInSession(this.connection,session,{tenantId:input.tenantId,registryId:alert.cameraId,sourceId:alert.type});
     if(!prior&&input.groupOpened&&(incident.detectionCount!==1||incident.firstSeenAt!==alert.ts||incident.sourceEventIds[0]!==input.eventId))throw unavailable();
     const routing=await this.routing.readVersioned(input.tenantId);
     if(!routing||!await this.routing.assertVersionInSession(session,routing)||!await this.fenceControl(session,input.tenantId,control))throw unavailable();
@@ -176,6 +188,7 @@ export class MongoNotificationSourceOwner implements SourceActionableOwner{
           const assumptions=this.producerTime?await this.producerTime.resolveNewInSession(session,{tenantId:input.tenantId,registryId:admission.registryId,principalId:admission.principalId}):undefined;
           const receipt=genericEventAdmissionReceipt(admission,assumptions,actionableReference(fact),input.incidentId,selectedCatalog.definition.id,binding.data.digest);
           if(!receipt)throw unavailable();
+          await guardGenericObservationEventInSession(this.connection,session,receipt,binding.data);
           await this.records.create([{...key,data:receipt}],{session,ordered:true});
         }
       }

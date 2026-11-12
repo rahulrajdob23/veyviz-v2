@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {createHash,createSign,X509Certificate} from 'node:crypto';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
+import {verifyObservationArm} from './generic-observation-arm-verifier';
+const hash=(v:Buffer)=>createHash('sha256').update(v).digest('hex');
+const openssl=(args:string[])=>execFileSync('openssl',args,{stdio:'ignore'});
+test('issuer verifies actual current leaf, signed scope and CA before ARM',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'observation-arm-')),oldAge=process.env.GENERIC_OBSERVATION_AUTH_MAX_AGE_MS,oldSkew=process.env.GENERIC_OBSERVATION_AUTH_FUTURE_SKEW_MS;
+ try{process.env.GENERIC_OBSERVATION_AUTH_MAX_AGE_MS='60000';process.env.GENERIC_OBSERVATION_AUTH_FUTURE_SKEW_MS='1000';
+  const caKey=join(dir,'ca.key'),caPem=join(dir,'ca.crt'),key=join(dir,'key'),csr=join(dir,'csr'),crt=join(dir,'crt'),ext=join(dir,'ext');
+  openssl(['req','-x509','-newkey','rsa:2048','-nodes','-keyout',caKey,'-out',caPem,'-days','1','-subj','/CN=fixture-ca','-addext','basicConstraints=critical,CA:TRUE']);
+  openssl(['req','-newkey','rsa:2048','-nodes','-keyout',key,'-out',csr,'-subj','/CN=client']);
+  writeFileSync(ext,'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\nsubjectAltName=URI:urn:veyviz:service-client:tenant:client\n');
+  openssl(['x509','-req','-in',csr,'-CA',caPem,'-CAkey',caKey,'-CAcreateserial','-out',crt,'-days','1','-sha256','-extfile',ext]);
+  const certificatePem=readFileSync(crt,'utf8'),leaf=new X509Certificate(certificatePem),ca=new X509Certificate(readFileSync(caPem,'utf8')),now=Date.now();
+  const payload={version:1 as const,audience:'alerts.generic-observation.v1' as const,tenantId:'tenant',clientId:'client',registryId:'camera',requestId:'request',issuedAt:now,expiresAt:now+30000,body:{kind:'arm' as const,requestId:'request',registryId:'camera',sourceId:'custom'},certificateFingerprint:hash(leaf.raw)};
+  const signer=createSign('sha256');signer.update(Buffer.from(ruleEpisodeHash(payload),'hex'));const signed={...payload,certificatePem,signature:signer.sign(readFileSync(key)).toString('base64')};let active=true,caValid=true,serialValid=true;
+  const store={requireServiceClient:async()=>({tenantId:'tenant',clientId:'client',adminStatus:'active'}),getActiveCertificate:async()=>active?{fingerprint:hash(leaf.raw),publicKeyFingerprint:hash(leaf.publicKey.export({type:'spki',format:'der'})),serial:serialValid?leaf.serialNumber:'01',validFrom:new Date(leaf.validFrom).toISOString(),validTo:new Date(leaf.validTo).toISOString()}:null};
+  const owner={existingPublicBundle:async()=>({caCertificatePem:readFileSync(caPem,'utf8'),caCertificateFingerprint:caValid?hash(ca.raw):'0'.repeat(64),issuer:'fixture-ca'})};
+  const proof=await verifyObservationArm(store as never,owner as never,signed,now);assert.equal(proof.payloadHash,ruleEpisodeHash(payload));
+  await assert.rejects(verifyObservationArm(store as never,owner as never,{...signed,body:{...payload.body,sourceId:'changed'}},now));
+  await assert.rejects(verifyObservationArm(store as never,owner as never,{...signed,registryId:'foreign'},now));
+  await assert.rejects(verifyObservationArm(store as never,owner as never,signed,now+60001));caValid=false;await assert.rejects(verifyObservationArm(store as never,owner as never,signed,now));caValid=true;serialValid=false;await assert.rejects(verifyObservationArm(store as never,owner as never,signed,now));serialValid=true;active=false;await assert.rejects(verifyObservationArm(store as never,owner as never,signed,now));
+ }finally{if(oldAge===undefined)delete process.env.GENERIC_OBSERVATION_AUTH_MAX_AGE_MS;else process.env.GENERIC_OBSERVATION_AUTH_MAX_AGE_MS=oldAge;if(oldSkew===undefined)delete process.env.GENERIC_OBSERVATION_AUTH_FUTURE_SKEW_MS;else process.env.GENERIC_OBSERVATION_AUTH_FUTURE_SKEW_MS=oldSkew;rmSync(dir,{recursive:true,force:true});}
+});

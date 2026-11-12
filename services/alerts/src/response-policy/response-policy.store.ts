@@ -28,6 +28,11 @@ ResponsePolicyRecordSchema.index({ tenantId: 1, kind: 1, 'data.state': 1, 'data.
   name: 'response_policy_generic_provider_unsettled_v1', partialFilterExpression: { kind: 'i4.generic-provider-operation' },
 });
 
+ResponsePolicyRecordSchema.index({tenantId:1,kind:1,'data.registryId':1,'data.sourceId':1},{name:'response_policy_generic_observation_source_v1',
+  partialFilterExpression:{kind:'i3.generic-observation-frontier'}});
+ResponsePolicyRecordSchema.index({tenantId:1,policyId:1,kind:1,'data.fact.registryId':1,'data.fact.typeKey':1,'data.fact.occurredAt':1},
+  {name:'response_policy_generic_observation_facts_v1',partialFilterExpression:{kind:'i4.source-actionable','data.fact.edge':'exact_type'}});
+
 /** V1 rows are unchanged; V2 rows retain exact witness and timer identities. */
 export function validateV2CaseProgress(state:Partial<CaseState>):boolean {
   if(state.v2===undefined)return true;

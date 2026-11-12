@@ -121,6 +121,13 @@ export class CertificateAuthorityService {
     };
   }
 
+  /** Public read never creates or persists an authority. */
+  async existingPublicBundle(tenantId:string,kind:IdentitySubjectKind){
+    const configured=this.readConfiguredAuthority(kind),stored=configured?null:await this.store.getAuthority(tenantId,kind);
+    const authority=configured??(stored?this.parseAuthority(stored.cert_pem,stored.key_pem,`the stored ${kind} certificate authority`):null);
+    if(!authority)throw new Error('certificate_authority_unavailable');
+    const fingerprint=this.certFingerprint(authority.cert);return {version:1 as const,tenantId,purpose:kind,issuer:authority.issuerCommonName,revision:fingerprint,caCertificatePem:authority.certPem,caCertificateFingerprint:fingerprint};
+  }
   private async authority(tenantId: string, kind: IdentitySubjectKind): Promise<Authority> {
     const configured = this.readConfiguredAuthority(kind);
     if (configured) return configured;

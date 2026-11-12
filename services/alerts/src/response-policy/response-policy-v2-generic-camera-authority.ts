@@ -84,6 +84,11 @@ export class GenericCameraScopeProjection {
     }
     return GenericCameraAuthorityAckV1Schema.parse({version:1,tenantId:input.tenantId,commandId:input.commandId,requestHash:input.requestHash,cohortDigest:input.cohortDigest,members:results});
   }
+  async currentScopeInSession(session:ClientSession,tenantId:string,registryId:string){
+    await this.check(session,tenantId);const identity=this.scope(tenantId,registryId),row=await this.rows.findOne(identity).session(session).lean().exec(),parsed=rowSchema.safeParse(row?.data);
+    if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.registryId!==registryId||parsed.data.state!=='confirmed'||!parsed.data.enabled||!parsed.data.canonicalScope||parsed.data.semanticHash!==policyHash(genericCameraSemanticState(tenantId,registryId,parsed.data.canonicalScope,parsed.data.enabled)))throw unavailable();
+    const changed=await this.rows.updateOne({...identity,_id:row!._id,data:{$eq:row!.data}},{$inc:{fence:1}},{session}).exec();if(changed.modifiedCount!==1)throw unavailable();return parsed.data.canonicalScope;
+  }
   async usePolicyInSession(session:ClientSession,tenantId:string,registryId:string,siteId:string,revision:string){
     await this.check(session,tenantId);const identity=this.scope(tenantId,registryId);
     const row=await this.rows.findOne(identity).session(session).lean().exec(),parsed=rowSchema.safeParse(row?.data);

@@ -86,7 +86,9 @@ export type ActionableFact = { id: string; tenantId: string; policyId: string; p
   registryIds: string[]; routeRefs: string[]; reason: string; kind: 'stage' | 'reminder' | 'resolution'; resolution?:ResolutionClosureProof };
 const hash256=z.string().regex(/^[a-f0-9]{64}$/),pathRef=z.string().min(1).max(1024);
 const v2Bounds=z.object({lower:time,upper:time}).strict().refine(value=>value.lower<=value.upper);
-const v2WitnessBase=z.object({path:pathRef,nodePaths:z.array(pathRef).max(256),factIds:z.array(ref).max(256),factHashes:z.array(hash256).max(256)});
+export const ResponseV2SimulatedGrantRefSchema=z.object({tenantId:ref,registryId:ref,clientId:ref,iamGeneration:z.number().int().positive().safe(),deviceGeneration:z.number().int().positive().safe(),checkpointDigest:hash256}).strict();
+export type ResponseV2SimulatedGrantRef=z.infer<typeof ResponseV2SimulatedGrantRefSchema>;
+const v2WitnessBase=z.object({path:pathRef,nodePaths:z.array(pathRef).max(256),factIds:z.array(ref).max(256),factHashes:z.array(hash256).max(256),coverageOrigin:z.literal('simulated').optional(),simulatedGrantRefs:z.array(ResponseV2SimulatedGrantRefSchema).min(1).max(256).optional()});
 const v2Witness=z.union([
   v2WitnessBase.extend({start:v2Bounds,completion:v2Bounds}).strict().refine(value=>value.start.lower<=value.completion.lower&&value.start.upper<=value.completion.upper),
   v2WitnessBase.extend({start:z.null(),completion:z.null(),timeKind:z.literal('unknown'),decisionAt:time}).strict(),
@@ -100,8 +102,10 @@ export const ResponseV2ProgressSchema=z.object({version:z.literal(2),policyRevis
   const facts=new Map(value.acceptedFacts.map(item=>[item.id,item.payloadHash]));
   if(facts.size!==value.acceptedFacts.length||new Set(value.contestedStages).size!==value.contestedStages.length)ctx.addIssue({code:'custom',message:'duplicate V2 progress identity'});
   const deadlines=new Set<string>();
-  for(const witness of Object.values(value.committedStages))for(let index=0;index<witness.factIds.length;index++)
-    if(facts.get(witness.factIds[index])!==witness.factHashes[index])ctx.addIssue({code:'custom',message:'V2 witness is not retained'});
+  for(const witness of Object.values(value.committedStages)){
+    if((witness.coverageOrigin==='simulated')!==!!witness.simulatedGrantRefs||witness.simulatedGrantRefs&&new Set(witness.simulatedGrantRefs.map(item=>policyHash(item))).size!==witness.simulatedGrantRefs.length)ctx.addIssue({code:'custom',message:'V2 simulated grant lineage is unavailable'});
+    for(let index=0;index<witness.factIds.length;index++)if(facts.get(witness.factIds[index])!==witness.factHashes[index])ctx.addIssue({code:'custom',message:'V2 witness is not retained'});
+  }
   for(const deadline of value.absenceDeadlines){
     const identity=JSON.stringify([deadline.path,deadline.triggerId]);if(deadlines.has(identity))ctx.addIssue({code:'custom',message:'duplicate V2 deadline identity'});deadlines.add(identity);
     if(facts.get(deadline.triggerId)!==deadline.triggerHash)ctx.addIssue({code:'custom',message:'V2 deadline trigger is not retained'});

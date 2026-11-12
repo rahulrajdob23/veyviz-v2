@@ -262,6 +262,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: alerts-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: iam-service
       ports:
         - protocol: TCP
           port: 7012

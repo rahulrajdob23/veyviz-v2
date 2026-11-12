@@ -727,8 +727,8 @@ export class DeviceIdentityStore {
   }
 
   async saveTopologySyncBinding(tenantId: string, clientId: string, patch: JsonRecord,
-    expectedVersion: number, binding: JsonRecord | null) {
-    return this.db.transaction(async (client) => {
+    expectedVersion: number, binding: JsonRecord | null, transactionClient?: PoolClient) {
+    const apply = async (client: PoolClient) => {
       const found = await client.query<DocumentRow>(
         'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
         [tenantId, clientId],
@@ -764,7 +764,8 @@ export class DeviceIdentityStore {
       );
       await this.scheduleRuntimeProjection(client, tenantId, 'device_identity.topology_sync_binding_changed.v1');
       return document;
-    });
+    };
+    return transactionClient ? apply(transactionClient) : this.db.transaction(apply);
   }
 
   async acquireTopologyWebhookDelivery(tenantId: string, clientId: string, expectedUpdatedAt: string) {
@@ -849,7 +850,7 @@ export class DeviceIdentityStore {
     }
   }
 
-  async updateServiceClient(tenantId: string, clientId: string, patch: JsonRecord) {
+  async updateServiceClient(tenantId: string, clientId: string, patch: JsonRecord, transactionClient?: PoolClient) {
     const current = await this.requireServiceClient(tenantId, clientId);
     const document = {
       ...current,
@@ -877,7 +878,7 @@ export class DeviceIdentityStore {
       return result.rows[0]?.document ?? { ...document, ...mergedPatch };
     };
     if ('adminStatus' in patch || 'requestedPurposes' in patch) {
-      return this.db.transaction(async (client) => {
+      const apply = async (client: PoolClient) => {
         const locked = await client.query<DocumentRow>(
           'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
           [tenantId, clientId],
@@ -898,9 +899,10 @@ export class DeviceIdentityStore {
           'device_identity.service_client_access_changed.v1',
         );
         return saved;
-      });
+      };
+      return transactionClient ? apply(transactionClient) : this.db.transaction(apply);
     }
-    return merge(this.db);
+    return merge(transactionClient ?? this.db);
   }
 
   async saveServiceClientAssignment(
@@ -911,9 +913,10 @@ export class DeviceIdentityStore {
     assignment: JsonRecord,
     actorId: string,
     create: boolean,
+    transactionClient?: PoolClient,
   ) {
     try {
-      return await this.db.transaction(async (client) => {
+      const apply = async (client: PoolClient) => {
         const found = await client.query<DocumentRow>(
           'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
           [tenantId, clientId],
@@ -964,7 +967,8 @@ export class DeviceIdentityStore {
           'device_identity.ai_assignment_changed.v1',
         );
         return document;
-      });
+      };
+      return transactionClient ? await apply(transactionClient) : await this.db.transaction(apply);
     } catch (error) {
       if ((error as { code?: string })?.code === '23505')
         throw new ConflictException('AI Connector assignment changed; reload before saving');
@@ -1062,8 +1066,9 @@ export class DeviceIdentityStore {
    */
   async revokeActiveAndInsertCertificate(
     input: CertificateInsert & { actorId: string; reason: string },
+    transactionClient?: PoolClient,
   ) {
-    await this.db.transaction(async (client) => {
+    const apply = async (client: PoolClient) => {
       await this.revokeActiveWithin(client, input);
       await this.insertCertificateWith(client, input);
       await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
@@ -1072,7 +1077,8 @@ export class DeviceIdentityStore {
         input.tenantId,
         'device_identity.certificate_rotated.v1',
       );
-    });
+    };
+    if (transactionClient) await apply(transactionClient); else await this.db.transaction(apply);
   }
 
   async listCertificates(
@@ -1107,8 +1113,8 @@ export class DeviceIdentityStore {
     subjectId: string;
     actorId: string;
     reason: string;
-  }): Promise<JsonRecord> {
-    return this.db.transaction(async (client) => {
+  }, transactionClient?: PoolClient): Promise<JsonRecord> {
+    const apply = async (client: PoolClient) => {
       const revoked = await this.revokeActiveWithin(client, input);
       if (!revoked) throw new NotFoundException('active certificate not found');
       await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
@@ -1118,7 +1124,8 @@ export class DeviceIdentityStore {
         'device_identity.certificate_revoked.v1',
       );
       return revoked;
-    });
+    };
+    return transactionClient ? apply(transactionClient) : this.db.transaction(apply);
   }
 
   private async insertCertificateWith(

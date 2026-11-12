@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
+import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
+import type {Connection} from 'mongoose';
+import {GenericObservationAuthorizationFence} from './domain/generic-observation-authorization-fence.service';
+import {GenericObservationAuthorizationController} from './domain/generic-observation-authorization.controller';
+import {GenericObservationGrantClient} from './clients/generic-observation-grant.client';
 import { MongoModule } from './config/mongo.module';
 import { IamController } from './iam.controller';
 import { IamService } from './domain/iam.service';
@@ -68,8 +72,10 @@ import { TenantPurgeService } from './domain/tenant-purge.service';
       },
     ]),
   ],
-  controllers: [IamController, IamHealthController],
+  controllers: [IamController, IamHealthController, GenericObservationAuthorizationController],
   providers: [
+    GenericObservationGrantClient,
+    {provide:GenericObservationAuthorizationFence,useFactory:(connection:Connection,client:GenericObservationGrantClient)=>new GenericObservationAuthorizationFence(connection,client),inject:[getConnectionToken(),GenericObservationGrantClient]},
     IamService,
     SessionRevocationsService,
     LiveReaderSecurityOutboxService,

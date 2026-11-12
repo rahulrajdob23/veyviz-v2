@@ -1168,3 +1168,19 @@ test('a CSR that arrives with a BOM and escaped newlines is normalised, not reje
   const plain = await service.issue('tenant-a', 'device', 'device-77', normalised);
   assert.equal(plain.csrFingerprint, issued.csrFingerprint);
 });
+
+
+test('existing public CA read neither creates an authority nor exposes its key', async () => {
+  const {store, calls}=fakeStore();
+  const service=new CertificateAuthorityService(store);
+  await assert.rejects(service.existingPublicBundle('tenant-a','service_client'), /certificate_authority_unavailable/);
+  assert.equal(calls.put.length,0);
+  const issued=await service.bundle('tenant-a','service_client');
+  assert.equal(calls.put.length,1);
+  const publicOnly=await service.existingPublicBundle('tenant-a','service_client');
+  assert.equal(calls.put.length,1);
+  assert.equal(publicOnly.tenantId,'tenant-a');
+  assert.equal(publicOnly.caCertificateFingerprint,issued.caCertificateFingerprint);
+  assert.equal(publicOnly.revision,issued.caCertificateFingerprint);
+  assert.deepEqual(Object.keys(publicOnly).sort(),['caCertificateFingerprint','caCertificatePem','issuer','purpose','revision','tenantId','version'].sort());
+});

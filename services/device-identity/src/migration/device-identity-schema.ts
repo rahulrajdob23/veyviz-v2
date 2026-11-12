@@ -15,6 +15,9 @@ export const DEVICE_IDENTITY_SCHEMA_TABLES = [
   'device_identity_measurement_work',
   'device_identity_measurement_plan_commands',
   'device_identity_measurement_plan_control',
+  'device_identity_observation_grant_guards',
+  'device_identity_observation_grant_cohorts',
+  'device_identity_observation_grant_commands',
 ] as const;
 
 export interface DeviceIdentitySchemaExecutor {
@@ -35,7 +38,7 @@ export async function applyDeviceIdentitySchema(
   await executor.query(normalized);
   return {
     status: 'applied_and_verified' as const,
-    migration: '004_measurement_plan_control',
+    migration: '005_generic_observation_grants',
     tableCount: DEVICE_IDENTITY_SCHEMA_TABLES.length,
   };
 }

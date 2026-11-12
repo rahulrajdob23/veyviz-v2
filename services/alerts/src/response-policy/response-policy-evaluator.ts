@@ -1,4 +1,5 @@
 import { CaseState, CoverageProofV1, PolicyCoverageProof, ExternalHistoricalCoverageProof, PolicyFact, LedgerEffectiveRootsProof, LedgerEffectiveRootsProofSchema, PredicateTransitionProof, Reason, ResponsePolicyV1, locationKey, policyHash, ref } from './response-policy.contract';
+import type {ResponseV2SimulatedGrantRef} from './response-policy.contract';
 import type {ResponseConditionNodeV2,ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
 
 // Internal owner-supplied evidence only. These shapes do not authorize a sender or UI to assert proof.
@@ -14,11 +15,11 @@ export type ResponseV2OwnerFact = {
 export type ResponseV2Completeness = {
   selectorId: string; sourceId: string; registryId: string; scopeHash: string; sourceContract: string; sourceRevision: string; epoch: string; checkpointId: string; proofRef: string;
   entityKey?:string; caseCorrelationKey?:string;
-  gapFree: true; clockErrorMs: number;
+  gapFree: true; clockErrorMs: number; origin?:'simulated'; observedNowLowerAt?:number; simulatedGrantRef?:ResponseV2SimulatedGrantRef;
   lower: number; upper: number; lowerInclusive: boolean; upperInclusive: boolean; watermark: number;
 };
 export type ResponseV2OrderProof = { beforeOccurrenceId: string; afterOccurrenceId: string; producerId:string; proofRef: string };
-export type ResponseV2Witness = {path:string;nodePaths:string[];factIds:string[];factHashes:string[]} &
+export type ResponseV2Witness = {path:string;nodePaths:string[];factIds:string[];factHashes:string[];coverageOrigin?:'simulated';simulatedGrantRefs?:ResponseV2SimulatedGrantRef[]} &
   ({start:ResponseV2TimeBounds;completion:ResponseV2TimeBounds;timeKind?:never;decisionAt?:never}|
    {start:null;completion:null;timeKind:'unknown';decisionAt:number});
 export type ResponseV2Progress = {
@@ -444,13 +445,13 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
   const progress:ResponseV2Progress=prior??{version:2,policyRevision:policy.revision,policyHash:context.policyHash,acceptedFacts:[],contestedStages:[],committedStages:{},absenceDeadlines:[]};
   progress.contestedStages=[...contested].sort();
   progress.acceptedFacts=[...byId.values()].map(f=>({id:f.id,payloadHash:f.payloadHash})).sort((a,b)=>a.id.localeCompare(b.id));
-  type Option={facts:ResponseV2OwnerFact[];nodePaths:string[];absences:string[];start:ResponseV2TimeBounds|null;completion:ResponseV2TimeBounds|null;path:string};
+  type Option={facts:ResponseV2OwnerFact[];nodePaths:string[];absences:string[];simulatedCoverage:boolean;simulatedGrantRefs:ResponseV2SimulatedGrantRef[];start:ResponseV2TimeBounds|null;completion:ResponseV2TimeBounds|null;path:string};
   let searches=0,exhausted=false,progressInvalid=false,unknown='source_unknown',absenceAttempts=0,absencePrevented=0;const due:number[]=[];
   let currentStageId='';
   const spend=()=>{if(++searches>256){exhausted=true;unknown='bounded_evidence_search_exhausted';return false;}return true;};
   const add=(a:number,b:number)=>{const n=a+b;return Number.isSafeInteger(n)&&n>=0?n:null;};
-  const point=(f:ResponseV2OwnerFact,path:string):Option=>({facts:[f],nodePaths:[path],absences:[],start:f.onset,completion:f.onset,path});
-  const combine=(parts:Option[],path:string):Option=>({facts:parts.flatMap(p=>p.facts),nodePaths:parts.flatMap(p=>p.nodePaths),absences:parts.flatMap(p=>p.absences),path,
+  const point=(f:ResponseV2OwnerFact,path:string):Option=>({facts:[f],nodePaths:[path],absences:[],simulatedCoverage:false,simulatedGrantRefs:[],start:f.onset,completion:f.onset,path});
+  const combine=(parts:Option[],path:string):Option=>({facts:parts.flatMap(p=>p.facts),nodePaths:parts.flatMap(p=>p.nodePaths),absences:parts.flatMap(p=>p.absences),simulatedCoverage:parts.some(p=>p.simulatedCoverage),simulatedGrantRefs:parts.flatMap(p=>p.simulatedGrantRefs),path,
     start:parts.some(p=>!p.start)?null:{lower:Math.min(...parts.map(p=>p.start!.lower)),upper:Math.min(...parts.map(p=>p.start!.upper))},
     completion:parts.some(p=>!p.completion)?null:{lower:Math.max(...parts.map(p=>p.completion!.lower)),upper:Math.max(...parts.map(p=>p.completion!.upper))}});
   const compatible=(parts:Option[])=>{
@@ -493,10 +494,12 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
       if(now<at){due.push(at);unknown='absence_pending';return [];}
       const source=policy.selectors.find(selector=>selector.id===node.missingSelectorId);
       const proofs=context.completeness.filter(p=>p.selectorId===node.missingSelectorId&&p.sourceId===source?.sourceId&&p.scopeHash===context.locationHash&&
-        p.entityKey===f.entityKey&&p.caseCorrelationKey===f.caseCorrelationKey&&p.epoch&&p.watermark<=now&&p.clockErrorMs<=policy.maxClockErrorMs&&p.sourceRevision===context.sourceRevisions[node.missingSelectorId]);
-      const complete=source?.registryIds.every(registryId=>{const groups=new Map<string,ResponseV2Completeness[]>();for(const p of proofs.filter(proof=>proof.registryId===registryId)){const key=policyHash([p.sourceContract,p.sourceRevision,p.epoch]);groups.set(key,[...(groups.get(key)??[]),p]);}return [...groups.values()].some(group=>v2CompleteInterval(group,f.onset!.lower,upper));});
+        p.entityKey===f.entityKey&&p.caseCorrelationKey===f.caseCorrelationKey&&p.epoch&&p.watermark<=now&&p.clockErrorMs<=policy.maxClockErrorMs&&
+        (p.origin!=='simulated'||Number.isSafeInteger(p.observedNowLowerAt)&&p.observedNowLowerAt!>=at)&&p.sourceRevision===context.sourceRevisions[node.missingSelectorId]);
+      let simulatedCoverage=option.simulatedCoverage;const simulatedGrantRefs=[...option.simulatedGrantRefs];
+      const complete=source?.registryIds.every(registryId=>{const groups=new Map<string,ResponseV2Completeness[]>();for(const p of proofs.filter(proof=>proof.registryId===registryId)){if(p.origin==='simulated'&&(!p.simulatedGrantRef||p.simulatedGrantRef.tenantId!==context.tenantId||p.simulatedGrantRef.registryId!==registryId||p.simulatedGrantRef.checkpointDigest!==p.proofRef))continue;const key=policyHash([p.sourceContract,p.sourceRevision,p.epoch,p.origin??null]);groups.set(key,[...(groups.get(key)??[]),p]);}const matched=[...groups.values()].find(group=>v2CompleteInterval(group,f.onset!.lower,upper));if(matched?.some(proof=>proof.origin==='simulated')){simulatedCoverage=true;for(const proof of matched)if(proof.simulatedGrantRef)simulatedGrantRefs.push(proof.simulatedGrantRef);}return !!matched;});
       if(!complete){if(Number.isSafeInteger(context.nextEvidenceRetryAt)&&context.nextEvidenceRetryAt!>now)due.push(context.nextEvidenceRetryAt!);unknown='negative_completeness_unavailable';return [];}
-      return [{...option,absences:[policyHash([path,f.id,f.payloadHash])],completion:{lower,upper}}];
+      return [{...option,simulatedCoverage,simulatedGrantRefs,absences:[policyHash([path,f.id,f.payloadHash])],completion:{lower,upper}}];
     });
     if(node.kind==='overlapping_states'){
       const choices=node.selectorIds.map((id,i)=>factOptions(id,`${path}.${i}`).filter(p=>p.facts[0].kind==='state'));
@@ -569,9 +572,13 @@ function evaluateResponsePolicyV2(policy:ResponsePolicyV2,original:ResponseV2Cas
       reasons.push({stageId:stage.id,state:prevented?'not_matched':'unknown',code:prevented?'absence_prevented':unknown,factIds:[]});continue;}
     const chosen=choices[0],witnessFactIds=chosen.facts.map(f=>f.id),factIds=dedupeIds(witnessFactIds),factHashes=chosen.facts.map(f=>f.payloadHash);
     if(factHashes.some(hash=>!context.retainedFactHashes.has(hash))){reasons.push({stageId:stage.id,state:'unknown',code:'evidence_unavailable',factIds:[]});continue;}
+    const simulatedCoverage=chosen.simulatedCoverage||stage.requires.some(id=>progress.committedStages[id]?.coverageOrigin==='simulated');
+    const inherited=stage.requires.flatMap(id=>progress.committedStages[id]?.simulatedGrantRefs??[]);
+    const refs=[...new Map([...inherited,...chosen.simulatedGrantRefs].map(item=>[policyHash(item),item])).entries()].sort(([a],[b])=>a.localeCompare(b)).map(([,item])=>item);
+    if(simulatedCoverage&&(!refs.length||refs.length>256)){reasons.push({stageId:stage.id,state:'unknown',code:'negative_completeness_unavailable',factIds:[]});continue;}
     due.splice(dueStart);
     progress.absenceDeadlines=progress.absenceDeadlines.filter(d=>d.stageId!==stage.id||d.finalized||chosen.absences.includes(policyHash([d.path,d.triggerId,d.triggerHash])));
-    const witness={path:chosen.path,nodePaths:chosen.nodePaths,factIds:witnessFactIds,factHashes};
+    const witness={path:chosen.path,nodePaths:chosen.nodePaths,factIds:witnessFactIds,factHashes,...(simulatedCoverage?{coverageOrigin:'simulated' as const,simulatedGrantRefs:refs}:{})};
     progress.committedStages[stage.id]=chosen.start&&chosen.completion?{...witness,start:chosen.start,completion:chosen.completion}:
       {...witness,start:null,completion:null,timeKind:'unknown',decisionAt:now};
     for(const deadline of progress.absenceDeadlines)if(chosen.absences.includes(policyHash([deadline.path,deadline.triggerId,deadline.triggerHash])))deadline.finalized=true;

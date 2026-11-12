@@ -1,3 +1,5 @@
+import {GenericTimerOriginSchema} from '../../response-policy/response-policy-v2-generic-timer-origin';
+import {GenericObservationGrantProjection} from '../../response-policy/response-policy-v2-generic-grant-projection';
 import type {ClientSession,Connection,Model} from 'mongoose';
 import {RESPONSE_POLICY_MODEL,type ResponsePolicyRecord} from '../../response-policy/response-policy.store';
 import {ruleEpisodeHash} from '../../dto/rule-episode.dto';
@@ -38,10 +40,19 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
   }
   async hasGenericOrigin(trigger:Trigger,refs:ActionableReference[]){
     const actions=refs.filter(ref=>ref.kind==='i3_actionable');if(actions.length!==1)return false;const ref=actions[0];if(ref.kind!=='i3_actionable'||ref.tenantId!==trigger.tenantId)return false;
-    const row=await this.records.findOne({tenantId:trigger.tenantId,policyId:ref.policyId,kind:'i3.generic-actionable-origin',key:ref.id}).readConcern('majority').lean().exec();
+    const kind=trigger.kind==='scheduled_transition'?'i3.generic-timer-actionable-origin':'i3.generic-actionable-origin';
+    const row=await this.records.findOne({tenantId:trigger.tenantId,policyId:ref.policyId,kind,key:ref.id}).readConcern('majority').lean().exec();
+    if(trigger.kind==='scheduled_transition'){const origin=GenericTimerOriginSchema.safeParse(row?.data);return origin.success&&origin.data.transitionId===trigger.transitionId&&origin.data.transitionId===trigger.causalActionId&&origin.data.actionableHash===ref.hash;}
     return row?.data?.causalActionId===trigger.causalActionId&&row.data.actionableHash===ref.hash;
   }
-  assertTriggerInSession(tx:NotificationTransaction,fact:OwnerActionableFact,trigger:Trigger){return this.source.assertTriggerInSession(tx,fact,trigger);}
+  async assertTriggerInSession(tx:NotificationTransaction,fact:OwnerActionableFact,trigger:Trigger){
+    if(trigger.kind!=='scheduled_transition')return this.source.assertTriggerInSession(tx,fact,trigger);
+    const action=ActionableFactSchema.safeParse(fact);if(!action.success||action.data.tenantId!==trigger.tenantId||trigger.registryIds.length!==1||action.data.registryIds.length!==1||action.data.registryIds[0]!==trigger.registryIds[0])return false;
+    const row=await this.records.findOne({tenantId:action.data.tenantId,policyId:action.data.policyId,kind:'i3.generic-timer-actionable-origin',key:action.data.id}).session(tx.session).lean().exec();
+    const origin=GenericTimerOriginSchema.safeParse(row?.data);
+    if(!origin.success||origin.data.transitionId!==trigger.transitionId||origin.data.transitionId!==trigger.causalActionId||origin.data.actionableHash!==policyHash(action.data)||origin.data.policyId!==action.data.policyId||origin.data.caseId!==action.data.caseId||origin.data.stageId!==action.data.stageId)return false;
+    try{const grant=new GenericObservationGrantProjection(this.connection);for(const item of origin.data.simulatedGrantRefs){if(item.registryId!==trigger.registryIds[0])return false;await grant.useInSession(tx.session,item);}return true;}catch{return false;}
+  }
   async current(raw:Trigger,references:ActionableReference[],now:number){
     const parsed=TriggerSchema.safeParse(raw);if(!parsed.success)return null;
     try{return await this.store.transaction(parsed.data.tenantId,`notification-occurrence:${ruleEpisodeHash([parsed.data.tenantId,parsed.data.causalActionId])}`,
@@ -57,6 +68,7 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
     }catch{return false;}
   }
   private async reconstruct(tx:NotificationTransaction,trigger:Trigger,refs:ActionableReference[],now:number,seal:boolean){
+    if(trigger.kind==='scheduled_transition')return this.reconstructGenericTimer(tx,trigger,refs,now,seal);
     if(trigger.kind!=='source_event'||trigger.registryIds.length!==1||refs.length<1||refs.length>3)return null;
     if(refs.some(ref=>ref.kind==='i3_actionable'))return this.reconstructGeneric(tx,trigger,refs,now,seal);
     const scope={tenantId:trigger.tenantId,policyId:sourceControlPolicyId(trigger.tenantId)};
@@ -91,6 +103,26 @@ export class MongoSourceOnlyCut implements CausalReasonCutOwner,LocalNotificatio
       reasonCut:{ownerRef,version:1,through:receipt.data.sourceRevision,expectedCount:reasons.length,reasonDigest:identity.reasonDigest},reasons});
   }
 
+  /** Timer effects retain the exact selected checkpoint generations; no new SOURCE event is synthesized. */
+  private async reconstructGenericTimer(tx:NotificationTransaction,trigger:Trigger,refs:ActionableReference[],now:number,seal:boolean){
+    if(trigger.kind!=='scheduled_transition'||trigger.registryIds.length!==1||refs.length!==1||refs[0].kind!=='i3_actionable')return null;
+    const ref=refs[0];if(ref.tenantId!==trigger.tenantId)return null;
+    const scope={tenantId:trigger.tenantId,policyId:ref.policyId},actionRow=await this.records.findOne({...scope,kind:'actionable',key:ref.id}).session(tx.session).lean().exec();
+    const action=ActionableFactSchema.safeParse(actionRow?.data),originRow=await this.records.findOne({...scope,kind:'i3.generic-timer-actionable-origin',key:ref.id}).session(tx.session).lean().exec(),origin=GenericTimerOriginSchema.safeParse(originRow?.data);
+    if(!action.success||!origin.success||policyHash(action.data)!==ref.hash||origin.data.actionableHash!==ref.hash||origin.data.actionableId!==ref.id||
+      origin.data.tenantId!==trigger.tenantId||origin.data.policyId!==ref.policyId||origin.data.transitionId!==trigger.transitionId||origin.data.transitionId!==trigger.causalActionId||
+      action.data.registryIds.length!==1||action.data.registryIds[0]!==trigger.registryIds[0]||!this.genericCurrent||!await this.genericCurrent(tx.session,trigger.tenantId,ref.policyId,ref.id))return null;
+    const head=await this.records.findOne({...scope,kind:'head',key:'head'}).session(tx.session).lean().exec(),state=await this.records.findOne({...scope,kind:'case',key:origin.data.caseId}).session(tx.session).lean().exec(),revision=await this.records.findOne({...scope,kind:'revision',key:String(origin.data.policyRevision)}).session(tx.session).lean().exec();
+    const policy=ResponsePolicyV2Schema.safeParse(revision?.data),current=state?.data as CaseState|undefined,policyHead=head?.data as Head|undefined;
+    if(!policy.success||!isV2GenericInitialEffects(this.genericEffectsCapability(),this.connection,this)||policyHash(policy.data)!==origin.data.policyHash||!policyHead?.enabled||origin.data.policyRevision<=policyWithdrawalCutoff(policyHead)||!current||
+      policyHash(current)!==origin.data.caseHash||current.status!=='active'||current.revision!==origin.data.policyRevision||policy.data.location.kind!=='camera'||policy.data.location.id!==trigger.registryIds[0])return null;
+    try{await new GenericCameraScopeProjection(this.connection).usePolicyInSession(tx.session,trigger.tenantId,policy.data.location.id,policy.data.location.siteId,policy.data.location.revision);
+      const grant=new GenericObservationGrantProjection(this.connection);for(const item of origin.data.simulatedGrantRefs){if(item.registryId!==trigger.registryIds[0])return null;await grant.useInSession(tx.session,item);}}catch{return null;}
+    const reasons=[{id:action.data.id,actionable:action.data}],identity={version:1,tenantId:trigger.tenantId,causalActionId:trigger.causalActionId,originHash:origin.data.digest,reasonDigest:reasonDigest(reasons)};
+    if(seal)await tx.append(GENERIC_SOURCE_CUT_KIND,'original',identity);else if(policyHash(await tx.get(GENERIC_SOURCE_CUT_KIND,'original'))!==policyHash(identity))return null;
+    const ownerRef=`i3-generic-source-cut:${policyHash(identity)}`;
+    return ClosedOccurrenceSchema.parse({version:1,trigger,authorityRef:ownerRef,validUntil:now+5000,reasonCut:{ownerRef,version:1,through:origin.data.timer.generation,expectedCount:1,reasonDigest:identity.reasonDigest},reasons});
+  }
   /** One generic point policy only; all other candidate or case combinations stay held. */
   private async reconstructGeneric(tx:NotificationTransaction,trigger:Trigger,refs:ActionableReference[],now:number,seal:boolean){
     const sourceRefs=refs.filter(ref=>ref.kind==='source_actionable'),actions=refs.filter(ref=>ref.kind==='i3_actionable');

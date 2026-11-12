@@ -1,3 +1,8 @@
+import {GenericObservationReceiver} from '../response-policy/generic-observation-receiver';
+import {GenericObservationSignatureOwner} from '../response-policy/generic-observation-signature.owner';
+import {GenericObservationIngestController} from '../response-policy/generic-observation-ingest.controller';
+import {GenericObservationGrantController} from '../response-policy/generic-observation-grant.controller';
+import {GenericObservationGrantProjection} from '../response-policy/response-policy-v2-generic-grant-projection';
 import { AlertMediaUploadGrantService } from '../uploads/alert-media-upload-grant.service';
 import { AlertsRecordingCatalogController } from '../domains/recording-catalog/recording-catalog.controller';
 import { AlertsRecordingCatalogService } from '../domains/recording-catalog/recording-catalog.service';
@@ -91,6 +96,8 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     GenericLedgerOpeningController,
     GenericLedgerFactController,
     GenericCameraAuthorityController,
+    GenericObservationGrantController,
+    GenericObservationIngestController,
     AlertsRecordingCatalogController,
     AlertsMeasurementProjectionController,
     CountReaderReleaseController,
@@ -108,6 +115,9 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    {provide:GenericObservationReceiver,inject:[NotificationRuntime],useFactory:(runtime:NotificationRuntime)=>runtime.genericObservationReceiver()??null},
+    {provide:GenericObservationSignatureOwner,inject:[NotificationRuntime],useFactory:(runtime:NotificationRuntime)=>runtime.genericObservationSignature()??null},
+    {provide:GenericObservationGrantProjection,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new GenericObservationGrantProjection(connection)},
     {provide:ResponsePolicyGenericTaskClosureOwner,inject:[getConnectionToken()],
       useFactory:(connection:Connection)=>new ResponsePolicyGenericTaskClosureOwner(connection)},
     {provide:ResponsePolicyGenericLedgerFactOwner,inject:[getConnectionToken(),AlertsWorkspaceStore,AlertsIncidentJournalService,ResponsePolicyV2GenericLedgerOpening],

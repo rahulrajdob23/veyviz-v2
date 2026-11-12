@@ -161,6 +161,18 @@ describe('V2 owner-evidence evaluation',()=>{
     expect(evaluateResponsePolicy(p,pending.state,deadline+1000,{...ctx,completeness:[proof]}).decisions).toHaveLength(1);
     expect(evaluateResponsePolicy(p,pending.state,deadline+1000,ctx).reasons[0].code).toBe('negative_completeness_unavailable');
   });
+  it('retains simulated origin only on a witness that actually consumes simulated coverage',()=>{
+    const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:{kind:'within',durationMs:2000}}),a=fact(p,'a1','a',t),ctx=context(p,[a]);
+    const proof={selectorId:'b',sourceId:p.selectors[1].sourceId,registryId:'camera-a',scopeHash:ctx.locationHash,sourceContract:'sim-contract',sourceRevision:'a'.repeat(64),epoch:'epoch',checkpointId:'checkpoint',proofRef:'c'.repeat(64),gapFree:true as const,origin:'simulated' as const,observedNowLowerAt:t+3000,simulatedGrantRef:{tenantId:p.tenantId,registryId:'camera-a',clientId:'client-a',iamGeneration:1,deviceGeneration:2,checkpointDigest:'c'.repeat(64)},clockErrorMs:0,lower:t,upper:t+2000,lowerInclusive:true,upperInclusive:true,watermark:t+2000};
+    expect(evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[{...proof,observedNowLowerAt:t+2999}]}).decisions).toHaveLength(0);
+    const result=evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[proof]});
+    expect(result.decisions).toHaveLength(1);expect(result.state.v2?.committedStages.medium.coverageOrigin).toBe('simulated');
+    expect(result.state.v2?.committedStages.medium.simulatedGrantRefs).toEqual([proof.simulatedGrantRef]);
+    expect(evaluateResponsePolicy(p,state(p),t+3000,{...ctx,completeness:[{...proof,simulatedGrantRef:{...proof.simulatedGrantRef,tenantId:'foreign'}}]}).decisions).toHaveLength(0);
+    const replay=evaluateResponsePolicy(p,result.state,t+3001,{...ctx,completeness:[]});expect(replay.state.v2?.committedStages.medium.coverageOrigin).toBe('simulated');
+    const direct=makePolicy(occurrence('a')),directFact=fact(direct,'a1','a',t),other=evaluateResponsePolicy(direct,state(direct),t+3000,{...context(direct,[directFact]),completeness:[proof]});
+    expect(other.state.v2?.committedStages.medium.coverageOrigin).toBeUndefined();
+  });
   it('never finalizes an unrestricted absence and fails closed on capacity',()=>{
     const p=makePolicy({kind:'absence',triggerSelectorId:'a',missingSelectorId:'b',timing:unrestricted}),facts=[fact(p,'a1','a',t)],ctx=context(p,facts);
     expect(evaluateResponsePolicy(p,state(p),t+999_999,ctx).reasons[0].code).toBe('absence_deadline_unrestricted');

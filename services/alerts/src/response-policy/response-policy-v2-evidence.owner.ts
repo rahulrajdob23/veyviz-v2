@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import type {Connection} from 'mongoose';
 import {ResponsePolicyV2Schema,type ResponsePolicyV2} from '@veyviz/contracts/dist/response-policy-v2';
-import {policyHash,ref,locationKey,policyWithdrawalCutoff,type CaseState,type Head,type PolicyTransaction} from './response-policy.contract';
+import {policyHash,ref,locationKey,policyWithdrawalCutoff,ResponseV2SimulatedGrantRefSchema,type CaseState,type Head,type PolicyTransaction} from './response-policy.contract';
 import {validateV2CaseProgress} from './response-policy.store';
 import type {ResponseV2OwnerContext} from './response-policy-evaluator';
 
@@ -13,12 +13,12 @@ const factSchema=z.object({id:ref,payloadHash:hash,selectorId:ref,occurrenceId:r
   entityKey:ref.optional(),caseCorrelationKey:ref.optional(),producerId:ref.optional(),onset:bounds.nullable(),kind:z.enum(['point','state']),
   stateCoverage:z.object({through:time,throughInclusive:z.boolean(),proofRef:ref}).strict().optional()}).strict();
 const completenessSchema=z.object({selectorId:ref,sourceId:ref,registryId:ref,scopeHash:hash,sourceContract:ref,sourceRevision:ref,
-  epoch:ref,checkpointId:ref,proofRef:ref,entityKey:ref.optional(),caseCorrelationKey:ref.optional(),gapFree:z.literal(true),clockErrorMs:time,
-  lower:time,upper:time,lowerInclusive:z.boolean(),upperInclusive:z.boolean(),watermark:time}).strict().refine(value=>value.lower<=value.upper);
+  epoch:ref,checkpointId:ref,proofRef:ref,entityKey:ref.optional(),caseCorrelationKey:ref.optional(),gapFree:z.literal(true),clockErrorMs:time,origin:z.literal('simulated').optional(),observedNowLowerAt:time.optional(),simulatedGrantRef:ResponseV2SimulatedGrantRefSchema.optional(),
+  lower:time,upper:time,lowerInclusive:z.boolean(),upperInclusive:z.boolean(),watermark:time}).strict().refine(value=>value.lower<=value.upper&&(value.origin!=='simulated'?!value.simulatedGrantRef:value.observedNowLowerAt!==undefined&&!!value.simulatedGrantRef&&value.simulatedGrantRef.registryId===value.registryId&&value.simulatedGrantRef.checkpointDigest===value.proofRef));
 const contextSchema=z.object({tenantId:ref,policyId:ref,policyRevision:z.number().int().positive().safe(),policyHash:hash,locationHash:hash,
   sourceRevisions:z.record(ref),facts:z.array(factSchema).max(256),completeness:z.array(completenessSchema).max(256),
   orderProofs:z.array(z.object({beforeOccurrenceId:ref,afterOccurrenceId:ref,producerId:ref,proofRef:ref}).strict()).max(256),
-  retainedFactHashes:z.set(hash).max(256),nextEvidenceRetryAt:time.optional()}).strict();
+  retainedFactHashes:z.set(hash).max(256),nextEvidenceRetryAt:time.optional()}).strict().refine(value=>value.completeness.every(proof=>!proof.simulatedGrantRef||proof.simulatedGrantRef.tenantId===value.tenantId));
 const common=z.object({policy:ResponsePolicyV2Schema,caseId:ref,caseVersion:time,caseHash:hash});
 const requestSchema=z.union([
   common.extend({operation:z.literal('event'),eventRef:ref}).strict(),

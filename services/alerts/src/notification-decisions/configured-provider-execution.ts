@@ -1,3 +1,5 @@
+import {GenericTimerOriginSchema} from '../response-policy/response-policy-v2-generic-timer-origin';
+import {GenericObservationGrantProjection} from '../response-policy/response-policy-v2-generic-grant-projection';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {Types,type ClientSession,type Connection,type Model} from 'mongoose';
@@ -155,6 +157,7 @@ export class ConfiguredProviderExecution{
       const book=await this.routing.readVersioned(cap.binding.tenantId),item=book?.recipients.find(item=>item.id===decision.recipientKey&&item.channel===decision.channel);
       if(!item||item.i4Binding?.consent!=='opted_in'||item.i4Binding.principalId!==decision.recipient.recipientRef||
         hashDeliveryRecipient(item.channel==='whatsapp'?item.contact.replace(/^whatsapp:/i,'').replace(/^\+/,''):item.contact)!==actual.job.recipientHash)throw unavailable();
+      if(cap.operation.simulatedGrantRefs){const grant=new GenericObservationGrantProjection(this.connection);for(const item of cap.operation.simulatedGrantRefs){if(item.tenantId!==cap.binding.tenantId||!cap.operation.registryIds.includes(item.registryId))throw unavailable();await grant.useInSession(session,item);}}
       const marker={version:1,operationId:cap.operation.operationId,inputHash:cap.operation.inputHash,claimToken:cap.binding.claimToken,state:'executing'};
       const changed=await this.jobs.updateOne({_id:actual.job._id,tenantId:cap.binding.tenantId,status:'sending',claimToken:cap.binding.claimToken,payload:{$eq:actual.job.payload},
         i4Execution:actual.job.i4Execution===undefined?{$exists:false}:{$eq:actual.job.i4Execution}},{$set:{i4Execution:marker}},{session}).exec();
@@ -266,7 +269,11 @@ export class ConfiguredProviderExecution{
       if(!recipient||cutHash(current.cut)!==decision.cutHash||ruleEpisodeHash(intentPayload(current.cut,eligibleReasons(current.cut,recipient,Date.now())))!==decision.payloadHash||
         ruleEpisodeHash([recipient.tenantId,recipient.recipientKey,recipient.recipientRef,recipient.channel,recipient.revision])!==ruleEpisodeHash([decision.tenantId,decision.recipientKey,decision.recipient.recipientRef,decision.channel,decision.recipient.revision]))throw unavailable();
       const binding=this.identity(job,decision),operationId=`generic-provider:${randomUUID()}`,registryIds=[...new Set(decision.payload.registryIds)].sort();
-      const base={version:2 as const,kind:'generic_provider' as const,tenantId:job.tenantId,operationId,cutHash:cutHash(current.cut),registryIds};
+      let simulatedGrantRefs:ReturnType<typeof GenericTimerOriginSchema.parse>['simulatedGrantRefs']|undefined;
+      if(current.cut.trigger.kind==='scheduled_transition'){const selected=eligibleReasons(current.cut,recipient,Date.now()).filter(reason=>'actionable' in reason);if(selected.length!==1||!('actionable' in selected[0]))throw unavailable();
+        const action=selected[0].actionable,row=await this.rows.findOne({tenantId:job.tenantId,policyId:action.policyId,kind:'i3.generic-timer-actionable-origin',key:action.id}).readConcern('majority').lean().exec(),origin=GenericTimerOriginSchema.safeParse(row?.data);
+        if(!origin.success||origin.data.transitionId!==current.cut.trigger.transitionId||origin.data.actionableHash!==ruleEpisodeHash(action))throw unavailable();simulatedGrantRefs=origin.data.simulatedGrantRefs;}
+      const base={version:2 as const,kind:'generic_provider' as const,tenantId:job.tenantId,operationId,cutHash:cutHash(current.cut),registryIds,...(simulatedGrantRefs?{simulatedGrantRefs}:{})};
       return {operation:GenericProviderOperationSchema.parse({...base,inputHash:genericProviderOperationHash(base,binding)}),binding,current,recipient,used:false,began:false,returned:false,physicalInvoked:false};
     }catch(error){this.current.releaseGenericProviderCurrent(current.token);throw error;}
   }
@@ -280,6 +287,7 @@ export class ConfiguredProviderExecution{
       const book=await this.routing.readVersioned(cap.binding.tenantId),item=book?.recipients.find(item=>item.id===decision.recipientKey&&item.channel===decision.channel);
       if(!item||item.i4Binding?.consent!=='opted_in'||item.i4Binding.principalId!==decision.recipient.recipientRef||
         hashDeliveryRecipient(item.channel==='whatsapp'?item.contact.replace(/^whatsapp:/i,'').replace(/^\+/,''):item.contact)!==actual.job.recipientHash)throw unavailable();
+      if(cap.operation.simulatedGrantRefs){const grant=new GenericObservationGrantProjection(this.connection);for(const item of cap.operation.simulatedGrantRefs){if(item.tenantId!==cap.binding.tenantId||!cap.operation.registryIds.includes(item.registryId))throw unavailable();await grant.useInSession(session,item);}}
       const marker={version:1,operationId:cap.operation.operationId,inputHash:cap.operation.inputHash,claimToken:cap.binding.claimToken,state:'executing'};
       const changed=await this.jobs.updateOne({_id:actual.job._id,tenantId:cap.binding.tenantId,status:'sending',claimToken:cap.binding.claimToken,payload:{$eq:actual.job.payload},
         i4Execution:actual.job.i4Execution===undefined?{$exists:false}:{$eq:actual.job.i4Execution}},{$set:{i4Execution:marker}},{session}).exec();

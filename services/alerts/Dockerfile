@@ -1,4 +1,9 @@
 # syntax=docker/dockerfile:1.7
+FROM node@sha256:0e5f906573693feaa1e21057ebdcfdb5bd5021f050b2dc7c9deceb629c7da2a8 AS capture-clock
+WORKDIR /clock
+COPY services/analytics/src/native/capture-clock-sample.c ./
+RUN cc -std=c11 -O2 -Wall -Wextra -Werror -static capture-clock-sample.c -o capture-clock-sample
+
 FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -32,6 +37,7 @@ RUN apk add --no-cache \
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
+COPY --from=capture-clock --chmod=0555 /clock/capture-clock-sample /app/bin/capture-clock-sample
 RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
   sh /strip-package-managers.sh
 USER node
