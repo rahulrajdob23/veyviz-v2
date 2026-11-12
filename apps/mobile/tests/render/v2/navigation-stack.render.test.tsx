@@ -93,7 +93,18 @@ describe('Root native notification authority', () => {
     const onReady = jest.fn();
     const onStateChange = jest.fn();
     const view = render(<RootNavigator {...tapAccess} controller={tapController()} navigationRef={navigationRef} onReady={onReady} onStateChange={onStateChange} />);
-    await waitFor(() => expect(navigationRef.current?.isReady()).toBe(true));
+    try {
+      await waitFor(() => expect(navigationRef.current?.isReady()).toBe(true));
+    } catch (error) {
+      // Synthetic fixture only: retain the mounted state at the original failure.
+      console.error('notification-navigation-readiness', JSON.stringify({
+        refPresent: navigationRef.current != null,
+        ready: navigationRef.current?.isReady() ?? null,
+        onReadyCalls: onReady.mock.calls.length,
+        tree: view.toJSON(),
+      }));
+      throw error;
+    }
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(view.getByTestId('navigation-viewport')).toBeTruthy();
     await act(async () => { view.getByTestId('navigation-viewport').props.onLayout({ nativeEvent: { layout: { height: 640 } } }); });

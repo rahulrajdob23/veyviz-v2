@@ -62,6 +62,7 @@ import { validSiteTimezone } from './home/homeProjection';
 import { useNativePushListeners } from './push/nativePushListeners';
 import { resolveAccess } from './state/accessResolution';
 import { CapabilityProvider } from './state/CapabilityContext';
+import type { CapabilityName } from './state/capability';
 import { ReduceMotionProvider, useModalAnimationType } from './state/ReduceMotionContext';
 import { ServicesProvider, type Services } from './state/ServicesContext';
 import { buildNameMaps } from './state/records';
@@ -108,7 +109,7 @@ function navigationAuthority(session: AuthSession): string | null {
   return JSON.stringify([principal, tenant, sessionId, session.deviceId?.trim() || null]);
 }
 
-const ROUTE_CAPABILITY: Record<string, string | null> = {
+const ROUTE_CAPABILITY: Record<string, CapabilityName | null> = {
   Tabs: null,
   Home: null, PortfolioHome: null, BusinessOverview: 'analytics', SiteOverview: 'analytics',
   AttentionCentre: 'notifications',
