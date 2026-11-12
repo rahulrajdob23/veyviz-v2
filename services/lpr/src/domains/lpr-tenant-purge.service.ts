@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { TenantPurgeResult } from '@veyviz/contracts';
+import { markLprTenantPurged } from './lpr-tenant-fence';
 import type { Model } from 'mongoose';
 import {
   LNPR_EVENT_MODEL,
@@ -62,6 +63,8 @@ export class LprTenantPurgeService {
 
     const deleted: Record<string, number> = {};
     try {
+      // Retained owner-local tombstone commits before any collection deletion.
+      await markLprTenantPurged(this.lnprEvents.db, scope);
       for (const [name, model] of models) {
         const result = await model.deleteMany({ tenantId: scope }).exec();
         deleted[name] = result?.deletedCount ?? 0;

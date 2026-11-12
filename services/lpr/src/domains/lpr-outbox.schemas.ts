@@ -2,7 +2,7 @@ import { Schema } from 'mongoose';
 
 export const LPR_OUTBOX_EVENT_MODEL = 'LprOutboxEvent';
 
-export type LprOutboxEventStatus = 'pending' | 'processing' | 'published' | 'dead';
+export type LprOutboxEventStatus = 'pending' | 'processing' | 'published' | 'dead' | 'unknown';
 
 export type LprOutboxEventDocument = {
   eventId: string;

@@ -1,7 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { LprOutboxService } from './lpr-outbox.service';
+import * as tenantFence from './lpr-tenant-fence';
 
 describe('LprOutboxService', () => {
+  beforeEach(() => { jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, operation) => operation(undefined as never)); });
+  afterEach(() => { jest.restoreAllMocks(); });
   function createService() {
     const created: unknown[] = [];
     const model = {
@@ -102,6 +105,7 @@ describe('LprOutboxService', () => {
         new: true,
         upsert: true,
         setDefaultsOnInsert: true,
+        session: undefined,
       },
     );
     expect(record).toEqual({
@@ -171,8 +175,9 @@ describe('LprOutboxService', () => {
     };
     const exec = jest.fn().mockResolvedValue(event);
     const model = {
+      aggregate: jest.fn(() => ({exec: jest.fn().mockResolvedValue([{_id:'row-1',tenantId:'tenant-a'}])})),
       findOneAndUpdate: jest.fn(() => ({ exec })),
-      updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+      updateOne: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 1 })}),
     };
     const service = new LprOutboxService(model as never);
     const now = new Date('2026-07-11T00:00:00.000Z');
@@ -183,9 +188,9 @@ describe('LprOutboxService', () => {
     expect(model.findOneAndUpdate).toHaveBeenCalledWith(
       {
         eventType: 'lpr.analytics-summary-fact.v1',
+        _id: 'row-1', tenantId: 'tenant-a',
         $or: [
           { status: 'pending', nextAttemptAt: { $lte: now } },
-          { status: 'processing', nextAttemptAt: { $lte: now } },
         ],
       },
       {
@@ -195,7 +200,7 @@ describe('LprOutboxService', () => {
         },
         $inc: { attemptCount: 1 },
       },
-      { new: true, sort: { nextAttemptAt: 1, occurredAt: 1 }, lean: true },
+      { new: true, lean: true, session: undefined },
     );
     expect(model.updateOne).toHaveBeenCalledWith(
       {
@@ -208,12 +213,13 @@ describe('LprOutboxService', () => {
       {
         $set: { status: 'published', publishedAt: now },
         $unset: { lastError: '', nextAttemptAt: '' },
-      },
+      }, { session: undefined },
     );
   });
 
-  it('returns retryable summary delivery failures to pending and terminal failures to dead', async () => {
-    const model = { updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }) };
+  it('holds unconfirmed summary delivery failures as unknown', async () => {
+    jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, operation) => operation(undefined as never));
+    const model = { updateOne: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 1 })}) };
     const service = new LprOutboxService(model as never);
     const now = new Date('2026-07-11T00:00:00.000Z');
     const base = {
@@ -249,11 +255,11 @@ describe('LprOutboxService', () => {
       nextAttemptAt: { $eq: base.nextAttemptAt, $gt: now },
     });
     expect(model.updateOne.mock.calls[0][1].$set).toMatchObject({
-      status: 'pending',
+      status: 'unknown',
       lastError: 'analytics unavailable',
     });
     expect(model.updateOne.mock.calls[1][1].$set).toMatchObject({
-      status: 'dead',
+      status: 'unknown',
       lastError: 'analytics unavailable',
     });
   });

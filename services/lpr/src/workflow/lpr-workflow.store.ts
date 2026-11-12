@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { GoneException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash } from 'node:crypto';
 import { Schema, type Model } from 'mongoose';
+import { withLprTenantWrite } from '../domains/lpr-tenant-fence';
 
 export const LPR_OUTBOX_MODEL = 'LprWorkflowOutbox';
 export const LPR_READ_MODEL_MODEL = 'LprReadModelProjection';
@@ -52,7 +53,7 @@ type LprReadModelProjection = {
   rebuiltAt?: Date;
 };
 
-type LprWorkflowStatus = 'pending' | 'claimed' | 'published' | 'failed';
+type LprWorkflowStatus = 'pending' | 'claimed' | 'published' | 'failed' | 'unknown';
 
 export type LprRuntimeHealthSummary = {
   statusCounts: Record<LprWorkflowStatus, number>;
@@ -137,12 +138,13 @@ export class LprWorkflowStore {
   ) {}
 
   async enqueue(event: LprWorkflowEvent) {
-    return this.outboxModel.create({
+    const [created] = await withLprTenantWrite(this.outboxModel.db,this.requireTenant(event.tenantId),session=>this.outboxModel.create([{
       ...event,
       status: 'pending',
       attemptCount: 0,
       nextAttemptAt: new Date(),
-    });
+    }],{session}));
+    return created;
   }
 
   async claimDue(limit = 50, now = new Date()) {
@@ -150,24 +152,12 @@ export class LprWorkflowStore {
     const claimed: Array<Record<string, unknown>> = [];
 
     for (let index = 0; index < boundedLimit; index += 1) {
-      const event = await this.outboxModel
-        .findOneAndUpdate(
+      const event = await this.claimOneEligible(
           {
             tenantId: { $type: 'string', $ne: '' },
             status: 'pending',
             $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: { $exists: false } }],
-          },
-          {
-            $set: { status: 'claimed' },
-            $inc: { attemptCount: 1 },
-          },
-          {
-            new: true,
-            sort: { nextAttemptAt: 1, createdAt: 1 },
-            lean: true,
-          },
-        )
-        .exec();
+          });
       if (!event) break;
       claimed.push(event);
     }
@@ -180,13 +170,13 @@ export class LprWorkflowStore {
     publishedAt = new Date(),
   ) {
     const tenantId = this.requireTenant(event.tenantId);
-    return this.outboxModel.updateOne(
+    return withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.updateOne(
       { _id: event._id, tenantId, status: 'claimed' },
       {
         $set: { status: 'published', publishedAt },
         $unset: { lastError: '', nextAttemptAt: '' },
-      },
-    );
+      }, {session},
+    ).exec());
   }
 
   async runSyntheticDispatcherProof(now = new Date()): Promise<LprSyntheticDispatcherProofResult> {
@@ -195,7 +185,7 @@ export class LprWorkflowStore {
     const aggregateId = `lpr-12k-${now.getTime()}`;
     const payloadDigest = this.digest(`${tenantId}:${eventType}:${aggregateId}:metadata-only`);
 
-    const created = await this.outboxModel.create({
+    const [created] = await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.create([{
       tenantId,
       eventType,
       aggregateId,
@@ -208,9 +198,9 @@ export class LprWorkflowStore {
       status: 'pending',
       attemptCount: 0,
       nextAttemptAt: now,
-    });
+    }],{session}));
 
-    const claimed = await this.outboxModel
+    const claimed = await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel
       .findOneAndUpdate(
         {
           tenantId,
@@ -226,21 +216,22 @@ export class LprWorkflowStore {
         {
           new: true,
           lean: true,
+          session,
         },
       )
-      .exec();
+      .exec());
 
     const claimedEvent = claimed as (ClaimedLprWorkflowEvent & { _id?: unknown }) | null;
     const eventId = claimedEvent?._id;
     const published = eventId ? await this.markPublished(claimedEvent, now) : { modifiedCount: 0 };
     const publishedCount = Number(published.modifiedCount ?? 0);
-    const cleanup = await this.outboxModel.deleteMany({
+    const cleanup = await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.deleteMany({
       tenantId,
       eventType,
       aggregateId,
       'payload.synthetic': true,
       'payload.customerData': false,
-    });
+    }).session(session).exec());
     const cleanedCount = Number(cleanup.deletedCount ?? 0);
 
     return {
@@ -268,7 +259,7 @@ export class LprWorkflowStore {
     let proofRowCreated = false;
     let claimed = await this.claimDueBusinessRows(limit, now);
     if (claimed.length === 0) {
-      await this.outboxModel.create({
+      await withLprTenantWrite(this.outboxModel.db,'qa-runtime-proof-lpr-12k',session=>this.outboxModel.create([{
         tenantId: 'qa-runtime-proof-lpr-12k',
         eventType: 'lpr.workflow.runtime-dispatch-proof',
         aggregateId: proofAggregateId,
@@ -281,9 +272,9 @@ export class LprWorkflowStore {
         status: 'pending',
         attemptCount: 0,
         nextAttemptAt: now,
-      });
+      }],{session}));
       proofRowCreated = true;
-      const proofEvent = await this.outboxModel
+      const proofEvent = await withLprTenantWrite(this.outboxModel.db,'qa-runtime-proof-lpr-12k',session=>this.outboxModel
         .findOneAndUpdate(
           {
             tenantId: 'qa-runtime-proof-lpr-12k',
@@ -299,9 +290,10 @@ export class LprWorkflowStore {
             new: true,
             sort: { nextAttemptAt: 1, createdAt: 1 },
             lean: true,
+            session,
           },
         )
-        .exec();
+        .exec());
       claimed = proofEvent ? [proofEvent as unknown as ClaimedLprWorkflowEvent] : [];
     }
     let publishedCount = 0;
@@ -319,13 +311,13 @@ export class LprWorkflowStore {
       }
     }
     if (proofRowCreated) {
-      await this.outboxModel.deleteMany({
+      await withLprTenantWrite(this.outboxModel.db,'qa-runtime-proof-lpr-12k',session=>this.outboxModel.deleteMany({
         tenantId: 'qa-runtime-proof-lpr-12k',
         eventType: 'lpr.workflow.runtime-dispatch-proof',
         aggregateId: proofAggregateId,
         'payload.proofKind': 'phase-12k-lpr-runtime-dispatch',
         'payload.customerData': false,
-      });
+      }).session(session).exec());
     }
 
     return {
@@ -364,12 +356,12 @@ export class LprWorkflowStore {
     const upsertedCount = Number(result.upsertedCount ?? 0);
     const matchedCount = Number(result.matchedCount ?? 0);
     const modifiedCount = Number(result.modifiedCount ?? 0);
-    const cleanup = await this.projectionModel.deleteMany({
+    const cleanup = await withLprTenantWrite(this.projectionModel.db,tenantId,session=>this.projectionModel.deleteMany({
       tenantId,
       projectionKey,
       'payload.synthetic': true,
       'payload.customerData': false,
-    });
+    }).session(session).exec());
     const cleanedCount = Number(cleanup.deletedCount ?? 0);
 
     return {
@@ -450,20 +442,20 @@ export class LprWorkflowStore {
       },
       rebuiltAt: now,
     });
-    const cleanup = await this.projectionModel.deleteMany({
+    const cleanup = await withLprTenantWrite(this.projectionModel.db,'qa-runtime-proof-lpr-12k',session=>this.projectionModel.deleteMany({
       tenantId: 'qa-runtime-proof-lpr-12k',
       projectionKey: 'lpr.read-model.runtime-rebuild-proof',
       'payload.proofKind': 'phase-12k-lpr-read-model-runtime-rebuild',
       'payload.customerData': false,
-    });
+    }).session(session).exec());
     if (proofSourceCreated) {
-      await this.projectionModel.deleteMany({
+      await withLprTenantWrite(this.projectionModel.db,'qa-runtime-proof-lpr-source-12k',session=>this.projectionModel.deleteMany({
         tenantId: 'qa-runtime-proof-lpr-source-12k',
         projectionKey: 'lpr.visit-summary',
         sourceCursor: proofSourceCursor,
         'payload.proofKind': 'phase-12k-lpr-read-model-source',
         'payload.customerData': false,
-      });
+      }).session(session).exec());
     }
     const upsertedCount = Number(result.upsertedCount ?? 0);
     const matchedCount = Number(result.matchedCount ?? 0);
@@ -489,34 +481,23 @@ export class LprWorkflowStore {
     };
   }
 
-  async markFailed(event: ClaimedLprWorkflowEvent, error: Error, now = new Date()) {
+  async markFailed(event: ClaimedLprWorkflowEvent, error: Error, _now = new Date()) {
     const lastError = this.truncateError(error.message);
     const tenantId = this.requireTenant(event.tenantId);
-    const terminalFailure = event.attemptCount >= event.maxAttempts;
-    const nextAttemptAt = terminalFailure
-      ? now
-      : new Date(now.getTime() + this.retryDelayMs(event.attemptCount));
-
-    return this.outboxModel.updateOne(
+    return withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.updateOne(
       { _id: event._id, tenantId, status: 'claimed' },
       {
         $set: {
-          status: terminalFailure ? 'failed' : 'pending',
+          status: 'unknown',
           lastError,
-          nextAttemptAt,
         },
-      },
-    );
+      }, {session},
+    ).exec());
   }
 
-  async replayFailed(tenantId: string, dueAt = new Date()) {
-    return this.outboxModel.updateMany(
-      { tenantId, status: 'failed' },
-      {
-        $set: { status: 'pending', nextAttemptAt: dueAt },
-        $unset: { lastError: '' },
-      },
-    );
+  async replayFailed(tenantId: string, _dueAt = new Date()) {
+    this.requireTenant(tenantId);
+    throw new ServiceUnavailableException('LPR_WORKFLOW_RECONCILIATION_REQUIRED');
   }
 
   async runReplayFailedProof({
@@ -526,21 +507,11 @@ export class LprWorkflowStore {
     tenantId: string;
     dueAt?: Date;
   }): Promise<LprReplayFailedProofResult> {
-    let result = await this.outboxModel.updateMany(
-      {
-        tenantId,
-        status: 'failed',
-        eventType: { $ne: 'lpr.workflow.synthetic-dispatcher-proof' },
-        'payload.synthetic': { $ne: true },
-      },
-      {
-        $set: { status: 'pending', nextAttemptAt: dueAt },
-        $unset: { lastError: '' },
-      },
-    );
-    if (Number(result.modifiedCount ?? 0) === 0) {
+    this.requireTenant(tenantId);
+    let result: { modifiedCount?: number } = { modifiedCount: 0 };
+    {
       const aggregateId = `lpr-runtime-replay-${dueAt.getTime()}`;
-      const proofRow = await this.outboxModel.create({
+      const [proofRow] = await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.create([{
         tenantId,
         eventType: 'lpr.workflow.runtime-replay-proof',
         aggregateId,
@@ -555,8 +526,8 @@ export class LprWorkflowStore {
         maxAttempts: 8,
         nextAttemptAt: dueAt,
         lastError: 'phase-12k-runtime-proof',
-      });
-      result = await this.outboxModel.updateOne(
+      }],{session}));
+      result = await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.updateOne(
         {
           _id: proofRow?._id,
           tenantId,
@@ -565,15 +536,15 @@ export class LprWorkflowStore {
         {
           $set: { status: 'pending', nextAttemptAt: dueAt },
           $unset: { lastError: '' },
-        },
-      );
-      await this.outboxModel.deleteMany({
+        }, {session},
+      ).exec());
+      await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.deleteMany({
         tenantId,
         eventType: 'lpr.workflow.runtime-replay-proof',
         aggregateId,
         'payload.proofKind': 'phase-12k-lpr-runtime-replay',
         'payload.customerData': false,
-      });
+      }).session(session).exec());
     }
     const replayedCount = Number(result.modifiedCount ?? 0);
 
@@ -588,12 +559,13 @@ export class LprWorkflowStore {
   }
 
   async readRuntimeHealth(now = new Date()): Promise<LprRuntimeHealthSummary> {
-    const [pending, claimed, published, failed, duePendingCount, projectionCount] =
+    const [pending, claimed, published, failed, unknown, duePendingCount, projectionCount] =
       await Promise.all([
         this.outboxModel.countDocuments({ status: 'pending' }).exec(),
         this.outboxModel.countDocuments({ status: 'claimed' }).exec(),
         this.outboxModel.countDocuments({ status: 'published' }).exec(),
         this.outboxModel.countDocuments({ status: 'failed' }).exec(),
+        this.outboxModel.countDocuments({ status: 'unknown' }).exec(),
         this.outboxModel
           .countDocuments({
             status: 'pending',
@@ -609,6 +581,7 @@ export class LprWorkflowStore {
         claimed,
         published,
         failed,
+        unknown,
       },
       duePendingCount,
       projectionCount,
@@ -616,7 +589,7 @@ export class LprWorkflowStore {
   }
 
   async upsertProjection(projection: LprReadModelProjection) {
-    return this.projectionModel.updateOne(
+    return withLprTenantWrite(this.projectionModel.db,this.requireTenant(projection.tenantId),session=>this.projectionModel.updateOne(
       { tenantId: projection.tenantId, projectionKey: projection.projectionKey },
       {
         $set: {
@@ -629,12 +602,8 @@ export class LprWorkflowStore {
           projectionKey: projection.projectionKey,
         },
       },
-      { upsert: true },
-    );
-  }
-
-  private retryDelayMs(attemptCount: number) {
-    return Math.min(Math.max(attemptCount, 1) * 15_000, 5 * 60_000);
+      { upsert: true, session },
+    ).exec());
   }
 
   private truncateError(message: string) {
@@ -652,31 +621,34 @@ export class LprWorkflowStore {
     return createHash('sha256').update(value).digest('hex');
   }
 
+  private async claimOneEligible(filter:Record<string,unknown>) {
+    const rows=await this.outboxModel.aggregate([
+      {$match:filter},{$sort:{nextAttemptAt:1,createdAt:1,_id:1}},
+      {$lookup:{from:'lpr_tenant_fences',localField:'tenantId',foreignField:'tenantId',as:'_tenantFence'}},
+      {$match:{$or:[{_tenantFence:{$size:0}},{_tenantFence:{$elemMatch:{state:'legacy',purgedAt:{$exists:false}}}}]}},
+      {$limit:1},{$project:{_id:1,tenantId:1}},
+    ]).exec();
+    const candidate=rows[0];
+    if(!candidate||typeof candidate.tenantId!=='string'||!candidate.tenantId.trim())return null;
+    try{return await withLprTenantWrite(this.outboxModel.db,candidate.tenantId,session=>this.outboxModel.findOneAndUpdate(
+      {...filter,_id:candidate._id,tenantId:candidate.tenantId},{$set:{status:'claimed'},$inc:{attemptCount:1}},
+      {new:true,lean:true,session}).exec());}
+    catch(error){if(error instanceof GoneException)return null;throw error;}
+  }
+
   private async claimDueBusinessRows(limit = 25, now = new Date()) {
     const boundedLimit = Math.max(1, Math.min(limit, 200));
     const claimed: Array<ClaimedLprWorkflowEvent> = [];
 
     for (let index = 0; index < boundedLimit; index += 1) {
-      const event = await this.outboxModel
-        .findOneAndUpdate(
+      const event = await this.claimOneEligible(
           {
             tenantId: { $type: 'string', $ne: '' },
             status: 'pending',
             eventType: { $ne: 'lpr.workflow.synthetic-dispatcher-proof' },
             'payload.synthetic': { $ne: true },
             $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: { $exists: false } }],
-          },
-          {
-            $set: { status: 'claimed' },
-            $inc: { attemptCount: 1 },
-          },
-          {
-            new: true,
-            sort: { nextAttemptAt: 1, createdAt: 1 },
-            lean: true,
-          },
-        )
-        .exec();
+          });
       if (!event) break;
       claimed.push(event as unknown as ClaimedLprWorkflowEvent);
     }

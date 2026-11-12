@@ -16,6 +16,7 @@ describe('LprHealthController', () => {
         claimed: 0,
         published: 7,
         failed: 1,
+        unknown: 2,
       },
       duePendingCount: 2,
       projectionCount: 4,
@@ -194,7 +195,7 @@ describe('LprHealthController', () => {
             dependency: 'lpr_workflow_outbox',
             mode: 'metadata-only',
             provider: 'mongodb-read-only-counts',
-            version: 'pending=3;claimed=0;published=7;failed=1;duePending=2',
+            version: 'pending=3;claimed=0;published=7;failed=1;unknown=2;duePending=2',
           }),
         }),
         expect.objectContaining({
@@ -237,6 +238,9 @@ describe('LprHealthController', () => {
       );
       expect(metrics).toContain(
         'lpr_workflow_outbox_events{service="lpr-service",status="failed"} 1',
+      );
+      expect(metrics).toContain(
+        'lpr_workflow_outbox_events{service="lpr-service",status="unknown"} 2',
       );
       expect(metrics).toContain('lpr_workflow_outbox_due_pending_events{service="lpr-service"} 2');
       expect(metrics).toContain('lpr_read_model_projection_rows{service="lpr-service"} 4');

@@ -19,6 +19,7 @@ import { LprOutboxService } from './domains/lpr-outbox.service';
 import { LprRecognitionMaterializer } from './domains/lpr-recognition-materializer.service';
 import { LprWriteController } from './domains/lpr-write.controller';
 import { LprTenantPurgeService } from './domains/lpr-tenant-purge.service';
+import { LPR_TENANT_FENCE_MODEL, createLprTenantFenceSchema } from './domains/lpr-tenant-fence';
 import { LprAnalyticsSummaryDispatcher } from './domains/lpr-analytics-summary.dispatcher';
 import {
   LPR_OUTBOX_MODEL,
@@ -33,6 +34,7 @@ import {
     ConfigModule.forRoot({ isGlobal: true }),
     LprMongoModule,
     MongooseModule.forFeature([
+      { name: LPR_TENANT_FENCE_MODEL, schema: createLprTenantFenceSchema() },
       { name: LNPR_EVENT_MODEL, schema: createLprLnprEventSchema(), collection: 'lnpr_events' },
       {
         name: LPR_VISIT_SESSION_MODEL,

@@ -9,6 +9,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { withLprTenantWrite } from './lpr-tenant-fence';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import {
   LNPR_EVENT_MODEL,
@@ -159,11 +160,11 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     if (!stored) {
       const insertedId = new Types.ObjectId();
       try {
-        stored = await this.lnprEventModel.findOneAndUpdate(
+        stored = await withLprTenantWrite(this.lnprEventModel.db,tenantId,async session=>await this.lnprEventModel.findOneAndUpdate(
           { tenantId, sourceEventId },
           { $setOnInsert: { _id: insertedId, ...common, ts, policyEvaluation: evaluation } },
-          { upsert: true, new: true },
-        ).lean();
+          { upsert: true, new: true, session },
+        ).lean());
         lnprUpserted = String(stored?._id) === String(insertedId) ? 1 : 0;
       } catch (error) {
         if ((error as { code?: number }).code !== 11000) throw error;
@@ -178,7 +179,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     const { _id, ts: savedTs, policyEvaluation: _evaluation, ...savedCommon } = stored;
     const fields = savedEvaluation ? this.evaluationFields(savedEvaluation) : this.policyFields(policy);
 
-    const sessionResult = await this.visitSessionModel.updateOne(
+    const sessionResult = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async session=>await this.visitSessionModel.updateOne(
       { tenantId, sourceEventId },
       {
         $setOnInsert: {
@@ -206,8 +207,8 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
           operatorActions: [],
         },
       },
-      { upsert: true },
-    );
+      { upsert: true, session },
+    ));
 
     return {
       materialized: true,
@@ -291,7 +292,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
 
     let deletedSessionCount = 0;
     if (payload.clearExisting === true) {
-      const deleteResult = await this.visitSessionModel.deleteMany(sessionQuery);
+      const deleteResult = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async session=>await this.visitSessionModel.deleteMany(sessionQuery,{session}));
       deletedSessionCount = deleteResult.deletedCount ?? 0;
     }
 

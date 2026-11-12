@@ -1,4 +1,7 @@
 import { LprTenantPurgeService } from './lpr-tenant-purge.service';
+import { markLprTenantPurged } from './lpr-tenant-fence';
+
+jest.mock('./lpr-tenant-fence', () => ({ markLprTenantPurged: jest.fn().mockResolvedValue(undefined) }));
 
 /**
  * The four collections this handler owns, restated on purpose — same rationale as
@@ -29,6 +32,7 @@ function buildService(models = collectionModels()) {
 }
 
 describe('lpr.tenant.purge', () => {
+  beforeEach(() => { jest.mocked(markLprTenantPurged).mockReset().mockResolvedValue(undefined); });
   it('refuses an empty tenant id without touching any collection', async () => {
     const { service, models } = buildService();
 
@@ -49,12 +53,20 @@ describe('lpr.tenant.purge', () => {
     const result = await service.purgeTenant('acme-corp');
 
     expect(result.ok).toBe(true);
+    expect(markLprTenantPurged).toHaveBeenCalledWith(undefined, 'acme-corp');
     expect(Object.keys((result as { deleted: Record<string, number> }).deleted).sort()).toEqual(
       [...PURGED_COLLECTIONS].sort(),
     );
     for (const model of models) {
       expect(model.deleteMany).toHaveBeenCalledWith({ tenantId: 'acme-corp' });
     }
+  });
+
+  it('does not delete when the retained fence refuses purge', async () => {
+    jest.mocked(markLprTenantPurged).mockRejectedValueOnce(new Error('unresolved effect'));
+    const { service, models } = buildService();
+    expect(await service.purgeTenant('acme-corp')).toEqual({ok:false,reason:'lpr_purge_store_unavailable'});
+    for (const model of models) expect(model.deleteMany).not.toHaveBeenCalled();
   });
 
   // THE MANDATORY SCOPING PROOF: every filter carries the calling tenant's id and no other.

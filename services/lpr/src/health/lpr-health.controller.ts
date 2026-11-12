@@ -84,7 +84,7 @@ export class LprHealthController {
             summary?.statusCounts.claimed ?? 0
           };published=${summary?.statusCounts.published ?? 0};failed=${
             summary?.statusCounts.failed ?? 0
-          };duePending=${summary?.duePendingCount ?? 0}`,
+          };unknown=${summary?.statusCounts.unknown ?? 0};duePending=${summary?.duePendingCount ?? 0}`,
         },
       },
       {
@@ -127,6 +127,7 @@ export class LprHealthController {
       claimed: 0,
       published: 0,
       failed: 0,
+      unknown: 0,
     };
     const duePendingCount = summary?.duePendingCount ?? 0;
     const projectionCount = summary?.projectionCount ?? 0;
@@ -138,6 +139,7 @@ export class LprHealthController {
       `lpr_workflow_outbox_events{service="lpr-service",status="claimed"} ${statusCounts.claimed}`,
       `lpr_workflow_outbox_events{service="lpr-service",status="published"} ${statusCounts.published}`,
       `lpr_workflow_outbox_events{service="lpr-service",status="failed"} ${statusCounts.failed}`,
+      `lpr_workflow_outbox_events{service="lpr-service",status="unknown"} ${statusCounts.unknown}`,
       '# HELP lpr_workflow_outbox_due_pending_events Number of LPR workflow outbox rows due for processing.',
       '# TYPE lpr_workflow_outbox_due_pending_events gauge',
       `lpr_workflow_outbox_due_pending_events{service="lpr-service"} ${duePendingCount}`,

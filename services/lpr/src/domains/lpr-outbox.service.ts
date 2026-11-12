@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Model } from 'mongoose';
 import { LPR_OUTBOX_EVENT_MODEL, type LprOutboxEventDocument } from './lpr-outbox.schemas';
+import { withLprTenantWrite } from './lpr-tenant-fence';
 
 export type AppendLprOutboxEventInput = {
   tenantId: string;
@@ -53,7 +54,7 @@ export class LprOutboxService {
     };
 
     if (idempotencyKey) {
-      const record = await this.outboxModel
+      const record = await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel
         .findOneAndUpdate(
           { tenantId, idempotencyKey },
           { $setOnInsert: row },
@@ -61,13 +62,14 @@ export class LprOutboxService {
             new: true,
             upsert: true,
             setDefaultsOnInsert: true,
+            session,
           },
         )
-        .exec();
+        .exec());
       return record.toObject();
     }
 
-    const [record] = await this.outboxModel.create([row]);
+    const [record] = await withLprTenantWrite(this.outboxModel.db,tenantId,session=>this.outboxModel.create([row],{session}));
     return record.toObject();
   }
 
@@ -94,29 +96,39 @@ export class LprOutboxService {
 
   async claimPendingAnalyticsSummaryFact(now = new Date()) {
     const claimLeaseUntil = new Date(now.getTime() + 30_000);
-    return this.outboxModel
-      .findOneAndUpdate(
-        {
+    const due = {
           eventType: 'lpr.analytics-summary-fact.v1',
           $or: [
             { status: 'pending', nextAttemptAt: { $lte: now } },
-            { status: 'processing', nextAttemptAt: { $lte: now } },
           ],
-        },
+        };
+    // Exclude retained purged tenants before limiting the global queue, so a
+    // tombstoned head cannot hide another tenant's eligible work.
+    const candidates = await this.outboxModel.aggregate([
+      { $match: due }, { $sort: { nextAttemptAt: 1, occurredAt: 1, _id: 1 } },
+      { $lookup: { from: 'lpr_tenant_fences', localField: 'tenantId', foreignField: 'tenantId', as: '_tenantFence' } },
+      { $match: { $or: [{ _tenantFence: { $size: 0 } }, { _tenantFence: { $elemMatch: { state: 'legacy', purgedAt: { $exists: false } } } }] } },
+      { $limit: 1 }, { $project: { _id: 1, tenantId: 1 } },
+    ]).exec();
+    const candidate=candidates[0];
+    if (!candidate || typeof candidate.tenantId !== 'string' || !candidate.tenantId.trim()) return null;
+    try {
+      return await withLprTenantWrite(this.outboxModel.db,candidate.tenantId,session=>this.outboxModel.findOneAndUpdate(
+        { ...due, _id: candidate._id, tenantId: candidate.tenantId },
         {
           $set: { status: 'processing', nextAttemptAt: claimLeaseUntil },
           $inc: { attemptCount: 1 },
         },
-        { new: true, sort: { nextAttemptAt: 1, occurredAt: 1 }, lean: true },
-      )
-      .exec() as Promise<ClaimedLprOutboxEvent | null>;
+        { new: true, lean: true, session },
+      ).exec()) as ClaimedLprOutboxEvent | null;
+    } catch (error) { if (error instanceof GoneException) return null; throw error; }
   }
 
   async markPublished(
     event: Pick<ClaimedLprOutboxEvent, 'eventId' | 'tenantId' | 'attemptCount' | 'nextAttemptAt'>,
     now = new Date(),
   ) {
-    return this.outboxModel.updateOne(
+    return withLprTenantWrite(this.outboxModel.db,event.tenantId,session=>this.outboxModel.updateOne(
       {
         eventId: event.eventId,
         tenantId: event.tenantId,
@@ -127,15 +139,13 @@ export class LprOutboxService {
       {
         $set: { status: 'published', publishedAt: now },
         $unset: { lastError: '', nextAttemptAt: '' },
-      },
-    );
+      }, {session},
+    ).exec());
   }
 
   async markDeliveryFailed(event: ClaimedLprOutboxEvent, error: unknown, now = new Date()) {
-    const terminal = event.attemptCount >= event.maxAttempts;
-    const delayMs = Math.min(Math.max(event.attemptCount, 1) * 15_000, 5 * 60_000);
     const message = error instanceof Error ? error.message : String(error);
-    return this.outboxModel.updateOne(
+    return withLprTenantWrite(this.outboxModel.db,event.tenantId,session=>this.outboxModel.updateOne(
       {
         eventId: event.eventId,
         tenantId: event.tenantId,
@@ -145,12 +155,11 @@ export class LprOutboxService {
       },
       {
         $set: {
-          status: terminal ? 'dead' : 'pending',
+          status: 'unknown',
           lastError: message.slice(0, 500),
-          nextAttemptAt: new Date(now.getTime() + delayMs),
         },
-      },
-    );
+      }, {session},
+    ).exec());
   }
 
   tenantHash(tenantId: string) {

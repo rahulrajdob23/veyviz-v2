@@ -3,6 +3,7 @@ import { EMPTY, of, ReplaySubject, throwError, type Observable } from 'rxjs';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import * as tenantFence from './lpr-tenant-fence';
 
 function chainLean<T>(value: T) {
   return {
@@ -51,6 +52,8 @@ type DecisionSession = {
 };
 
 describe('LprAuthorityService', () => {
+  beforeEach(() => { jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, operation) => operation(undefined as never)); });
+  afterEach(() => { jest.restoreAllMocks(); });
   function makeDurableDecisionService() {
     const session: DecisionSession = {
       _id: 'session-object-1',
@@ -91,11 +94,7 @@ describe('LprAuthorityService', () => {
       const match = query.operatorActions?.$elemMatch;
       if (
         match?.$or &&
-        action[effect]?.status !== 'pending' &&
-        !(
-          action[effect]?.status === 'processing' &&
-          (!action[effect].claimedAt || action[effect].claimedAt <= Date.now() - 30_000)
-        )
+        action[effect]?.status !== 'pending'
       )
         return { modifiedCount: 0 };
       if (
@@ -127,8 +126,7 @@ describe('LprAuthorityService', () => {
       updateOne,
       aggregate: jest.fn(() => ({ exec: async () => session.operatorActions
         .filter(action => action.decision === 'escalated' && (
-          (action.notificationIntent?.status === 'pending' && (action.notificationIntent.nextAttemptAt ?? 0) <= Date.now()) ||
-          (action.notificationIntent?.status === 'processing' && (action.notificationIntent.claimedAt ?? 0) <= Date.now() - 30_000)
+          (action.notificationIntent?.status === 'pending' && (action.notificationIntent.nextAttemptAt ?? 0) <= Date.now())
         ))
         .map(action => ({ ...session, operatorActions: action })) })),
     };
@@ -217,7 +215,7 @@ describe('LprAuthorityService', () => {
       find: jest.fn(),
     };
     const alertsClient = {
-      send: jest.fn().mockReturnValue(of({ ok: true })),
+      send: jest.fn((_pattern: unknown, payload: { id: string }) => of({ acknowledged: true, alertId: payload.id })),
     };
     return {
       service: new LprAuthorityService(
@@ -386,6 +384,7 @@ describe('LprAuthorityService', () => {
       }),
     ).resolves.toMatchObject({
       id: 'session-1',
+      notificationOutcome: 'unknown',
       operatorActions: [
         expect.objectContaining({
           action: 'authority_flag',
@@ -402,7 +401,7 @@ describe('LprAuthorityService', () => {
       }),
     );
     expect(visitSessionModel.updateOne).toHaveBeenCalledWith(
-      { _id: 'session-object-1', tenantId: 'tenant-a' },
+      expect.objectContaining({ _id: 'session-object-1', tenantId: 'tenant-a', operatorActions: expect.anything() }),
       {
         $push: {
           operatorActions: expect.objectContaining({
@@ -412,7 +411,7 @@ describe('LprAuthorityService', () => {
             createdBySubject: 'operator-1',
           }),
         },
-      },
+      }, { session: undefined },
     );
     expect(alertsClient.send).toHaveBeenCalledWith(
       { cmd: 'alerts.notify' },
@@ -786,7 +785,7 @@ describe('LprAuthorityService', () => {
     expect(ledgerClient.send).not.toHaveBeenCalled();
   });
 
-  it('returns the durable receipt when escalation fails and retries the same pending intent', async () => {
+  it('retains an unknown escalation outcome and does not resend on replay', async () => {
     const { service, session, alertsClient } = makeDurableDecisionService();
     alertsClient.send.mockReturnValueOnce(throwError(() => new Error('Alerts unavailable')));
     const command = {
@@ -798,18 +797,18 @@ describe('LprAuthorityService', () => {
     };
     await expect(service.recordVisitDecision(command)).resolves.toMatchObject({
       status: 'recorded',
-      notificationStatus: 'pending',
+      notificationStatus: 'unknown',
     });
     await expect(service.recordVisitDecision(command)).resolves.toMatchObject({
       status: 'recorded',
       replayed: true,
-      notificationStatus: 'emitted',
+      notificationStatus: 'unknown',
     });
     expect(session.operatorActions).toHaveLength(1);
-    expect(alertsClient.send).toHaveBeenCalledTimes(2);
+    expect(alertsClient.send).toHaveBeenCalledTimes(1);
   });
 
-  it('recovers a processing escalation left by a crashed request without another decision', async () => {
+  it('does not resend a processing escalation left by a crashed request', async () => {
     const { service, session, alertsClient } = makeDurableDecisionService();
     const command = {
       tenantId: 'tenant-a',
@@ -823,13 +822,10 @@ describe('LprAuthorityService', () => {
     session.operatorActions[0].notificationIntent!.claimedAt = Date.now() - 60_000;
     await expect(service.recordVisitDecision(command)).resolves.toMatchObject({
       replayed: true,
-      notificationStatus: 'emitted',
+      notificationStatus: 'processing',
     });
     expect(session.operatorActions).toHaveLength(1);
-    expect(alertsClient.send).toHaveBeenCalledTimes(2);
-    expect(alertsClient.send.mock.calls[0][1].body?.id).toEqual(
-      alertsClient.send.mock.calls[1][1].body?.id,
-    );
+    expect(alertsClient.send).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -838,7 +834,7 @@ describe('LprAuthorityService', () => {
     {},
     { id: 'different-alert' },
     { acknowledged: true, alertId: 'broadcast-only' },
-  ])('keeps escalation pending without an exact durable owner id (%j)', async (response) => {
+  ])('keeps escalation unknown without an exact durable owner id (%j)', async (response) => {
     const { service, session, alertsClient } = makeDurableDecisionService();
     alertsClient.send.mockImplementationOnce(() => of(response));
     const command = {
@@ -846,15 +842,15 @@ describe('LprAuthorityService', () => {
       idempotencyKey: 'refused-ack', body: { decision: 'escalated' },
     };
     await expect(service.recordVisitDecision(command)).resolves.toMatchObject({
-      status: 'recorded', notificationStatus: 'pending',
+      status: 'recorded', notificationStatus: 'unknown',
     });
     const retry = await service.recordVisitDecision(command);
-    expect(retry).toMatchObject({ status: 'recorded', replayed: true, notificationStatus: 'emitted' });
+    expect(retry).toMatchObject({ status: 'recorded', replayed: true, notificationStatus: 'unknown' });
     expect(session.operatorActions).toHaveLength(1);
-    expect(alertsClient.send.mock.calls[0][1].body?.id).toEqual(alertsClient.send.mock.calls[1][1].body?.id);
+    expect(alertsClient.send).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps suppressed and empty-stream Alert responses pending', async () => {
+  it('keeps a suppressed Alert response unknown without resending', async () => {
     const { service, alertsClient } = makeDurableDecisionService();
     alertsClient.send.mockImplementationOnce((_pattern, payload) =>
       of({ id: payload.body?.id, suppressed: true }),
@@ -864,8 +860,9 @@ describe('LprAuthorityService', () => {
       tenantId: 'tenant-a', visitId: 'visit-1', principalId: 'operator-1',
       idempotencyKey: 'suppressed-ack', body: { decision: 'escalated' },
     };
-    await expect(service.recordVisitDecision(command)).resolves.toMatchObject({ notificationStatus: 'pending' });
-    await expect(service.recordVisitDecision(command)).resolves.toMatchObject({ notificationStatus: 'pending', replayed: true });
+    await expect(service.recordVisitDecision(command)).resolves.toMatchObject({ notificationStatus: 'unknown' });
+    await expect(service.recordVisitDecision(command)).resolves.toMatchObject({ notificationStatus: 'unknown', replayed: true });
+    expect(alertsClient.send).toHaveBeenCalledTimes(1);
   });
 
   it('does not claim emitted in the receipt when the acknowledged effect no longer owns its claim', async () => {
@@ -885,7 +882,7 @@ describe('LprAuthorityService', () => {
     expect(receipt.notificationStatus).not.toBe('emitted');
   });
 
-  it('keeps incomplete escalation evidence pending while preserving the saved decision', async () => {
+  it('keeps incomplete escalation evidence unknown while preserving the saved decision', async () => {
     const { service, session, alertsClient } = makeDurableDecisionService();
     delete session.cameraId;
     await expect(
@@ -895,12 +892,12 @@ describe('LprAuthorityService', () => {
         principalId: 'operator-1',
         body: { decision: 'escalated' },
       }),
-    ).resolves.toMatchObject({ status: 'recorded', notificationStatus: 'pending' });
+    ).resolves.toMatchObject({ status: 'recorded', notificationStatus: 'unknown' });
     expect(session.operatorActions).toHaveLength(1);
     expect(alertsClient.send).not.toHaveBeenCalled();
   });
 
-  it('recovers the stored escalation after backoff from a cold worker without a human replay', async () => {
+  it('does not resend an unknown escalation from a cold worker', async () => {
     const { service, session, alertsClient, visitSessionModel } = makeDurableDecisionService();
     const clock = jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
     try {
@@ -913,8 +910,8 @@ describe('LprAuthorityService', () => {
       const worker = new LprAuthorityService(visitSessionModel as never, {} as never, {} as never, alertsClient as never);
       await expect(worker.recoverEscalatedDecisions()).resolves.toEqual({ selected: 0, skipped: false });
       clock.mockReturnValue(1_800_000_030_000);
-      await expect(worker.recoverEscalatedDecisions()).resolves.toEqual({ selected: 1, skipped: false });
-      expect(action.notificationIntent?.status).toBe('emitted');
+      await expect(worker.recoverEscalatedDecisions()).resolves.toEqual({ selected: 0, skipped: false });
+      expect(action.notificationIntent?.status).toBe('unknown');
       expect(session.operatorActions).toHaveLength(1);
       expect(alertsClient.send).toHaveBeenLastCalledWith(
         { cmd: 'alerts.create' },
@@ -922,11 +919,11 @@ describe('LprAuthorityService', () => {
           id: action.notificationIntent?.alertId, cameraId: 'cam-1', ts: action.createdAt,
         }) }),
       );
-      expect(alertsClient.send).toHaveBeenCalledTimes(2);
+      expect(alertsClient.send).toHaveBeenCalledTimes(1);
     } finally { clock.mockRestore(); }
   });
 
-  it('backs off malformed historical evidence while another stored intent can recover', async () => {
+  it('does not retry unknown historical escalations', async () => {
     const { service, session, alertsClient } = makeDurableDecisionService();
     const clock = jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
     try {
@@ -939,12 +936,12 @@ describe('LprAuthorityService', () => {
       session.operatorActions[0].createdAt = Number.NaN;
       delete session.operatorActions[0].notificationIntent!.nextAttemptAt;
       clock.mockReturnValue(1_800_000_030_000);
-      await expect(service.recoverEscalatedDecisions()).resolves.toMatchObject({ selected: 2 });
+      await expect(service.recoverEscalatedDecisions()).resolves.toMatchObject({ selected: 0 });
       expect(session.operatorActions[0].notificationIntent).toMatchObject({
-        status: 'pending', nextAttemptAt: 1_800_000_060_000,
+        status: 'unknown',
       });
-      expect(session.operatorActions[1].notificationIntent?.status).toBe('emitted');
-      expect(alertsClient.send).toHaveBeenCalledTimes(3);
+      expect(session.operatorActions[1].notificationIntent?.status).toBe('unknown');
+      expect(alertsClient.send).toHaveBeenCalledTimes(2);
     } finally { clock.mockRestore(); }
   });
 

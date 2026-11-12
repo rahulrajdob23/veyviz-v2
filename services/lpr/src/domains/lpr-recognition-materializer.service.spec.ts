@@ -4,8 +4,11 @@ import { LPR_POLICY_EVALUATION_INDEX } from './lpr-read.schemas';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import * as tenantFence from './lpr-tenant-fence';
 
 describe('LprRecognitionMaterializer', () => {
+  beforeEach(() => { jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, operation) => operation(undefined as never)); });
+  afterEach(() => { jest.restoreAllMocks(); });
   function createService() {
     const rows = new Map<string, Record<string, unknown>>();
     const lnprEventModel = {
@@ -115,7 +118,7 @@ describe('LprRecognitionMaterializer', () => {
           criteriaRevisionId: 'crit-lpr-1',
         }),
       }),
-      { upsert: true, new: true },
+      { upsert: true, new: true, session: undefined },
     );
     expect(visitSessionModel.updateOne).toHaveBeenCalledWith(
       { tenantId: 'tenant-a', sourceEventId: 'evt-lpr-1' },
@@ -129,7 +132,7 @@ describe('LprRecognitionMaterializer', () => {
           status: 'open',
         }),
       }),
-      { upsert: true },
+      { upsert: true, session: undefined },
     );
   });
 
@@ -159,7 +162,7 @@ describe('LprRecognitionMaterializer', () => {
           recordingId: 'recording-1',
         }),
       }),
-      { upsert: true, new: true },
+      { upsert: true, new: true, session: undefined },
     );
   });
 
@@ -185,7 +188,7 @@ describe('LprRecognitionMaterializer', () => {
           }),
         }),
       }),
-      { upsert: true },
+      { upsert: true, session: undefined },
     );
   });
 
@@ -258,7 +261,7 @@ describe('LprRecognitionMaterializer', () => {
           policyNotes: 'Block at gate',
         }),
       }),
-      { upsert: true },
+      { upsert: true, session: undefined },
     );
   });
 
@@ -330,7 +333,7 @@ describe('LprRecognitionMaterializer', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       entryAt: { $gte: 1_776_384_000_000, $lte: 1_776_384_002_000 },
-    });
+    }, { session: undefined });
     expect(visitSessionModel.updateOne).toHaveBeenCalledTimes(2);
     expect(lnprEventModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(events.every(event => !('policyEvaluation' in event))).toBe(true);

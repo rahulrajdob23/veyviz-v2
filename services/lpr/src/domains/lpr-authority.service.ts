@@ -18,6 +18,7 @@ import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
 import { normalizePlateText } from '@veyviz/shared/dist/domain/plate-text';
+import { withLprTenantWrite } from './lpr-tenant-fence';
 import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import {
   startAdaptivePoller,
@@ -216,7 +217,7 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
       updatedBy: actorDisplayName,
     };
 
-    const doc = await this.vehiclePolicyModel
+    const doc = await withLprTenantWrite(this.vehiclePolicyModel.db,tenantId,async session=>await this.vehiclePolicyModel
       .findOneAndUpdate(
         id ? { tenantId, $or: this.buildIdOr(id) } : { tenantId, normalizedPlateText },
         {
@@ -226,9 +227,10 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
         {
           new: true,
           upsert: true,
+          session,
         },
       )
-      .lean();
+      .lean());
     return this.serializePolicy(doc, tenantId);
   }
 
@@ -238,10 +240,10 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
     if (!id) {
       throw new BadRequestException('id is required');
     }
-    const deleted = await this.vehiclePolicyModel.findOneAndDelete({
+    const deleted = await withLprTenantWrite(this.vehiclePolicyModel.db,tenantId,async session=>await this.vehiclePolicyModel.findOneAndDelete({
       tenantId,
       $or: this.buildIdOr(id),
-    });
+    },{session}));
     if (!deleted) {
       throw new NotFoundException(`LPR vehicle policy "${id}" not found`);
     }
@@ -251,7 +253,6 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
   async replacePurposes(payload: LprAuthorityPayload) {
     const tenantId = this.requireTenant(payload);
     const items = Array.isArray(payload.items) ? payload.items : [];
-    await this.purposeModel.deleteMany({ tenantId });
     const docs = items
       .map((item, index) => ({
         tenantId,
@@ -260,9 +261,11 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
         sortOrder: Number(item.sortOrder) || index,
       }))
       .filter((item) => item.label);
-    if (docs.length > 0) {
-      await this.purposeModel.insertMany(docs, { ordered: false });
-    }
+    await withLprTenantWrite(this.purposeModel.db,tenantId,async session=>{
+      await this.purposeModel.deleteMany({ tenantId }, {session});
+      if (docs.length > 0) await this.purposeModel.insertMany(docs, { ordered: false, session });
+      return true;
+    });
     return this.listPurposes({ tenantId });
   }
 
@@ -291,10 +294,10 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
       createdBy: this.nonEmpty(input.actorDisplayName),
       createdBySubject: this.nonEmpty(input.actorId),
     };
-    await this.visitSessionModel.updateOne(
+    await withLprTenantWrite(this.visitSessionModel.db,tenantId,async mongoSession=>await this.visitSessionModel.updateOne(
       { _id: session._id, tenantId },
-      { $push: { visitorLog: entry } },
-    );
+      { $push: { visitorLog: entry } }, { session: mongoSession },
+    ));
     return this.loadUpdatedSession(tenantId, session._id, sessionId);
   }
 
@@ -349,7 +352,7 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
             }
           : undefined,
     };
-    const write = await this.visitSessionModel.updateOne(
+    const write = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async mongoSession=>await this.visitSessionModel.updateOne(
       {
         _id: session._id,
         tenantId,
@@ -366,8 +369,8 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
       {
         $push: { operatorActions: entry },
         $set: { disposition: decision },
-      },
-    );
+      }, { session: mongoSession },
+    ));
     if (Number(write.modifiedCount ?? 0) !== 1) {
       const concurrentSession = await this.loadUpdatedSessionDoc(tenantId, session._id, sessionId);
       const concurrentAction = this.findDecisionAction(
@@ -393,21 +396,39 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
 
   async flagVisitToAuthorities(payload: LprAuthorityPayload) {
     const { tenantId, sessionId, input, session } = await this.loadSession(payload);
+    if (!this.nonEmpty(session.cameraId) || !this.nonEmpty(session.plateText))
+      throw new BadRequestException('LPR_AUTHORITY_FLAG_EVIDENCE_UNAVAILABLE');
+    const claimId = randomUUID();
+    const actionId = randomUUID();
     const entry = {
-      id: randomUUID(),
+      id: actionId,
       action: 'authority_flag',
       reason: this.nonEmpty(input.reason),
       notes: this.nonEmpty(input.notes),
       createdAt: Date.now(),
       createdBy: this.nonEmpty(input.actorDisplayName),
       createdBySubject: this.nonEmpty(input.actorId),
+      notificationIntent: { status: 'processing', claimId, claimedAt: Date.now(), alertId: `lpr-authority:${tenantId}:${actionId}` },
     };
-    await this.visitSessionModel.updateOne(
-      { _id: session._id, tenantId },
-      { $push: { operatorActions: entry } },
-    );
-    await this.notifyAuthorityFlag(tenantId, session, entry, sessionId);
-    return this.loadUpdatedSession(tenantId, session._id, sessionId);
+    const intentWrite = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async mongoSession=>await this.visitSessionModel.updateOne(
+      { _id: session._id, tenantId, operatorActions: { $not: { $elemMatch: {
+        action: 'authority_flag', 'notificationIntent.status': { $ne: 'emitted' },
+      } } } },
+      { $push: { operatorActions: entry } }, { session: mongoSession },
+    ));
+    if (Number(intentWrite.modifiedCount ?? 0) !== 1) {
+      throw new ConflictException('LPR_AUTHORITY_FLAG_INTENT_NOT_RECORDED');
+    }
+    try {
+      await this.notifyAuthorityFlag(tenantId, session, entry, sessionId);
+      // alerts.notify acknowledges handling, not durable canonical Alert persistence
+      // or provider delivery. Preserve the outcome for explicit reconciliation.
+      if (!await this.markDecisionEffect(tenantId,session._id,entry.id,claimId,'unknown')) throw new Error('LPR_AUTHORITY_FLAG_SETTLEMENT_UNKNOWN');
+    } catch (error) {
+      await this.markDecisionEffect(tenantId,session._id,entry.id,claimId,'unknown');
+      throw error;
+    }
+    return { ...(await this.loadUpdatedSession(tenantId, session._id, sessionId)), notificationOutcome: 'unknown' as const };
   }
 
   async assertVisitSessionAccess(payload: LprAuthorityPayload): Promise<void> {
@@ -515,7 +536,7 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.deliverDecisionEffects(tenantId, session, action, sessionId, automatic);
     } catch {
-      this.logger.warn('Visit decision saved; escalation delivery remains pending');
+      this.logger.warn('Visit decision saved; escalation outcome requires reconciliation');
     }
   }
 
@@ -541,7 +562,9 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
           };
         }
       } catch (error) {
-        await this.markDecisionEffect(tenantId, session._id, actionId, claimId, 'pending');
+        if (await this.markDecisionEffect(tenantId, session._id, actionId, claimId, 'unknown')) {
+          action.notificationIntent = { ...(action.notificationIntent as LprDoc), status: 'unknown' };
+        }
         throw error;
       }
     }
@@ -556,8 +579,6 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
           { [`${prefix}.nextAttemptAt`]: { $exists: false } },
         ],
       },
-      { [`${prefix}.status`]: 'processing', [`${prefix}.claimedAt`]: { $lte: now - 30_000 } },
-      { [`${prefix}.status`]: 'processing', [`${prefix}.claimedAt`]: { $exists: false } },
     ];
   }
 
@@ -569,7 +590,7 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
   ) {
     const effect = 'notificationIntent';
     const claimId = randomUUID();
-    const result = await this.visitSessionModel.updateOne(
+    const result = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async session=>await this.visitSessionModel.updateOne(
       {
         _id: sessionObjectId,
         tenantId,
@@ -578,17 +599,7 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
             id: actionId,
             $or: automatic
               ? this.dueDecisionEffects(Date.now(), effect)
-              : [
-                  { [`${effect}.status`]: 'pending' },
-                  {
-                    [`${effect}.status`]: 'processing',
-                    [`${effect}.claimedAt`]: { $lte: Date.now() - 30_000 },
-                  },
-                  {
-                    [`${effect}.status`]: 'processing',
-                    [`${effect}.claimedAt`]: { $exists: false },
-                  },
-                ],
+              : [{ [`${effect}.status`]: 'pending' }],
           },
         },
       },
@@ -599,8 +610,8 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
           [`operatorActions.$[action].${effect}.claimedAt`]: Date.now(),
         },
       },
-      { arrayFilters: [{ 'action.id': actionId }] },
-    );
+      { arrayFilters: [{ 'action.id': actionId }], session },
+    ));
     return Number(result.modifiedCount ?? 0) === 1 ? claimId : null;
   }
 
@@ -609,10 +620,10 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
     sessionObjectId: unknown,
     actionId: string,
     claimId: string,
-    status: 'pending' | 'emitted',
+    status: 'pending' | 'emitted' | 'unknown',
   ) {
     const effect = 'notificationIntent';
-    const result = await this.visitSessionModel.updateOne(
+    const result = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async session=>await this.visitSessionModel.updateOne(
       {
         _id: sessionObjectId,
         tenantId,
@@ -621,13 +632,12 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
       {
         $set: {
           [`operatorActions.$[action].${effect}.status`]: status,
-          ...(status === 'emitted'
-            ? { [`operatorActions.$[action].${effect}.emittedAt`]: Date.now() }
-            : { [`operatorActions.$[action].${effect}.nextAttemptAt`]: Date.now() + 30_000 }),
+          ...(status === 'emitted' ? { [`operatorActions.$[action].${effect}.emittedAt`]: Date.now() }
+            : status === 'pending' ? { [`operatorActions.$[action].${effect}.nextAttemptAt`]: Date.now() + 30_000 } : {}),
         },
       },
-      { arrayFilters: [{ 'action.id': actionId, 'action.notificationIntent.claimId': claimId }] },
-    );
+      { arrayFilters: [{ 'action.id': actionId, 'action.notificationIntent.claimId': claimId }], session },
+    ));
     return Number(result.modifiedCount ?? 0) === 1;
   }
 
@@ -695,16 +705,17 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
   ) {
     const cameraId = this.nonEmpty(session.cameraId);
     const plateText = this.nonEmpty(session.plateText);
-    if (!cameraId || !plateText) {
-      return;
+    const alertId = this.nonEmpty(this.recordValue(action.notificationIntent, 'alertId'));
+    if (!cameraId || !plateText || !alertId) {
+      throw new Error('LPR_AUTHORITY_FLAG_EVIDENCE_UNAVAILABLE');
     }
-    await firstValueFrom(
+    const response=await firstValueFrom(
       this.alertsClient
         .send(
           { cmd: 'alerts.notify' },
           this.withOptionalInternalToken({
             tenantId,
-            id: `lpr-authority:${sessionId}:${Date.now()}`,
+            id: alertId,
             deviceId: cameraId,
             type: 'lpr_authority_flagged',
             category: 'suspicious',
@@ -731,6 +742,8 @@ export class LprAuthorityService implements OnModuleInit, OnModuleDestroy {
         )
         .pipe(timeout(5000), defaultIfEmpty(undefined)),
     );
+    if (this.recordValue(response,'acknowledged')!==true || this.recordValue(response,'alertId')!==alertId)
+      throw new Error('LPR_AUTHORITY_FLAG_SETTLEMENT_UNKNOWN');
   }
 
   private inputBody(payload: LprAuthorityPayload) {

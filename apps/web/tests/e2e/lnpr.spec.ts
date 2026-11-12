@@ -873,6 +873,9 @@ test.describe('LPR browser slice', () => {
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Flag to authorities' }).click();
     expect(authorityFlagged).toBe(1);
+    await expect(page.getByText('Request recorded', { exact: true })).toBeVisible();
+    await expect(page.getByText('The request for DL10CV8821 was recorded. Notification delivery is unknown.')).toBeVisible();
+    await expect(page.getByText('Authorities notified', { exact: true })).toHaveCount(0);
     expect(policySaved).toBe(0);
   });
 

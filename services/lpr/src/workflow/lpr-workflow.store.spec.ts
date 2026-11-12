@@ -2,10 +2,13 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 
 import { LPR_OUTBOX_MODEL, LPR_READ_MODEL_MODEL, LprWorkflowStore } from './lpr-workflow.store';
+import * as tenantFence from '../domains/lpr-tenant-fence';
 
 describe('LprWorkflowStore', () => {
+  beforeEach(() => { jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, operation) => operation(undefined as never)); });
+  afterEach(() => { jest.restoreAllMocks(); });
   it('enqueues tenant-scoped LPR workflow events for DB-backed outbox adoption', async () => {
-    const create = jest.fn().mockResolvedValue({ id: 'outbox-1' });
+    const create = jest.fn().mockResolvedValue([{ id: 'outbox-1' }]);
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -22,18 +25,18 @@ describe('LprWorkflowStore', () => {
     });
 
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
+      [expect.objectContaining({
         tenantId: 'tenant-a',
         eventType: 'lpr.visit.session.closed',
         aggregateId: 'visit-1',
         status: 'pending',
         attemptCount: 0,
-      }),
+      })], { session: undefined },
     );
   });
 
   it('upserts tenant-scoped durable read-model projections', async () => {
-    const updateOne = jest.fn().mockResolvedValue({ acknowledged: true });
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ acknowledged: true })});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -64,7 +67,7 @@ describe('LprWorkflowStore', () => {
           projectionKey: 'lpr.visit-summary.daily',
         },
       },
-      { upsert: true },
+      { upsert: true, session: undefined },
     );
   });
 
@@ -75,6 +78,7 @@ describe('LprWorkflowStore', () => {
       .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(0) })
       .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(7) })
       .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(1) })
+      .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(2) })
       .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(2) });
     const projectionCountDocuments = jest
       .fn()
@@ -102,11 +106,12 @@ describe('LprWorkflowStore', () => {
         claimed: 0,
         published: 7,
         failed: 1,
+        unknown: 2,
       },
       duePendingCount: 2,
       projectionCount: 4,
     });
-    expect(outboxCountDocuments).toHaveBeenNthCalledWith(5, {
+    expect(outboxCountDocuments).toHaveBeenNthCalledWith(6, {
       status: 'pending',
       $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: { $exists: false } }],
     });
@@ -119,10 +124,13 @@ describe('LprWorkflowStore', () => {
       .mockResolvedValueOnce({ _id: 'outbox-1', status: 'claimed' })
       .mockResolvedValueOnce(null);
     const findOneAndUpdate = jest.fn(() => ({ exec }));
+    const aggregate = jest.fn()
+      .mockReturnValueOnce({exec: jest.fn().mockResolvedValue([{_id:'outbox-1',tenantId:'tenant-a'}])})
+      .mockReturnValueOnce({exec: jest.fn().mockResolvedValue([])});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
-        { provide: getModelToken(LPR_OUTBOX_MODEL), useValue: { findOneAndUpdate } },
+        { provide: getModelToken(LPR_OUTBOX_MODEL), useValue: { aggregate, findOneAndUpdate } },
         { provide: getModelToken(LPR_READ_MODEL_MODEL), useValue: { updateOne: jest.fn() } },
       ],
     }).compile();
@@ -133,7 +141,7 @@ describe('LprWorkflowStore', () => {
     expect(claimed).toEqual([{ _id: 'outbox-1', status: 'claimed' }]);
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       {
-        tenantId: { $type: 'string', $ne: '' },
+        tenantId: 'tenant-a', _id: 'outbox-1',
         status: 'pending',
         $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: { $exists: false } }],
       },
@@ -143,15 +151,16 @@ describe('LprWorkflowStore', () => {
       },
       {
         new: true,
-        sort: { nextAttemptAt: 1, createdAt: 1 },
         lean: true,
+        session: undefined,
       },
     );
-    expect(findOneAndUpdate).toHaveBeenCalledTimes(2);
+    expect(findOneAndUpdate).toHaveBeenCalledTimes(1);
+    expect(aggregate).toHaveBeenCalledTimes(2);
   });
 
   it('marks claimed LPR workflow events as published with tenant-qualified identity', async () => {
-    const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 1 })});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -170,7 +179,7 @@ describe('LprWorkflowStore', () => {
       {
         $set: { status: 'published', publishedAt },
         $unset: { lastError: '', nextAttemptAt: '' },
-      },
+      }, { session: undefined },
     );
   });
 
@@ -199,11 +208,15 @@ describe('LprWorkflowStore', () => {
       .mockResolvedValueOnce(rows[1])
       .mockResolvedValueOnce(null);
     const findOneAndUpdate = jest.fn(() => ({ exec }));
-    const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+    const aggregate = jest.fn()
+      .mockReturnValueOnce({exec: jest.fn().mockResolvedValue([{_id:rows[0]._id,tenantId:rows[0].tenantId}])})
+      .mockReturnValueOnce({exec: jest.fn().mockResolvedValue([{_id:rows[1]._id,tenantId:rows[1].tenantId}])})
+      .mockReturnValueOnce({exec: jest.fn().mockResolvedValue([])});
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 1 })});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
-        { provide: getModelToken(LPR_OUTBOX_MODEL), useValue: { findOneAndUpdate, updateOne } },
+        { provide: getModelToken(LPR_OUTBOX_MODEL), useValue: { aggregate, findOneAndUpdate, updateOne } },
         { provide: getModelToken(LPR_READ_MODEL_MODEL), useValue: { updateOne: jest.fn() } },
       ],
     }).compile();
@@ -213,7 +226,7 @@ describe('LprWorkflowStore', () => {
 
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       {
-        tenantId: { $type: 'string', $ne: '' },
+        tenantId: 'tenant-a', _id: 'real-lpr-outbox-1',
         status: 'pending',
         eventType: { $ne: 'lpr.workflow.synthetic-dispatcher-proof' },
         'payload.synthetic': { $ne: true },
@@ -225,8 +238,8 @@ describe('LprWorkflowStore', () => {
       },
       {
         new: true,
-        sort: { nextAttemptAt: 1, createdAt: 1 },
         lean: true,
+        session: undefined,
       },
     );
     expect(updateOne).toHaveBeenCalledTimes(2);
@@ -250,7 +263,6 @@ describe('LprWorkflowStore', () => {
   it('creates and cleans a metadata-only LPR dispatch proof row when no rows are due', async () => {
     const exec = jest
       .fn()
-      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({
         _id: 'runtime-lpr-proof',
         tenantId: 'qa-runtime-proof-lpr-12k',
@@ -258,15 +270,16 @@ describe('LprWorkflowStore', () => {
       })
       .mockResolvedValueOnce(null);
     const findOneAndUpdate = jest.fn(() => ({ exec }));
-    const create = jest.fn().mockResolvedValue({ _id: 'runtime-lpr-proof' });
-    const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
-    const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
+    const aggregate = jest.fn(() => ({exec: jest.fn().mockResolvedValue([])}));
+    const create = jest.fn().mockResolvedValue([{ _id: 'runtime-lpr-proof' }]);
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 1 })});
+    const deleteMany = jest.fn().mockReturnValue({session: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ deletedCount: 1 })})});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
         {
           provide: getModelToken(LPR_OUTBOX_MODEL),
-          useValue: { create, findOneAndUpdate, updateOne, deleteMany },
+          useValue: { aggregate, create, findOneAndUpdate, updateOne, deleteMany },
         },
         { provide: getModelToken(LPR_READ_MODEL_MODEL), useValue: { updateOne: jest.fn() } },
       ],
@@ -275,7 +288,7 @@ describe('LprWorkflowStore', () => {
     const proof = await moduleRef.get(LprWorkflowStore).runLiveDispatcherProof();
 
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
+      [expect.objectContaining({
         tenantId: 'qa-runtime-proof-lpr-12k',
         eventType: 'lpr.workflow.runtime-dispatch-proof',
         payload: expect.objectContaining({
@@ -283,7 +296,7 @@ describe('LprWorkflowStore', () => {
           synthetic: false,
           customerData: false,
         }),
-      }),
+      })], { session: undefined },
     );
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -299,6 +312,7 @@ describe('LprWorkflowStore', () => {
         new: true,
         sort: { nextAttemptAt: 1, createdAt: 1 },
         lean: true,
+        session: undefined,
       },
     );
     expect(deleteMany).toHaveBeenCalledWith(
@@ -316,13 +330,13 @@ describe('LprWorkflowStore', () => {
 
   it('runs a synthetic dispatcher proof without returning payload or tenant data', async () => {
     const now = new Date('2026-06-11T00:01:00.000Z');
-    const create = jest.fn().mockResolvedValue({ _id: 'created-lpr-outbox-1' });
+    const create = jest.fn().mockResolvedValue([{ _id: 'created-lpr-outbox-1' }]);
     const exec = jest
       .fn()
       .mockResolvedValue({ _id: 'claimed-lpr-outbox-1', tenantId: 'qa-synthetic-lpr-12k' });
     const findOneAndUpdate = jest.fn(() => ({ exec }));
-    const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
-    const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 1 })});
+    const deleteMany = jest.fn().mockReturnValue({session: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ deletedCount: 1 })})});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -336,7 +350,7 @@ describe('LprWorkflowStore', () => {
 
     const proof = await moduleRef.get(LprWorkflowStore).runSyntheticDispatcherProof(now);
 
-    expect(create).toHaveBeenCalledWith({
+    expect(create).toHaveBeenCalledWith([{
       tenantId: 'qa-synthetic-lpr-12k',
       eventType: 'lpr.workflow.synthetic-dispatcher-proof',
       aggregateId: 'lpr-12k-1781136060000',
@@ -349,7 +363,7 @@ describe('LprWorkflowStore', () => {
       status: 'pending',
       attemptCount: 0,
       nextAttemptAt: now,
-    });
+    }], { session: undefined });
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       {
         tenantId: 'qa-synthetic-lpr-12k',
@@ -365,6 +379,7 @@ describe('LprWorkflowStore', () => {
       {
         new: true,
         lean: true,
+        session: undefined,
       },
     );
     expect(updateOne).toHaveBeenCalledWith(
@@ -372,7 +387,7 @@ describe('LprWorkflowStore', () => {
       {
         $set: { status: 'published', publishedAt: now },
         $unset: { lastError: '', nextAttemptAt: '' },
-      },
+      }, { session: undefined },
     );
     expect(deleteMany).toHaveBeenCalledWith({
       tenantId: 'qa-synthetic-lpr-12k',
@@ -398,12 +413,12 @@ describe('LprWorkflowStore', () => {
 
   it('runs a synthetic read-model rebuild proof without returning payload or tenant data', async () => {
     const now = new Date('2026-06-11T00:01:30.000Z');
-    const updateOne = jest.fn().mockResolvedValue({
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({
       upsertedCount: 1,
       matchedCount: 0,
       modifiedCount: 0,
-    });
-    const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
+    })});
+    const deleteMany = jest.fn().mockReturnValue({session: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ deletedCount: 1 })})});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -435,7 +450,7 @@ describe('LprWorkflowStore', () => {
           projectionKey: 'lpr.synthetic-read-model-rebuild.1781136090000',
         },
       },
-      { upsert: true },
+      { upsert: true, session: undefined },
     );
     expect(deleteMany).toHaveBeenCalledWith({
       tenantId: 'qa-synthetic-lpr-12k',
@@ -471,12 +486,12 @@ describe('LprWorkflowStore', () => {
     const find = jest.fn(() => ({
       limit: jest.fn(() => ({ lean: jest.fn(() => ({ exec: findExec })) })),
     }));
-    const updateOne = jest.fn().mockResolvedValue({
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({
       upsertedCount: 1,
       matchedCount: 0,
       modifiedCount: 0,
-    });
-    const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
+    })});
+    const deleteMany = jest.fn().mockReturnValue({session: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ deletedCount: 1 })})});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -509,7 +524,7 @@ describe('LprWorkflowStore', () => {
           rebuiltAt: now,
         }),
       }),
-      { upsert: true },
+      { upsert: true, session: undefined },
     );
     expect(deleteMany).toHaveBeenCalledWith({
       tenantId: 'qa-runtime-proof-lpr-12k',
@@ -554,12 +569,12 @@ describe('LprWorkflowStore', () => {
       .mockReturnValueOnce({
         limit: jest.fn(() => ({ lean: jest.fn(() => ({ exec: secondFindExec })) })),
       });
-    const updateOne = jest.fn().mockResolvedValue({
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({
       upsertedCount: 1,
       matchedCount: 0,
       modifiedCount: 0,
-    });
-    const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
+    })});
+    const deleteMany = jest.fn().mockReturnValue({session: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ deletedCount: 1 })})});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -585,7 +600,7 @@ describe('LprWorkflowStore', () => {
           }),
         }),
       }),
-      { upsert: true },
+      { upsert: true, session: undefined },
     );
     expect(deleteMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -600,8 +615,9 @@ describe('LprWorkflowStore', () => {
     expect(JSON.stringify(proof)).not.toMatch(/qa-runtime-proof-lpr-source|tenantId|"payload":/i);
   });
 
-  it('requeues failed LPR workflow events with tenant-qualified identity until max attempts then marks terminal failure', async () => {
-    const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+  it('holds failed workflow sends as unknown under their tenant identity', async () => {
+    const fence = jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, operation) => operation(undefined as never));
+    const updateOne = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ modifiedCount: 1 }) });
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -628,27 +644,26 @@ describe('LprWorkflowStore', () => {
       { _id: 'outbox-1', tenantId: 'tenant-a', status: 'claimed' },
       {
         $set: {
-          status: 'pending',
+          status: 'unknown',
           lastError: 'temporary downstream outage',
-          nextAttemptAt: new Date('2026-06-11T00:02:30.000Z'),
         },
-      },
+      }, { session: undefined },
     );
     expect(updateOne).toHaveBeenNthCalledWith(
       2,
       { _id: 'outbox-2', tenantId: 'tenant-b', status: 'claimed' },
       {
         $set: {
-          status: 'failed',
+          status: 'unknown',
           lastError: 'permanent downstream failure',
-          nextAttemptAt: now,
         },
-      },
+      }, { session: undefined },
     );
+    fence.mockRestore();
   });
 
-  it('replays terminal failed LPR workflow events by returning them to pending', async () => {
-    const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 2 });
+  it('refuses replay of failed LPR workflow events without reconciliation', async () => {
+    const updateMany = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 2 })});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -658,23 +673,19 @@ describe('LprWorkflowStore', () => {
     }).compile();
 
     const dueAt = new Date('2026-06-11T00:03:00.000Z');
-    await moduleRef.get(LprWorkflowStore).replayFailed('tenant-a', dueAt);
-
-    expect(updateMany).toHaveBeenCalledWith(
-      { tenantId: 'tenant-a', status: 'failed' },
-      {
-        $set: { status: 'pending', nextAttemptAt: dueAt },
-        $unset: { lastError: '' },
-      },
-    );
+    await expect(moduleRef.get(LprWorkflowStore).replayFailed('tenant-a', dueAt)).rejects.toThrow('LPR_WORKFLOW_RECONCILIATION_REQUIRED');
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
-  it('runs a durable replay proof for failed real LPR rows without exposing tenants', async () => {
-    const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 2 });
+  it('uses only a scoped proof row and leaves real failed rows untouched', async () => {
+    const updateMany = jest.fn();
+    const create = jest.fn().mockResolvedValue([{ _id: 'proof' }]);
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({modifiedCount:1})});
+    const deleteMany = jest.fn().mockReturnValue({session: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({deletedCount:1})})});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
-        { provide: getModelToken(LPR_OUTBOX_MODEL), useValue: { updateMany } },
+        { provide: getModelToken(LPR_OUTBOX_MODEL), useValue: { updateMany, create, updateOne, deleteMany } },
         { provide: getModelToken(LPR_READ_MODEL_MODEL), useValue: { updateOne: jest.fn() } },
       ],
     }).compile();
@@ -685,21 +696,10 @@ describe('LprWorkflowStore', () => {
       dueAt,
     });
 
-    expect(updateMany).toHaveBeenCalledWith(
-      {
-        tenantId: 'tenant-a',
-        status: 'failed',
-        eventType: { $ne: 'lpr.workflow.synthetic-dispatcher-proof' },
-        'payload.synthetic': { $ne: true },
-      },
-      {
-        $set: { status: 'pending', nextAttemptAt: dueAt },
-        $unset: { lastError: '' },
-      },
-    );
+    expect(updateMany).not.toHaveBeenCalled();
     expect(proof).toEqual({
       status: 'pass',
-      replayedCount: 2,
+      replayedCount: 1,
       tenantHash: expect.stringMatching(/^[a-f0-9]{16}$/),
       payloadPersistedAsDigestOnly: true,
       tenantDataExposed: false,
@@ -709,13 +709,10 @@ describe('LprWorkflowStore', () => {
   });
 
   it('creates and cleans a metadata-only failed LPR row when replay has no rows', async () => {
-    const updateMany = jest
-      .fn()
-      .mockResolvedValueOnce({ modifiedCount: 0 })
-      .mockResolvedValueOnce({ modifiedCount: 1 });
-    const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
-    const create = jest.fn().mockResolvedValue({ _id: 'runtime-lpr-replay-proof' });
-    const deleteMany = jest.fn().mockResolvedValue({ deletedCount: 1 });
+    const updateMany = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 0 })});
+    const updateOne = jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ modifiedCount: 1 })});
+    const create = jest.fn().mockResolvedValue([{ _id: 'runtime-lpr-replay-proof' }]);
+    const deleteMany = jest.fn().mockReturnValue({session: jest.fn().mockReturnValue({exec: jest.fn().mockResolvedValue({ deletedCount: 1 })})});
     const moduleRef = await Test.createTestingModule({
       providers: [
         LprWorkflowStore,
@@ -734,7 +731,7 @@ describe('LprWorkflowStore', () => {
     });
 
     expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({
+      [expect.objectContaining({
         tenantId: 'tenant-a',
         eventType: 'lpr.workflow.runtime-replay-proof',
         payload: expect.objectContaining({
@@ -743,7 +740,7 @@ describe('LprWorkflowStore', () => {
           customerData: false,
         }),
         status: 'failed',
-      }),
+      })], { session: undefined },
     );
     expect(deleteMany).toHaveBeenCalledWith(
       expect.objectContaining({
