@@ -1,3 +1,15 @@
+## CURRENT ROOT CONTINUATION — 2026-11-12T16:03:43.038755+00:00
+
+Same full28-pack programme, original2026-11-08T05:20:03Z clock. Latest implementation source575078 contains reviewed20-file guest identity/package flow68489 and15-file durable Redis-receipt cleanup; Cloud checks and installed proof are pending. Published generic branch still68489 until Root publishes the descendant. Restored feature worktree: C:/Users/rahul/.codex/worktrees/handoff-r3-feature-nov12/veyviz-mobile-app-v2. Dirty release-admissionc147 is preserved; old resume folders are absent. Executor35109 managed recovery pending; do not repeat its request.
+
+Six outcome owners remain Root, Backend, external Recordings, Surface, Forensics/Reports and Isolation/Recovery. Root is sole shared integrator, Cloud submitter, release and recovery owner. Bounded read-only Astra reviewer is not an extra delivery owner. Their exact pack/resource/current assignments are in operational ledger handoff_r3_execution.resume20261112 and the existing roster.
+
+Actual migrationTTL2be SUCCESS/leaseclosed: only unsafe expiry index removed, other14 unchanged, no rows written, owner stable and cleanup passed. Required new-owner absence readback remains. Ledger4a4 actualMongo10/10 PASS with fixtureAlerts inputs; no installed producer proof. Fresh native readback: fourth5fc7 SUCCESS4images, cachedAlertsb7bb SUCCESS1image with exact previously scanned8023digest. Registry provenance/signing policy acceptance remain distinct. Final5 image requests and ordinary38 scans/signing remain next release work. No new feature installation or pack award; historical Helm272 is last authenticated installed baseline.
+
+Catalog930a failed real sender/exemption guard after590generation; centrally reconcile factual sender/receiver explanations and sort existing reasons before a new canonical generation. J3newcommands need final-source generation too. Backend's new SIM absence receiver stays unavailable pending issuer-ID crash/retry closure; release next existing immediate-positive flow through actual authorized mock, incident/task/provider and Web readback. Ordered/absence/physical completeness and every remaining variant remain open. Surface is fixing admin multi-camera reopen and retains simulated-origin readback patch. Guest index migration, ForensicsPG, D2Mongo/Redis and current product checks are pending. Phone WAIVED notPASS; NVR PAUSED. No local application checks.
+
+Canonical RCA: context/DELIVERY_RCA_20261108.md, additive actual November12 continuation. Authoritative ledger: E:/vw/veyviz-mobile-app-v2/artifacts/veyviz-readiness-963d39125/ledger.json. Historical checkpoints below retain their original status/time.
+
 ## CURRENT ROOT RESUME — 2026-11-11T09:11:36.190997+00:00
 
 Existing full28-pack programme, original2026-11-08T05:20:03Z clock. Six delivery owners: Root (sole integration/release/recovery); Backend D1/E3/I2-I5; external Recordings E1; Surface U1/U3/U4/J1/J4/M1; Forensics/Reports E2/J2/J3/J5; Isolation/Recovery I1/U2/U5/D2-D5/K1. Extra read-only review lane as authorized. No new whole-pack award.
