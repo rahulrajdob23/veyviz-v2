@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { ClientSession, Connection } from 'mongoose';
 import { z } from 'zod';
+import { touchMeasurementTenant } from './measurement-tenant-fence';
 
 export const LEGACY_ANALYTICS_REPLAY_COLLECTION = 'analytics_legacy_replay';
 const reference = z.string().trim().min(1).max(256);
@@ -40,6 +41,10 @@ export type LegacyEffect = { tenantId: string; event: Record<string, unknown>; l
 type Receipt = { _id: string; tenantId: string; source: unknown; payloadHash: string; committedAt: Date;
   effect: LegacyEffect; status: 'pending' | 'sending' | 'delivered'; nextAttemptAt: number; claim?: string; claimUntil?: number };
 type Gap = { _id: string; tenantId: string; kind: 'retained_payload_missing'; stream: string; sourceMessageId: string; recordedAt: Date };
+async function retryUniqueRace<T>(work: () => Promise<T>): Promise<T> {
+  try { return await work(); }
+  catch (error) { if ((error as { code?: number }).code !== 11000) throw error; return work(); }
+}
 
 /** Receipts and the dependent projection/history/outbox commit in the same Analytics transaction. */
 export class LegacyAnalyticsReplayStore {
@@ -59,47 +64,42 @@ export class LegacyAnalyticsReplayStore {
   }
   async recordGap(tenantId: string, stream: string, sourceMessageId: string) {
     await this.verifyReadiness();
-    await this.connection.db!.collection<Gap>(LEGACY_ANALYTICS_REPLAY_COLLECTION).updateOne(
-      { _id: `gap:${legacyDigest([tenantId, stream, sourceMessageId])}` },
-      { $setOnInsert: { tenantId, stream, sourceMessageId, kind: 'retained_payload_missing', recordedAt: new Date() } }, { upsert: true });
+    const session = await this.connection.startSession();
+    try {
+      await retryUniqueRace(() => session.withTransaction(async () => {
+        await touchMeasurementTenant(this.connection, session, tenantId);
+        await this.connection.db!.collection<Gap>(LEGACY_ANALYTICS_REPLAY_COLLECTION).updateOne(
+          { _id: `gap:${legacyDigest([tenantId, stream, sourceMessageId])}` },
+          { $setOnInsert: { tenantId, stream, sourceMessageId, kind: 'retained_payload_missing', recordedAt: new Date() } }, { upsert: true, session });
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } }));
+    } finally { await session.endSession(); }
   }
-  async hasGap(tenantId: string) {
+  async hasGap(tenantId: string, session?: ClientSession) {
     await this.verifyReadiness();
     return await this.connection.db!.collection<Gap>(LEGACY_ANALYTICS_REPLAY_COLLECTION)
-      .countDocuments({ tenantId, kind: 'retained_payload_missing' }, { limit: 1 }) > 0;
+      .countDocuments({ tenantId, kind: 'retained_payload_missing' }, { limit: 1, session }) > 0;
   }
   async accept(tenantId: string, source: unknown, content: unknown,
     write: (session: ClientSession, receiptId: string) => Promise<LegacyEffect>): Promise<'accepted' | 'duplicate'> {
     await this.verifyReadiness();
     const receipts = this.collection(), _id = legacyDigest([tenantId, source]), payloadHash = legacyDigest(content);
-    const existing = await receipts.findOne({ _id });
-    if (existing) {
-      if (existing.tenantId !== tenantId || existing.payloadHash !== payloadHash) throw new Error('Legacy immutable source conflict');
-      return 'duplicate';
-    }
-    if (await this.hasGap(tenantId)) throw new Error('Legacy crossing coverage is incomplete');
     const session = await this.connection.startSession();
     let result: 'accepted' | 'duplicate' = 'accepted';
     try {
-      await session.withTransaction(async () => {
+      await retryUniqueRace(() => session.withTransaction(async () => {
+        await touchMeasurementTenant(this.connection, session, tenantId);
         const original = await receipts.findOne({ _id }, { session });
         if (original) {
           if (original.payloadHash !== payloadHash || original.tenantId !== tenantId) throw new Error('Legacy immutable source conflict');
           result = 'duplicate'; return;
         }
+        if (await this.hasGap(tenantId, session)) throw new Error('Legacy crossing coverage is incomplete');
         const effect = await write(session, _id);
         await receipts.insertOne({ _id, tenantId, source, payloadHash, committedAt: new Date(), effect,
           status: 'pending', nextAttemptAt: 0 }, { session });
         result = 'accepted';
-      });
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } }));
       return result;
-    } catch (error) {
-      // Only a matching committed receipt proves a concurrent duplicate; another unique-index error remains a failure.
-      if ((error as { code?: number }).code !== 11000) throw error;
-      const original = await receipts.findOne({ _id });
-      if (!original) throw error;
-      if (original.tenantId !== tenantId || original.payloadHash !== payloadHash) throw new Error('Legacy immutable source conflict');
-      return 'duplicate';
     } finally { await session.endSession(); }
   }
   async drain(send: (effect: LegacyEffect) => Promise<void>, now = Date.now()): Promise<boolean> {

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { AnalyticsService } from './analytics.service';
 import { PerimeterEntity, PerimeterSchema } from '../models/perimeter.model';
 import { PerimeterEventEntity, PerimeterEventSchema } from '../models/perimeter-event.model';
+import { MeasurementWorkFenceSchema } from '../models/measurement-v2.model';
 import { LegacyAnalyticsReplayStore, LEGACY_ANALYTICS_REPLAY_COLLECTION, afterLegacyBoundary, loadLegacyReplayScopes } from './legacy-analytics-replay';
 import { of } from 'rxjs';
 
@@ -61,6 +62,7 @@ const uri = process.env.ANALYTICS_LEGACY_MONGO_URI;
     if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('D3 requires isolated transactional Mongo');
     connection.model(PerimeterEntity.name, PerimeterSchema);
     connection.model(PerimeterEventEntity.name, PerimeterEventSchema);
+    connection.model('MeasurementWorkFence', MeasurementWorkFenceSchema);
     await Promise.all(Object.values(connection.models).map(value => value.init()));
     await connection.db!.createCollection(LEGACY_ANALYTICS_REPLAY_COLLECTION);
     process.env.INTERNAL_SERVICE_TOKEN = 'synthetic-d3-fixture';
