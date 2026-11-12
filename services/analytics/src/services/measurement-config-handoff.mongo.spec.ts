@@ -92,6 +92,22 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
     await expect(config.project('tenant-a',p)).rejects.toThrow('measurement_tenant_purged');
     expect(await analytics.model(MeasurementConfigHandoffReceiptEntity.name).countDocuments({tenantId:'tenant-a'})).toBe(0);
   });
+  it('counts scoped projection and handoff receipt deletion, preserves another tenant and resumes idempotently',async()=>{
+    const raw=projectionFixture(),p={...raw,rules:raw.rules.map((rule,index)=>index?rule:{...rule,
+      evaluationPolicy:{version:1 as const,mode:'configured_affected_rules' as const,maxAgeMs:10000,maxSkewMs:3000}})};
+    expect((await config.project('tenant-a',p)).data.status).toBe('accepted');
+    const projections=analytics.model(MeasurementConfigProjectionEntity.name),receipts=analytics.model(MeasurementConfigHandoffReceiptEntity.name);
+    for(const model of [projections,receipts]){
+      const row=await model.findOne({tenantId:'tenant-a'}).lean();
+      if(!row)throw new Error('Expected owner fixture');
+      const {_id,...copy}=row;await model.collection.insertOne({...copy,tenantId:'tenant-b'});
+    }
+    expect(await config.purgeTenantDetailed('tenant-a')).toEqual({projections:1,receipts:1});
+    expect(await config.purgeTenantDetailed('tenant-a')).toEqual({projections:0,receipts:0});
+    expect(await projections.countDocuments({tenantId:'tenant-b'})).toBe(1);
+    expect(await receipts.countDocuments({tenantId:'tenant-b'})).toBe(1);
+    await expect(config.project('tenant-a',p)).rejects.toThrow('measurement_tenant_purged');
+  });
   it('refuses an enrolled projection paused before its tenant fence when purge commits first',async()=>{
     const raw=projectionFixture(),p={...raw,rules:raw.rules.map((rule,index)=>index?rule:{...rule,
       evaluationPolicy:{version:1 as const,mode:'configured_affected_rules' as const,maxAgeMs:10000,maxSkewMs:3000}})};

@@ -1306,6 +1306,8 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
     const perimeterModel = fakeCollection(perimeters);
     const eventModel = fakeCollection(events);
     const configurationModel = fakeCollection(configurations);
+    const receiptRows = configurations.map(row => ({ ...row }));
+    const receiptModel = fakeCollection(receiptRows);
     const replayRows = configurations.map(row => ({ ...row }));
     const replayCollection = fakeCollection(replayRows);
     Object.assign(perimeterModel, { db: { collection: jest.fn(() => ({
@@ -1313,6 +1315,13 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
     })) } });
     const durableRows=Object.fromEntries(MEASUREMENT_V2_DURABLE_MODELS.map(({name})=>[name,configurations.map(row=>({...row}))]));
     const durableModels=Object.fromEntries(MEASUREMENT_V2_DURABLE_MODELS.map(({name})=>[name,fakeCollection(durableRows[name])]));
+    const session = { inTransaction: () => true, withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} };
+    const fence = { findOneAndUpdate: () => ({ lean: () => ({ exec: async () => ({}) }) }) };
+    Object.assign(durableModels.MeasurementWorkFence, fence);
+    const db = { models: { MeasurementWorkFence: durableModels.MeasurementWorkFence, MeasurementConfigHandoffReceiptEntity: receiptModel },
+      model: (name: string) => durableModels[name],
+      startSession: async () => session };
+    Object.assign(configurationModel, { db });
     const queueRows = configurations.map(row => ({ ...row }));
     const queueCursors = configurations.map(row => ({ ...row }));
     const service = new AnalyticsQueriesService(
@@ -1327,11 +1336,11 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
       {} as never,
       {} as never,
       new MeasurementConfigProjectionService(configurationModel as never),
-      new MeasurementV2Service({model:(name:string)=>durableModels[name]} as never),
+      new MeasurementV2Service(db as never),
       undefined,
       new QueueIncidentProjectionService(fakeCollection(queueRows) as never, fakeCollection(queueCursors) as never),
     );
-    return { service, perimeterModel, eventModel,durableRows,replayRows,queueRows,queueCursors };
+    return { service, perimeterModel, eventModel,durableRows,replayRows,receiptRows,queueRows,queueCursors };
   }
 
   // MUTATION PROOF: widen either deleteMany filter to `{}` (or drop `tenantId` from it) and this
@@ -1341,17 +1350,18 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
     const perimeters = [{ tenantId: 'acme-1' }, { tenantId: 'acme-2' }];
     const events = [{ tenantId: 'acme-1' }, { tenantId: 'acme-1' }, { tenantId: 'acme-2' }];
     const configurations=[{tenantId:'acme-1'},{tenantId:'acme-2'}];
-    const { service, perimeterModel, eventModel,durableRows,replayRows,queueRows,queueCursors } = buildService(perimeters, events,configurations);
+    const { service, perimeterModel, eventModel,durableRows,replayRows,receiptRows,queueRows,queueCursors } = buildService(perimeters, events,configurations);
 
     const deleted = await service.purgeTenant('acme-1');
 
-    expect(deleted).toEqual({ perimeters: 1, perimeterEvents: 2,measurementConfigProjections:1,analyticsLegacyReplay:1,analyticsQueueIncidentDetections:1,analyticsQueueIncidentCursors:1,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,1])) });
+    expect(deleted).toEqual({ perimeters: 1, perimeterEvents: 2,measurementConfigProjections:1,measurementConfigHandoffReceipts:1,analyticsLegacyReplay:1,analyticsQueueIncidentDetections:1,analyticsQueueIncidentCursors:1,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,1])) });
     expect(perimeterModel.deleteMany).toHaveBeenCalledWith({ tenantId: 'acme-1' });
     expect(eventModel.deleteMany).toHaveBeenCalledWith({ tenantId: 'acme-1' });
     // acme-2's rows are still there — scoping proof, not merely a call-argument check.
     expect(perimeters).toEqual([{ tenantId: 'acme-2' }]);
     expect(events).toEqual([{ tenantId: 'acme-2' }]);
     expect(configurations).toEqual([{tenantId:'acme-2'}]);
+    expect(receiptRows).toEqual([{tenantId:'acme-2'}]);
     expect(replayRows).toEqual([{tenantId:'acme-2'}]);
     expect(queueRows).toEqual([{tenantId:'acme-2'}]);
     expect(queueCursors).toEqual([{tenantId:'acme-2'}]);
@@ -1373,10 +1383,10 @@ describe('AnalyticsQueriesService.purgeTenant', () => {
     const { service } = buildService([{ tenantId: 'acme-1' }], [{ tenantId: 'acme-1' }], [{ tenantId: 'acme-1' }]);
 
     const first = await service.purgeTenant('acme-1');
-    expect(first).toEqual({ perimeters: 1, perimeterEvents: 1,measurementConfigProjections:1,analyticsLegacyReplay:1,analyticsQueueIncidentDetections:1,analyticsQueueIncidentCursors:1,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,1])) });
+    expect(first).toEqual({ perimeters: 1, perimeterEvents: 1,measurementConfigProjections:1,measurementConfigHandoffReceipts:1,analyticsLegacyReplay:1,analyticsQueueIncidentDetections:1,analyticsQueueIncidentCursors:1,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,1])) });
 
     const second = await service.purgeTenant('acme-1');
-    expect(second).toEqual({ perimeters: 0, perimeterEvents: 0,measurementConfigProjections:0,analyticsLegacyReplay:0,analyticsQueueIncidentDetections:0,analyticsQueueIncidentCursors:0,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,0])) });
+    expect(second).toEqual({ perimeters: 0, perimeterEvents: 0,measurementConfigProjections:0,measurementConfigHandoffReceipts:0,analyticsLegacyReplay:0,analyticsQueueIncidentDetections:0,analyticsQueueIncidentCursors:0,...Object.fromEntries(Object.values(MEASUREMENT_V2_PURGE_KEYS).map(key=>[key,0])) });
   });
 });
 
