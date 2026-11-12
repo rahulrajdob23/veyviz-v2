@@ -68,6 +68,10 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'false';
     await expect(service.handleCommand('operations.ledger.visits.create.v1', create)).rejects.toThrow('MANUAL_VISITS_UNAVAILABLE');
     process.env.OPERATIONS_MANUAL_VISITS_ENABLED = 'true';
+    await expect(service.handleCommand('operations.ledger.visits.create.v1', { ...create, body: {
+      ...create.body, visitRef: `v_${'d'.repeat(32)}`, commandId: 'unknown-legacy-host', hostRef: `h_${'b'.repeat(32)}`,
+    } })).rejects.toThrow('VISIT_HOST_IDENTITY_UNAVAILABLE');
+    expect(await visits.countDocuments({ tenantId: 'tenant', visitRef: `v_${'d'.repeat(32)}` })).toBe(0);
     const first = await service.handleCommand('operations.ledger.visits.create.v1', create) as { id: string; state: string; version: number };
     expect(first.state).toBe('expected');
     const again = await service.handleCommand('operations.ledger.visits.create.v1', create) as { id: string; state: string; version: number };
@@ -124,7 +128,7 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     await areas.collection.insertOne({ tenantId: 'tenant-two', siteId: 'site', id: 'area', name: 'Other reception', enabled: true });
     await mappings.collection.insertOne({ id: 'mapping-two', tenantId: 'tenant-two', siteId: 'site', areaId: 'area', cameraId: 'camera', enabled: true });
     const body = { actorId: 'staff', actorRole: 'guard', siteId: 'site', areaId: 'area', visitRef: `v_${'e'.repeat(32)}`,
-      hostRef: `h_${'b'.repeat(32)}`, commandId: 'same-create', expectedVersion: 0,
+      hostRef: null, commandId: 'same-create', expectedVersion: 0,
       expectedFrom: new Date(Date.now() - 60000).toISOString(), expectedUntil: new Date(Date.now() + 60000).toISOString() };
     const payload = (tenantId: string) => ({ tenantId, internalToken: 'fixture-token', allowedCameraIds: ['camera'], body });
     const first = await service.handleCommand('operations.ledger.visits.create.v1', payload('tenant')) as { id: string };
@@ -146,7 +150,7 @@ const owned = /^veyviz_j3_visit_[a-f0-9]{32}$/;
     const base = { tenantId: 'tenant', internalToken: 'fixture-token', allowedCameraIds: ['camera'] };
     const common = { actorRole: 'guard', siteId: 'site', areaId: 'area' };
     const created = await service.handleCommand('operations.ledger.visits.create.v1', { ...base, body: { ...common, actorId: 'staff-a',
-      visitRef: `v_${'f'.repeat(32)}`, hostRef: `h_${'b'.repeat(32)}`, commandId: 'race-create', expectedVersion: 0,
+      visitRef: `v_${'f'.repeat(32)}`, hostRef: null, commandId: 'race-create', expectedVersion: 0,
       expectedFrom: new Date(Date.now() - 60000).toISOString(), expectedUntil: new Date(Date.now() + 60000).toISOString() } }) as { id: string };
     await service.handleCommand('operations.ledger.visits.transition.v1', { ...base, body: { ...common, actorId: 'staff-a',
       visitId: created.id, action: 'arrive', expectedVersion: 1, commandId: 'race-arrive' } });
