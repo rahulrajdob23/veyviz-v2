@@ -51,7 +51,9 @@ const uri=process.env.IAM_INTEGRATION_MONGO_URI;
   const owner=new GenericObservationAuthorizationFence(connection,{block:async input=>{if(input.generation>1){enter();await gate;}return {...input,state:'blocked',currentGeneration:input.generation,result:'accepted'};},confirm:async input=>{const {enabled:_e,authorityHash:_a,outcome:_o,...base}=input;return {...base,state:'confirmed',currentGeneration:input.generation,result:'accepted'};}});await owner.onModuleInit();
   const request={version:1 as const,tenantId:'tenant-current-arm',registryId:'camera',clientId:'client',requestId:'request',payloadHash:'a'.repeat(64)};
   await expect(owner.readCurrentArm(request)).rejects.toThrow();await owner.arm(request.tenantId,request.registryId,request.clientId,request.requestId,async()=>true,request.payloadHash);
-  expect((await owner.readCurrentArm(request)).generation).toBe(1);await expect(owner.readCurrentArm({...request,payloadHash:'b'.repeat(64)})).rejects.toThrow();await expect(owner.readCurrentArm({...request,registryId:'foreign'})).rejects.toThrow();
+  expect((await owner.readCurrentArm(request)).generation).toBe(1);
+  for(const field of ['tenantId','registryId','clientId'] as const){const original=request[field];await connection.collection('generic_observation_authorization_cohorts').updateOne({tenantId:request.tenantId,registryId:request.registryId,clientId:request.clientId},{$set:{[field]:'corrupt'}});await expect(owner.readCurrentArm(request)).rejects.toThrow();await connection.collection('generic_observation_authorization_cohorts').updateOne({[field]:'corrupt'},{$set:{[field]:original}});}
+  await expect(owner.readCurrentArm({...request,payloadHash:'b'.repeat(64)})).rejects.toThrow();await expect(owner.readCurrentArm({...request,registryId:'foreign'})).rejects.toThrow();
   const revoke=owner.run({tenantId:request.tenantId},'binding_deleted',async()=>undefined);await ready;await expect(owner.readCurrentArm(request)).rejects.toThrow();release();await revoke;await expect(owner.readCurrentArm(request)).rejects.toThrow();
  });
 
