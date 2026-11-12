@@ -1,29 +1,34 @@
 import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
+import { LEGACY_MEASUREMENT_APPEND_WITH_RETENTION } from './measurement-append-legacy.fixture';
 import { MEASUREMENT_V2_REDIS_GROUP, MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY } from '@veyviz/shared/dist/domain/redis-publisher';
 import { CONSUMER_GROUP, MEASUREMENT_APPEND_WITH_RETENTION, RedisPublisherWorker } from './redis-publisher-worker';
 
 // Cloud-only fixture: explicit disposable Redis URL, unique owned keys, no FLUSHDB or old stream mutation.
 const url = process.env.D2_REDIS_TEST_URL;
 (url ? describe : describe.skip)('REAL Redis D2 exact required-reader retention', () => {
-  let redis: Redis, key: string;
+  let redis: Redis, key: string, marker: string;
   const fields = (tenant = 'tenant-a') => ['tenant_id', tenant, 'publisher_id', 'issuer-fixture', 'publisher_generation', 'generation-a',
     'source_stream', 'issued-source', 'source_message_id', '1000-0', 'payload', '{}'];
-  const append = (tenant = 'tenant-a') => redis.eval(MEASUREMENT_APPEND_WITH_RETENTION, 1, key,
-    MEASUREMENT_V2_REDIS_GROUP, tenant, '270336', ...fields(tenant));
+  const append = (tenant = 'tenant-a') => redis.eval(MEASUREMENT_APPEND_WITH_RETENTION, 2, key, marker,
+    MEASUREMENT_V2_REDIS_GROUP, tenant, '270336', ...fields(tenant), '0-0');
   const entries = () => redis.xrange(key, '-', '+');
   beforeAll(() => { redis = new Redis(url!, { maxRetriesPerRequest: 1, commandTimeout: 5000 }); });
-  beforeEach(async () => { key = `d2-fixture:${randomUUID()}`; await redis.xgroup('CREATE', key, MEASUREMENT_V2_REDIS_GROUP, '0-0', 'MKSTREAM'); });
-  afterEach(async () => { await redis.del(key); });
+  beforeEach(async () => { key = `d2-fixture:${randomUUID()}`; marker = `${key}:reader-contract`; await redis.xgroup('CREATE', key, MEASUREMENT_V2_REDIS_GROUP, '0-0', 'MKSTREAM'); await redis.set(marker, JSON.stringify({version:1,stream:MEASUREMENT_V2_REDIS_STREAM,group:MEASUREMENT_V2_REDIS_GROUP,startId:'0-0'})); });
+  afterEach(async () => { await redis.del(key, marker); });
   afterAll(() => { redis.disconnect(); });
 
   it('retains oldest pending, ACKed later entries and every undelivered entry across exact MINID trim', async () => {
     for (let index = 0; index < 5; index++) await redis.xadd(key, `${1000 + index}-0`, ...fields());
     await redis.xreadgroup('GROUP', MEASUREMENT_V2_REDIS_GROUP, 'dead-worker', 'COUNT', 3, 'STREAMS', key, '>');
     await redis.xack(key, MEASUREMENT_V2_REDIS_GROUP, '1000-0', '1002-0');
+    const beforeOrphan = await entries();
+    expect(await append()).toEqual([0, 'measurement_terminal_cleanup_unconfirmed']);
+    expect(await entries()).toEqual(beforeOrphan);
+    await redis.xdel(key, '1000-0', '1002-0');
     expect((await append() as unknown[])[0]).toBe(1);
     const ids = (await entries()).map(row => row[0]);
-    expect(ids).not.toContain('1000-0'); expect(ids).toEqual(expect.arrayContaining(['1001-0', '1002-0', '1003-0', '1004-0']));
+    expect(ids).not.toContain('1000-0'); expect(ids).toEqual(expect.arrayContaining(['1001-0', '1003-0', '1004-0']));
     expect((await redis.xpending(key, MEASUREMENT_V2_REDIS_GROUP) as unknown[]).slice(0, 3)).toEqual([1, '1001-0', '1001-0']);
     await redis.xdel(key, '1001-0'); const before = await entries();
     expect(await append()).toEqual([0, 'measurement_pending_payload_missing']); expect(await entries()).toEqual(before);
@@ -37,6 +42,32 @@ const url = process.env.D2_REDIS_TEST_URL;
     const unknown = await entries(); expect(await append()).toEqual([0, 'measurement_trusted_metadata_unavailable']); expect(await entries()).toEqual(unknown);
   });
 
+  it('fails closed on absent, malformed or foreign reader marker and preserves pre-cut rows', async () => {
+    await redis.del(marker);
+    expect(await append()).toEqual([0, 'measurement_reader_contract_invalid']);
+    await redis.set(marker, '{bad');
+    expect(await append()).toEqual([0, 'measurement_reader_contract_invalid']);
+    await redis.set(marker, JSON.stringify({version:1,stream:MEASUREMENT_V2_REDIS_STREAM,group:'foreign',startId:'0-0'}));
+    expect(await append()).toEqual([0, 'measurement_reader_contract_invalid']);
+    await redis.set(marker, JSON.stringify({version:1,stream:MEASUREMENT_V2_REDIS_STREAM,group:MEASUREMENT_V2_REDIS_GROUP,startId:'1000-0'}));
+    expect(await append()).toEqual([0, 'measurement_reader_contract_invalid']);
+    await redis.xadd(key, '1000-0', ...fields());
+    await redis.xreadgroup('GROUP', MEASUREMENT_V2_REDIS_GROUP, 'fixture', 'COUNT', 1, 'STREAMS', key, '>');
+    await redis.xack(key, MEASUREMENT_V2_REDIS_GROUP, '1000-0');
+    expect((await redis.eval(MEASUREMENT_APPEND_WITH_RETENTION,2,key,marker,MEASUREMENT_V2_REDIS_GROUP,'tenant-a','270336',...fields(),'1000-0') as unknown[])[0]).toBe(1);
+  });
+
+  it('demonstrates an old bridge can trim the held orphan and why the replacement barrier is required', async () => {
+    await redis.xadd(key, '1000-0', ...fields());
+    await redis.xadd(key, '1001-0', ...fields());
+    await redis.xreadgroup('GROUP', MEASUREMENT_V2_REDIS_GROUP, 'crashed', 'COUNT', 2, 'STREAMS', key, '>');
+    await redis.xack(key, MEASUREMENT_V2_REDIS_GROUP, '1000-0');
+    expect(await append()).toEqual([0, 'measurement_terminal_cleanup_unconfirmed']);
+    expect(await redis.xrange(key, '1000-0', '1000-0')).toHaveLength(1);
+    expect((await redis.eval(LEGACY_MEASUREMENT_APPEND_WITH_RETENTION, 1, key, MEASUREMENT_V2_REDIS_GROUP, 'tenant-b', '270336', ...fields('tenant-b')) as unknown[])[0]).toBe(1);
+    expect(await redis.xrange(key, '1000-0', '1000-0')).toHaveLength(0);
+  });
+
   it('caps one tenant at 32 while other tenants retain admission up to the initial global 128 cap', async () => {
     for (let index = 0; index < 32; index++) expect((await append('tenant-a') as unknown[])[0]).toBe(1);
     const before = await entries(); expect(await append('tenant-a')).toEqual([0, 'measurement_backlog_quota_exceeded']); expect(await entries()).toEqual(before);
@@ -48,7 +79,7 @@ const url = process.env.D2_REDIS_TEST_URL;
 
   it('rejects oversized incoming or retained metadata before count/trim/append', async () => {
     const before = await entries();
-    expect(await redis.eval(MEASUREMENT_APPEND_WITH_RETENTION, 1, key, MEASUREMENT_V2_REDIS_GROUP, 'tenant-a', '10', ...fields()))
+    expect(await redis.eval(MEASUREMENT_APPEND_WITH_RETENTION, 2, key, marker, MEASUREMENT_V2_REDIS_GROUP, 'tenant-a', '10', ...fields(), '0-0'))
       .toEqual([0, 'measurement_transport_bounds_violation']); expect(await entries()).toEqual(before);
     await redis.xadd(key, '1000-0', ...fields(), 'tenant_id', 'tenant-b');
     const ambiguous = await entries(); expect(await append()).toEqual([0, 'measurement_trusted_metadata_unavailable']); expect(await entries()).toEqual(ambiguous);
@@ -68,8 +99,8 @@ const url = process.env.D2_REDIS_TEST_URL;
     try {
       expect(await redis.exists(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY)).toBe(0); owned = true;
       await consumer.pollOnce();
-      const appendToActualStream = (tenant: string) => redis.eval(MEASUREMENT_APPEND_WITH_RETENTION, 1, MEASUREMENT_V2_REDIS_STREAM,
-        MEASUREMENT_V2_REDIS_GROUP, tenant, '270336', ...fields(tenant));
+      const appendToActualStream = (tenant: string) => redis.eval(MEASUREMENT_APPEND_WITH_RETENTION, 2, MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY,
+        MEASUREMENT_V2_REDIS_GROUP, tenant, '270336', ...fields(tenant), '0-0');
       const poison = await appendToActualStream('tenant-a') as [number, string]; expect(poison[0]).toBe(1);
       await consumer.pollOnce();
       for (let round = 0; round < 10; round++) {
@@ -103,7 +134,7 @@ const url = process.env.D2_REDIS_TEST_URL;
     const make = (target = normal) => new RedisPublisherWorker({ gatewayRedis: normal, internalRedis: normal, analyticsRedis: target,
       deadLetterRedis: dl, publishers: [{ tenantId: 'tenant-a', publisherId: 'broker-a', username, status: 'active', keySchema: 'v2',
         producerGeneration: 'generation-a', allowedStreams: [MEASUREMENT_V2_REDIS_STREAM] }], streams: [source], blockMs: 1,
-      autoClaimMinIdleMs: 0, acceptMeasurementStream: true, measurementSourceStartId: '0-0' });
+      autoClaimMinIdleMs: 0, acceptMeasurementStream: true, measurementSourceStartId: '0-0', measurementInternalStartId: '0-0' });
     const hash = `sha256:${'a'.repeat(64)}`, now = new Date().toISOString();
     const frame = { schemaVersion: 2, eventId: 'stable-original-event', sourceInstanceId: 'source-a', sequence: 1, occurredAt: now, emittedAt: now,
       registryId: 'camera-a', calibrationVersion: 1, projectionSeq: 1, deliveryMode: 'live', ruleTargets: [], observations: [{ geometryId: 'geometry-a',
@@ -112,15 +143,24 @@ const url = process.env.D2_REDIS_TEST_URL;
       installationRef: 'install-a', sessionEpoch: 1, sourceInstanceId: 'source-a' } });
     let sourceId: string | null = null, malformedId: string | null = null;
     try {
-      expect(await redis.exists(MEASUREMENT_V2_REDIS_STREAM)).toBe(0);
+      expect(await redis.exists(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY)).toBe(0);
       await redis.xgroup('CREATE', MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, '0-0', 'MKSTREAM'); destinationOwned = true;
+      await redis.set(MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY, JSON.stringify({version:1,stream:MEASUREMENT_V2_REDIS_STREAM,group:MEASUREMENT_V2_REDIS_GROUP,startId:'0-0'}));
       sourceId = await redis.xadd(source, '*', 'payload', payload);
       expect((await make(crash).pollOnce()).accepted).toBe(0);
       expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(1);
       expect((await redis.xpending(source, CONSUMER_GROUP) as unknown[])[0]).toBe(1);
+      const initial = await redis.xrange(MEASUREMENT_V2_REDIS_STREAM, '-', '+');
+      await redis.xreadgroup('GROUP', MEASUREMENT_V2_REDIS_GROUP, 'crashed-reader', 'COUNT', 1, 'STREAMS', MEASUREMENT_V2_REDIS_STREAM, '>');
+      await redis.xack(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, initial[0][0]);
+      expect((await make().pollOnce()).accepted).toBe(0);
+      expect((await redis.xpending(source, CONSUMER_GROUP) as unknown[])[0]).toBe(1);
+      expect(await redis.xrange(MEASUREMENT_V2_REDIS_STREAM, initial[0][0], initial[0][0])).toHaveLength(1);
+      // Fixture models a separately verified cleanup; this does not itself establish receipt proof.
+      await redis.xdel(MEASUREMENT_V2_REDIS_STREAM, initial[0][0]);
       expect((await make().pollOnce()).accepted).toBe(1);
       expect((await redis.xpending(source, CONSUMER_GROUP) as unknown[])[0]).toBe(0);
-      const delivered = await redis.xrange(MEASUREMENT_V2_REDIS_STREAM, '-', '+'); expect(delivered).toHaveLength(2);
+      const delivered = await redis.xrange(MEASUREMENT_V2_REDIS_STREAM, '-', '+'); expect(delivered).toHaveLength(1);
       for (const [, fields] of delivered) {
         const map = Object.fromEntries(Array.from({ length: fields.length / 2 }, (_, index) => [fields[index * 2], fields[index * 2 + 1]]));
         expect(map).toMatchObject({ source_stream: source, source_message_id: sourceId, payload, publisher_id: 'broker-a', publisher_generation: 'generation-a' });
@@ -128,14 +168,14 @@ const url = process.env.D2_REDIS_TEST_URL;
       malformedId = await redis.xadd(source, '*', 'payload', '{"jpeg":"private-media"}');
       await make().pollOnce();
       expect((await redis.xpending(source, CONSUMER_GROUP) as unknown[])[0]).toBe(1);
-      expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(2); expect(dl.xadd).not.toHaveBeenCalled();
+      expect(await redis.xlen(MEASUREMENT_V2_REDIS_STREAM)).toBe(1); expect(dl.xadd).not.toHaveBeenCalled();
       // Existing group is never reset if its durable creation marker survives group loss.
       await redis.xgroup('DESTROY', source, CONSUMER_GROUP);
       await expect(make().pollOnce()).rejects.toThrow('measurement_source_group_missing_operator_recovery_required');
     } finally {
       await redis.del(source, `bridge:group-created:${source}`, ...(sourceId ? [`bridge:fwd:${source}:${sourceId}`] : []),
         ...(malformedId ? [`bridge:fwd:${source}:${malformedId}`] : []));
-      if (destinationOwned) await redis.del(MEASUREMENT_V2_REDIS_STREAM);
+      if (destinationOwned) await redis.del(MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY);
     }
   }, 15000);
 });

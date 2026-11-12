@@ -6,6 +6,9 @@ describe('redis publisher bridge runtime config', () => {
   it('keeps the new source default-off and never invents a numeric cutover', () => {
     expect(parseBridgeConfig(d2Env)).toMatchObject({ acceptMeasurementStream: false });
     expect(parseBridgeConfig(d2Env).measurementSourceStartId).toBeUndefined();
+    expect(parseBridgeConfig(d2Env).measurementInternalStartId).toBeUndefined();
+    expect(parseBridgeConfig({...d2Env,MEASUREMENT_V2_REDIS_SOURCE_START_ID:'2-0',MEASUREMENT_V2_REDIS_START_ID:'3-0'})).toMatchObject({measurementSourceStartId:'2-0',measurementInternalStartId:'3-0'});
+    expect(() => parseBridgeConfig({...d2Env,MEASUREMENT_V2_REDIS_START_ID:'01-0'})).toThrow('MEASUREMENT_V2_REDIS_START_ID');
     expect(parseBridgeConfig({ ...d2Env, MEASUREMENT_V2_REDIS_INGEST_ENABLED: 'true', MEASUREMENT_V2_REDIS_SOURCE_START_ID: '0-0' }))
       .toMatchObject({ acceptMeasurementStream: true, measurementSourceStartId: '0-0' });
     for (const value of ['$', '01-0', '-1-0', '1--1', '18446744073709551616-0', '0-18446744073709551616', ' 0-0'])

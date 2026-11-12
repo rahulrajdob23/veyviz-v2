@@ -28,6 +28,7 @@ export type RedisPublisherBridgeRuntimeConfig = {
   acceptImgStream: boolean;
   acceptMeasurementStream: boolean;
   measurementSourceStartId?: string;
+  measurementInternalStartId?: string;
   aclFragment?: string;
   runtimeRegistry: {
     enabled: boolean;
@@ -211,6 +212,10 @@ export function parseBridgeConfig(
   if (measurementSourceStartId !== undefined && !isMeasurementV2StreamId(measurementSourceStartId))
     throw new Error('MEASUREMENT_V2_REDIS_SOURCE_START_ID must be a canonical unsigned numeric stream ID');
 
+  const measurementInternalStartId = env.MEASUREMENT_V2_REDIS_START_ID || undefined;
+  if (measurementInternalStartId !== undefined && !isMeasurementV2StreamId(measurementInternalStartId))
+    throw new Error('MEASUREMENT_V2_REDIS_START_ID must be a canonical unsigned numeric stream ID');
+
   return {
     gatewayUrl,
     internalUrl,
@@ -246,6 +251,7 @@ export function parseBridgeConfig(
     acceptImgStream: parseBoolean(env.REDIS_PUBLISHER_BRIDGE_ACCEPT_IMG_STREAM),
     acceptMeasurementStream: env.MEASUREMENT_V2_REDIS_INGEST_ENABLED?.trim() === 'true',
     measurementSourceStartId,
+    measurementInternalStartId,
     aclFragment: aclFragment || undefined,
     runtimeRegistry: {
       enabled: runtimeRegistryEnabled,

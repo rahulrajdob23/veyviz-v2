@@ -60,6 +60,15 @@ test('Measurement V2 scoped current render changes only the two owner maps and c
         .spec.template.metadata.annotations['checksum.veyviz.com/redis-publisher-bridge-config'];
       const cursor = render(profile, true, { redisStartId: '1-0', redisSourceStartId: '2-0' });
       const redis = render(profile, true, { redisIngestEnabled: true, redisStartId: '1-0', redisSourceStartId: '2-0' });
+      const internalOnly = render(profile, true, { redisStartId: '3-0', redisSourceStartId: '2-0' });
+      const bridgeConfig = docs => docs.find(d => d.kind === 'ConfigMap' && d.metadata.name === 'redis-publisher-bridge-config').data;
+      const analyticsConfig = docs => docs.find(d => d.kind === 'ConfigMap' && d.metadata.name === 'analytics-service-config').data;
+      assert.equal(bridgeConfig(cursor).MEASUREMENT_V2_REDIS_START_ID, '1-0');
+      assert.equal(bridgeConfig(cursor).MEASUREMENT_V2_REDIS_SOURCE_START_ID, '2-0');
+      assert.equal(bridgeConfig(internalOnly).MEASUREMENT_V2_REDIS_START_ID, analyticsConfig(internalOnly).MEASUREMENT_V2_REDIS_START_ID);
+      assert.equal(bridgeConfig(internalOnly).MEASUREMENT_V2_REDIS_START_ID, '3-0');
+      assert.equal(bridgeConfig(internalOnly).MEASUREMENT_V2_REDIS_SOURCE_START_ID, '2-0');
+      assert.notEqual(bridgeChecksum(cursor), bridgeChecksum(internalOnly), 'changing only the internal cut must roll bridge');
       assert.notEqual(bridgeChecksum(actual), bridgeChecksum(cursor), 'consumed Redis source cursor must roll bridge');
       assert.notEqual(bridgeChecksum(cursor), bridgeChecksum(redis), 'consumed Redis admission must roll bridge');
       const topologyConfig = actual.find(body => body.kind === 'ConfigMap' && body.metadata.name === 'topology-service-config').data;

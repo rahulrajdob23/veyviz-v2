@@ -6,7 +6,7 @@ import {
   type RedisPublisherBridgeRejectReason,
   type RegisteredRedisPublisher,
 } from './redis-publisher-bridge';
-import { MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, isMeasurementV2StreamId } from '@veyviz/shared/dist/domain/redis-publisher';
+import { MEASUREMENT_V2_REDIS_STREAM, MEASUREMENT_V2_REDIS_GROUP, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY, isMeasurementV2StreamId } from '@veyviz/shared/dist/domain/redis-publisher';
 import { MEASUREMENT_V2_LIMITS, MeasurementIngestOutcomeSchema } from '@veyviz/shared/dist/domain/measurement-v2';
 
 /**
@@ -47,6 +47,7 @@ export type RedisPublisherWorkerOptions = {
   acceptImgStream?: boolean;
   acceptMeasurementStream?: boolean;
   measurementSourceStartId?: string;
+  measurementInternalStartId?: string;
   /** Genuine issued-route authority + Mongo receipt readback; absence keeps new invalid items pending. */
   measurementRejectionOwner?: (entry: BridgeDeadLetter) => Promise<unknown>;
   onIgnoredPublisherClaim?: (claim: IgnoredPublisherClaim) => void;
@@ -140,12 +141,12 @@ const DEFAULT_TRIM_MAX_LEN = 20000;
 
 /** Only the new dedicated stream uses this bounded, required-reader retention contract. */
 export const MEASUREMENT_APPEND_WITH_RETENTION = `
-if #ARGV~=15 or #ARGV[2]<2 or #ARGV[2]>63 or not string.match(ARGV[2],'^[a-z0-9][a-z0-9%-]*$') then
+if #ARGV~=16 or #ARGV[2]<2 or #ARGV[2]>63 or not string.match(ARGV[2],'^[a-z0-9][a-z0-9%-]*$') then
   return {0,'measurement_transport_bounds_violation'}
 end
 local incomingBytes=0; local incomingTenants=0; local seen={}
 local allowed={tenant_id=true,publisher_id=true,publisher_generation=true,source_stream=true,source_message_id=true,payload=true}
-for i=4,#ARGV,2 do
+for i=4,15,2 do
   if not allowed[ARGV[i]] or seen[ARGV[i]] then return {0,'measurement_transport_bounds_violation'} end
   seen[ARGV[i]]=true
   incomingBytes=incomingBytes+#ARGV[i]+#ARGV[i+1]
@@ -163,6 +164,15 @@ local function less(a,b)
   if #as~=#bs then return #as<#bs end
   return as<bs
 end
+if #KEYS~=2 then return {0,'measurement_reader_contract_invalid'} end
+local markerType=redis.call('TYPE',KEYS[2]); if markerType.ok~='string' then return {0,'measurement_reader_contract_invalid'} end
+local marker=redis.call('GET',KEYS[2])
+local cut=string.match(marker, '^%{%"version%":1,%"stream%":%"analytics:measurements:v2%",%"group%":%"analytics%-measurements%-v2%-d2%",%"startId%":%"(%d+%-%d+)%"%}$')
+local ms,seq; if cut then ms,seq=string.match(cut,'^(%d+)%-(%d+)$') end
+local function canonical(part)
+  return part and #part<=20 and (#part==1 or string.sub(part,1,1)~='0') and (#part<20 or part<='18446744073709551615')
+end
+if not canonical(ms) or not canonical(seq) or cut~=ARGV[16] then return {0,'measurement_reader_contract_invalid'} end
 local groups=redis.call('XINFO','GROUPS',KEYS[1])
 if #groups~=1 then return {0,'measurement_required_reader_set_changed'} end
 local name=nil; local last=nil
@@ -170,7 +180,7 @@ for i=1,#groups[1],2 do
   if groups[1][i]=='name' then name=groups[1][i+1] end
   if groups[1][i]=='last-delivered-id' then last=groups[1][i+1] end
 end
-if name~=ARGV[1] or not last or less(last,last)==nil then return {0,'measurement_required_reader_set_changed'} end
+if name~=ARGV[1] or not last or less(last,last)==nil or less(last,cut) then return {0,'measurement_required_reader_set_changed'} end
 local size=redis.call('XLEN',KEYS[1])
 if size>128 then return {0,'measurement_backlog_bounds_violation'} end
 local rows=redis.call('XRANGE',KEYS[1],'-','+','COUNT',128)
@@ -197,6 +207,14 @@ if pending[1]>0 then
   if #entries~=pending[1] then return {0,'measurement_pending_payload_missing'} end
   for _,entry in ipairs(entries) do if not ids[entry[1]] then return {0,'measurement_pending_payload_missing'} end end
 end
+local pendingIds={}; if pending[1]>0 then
+  for _,entry in ipairs(redis.call('XPENDING',KEYS[1],ARGV[1],'-','+',128)) do pendingIds[entry[1]]=true end
+end
+for _,row in ipairs(rows) do
+  if less(cut,row[1]) and not less(last,row[1]) and not pendingIds[row[1]] then
+    return {0,'measurement_terminal_cleanup_unconfirmed'}
+  end
+end
 if not boundary or less(boundary,boundary)==nil then return {0,'measurement_reader_boundary_unavailable'} end
 local retained=0; local tenantCount=0
 for _,row in ipairs(rows) do
@@ -207,7 +225,7 @@ for _,row in ipairs(rows) do
 end
 if retained>=128 or tenantCount>=32 then return {0,'measurement_backlog_quota_exceeded'} end
 redis.call('XTRIM',KEYS[1],'MINID','=',boundary)
-local fields={}; for i=4,#ARGV do fields[#fields+1]=ARGV[i] end
+local fields={}; for i=4,15 do fields[#fields+1]=ARGV[i] end
 return {1,redis.call('XADD',KEYS[1],'*',unpack(fields))}
 `;
 
@@ -782,10 +800,10 @@ export class RedisPublisherWorker {
     }
 
     if (event.internalStream === MEASUREMENT_V2_REDIS_STREAM) {
-      const appended = await targetRedis.call('EVAL', MEASUREMENT_APPEND_WITH_RETENTION, '1', event.internalStream,
+      const appended = await targetRedis.call('EVAL', MEASUREMENT_APPEND_WITH_RETENTION, '2', event.internalStream, MEASUREMENT_V2_REDIS_READER_CONTRACT_KEY,
         MEASUREMENT_V2_REDIS_GROUP, event.tenantId, String(MEASUREMENT_V2_LIMITS.maxFrameBytes + 8192),
         'tenant_id', event.tenantId, 'publisher_id', event.publisherId, 'publisher_generation', event.producerGeneration,
-        'source_stream', event.sourceStreamKey, 'source_message_id', event.sourceMessageId, ...event.fields);
+        'source_stream', event.sourceStreamKey, 'source_message_id', event.sourceMessageId, ...event.fields, this.options.measurementInternalStartId ?? '');
       if (!Array.isArray(appended) || appended[0] !== 1) throw new Error('measurement_stream_backpressure');
     } else await targetRedis.xadd(
       event.internalStream,

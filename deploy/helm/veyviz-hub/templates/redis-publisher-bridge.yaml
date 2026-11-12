@@ -31,6 +31,7 @@ metadata:
     app.kubernetes.io/name: redis-publisher-bridge
 data:
   MEASUREMENT_V2_REDIS_INGEST_ENABLED: {{ $measurementV2.redisIngestEnabled | default false | quote }}
+  MEASUREMENT_V2_REDIS_START_ID: {{ $measurementV2.redisStartId | default "" | quote }}
   MEASUREMENT_V2_REDIS_SOURCE_START_ID: {{ $measurementV2.redisSourceStartId | default "" | quote }}
   REDIS_PUBLISHER_REGISTRATIONS_JSON: {{ toJson (.Values.redisPublisherBridge.publishers | default list) | quote }}
   REDIS_PUBLISHER_BRIDGE_BLOCK_MS: {{ .Values.redisPublisherBridge.blockMs | default 5000 | quote }}
@@ -100,7 +101,7 @@ spec:
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
         secrets.veyviz.com/placeholder-ref: redis-publisher-bridge-secret-manager-owner-v2
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
-        checksum.veyviz.com/redis-publisher-bridge-config: '{{ toJson (dict "bridge" .Values.redisPublisherBridge "redisIngestEnabled" ($measurementV2.redisIngestEnabled | default false) "redisSourceStartId" ($measurementV2.redisSourceStartId | default "")) | sha256sum }}'
+        checksum.veyviz.com/redis-publisher-bridge-config: '{{ toJson (dict "bridge" .Values.redisPublisherBridge "redisIngestEnabled" ($measurementV2.redisIngestEnabled | default false) "redisStartId" ($measurementV2.redisStartId | default "") "redisSourceStartId" ($measurementV2.redisSourceStartId | default "")) | sha256sum }}'
         checksum.veyviz.com/spc-redis-publisher-bridge: '{{ toJson (dict "project" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id")) "secretPrefix" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "secret-prefix")) "version" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "version")) "runtimeRegistryEnabled" $runtimeRegistryEnabled "analyticsRedis" "analytics-redis-url") | sha256sum }}'
       labels:
         app.kubernetes.io/component: integration

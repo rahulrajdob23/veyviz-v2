@@ -94,6 +94,7 @@ async function main() {
     acceptImgStream: config.acceptImgStream,
     acceptMeasurementStream: config.acceptMeasurementStream,
     measurementSourceStartId: config.measurementSourceStartId,
+    measurementInternalStartId: config.measurementInternalStartId,
   });
   let registryRefresh:
     | RedisPublisherRuntimeRegistryRefresh<{
