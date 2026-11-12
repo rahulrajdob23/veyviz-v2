@@ -1,3 +1,13 @@
+## CURRENT EXECUTION CHECKPOINT — 2026-11-12T17:50:23.731044+00:00
+
+Continue existing full28 programme, original clock unchanged. Current implementation d1ddf425 includes reviewed LPR lifecycle/unknown delivery and M1/J3 repairs on9519011. Source-only; no new staging installation or whole-pack closure. Root sole integration/publication/POST/release/recovery. Six owners remain Backend, Recordings, Surface, Forensics/Reports, Isolation/Recovery and Root.
+
+Actual running Cloud jobs: D2 Mongo/Redis6731304c (exact21ce,d5a) and M1 push a100090e (exact0a192,9519011), each2CPU; budget4 full. Corrected release Admission qualifier held until a slot frees; failed5e2 setup diagnosed and eight originals retained. Fixes: actual SDK Python executable and PATH before installer. No Admission/Signing from failed5e2. J3 failed5309 retains Gateway27/Web10 passes; test-only674ce223 published and whole Ledger-only6841 retry prepared, not submitted.
+
+Next: inspect actual D2/M1 results/custody; qualify corrected actual Admission then ordinary38 Signing→Proof→migration/index→waited Helm with recovery. Preserve source6ff image origins/unchanged layers, no fake old37/history. Backend73-file frozen signedSIM under independent review; DI ARM current IAM committed-authority guard still missing/defaultOFF. LPR observations held for identity/accessRevision fence. Surface implements scoped native guest readback; Forensics completes guest/LPR variants; Isolation advances D3/D5/Bridge. Actual mock two-pair response/task/notification and independent installed flows remain open. Phone WAIVED_NOT_PASS, NVR PAUSED. Browser credential-file URL policy rejection has no workaround; no actor proof from unauthenticated tab.
+
+Authoritative operational ledger and roster remain E:/vw/veyviz-mobile-app-v2/artifacts/veyviz-readiness-963d39125. Canonical RCA is this checkout's context/DELIVERY_RCA_20261108.md, extended in place. Historical checkpoints below retain their original scope.
+
 ## CURRENT EXECUTION CHECKPOINT — 2026-11-12T17:01:46.753912+00:00
 
 Same existing full28-pack programme/original2026-11-08T05:20:03Z clock. Latest implementation b95be1c1a4ca230d8210a8c570caf4e17dd385f1 adds reviewed D3/D5/Bridge work to published e93db59 (guest identity/package, J4 multi-camera and actual595-command catalog). b95 source checks remain open. e93 J4 job25af authenticated PASS16/16, WebTSC0, all custody/cleanup statuses0. Catalog642 actual full checker/derivation PASS; its source-only output matched214d tree and was published. J3 six-suite Mongo and J2 thirty-two-suite PG requests are ready on e93 but unsubmitted.
