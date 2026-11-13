@@ -1,3 +1,7 @@
+# Current handoff: 13 November 2026 IST
+
+Start with [the consolidated handoff](CONSOLIDATED_HANDOFF_20261113.md). Engineering and release execution remain stopped. The material below is historical; do not run old requests or use removed worktree paths.
+
 # Veyviz continuation handoff — 8 November 2026
 
 ## Latest human direction and authority

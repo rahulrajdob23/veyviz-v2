@@ -707,3 +707,8 @@ Superseded on 2026-07-25 by AUTH-001 above. Retained for history; do not impleme
 
 ## 2026-10-16 — Gate counting and alert policy
 Human selected: keep Gate counting; leave the person-present alert off. Temporary clearly labelled alert-delivery test may be used with exact inverse. Preserve all authorized AI feeds and parallel uses.
+
+
+## 2026-11-08 — REC-02.cloud-http-20261108
+
+The human selected "Keep private HTTP streaming" for cloud recordings in the redesigned screen. Root verified direct user message01a1bbc4-8c14-7303-bd61-f40ea123fe5a in Recordings chat01a1bb63-a70a-7fb1-88a5-1abbc77c5949. Existing authorized private HTTP explicit Play is the selected cloud transport; no new cloud WebRTC reader is required for that choice. Direct NVR/connector WebRTC/TURN remains separate required work with actual capability and field proof. No runtime effect, provider action, connector upgrade or pack acceptance follows from this decision. Evidence: artifacts/veyviz-readiness-963d39125/handoff-r3-20261108/correction/recordings-cloud-http-decision.json.

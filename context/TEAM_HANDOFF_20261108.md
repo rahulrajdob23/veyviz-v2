@@ -1,3 +1,7 @@
+# Current handoff: 13 November 2026 IST
+
+Start with [the consolidated handoff](CONSOLIDATED_HANDOFF_20261113.md). Engineering and release execution remain stopped. The material below is historical; do not run old requests or use removed worktree paths.
+
 > Git consolidation: use branch `codex/veyviz-handoff-20261108` and [the Git receiving-team entry point](../docs/handoff/20261108/README.md). It preserves the prior transfer, adds exact source reconciliation from all three requested chats, corrects the pack checksums, records the Ledger task-context integration gap and includes historical source/held drafts. The original documentation-only statements below refer to the earlier handoff stage; the Git source consolidation is a later distinct operation with no new deployment or application qualification.
 
 # Veyviz — complete team handoff, 8 November 2026

@@ -1,3 +1,7 @@
+# Current handoff: 13 November 2026 IST
+
+Start with [the consolidated handoff](CONSOLIDATED_HANDOFF_20261113.md). Engineering and release execution remain stopped. The material below is historical; do not run old requests or use removed worktree paths.
+
 ## CURRENT EXECUTION CHECKPOINT — 2026-11-12T17:50:23.731044+00:00
 
 Continue existing full28 programme, original clock unchanged. Current implementation d1ddf425 includes reviewed LPR lifecycle/unknown delivery and M1/J3 repairs on9519011. Source-only; no new staging installation or whole-pack closure. Root sole integration/publication/POST/release/recovery. Six owners remain Backend, Recordings, Surface, Forensics/Reports, Isolation/Recovery and Root.
