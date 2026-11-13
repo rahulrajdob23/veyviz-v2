@@ -4,12 +4,12 @@ WORKDIR /clock
 COPY services/analytics/src/native/capture-clock-sample.c ./
 RUN cc -std=c11 -O2 -Wall -Wextra -Werror -static capture-clock-sample.c -o capture-clock-sample
 
-FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS builder
+FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
 ENV NODE_OPTIONS=--max-old-space-size=1536
-RUN corepack enable pnpm
+RUN apk add --no-cache 'zlib=1.4-r0' && corepack enable pnpm
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
@@ -30,10 +30,11 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
   pnpm --filter @veyviz/alerts deploy --prod --no-optional /out \
   && sh /prune-node-runtime.sh /out
 
-FROM node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS runner
+FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS runner
 RUN apk add --no-cache \
       'libcrypto3=3.5.9-r0' \
-      'libssl3=3.5.9-r0'
+      'libssl3=3.5.9-r0' \
+      'zlib=1.4-r0'
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
