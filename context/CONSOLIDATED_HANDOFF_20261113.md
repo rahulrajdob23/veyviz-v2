@@ -35,6 +35,8 @@ The source merge is `91f691537950a480b7d84c21e070c77b6ccbc1d4`: it retains lates
 
 ## Source preservation inventory
 
+Cleanup readback: `E:/vw/veyviz-mobile-app-v2` is the only registered worktree. All 18 linked worktrees were deregistered, and the two loose programme roots and old extracted handoff were removed after archive verification. The archive contains 16,658 verified files and a Git bundle with 1,095 refs, including all original worktree heads and the three dirty snapshots (33 files). Two former Codex checkout directories are empty but still held open by processes: `handoff-r3-executor-nov12` and `handoff-r3-release-admission`. `E:/vw/integration` remains because access to its `.gstack` directory was denied; it is not a registered checkout and its contents were not verified. See `artifacts/handoff-consolidation-20261113/cleanup-verified.json` for local cleanup evidence; fresh clones do not contain ignored artifacts.
+
 Ancestry and comparison are against the source merge above. “Recovery” means the exact branch or experiment remains in Git and the private bundle, not that its code or evidence is current.
 
 | Former checkout | Exact head | Disposition | Exact local edits |
