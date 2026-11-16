@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Platform, type AppStateStatus } from 'react-native';
+import { AppState, NativeModules, Platform, type AppStateStatus } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { mobileLocalFailure, type MobileApiResult } from '../../services/mobileApiClient';
@@ -805,6 +805,13 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         await runtime.sessions.saveSession(result.data);
         if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         await saveSelectedAccount(runtime.secureStorage, selected);
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
+        if (Platform.OS === 'android') {
+          // Finish the system's save session while the successful sign-in form is still mounted.
+          try { await NativeModules.VeyvizSecureSession?.commitPasswordAutofill?.(); } catch {
+            // Devices without an available credential provider can still sign in.
+          }
+        }
         if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         setSession(result.data);
         return { ok: true };

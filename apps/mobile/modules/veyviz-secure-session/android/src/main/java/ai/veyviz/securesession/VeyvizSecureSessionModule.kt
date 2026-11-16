@@ -7,6 +7,7 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.view.autofill.AutofillManager
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -55,6 +56,19 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
   // Android Keystore's OAEP MGF1 default is SHA-1; make both directions explicit.
   private val oaep = OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT)
   override fun getName() = "VeyvizSecureSession"
+
+  @ReactMethod
+  fun commitPasswordAutofill(promise: Promise) {
+    val activity = context.currentActivity
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || activity == null) {
+      promise.resolve(null)
+      return
+    }
+    activity.runOnUiThread {
+      runCatching { activity.getSystemService(AutofillManager::class.java)?.commit() }
+      promise.resolve(null)
+    }
+  }
 
   private fun result(status: String, reason: String? = null, value: String? = null): WritableMap = Arguments.createMap().apply {
     putString("status", status)

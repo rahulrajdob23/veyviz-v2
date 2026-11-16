@@ -103,10 +103,7 @@ export function startNotificationTapListener(options: {
   void options.notifications
     .getLastNotificationResponseAsync()
     .then((response) => handle(response, 'cold'))
-    .catch(() => undefined)
-    .finally(() =>
-      options.notifications.clearLastNotificationResponseAsync?.().catch(() => undefined),
-    );
+    .catch(() => undefined);
 
   const stop = () => {
     active = false;
@@ -117,6 +114,13 @@ export function startNotificationTapListener(options: {
     inFlight.delete(notificationId);
     handledNotificationIds.add(notificationId);
     if (handledNotificationIds.size > 32) handledNotificationIds.delete(handledNotificationIds.values().next().value as string);
+    // Leave cold-start responses available through background/auth handoff until navigation takes them.
+    void options.notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        if (active && notificationIdFromResponse(response) === notificationId) {
+          return options.notifications.clearLastNotificationResponseAsync?.();
+        }
+      }).catch(() => undefined);
   }, release(notificationId: string) { inFlight.delete(notificationId); } });
 }
 

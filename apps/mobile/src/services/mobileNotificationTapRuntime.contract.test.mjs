@@ -119,6 +119,33 @@ test('defers an opaque cold link and resumes after authentication independent of
   assert.equal(harness.storage.values.size, 0);
 });
 
+test('a tap during secure storage I/O stays deferred until the authenticated owner resumes it', async () => {
+  for (const resumeBeforeWriteCompletes of [true, false]) {
+    const storage = memoryStorage();
+    const write = storage.setItemAsync;
+    let releaseWrite;
+    let startWrite;
+    const entered = new Promise(resolve => { startWrite = resolve; });
+    const waitForWrite = new Promise(resolve => { releaseWrite = resolve; });
+    storage.setItemAsync = async (...args) => {
+      startWrite();
+      await waitForWrite;
+      await write(...args);
+    };
+    const harness = runtimeHarness({ storage });
+    const tap = harness.runtime.handleColdStartTap({ notificationId: 'notification-1' });
+    await entered;
+    harness.setSession(session);
+    let resume;
+    if (resumeBeforeWriteCompletes) resume = harness.runtime.resumeDeferredTapAfterAuthentication(session);
+    releaseWrite();
+    assert.equal((await tap).status, 'deferred');
+    resume ??= harness.runtime.resumeDeferredTapAfterAuthentication(session);
+    assert.equal((await resume).status, 'resolved');
+    assert.equal(harness.calls.length, 1);
+    assert.equal(storage.values.size, 0);
+  }
+});
 test('maps every permitted target kind with exact tenant and site scope', async () => {
   const expectedScreens = {
     alert: 'e03-alert-detail-investigation',

@@ -56,7 +56,7 @@ import {
   unlockDelayMs,
   type UnlockDelayOption,
 } from './more/settingsModel';
-import { RootNavigator } from './navigation/RootNavigator';
+import { RootNavigator, useRootNotificationIntake, type RootNotificationIntake } from './navigation/RootNavigator';
 import type { RootStackParamList } from './navigation/routes';
 import { validSiteTimezone } from './home/homeProjection';
 import { useNativePushListeners } from './push/nativePushListeners';
@@ -434,10 +434,12 @@ function AuthenticatedApp({
   controller,
   session,
   onCleanupBlocked,
+  notificationIntake,
 }: {
   controller: AuthController;
   session: AuthSession;
   onCleanupBlocked: () => void;
+  notificationIntake: RootNotificationIntake;
 }) {
   const { t } = useTranslation('shell');
   const { t: authT } = useTranslation('auth');
@@ -551,6 +553,7 @@ function AuthenticatedApp({
 
   async function changeAuthority(action: () => Promise<void>) {
     try {
+      await notificationIntake.runtime.clearDeferredTap();
       await purgeMobileAuthorityIntents(controller.secureStorage, [
         () => runtimes.acknowledgement.purgeAllAuthorities(),
         () => runtimes.triageRuntime.purgeAllAuthorities(),
@@ -764,6 +767,7 @@ function AuthenticatedApp({
           <PushReadinessBridge />
           <RootNavigator
             controller={authorityController}
+            notificationIntake={notificationIntake}
             navigationRef={navigationRef}
             notificationAccessRevision={services.access.accessRevision}
             canOpenNotification={(screen) => {
@@ -801,6 +805,7 @@ function AuthenticatedApp({
 
 function ResolvedApp({ controller }: { controller: AuthController }) {
   const { t } = useTranslation('shell');
+  const notificationIntake = useRootNotificationIntake(controller.api);
   const [cleanupBlocked, setCleanupBlocked] = useState<boolean | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -822,9 +827,9 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
     }}
   />;
   if (controller.destination?.route === 'Tabs' && controller.session) {
-    return <AuthenticatedApp key={navigationAuthority(controller.session) ?? 'unverified-authority'} controller={controller} session={controller.session} onCleanupBlocked={() => setCleanupBlocked(true)} />;
+    return <AuthenticatedApp key={navigationAuthority(controller.session) ?? 'unverified-authority'} controller={controller} session={controller.session} notificationIntake={notificationIntake} onCleanupBlocked={() => setCleanupBlocked(true)} />;
   }
-  return <View style={styles.app}><LanguagePicker compact /><RootNavigator controller={controller} /></View>;
+  return <View style={styles.app}><LanguagePicker compact /><RootNavigator controller={controller} notificationIntake={notificationIntake} /></View>;
 }
 
 // The design's default is light and the owner changes it in Settings, so the

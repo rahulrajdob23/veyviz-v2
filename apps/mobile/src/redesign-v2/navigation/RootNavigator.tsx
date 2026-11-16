@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { NavigationContainer, type NavigationState, type NavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -14,6 +14,7 @@ import { navigationActionForTapResult, startNotificationTapListener, type Notifi
 import { AuthNavigator } from '../auth/AuthNavigator';
 import { SplashScreen } from '../auth/SplashScreen';
 import type { AuthController } from '../auth/useAuthController';
+import type { AuthSession } from '../../services/veyvizPorts';
 import { AppTabs } from './AppTabs';
 import { buildLinkingConfig, resolveNotificationRoute } from './linking';
 import type { RootStackParamList } from './routes';
@@ -21,6 +22,52 @@ import type { RootStackParamList } from './routes';
 declare const require: (specifier: string) => unknown;
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
+
+type TapSink = {
+  authority: () => object;
+  invalidate: () => void;
+  loadSession: () => Promise<AuthSession | null>;
+  currentSiteId: () => string | undefined;
+  onResult: Parameters<typeof startNotificationTapListener>[0]['onResult'];
+};
+
+export function useRootNotificationIntake(api: AuthController['api'], enabled = true) {
+  const sink = useRef<TapSink | null>(null);
+  const listenerRef = useRef<ReturnType<typeof startNotificationTapListener> | null>(null);
+  const runtime = useMemo(() => new NativeNotificationTapRuntime({
+    api,
+    sessionRuntime: { loadSession: () => sink.current?.loadSession() ?? Promise.resolve(null) },
+    currentSiteId: () => sink.current?.currentSiteId(),
+  }), [api]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let notifications: NotificationResponseSource;
+    try { notifications = require('expo-notifications') as NotificationResponseSource; } catch { return; }
+    const listener = startNotificationTapListener({
+      notifications,
+      runtime,
+      authority: () => sink.current?.authority() ?? runtime,
+      onResult: (result) => sink.current?.onResult(result),
+    });
+    listenerRef.current = listener;
+    return () => {
+      if (listenerRef.current === listener) listenerRef.current = null;
+      listener();
+    };
+  }, [enabled, runtime]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    return registerMobileServerSessionClear(() => {
+      sink.current?.invalidate();
+      return runtime.clearDeferredTap();
+    });
+  }, [enabled, runtime]);
+  return useMemo(() => ({ sink, listenerRef, runtime }), [runtime]);
+}
+
+export type RootNotificationIntake = ReturnType<typeof useRootNotificationIntake>;
 
 function TabsContentFrame({ height }: { height: number | undefined }) {
   return (
@@ -59,6 +106,7 @@ export function RootNavigator({
   canOpenNotification,
   notificationAccessRevision,
   confirmNotificationSite,
+  notificationIntake,
 }: {
   controller: AuthController;
   initialState?: NavigationState;
@@ -68,13 +116,15 @@ export function RootNavigator({
   canOpenNotification?: (screen: string) => boolean;
   notificationAccessRevision?: string;
   confirmNotificationSite?: (name: string) => Promise<boolean>;
+  notificationIntake?: RootNotificationIntake;
 }) {
   const [availableHeight, setAvailableHeight] = useState<number>();
   const { isRTL } = useAppLanguage();
   const destination = controller.destination;
   const containerRef = useRef<NavigationContainerRef<RootStackParamList> | null>(null);
   const pendingNavigation = useRef<{ action: NotificationNavigationAction; authority: object; notificationId: string; completionGeneration: number; expiresAt?: string; siteId?: string; scopeGeneration?: number } | null>(null);
-  const tapListener = useRef<ReturnType<typeof startNotificationTapListener> | null>(null);
+  const localIntake = useRootNotificationIntake(controller.api, !notificationIntake);
+  const { runtime: tapRuntime, listenerRef: tapListener, sink: tapSink } = notificationIntake ?? localIntake;
   const services = useOptionalServices();
   const { scope, scopeReady, scopeGeneration: ownerScopeGeneration, setScope } = useScope();
   const destinationRef = useRef(destination?.route);
@@ -99,20 +149,6 @@ export function RootNavigator({
     pendingNavigation.current = null;
   }
   const authority = authorityRef.current;
-  const tapRuntime = useMemo(() => new NativeNotificationTapRuntime({
-    api: controller.api,
-    // A held biometric session must not authorize navigation before unlock.
-    sessionRuntime: {
-      loadSession: async () =>
-        destinationRef.current === 'Tabs' &&
-        scopeReadyRef.current &&
-        /^[a-f0-9]{64}$/.test(accessRevisionRef.current ?? '') &&
-        (!servicesRef.current?.activeWorkspaceId || servicesRef.current.activeWorkspaceId === sessionRef.current?.tenantId)
-          ? sessionRef.current
-          : null,
-    },
-    currentSiteId: () => activeSiteId.current,
-  }), [controller.api]);
   const setNavigationRef = useCallback((value: NavigationContainerRef<RootStackParamList> | null) => {
     containerRef.current = value;
     if (typeof navigationRef === 'function') navigationRef(value);
@@ -175,20 +211,28 @@ export function RootNavigator({
     flushNavigation();
     if (pendingNavigation.current?.notificationId === current.notificationId) return 'pending-navigation' as const;
   }, [authority, flushNavigation, hasCurrentAccess, setScope, tapRuntime]);
-  const handleTapResultRef = useRef(handleTapResult);
-  handleTapResultRef.current = handleTapResult;
-  useEffect(() => {
-    let notifications: NotificationResponseSource;
-    try { notifications = require('expo-notifications') as NotificationResponseSource; } catch { return; }
-    const listener = startNotificationTapListener({ notifications, runtime: tapRuntime, authority: () => authorityRef.current, onResult: (result) => handleTapResultRef.current(result) });
-    tapListener.current = listener;
-    return () => { if (tapListener.current === listener) tapListener.current = null; listener(); };
-  }, [tapRuntime]);
-  useEffect(() => registerMobileServerSessionClear(() => {
-    authorityRef.current = { ...authorityRef.current };
-    pendingNavigation.current = null;
-    return tapRuntime.clearDeferredTap();
-  }), [tapRuntime]);
+  useLayoutEffect(() => {
+    const owner: TapSink = {
+      authority: () => authorityRef.current,
+      invalidate: () => {
+        authorityRef.current = { ...authorityRef.current };
+        pendingNavigation.current = null;
+      },
+      loadSession: async () =>
+        destinationRef.current === 'Tabs' &&
+        scopeReadyRef.current &&
+        /^[a-f0-9]{64}$/.test(accessRevisionRef.current ?? '') &&
+        (!servicesRef.current?.activeWorkspaceId || servicesRef.current.activeWorkspaceId === sessionRef.current?.tenantId)
+          ? sessionRef.current
+          : null,
+      currentSiteId: () => activeSiteId.current,
+      onResult: handleTapResult,
+    };
+    tapSink.current = owner;
+    return () => {
+      if (tapSink.current === owner) tapSink.current = null;
+    };
+  }, [handleTapResult, tapSink]);
   const previousActor = useRef({
     tenantId: controller.account?.tenantId,
     workspaceId: services?.activeWorkspaceId,

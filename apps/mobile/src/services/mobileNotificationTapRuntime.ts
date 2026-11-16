@@ -213,8 +213,10 @@ export class NativeNotificationTapRuntime {
       createdAt: this.clock().getTime(),
     };
     this.pending = pending;
+    // Capture readiness before the storage write can yield to an unlock or navigator swap.
+    const sessionAtTap = this.sessionRuntime.loadSession();
     await this.persistPending(pending);
-    const session = await this.sessionRuntime.loadSession();
+    const session = await sessionAtTap;
     if (!this.isCurrent(pending)) return { status: 'ignored', reason: 'no-pending-tap' };
     if (!session) return { status: 'deferred', notificationId, source };
     const scope = sessionScope(session);
@@ -318,6 +320,7 @@ export class NativeNotificationTapRuntime {
     if (this.pending && !pendingExpired(this.pending, this.clock(), this.pendingTtlMs))
       return this.pending;
     if (this.pending) await this.clearDeferredTap();
+    const generation = this.generation;
     await this.persistenceQueue;
     let raw: string | null = null;
     try {
@@ -325,6 +328,7 @@ export class NativeNotificationTapRuntime {
     } catch {
       return undefined;
     }
+    if (generation !== this.generation) return this.pending;
     const persisted = parsePersistedPending(raw);
     if (!persisted || pendingExpired(persisted, this.clock(), this.pendingTtlMs)) {
       if (raw) await this.clearDeferredTap();
