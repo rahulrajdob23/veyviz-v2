@@ -37,11 +37,11 @@ export function resolveNotificationRoute(target: {
 // a link whose host is in app.json, and React Navigation only routes it if the
 // same host is in this list. They are two separate registrations of the same
 // fact, which is why linking.contract.test.mjs asserts the two lists match
-// rather than trusting anyone to remember. Both environments are claimed by one
+// rather than trusting anyone to remember. All supported hosts are claimed by one
 // binary on purpose - the API address is chosen by EXPO_PUBLIC_API_BASE_URL at
 // build time, and a build that could not open its own environment's links would
 // be a second place to get that choice wrong.
-export const DEEP_LINK_HOSTS = ['staging.veyviz.com', 'hub.veyviz.com'];
+export const DEEP_LINK_HOSTS = ['staging.veyviz.com', 'hub.veyviz.com', 'app.veyviz.com'];
 
 export function buildLinkingConfig() {
   return {

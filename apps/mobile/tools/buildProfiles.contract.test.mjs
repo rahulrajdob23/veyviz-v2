@@ -42,6 +42,7 @@ const EXPECTED_ORIGIN = {
   'development-simulator': STAGING_ORIGIN,
   preview: STAGING_ORIGIN,
   'release-apk': STAGING_ORIGIN,
+  'customer-apk': 'https://app.veyviz.com',
   'native-proof': STAGING_ORIGIN,
   'play-internal-test': STAGING_ORIGIN,
   production: PRODUCTION_ORIGIN,

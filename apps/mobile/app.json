@@ -44,7 +44,8 @@
       "icon": "./assets/branding/app-icon.png",
       "associatedDomains": [
         "applinks:staging.veyviz.com",
-        "applinks:hub.veyviz.com"
+        "applinks:hub.veyviz.com",
+        "applinks:app.veyviz.com"
       ]
     },
     "android": {
@@ -68,6 +69,11 @@
             {
               "scheme": "https",
               "host": "hub.veyviz.com",
+              "pathPrefix": "/mobile/notifications"
+            },
+            {
+              "scheme": "https",
+              "host": "app.veyviz.com",
               "pathPrefix": "/mobile/notifications"
             }
           ],
