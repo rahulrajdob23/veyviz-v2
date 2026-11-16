@@ -30,7 +30,7 @@ jest.mock('../../../src/services/mobileNotificationTapRuntime', () => ({
   NativeNotificationTapRuntime: jest.fn(() => ({
     handleColdStartTap: mockWarm, handleWarmTap: mockWarm,
     resumeDeferredTapAfterAuthentication: mockResume,
-    resumeDeferredTapAfterSiteSwitch: mockSwitch, clearDeferredTap: mockClear, discardDeferredTap: mockDiscard, isPendingIntentCurrent: mockIntentCurrent, isCompletedIntentCurrent: mockCompletionCurrent,
+    resumeDeferredTapAfterSiteSwitch: mockSwitch, clearDeferredTap: mockClear, discardDeferredTap: mockDiscard, isPendingIntentCurrent: mockIntentCurrent, isResolvedIntentCurrent: mockCompletionCurrent, acknowledgeNavigation: jest.fn(() => Promise.resolve()),
   })),
 }));
 jest.mock('../../../src/services/mobileServerEndpoints', () => ({

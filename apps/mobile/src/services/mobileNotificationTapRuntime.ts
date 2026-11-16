@@ -99,6 +99,7 @@ const SCREEN_BY_RESOURCE: Record<NativeNavigableNotificationResource, ScreenId> 
 // becomes a TypeError the moment the runtime is constructed. That test file is outside the
 // scope this note was written in; move the registration here with it.
 const PENDING_TAP_KEY = 'veyviz.mobile.pending-notification.v1';
+const ACKNOWLEDGED_TAP_KEY = 'veyviz.mobile.acknowledged-notification.v1';
 const DEFAULT_PENDING_TTL_MS = 15 * 60 * 1000;
 
 export class NativeNotificationTapRuntime {
@@ -123,7 +124,16 @@ export class NativeNotificationTapRuntime {
       : DEFAULT_PENDING_TTL_MS;
   }
 
-  handleColdStartTap(tap: NativeNotificationTap) {
+  async handleColdStartTap(tap: NativeNotificationTap): Promise<NativeNotificationTapResult> {
+    try {
+      const raw = await this.pendingStorage?.getItemAsync(ACKNOWLEDGED_TAP_KEY);
+      const saved = raw ? JSON.parse(raw) : null;
+      if (saved?.notificationId === tap.notificationId && !pendingExpired(saved, this.clock(), this.pendingTtlMs)) {
+        return { status: 'ignored', reason: 'no-pending-tap' };
+      }
+    } catch {
+      // The opaque response still needs authorization if its receipt is unavailable.
+    }
     return this.handleTap(tap, 'cold');
   }
 
@@ -172,12 +182,32 @@ export class NativeNotificationTapRuntime {
     return this.resolvePending(session, pending.generation, normalizedSiteId);
   }
 
-  clearDeferredTap(): Promise<void> {
+  isResolvedIntentCurrent(notificationId: string, generation: number): boolean {
+    const pending = this.pending;
+    return Boolean(pending && pending.notificationId === notificationId && pending.generation === generation &&
+      this.isCurrent(pending) && !pendingExpired(pending, this.clock(), this.pendingTtlMs));
+  }
+
+  acknowledgeNavigation(notificationId: string, generation: number): Promise<void> {
+    return this.isResolvedIntentCurrent(notificationId, generation) ? this.clearDeferredTap(true) : Promise.resolve();
+  }
+
+  clearDeferredTap(suppressNativeReplay = false): Promise<void> {
+    const receipt = suppressNativeReplay && this.pending?.notificationId;
     this.generation += 1;
     this.pending = undefined;
     return this.enqueuePersistence(async () => {
       try {
-        await this.pendingStorage?.deleteItemAsync(PENDING_TAP_KEY);
+        try {
+          if (receipt) {
+            await this.pendingStorage?.setItemAsync(ACKNOWLEDGED_TAP_KEY, JSON.stringify({
+              notificationId: receipt,
+              createdAt: this.clock().getTime(),
+            }));
+          }
+        } finally {
+          await this.pendingStorage?.deleteItemAsync(PENDING_TAP_KEY);
+        }
       } catch {
         // The stored value is only a bounded opaque id and expires before reuse.
       }
@@ -277,12 +307,11 @@ export class NativeNotificationTapRuntime {
           target: authorized.target,
         };
       }
-      if (!await this.consumeIfCurrent(pending)) return { status: 'ignored', reason: 'no-pending-tap' };
       return {
         status: 'resolved',
         notificationId: pending.notificationId,
         target: authorized.target,
-        completionGeneration: pending.generation + 1,
+        completionGeneration: pending.generation,
       };
     } catch {
       if (!this.isCurrent(pending, scope)) return { status: 'ignored', reason: 'no-pending-tap' };

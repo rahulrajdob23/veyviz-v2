@@ -61,7 +61,7 @@ export function useRootNotificationIntake(api: AuthController['api'], enabled = 
     if (!enabled) return;
     return registerMobileServerSessionClear(() => {
       sink.current?.invalidate();
-      return runtime.clearDeferredTap();
+      return runtime.clearDeferredTap(true);
     });
   }, [enabled, runtime]);
   return useMemo(() => ({ sink, listenerRef, runtime }), [runtime]);
@@ -158,7 +158,7 @@ export function RootNavigator({
     const pending = pendingNavigation.current;
     const navigation = containerRef.current;
     const discard = () => { if (pending) tapListener.current?.release(pending.notificationId); pendingNavigation.current = null; };
-    if (!pending || pending.authority !== authorityRef.current || !tapRuntime.isCompletedIntentCurrent(pending.completionGeneration)) { discard(); return; }
+    if (!pending || pending.authority !== authorityRef.current || !tapRuntime.isResolvedIntentCurrent(pending.notificationId, pending.completionGeneration)) { discard(); return; }
     if (pending.expiresAt !== undefined && (!Number.isFinite(Date.parse(pending.expiresAt)) || Date.parse(pending.expiresAt) <= Date.now())) { discard(); return; }
     if (pending.siteId && pending.scopeGeneration !== undefined) {
       if (scopeGeneration.current > pending.scopeGeneration + 1 || (scopeGeneration.current > pending.scopeGeneration && activeSiteId.current !== pending.siteId)) { discard(); return; }
@@ -168,7 +168,10 @@ export function RootNavigator({
     const { screen: tab, params: target } = pending.action.params;
     if (!hasCurrentAccess(target.screen)) { discard(); return; }
     pendingNavigation.current = null;
-    if (navigateFromRootToTabScreen(navigation, tab, target.screen, target.params)) tapListener.current?.markConsumed(pending.notificationId);
+    if (navigateFromRootToTabScreen(navigation, tab, target.screen, target.params)) {
+      tapListener.current?.markConsumed(pending.notificationId);
+      void tapRuntime.acknowledgeNavigation(pending.notificationId, pending.completionGeneration);
+    }
     else if (pending.authority === authorityRef.current) pendingNavigation.current = pending;
   }, [hasCurrentAccess, tapRuntime]);
   const handleTapResult = useCallback(async (result: Awaited<ReturnType<NativeNotificationTapRuntime['handleWarmTap']>>) => {
@@ -196,7 +199,7 @@ export function RootNavigator({
       if (result.target.expiresAt !== undefined && (!Number.isFinite(Date.parse(result.target.expiresAt)) || Date.parse(result.target.expiresAt) <= Date.now())) { await tapRuntime.discardDeferredTap(session, intent); return; }
       current = await tapRuntime.resumeDeferredTapAfterSiteSwitch(session, site.id, intent);
       if (authority !== authorityRef.current || sessionRef.current !== session || destinationRef.current !== 'Tabs' || !scopeReadyRef.current || activeSiteId.current !== siteBeforeConfirmation || scopeGeneration.current !== generationBeforeConfirmation || !hasCurrentAccess(destination.screen) || !servicesRef.current?.sites.some(candidate => candidate.id === site.id)) { await tapRuntime.discardDeferredTap(session, intent); return; }
-      if (current.status !== 'resolved' || !tapRuntime.isCompletedIntentCurrent(current.completionGeneration) || current.notificationId !== result.notificationId || current.target.tenantId !== session.tenantId || current.target.siteId !== site.id || current.target.resourceType !== result.target.resourceType || current.target.resourceId !== result.target.resourceId) return;
+      if (current.status !== 'resolved' || !tapRuntime.isResolvedIntentCurrent(current.notificationId, current.completionGeneration) || current.notificationId !== result.notificationId || current.target.tenantId !== session.tenantId || current.target.siteId !== site.id || current.target.resourceType !== result.target.resourceType || current.target.resourceId !== result.target.resourceId) return;
       if (current.target.expiresAt !== undefined && (!Number.isFinite(Date.parse(current.target.expiresAt)) || Date.parse(current.target.expiresAt) <= Date.now())) return;
       confirmedScopeGeneration = scopeGeneration.current;
       setScope({ kind: 'site', siteId: site.id, siteName: site.name });
@@ -205,7 +208,7 @@ export function RootNavigator({
     if (authority !== authorityRef.current || destinationRef.current !== 'Tabs' || !scopeReadyRef.current || (confirmedSiteId && confirmedScopeGeneration !== undefined && (scopeGeneration.current > confirmedScopeGeneration + 1 || (scopeGeneration.current > confirmedScopeGeneration && activeSiteId.current !== confirmedSiteId)))) return;
     const action = navigationActionForTapResult(current);
     if (!action || !hasCurrentAccess(action.params.params.screen)) return;
-    if (current.status !== 'resolved' || !tapRuntime.isCompletedIntentCurrent(current.completionGeneration)) return;
+    if (current.status !== 'resolved' || !tapRuntime.isResolvedIntentCurrent(current.notificationId, current.completionGeneration)) return;
     if (pendingNavigation.current && pendingNavigation.current.notificationId !== current.notificationId) tapListener.current?.release(pendingNavigation.current.notificationId);
     pendingNavigation.current = { action, authority, notificationId: current.notificationId, completionGeneration: current.completionGeneration, expiresAt: current.target.expiresAt, scopeGeneration: confirmedScopeGeneration ?? scopeGeneration.current, ...(confirmedSiteId ? { siteId: confirmedSiteId } : {}) };
     flushNavigation();
@@ -257,7 +260,7 @@ export function RootNavigator({
     previousActor.current = { tenantId, workspaceId, session, api: controller.api, accessRevision: notificationAccessRevision };
     if (accountChanged || workspaceChanged || sessionChanged || accessChanged || previous.api !== controller.api ||
         (previous.session && !session && destination?.route !== 'Unlock')) {
-      void tapRuntime.clearDeferredTap();
+      void tapRuntime.clearDeferredTap(true);
     }
     // Cold start and device unlock can expose the session before permissions have loaded.
     // Resolve the kept notification only after both are available.

@@ -553,7 +553,7 @@ function AuthenticatedApp({
 
   async function changeAuthority(action: () => Promise<void>) {
     try {
-      await notificationIntake.runtime.clearDeferredTap();
+      await notificationIntake.runtime.clearDeferredTap(true);
       await purgeMobileAuthorityIntents(controller.secureStorage, [
         () => runtimes.acknowledgement.purgeAllAuthorities(),
         () => runtimes.triageRuntime.purgeAllAuthorities(),
