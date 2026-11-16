@@ -10,6 +10,7 @@ import { useTheme } from '../design-system/theme';
 export function PasswordLoginScreen({
   tenantLabel,
   email,
+  getSavedPassword,
   onSubmit,
   onBack,
   onSwitchAccount,
@@ -17,7 +18,8 @@ export function PasswordLoginScreen({
 }: {
   tenantLabel: string;
   email: string;
-  onSubmit: (password: string, username?: string) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
+  getSavedPassword?: (username: string) => Promise<string | null>;
+  onSubmit: (password: string, username?: string, fromPasswordManager?: boolean) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
   onBack?: () => void;
   onSwitchAccount: () => void;
   // Optional: the reference design shows a "Forgot password?" link on this
@@ -33,14 +35,20 @@ export function PasswordLoginScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
-  async function submit() {
+  async function submit(fromPasswordManager = false) {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    const result = await onSubmit(password, username);
+    const saved = fromPasswordManager ? await getSavedPassword?.(username) : null;
+    if (fromPasswordManager && !saved) {
+      setBusy(false);
+      setError('savedPasswordUnavailable');
+      return;
+    }
+    const result = saved ? await onSubmit(saved, username, true) : await onSubmit(password, username);
     setBusy(false);
     // The password is cleared from state whatever the outcome; it is never
-    // retained, logged, placed in a URL, or sent anywhere but the login call above.
+    // retained in app state after the sign-in request.
     setPassword('');
     // The controller maps status codes to semantic keys; unknown server prose stays private.
     if (!result.ok) setError(result.messageKey ?? 'signInFailure');
@@ -114,9 +122,9 @@ export function PasswordLoginScreen({
           {t('passwordHeading')}
         </Text>
 
-        <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="username" keyboardType="email-address" />
+        <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete={getSavedPassword ? 'off' : 'username'} keyboardType="email-address" />
         <TextField
-          autoComplete="password"
+          autoComplete={getSavedPassword ? 'off' : 'password'}
           error={error ? t(error, { defaultValue: t('signInFailure') }) : undefined}
           label={t('password')}
           onChangeText={setPassword}
@@ -158,8 +166,11 @@ export function PasswordLoginScreen({
           disabled={password.length === 0}
           disabledHint={password.length === 0 ? t('enterPassword') : undefined}
           label={t('signIn')}
-          onPress={submit}
+          onPress={() => void submit()}
         />
+        {getSavedPassword && username.trim().toLowerCase() === email.toLowerCase() ? (
+          <SecondaryButton disabled={busy} label={t('useSavedPassword')} onPress={() => void submit(true)} />
+        ) : null}
         <SecondaryButton label={t('switchAccount')} onPress={onSwitchAccount} />
 
         <Text
@@ -169,7 +180,7 @@ export function PasswordLoginScreen({
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          {t('securePassword')}
+          {t(getSavedPassword ? 'securePasswordManager' : 'securePassword')}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

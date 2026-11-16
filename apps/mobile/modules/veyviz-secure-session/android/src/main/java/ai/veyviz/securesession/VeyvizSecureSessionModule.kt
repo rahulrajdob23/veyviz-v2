@@ -11,6 +11,16 @@ import android.view.autofill.AutofillManager
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.credentials.CreateCredentialResponse
+import androidx.credentials.CreatePasswordRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.GetPasswordOption
+import androidx.credentials.PasswordCredential
+import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.fragment.app.FragmentActivity
 import com.facebook.react.bridge.*
 import org.json.JSONObject
@@ -67,6 +77,42 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
     activity.runOnUiThread {
       runCatching { activity.getSystemService(AutofillManager::class.java)?.commit() }
       promise.resolve(null)
+    }
+  }
+
+  @ReactMethod
+  fun offerPasswordSave(id: String, password: String, promise: Promise) {
+    val activity = context.currentActivity ?: return promise.resolve(false)
+    activity.runOnUiThread {
+      try {
+        CredentialManager.create(activity).createCredentialAsync(
+          activity, CreatePasswordRequest(id, password), null, ContextCompat.getMainExecutor(activity),
+          object : CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException> {
+            override fun onResult(result: CreateCredentialResponse) { promise.resolve(true) }
+            override fun onError(e: CreateCredentialException) { promise.resolve(false) }
+          }
+        )
+      } catch (_: Exception) { promise.resolve(false) }
+    }
+  }
+
+  @ReactMethod
+  fun selectSavedPassword(id: String, promise: Promise) {
+    val activity = context.currentActivity ?: return promise.resolve(null)
+    activity.runOnUiThread {
+      try {
+        val request = GetCredentialRequest(listOf(GetPasswordOption(allowedUserIds = setOf(id))))
+        CredentialManager.create(activity).getCredentialAsync(
+          activity, request, null, ContextCompat.getMainExecutor(activity),
+          object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+            override fun onResult(result: GetCredentialResponse) {
+              val credential = result.credential as? PasswordCredential
+              promise.resolve(credential?.takeIf { it.id == id }?.password)
+            }
+            override fun onError(e: GetCredentialException) { promise.resolve(null) }
+          }
+        )
+      } catch (_: Exception) { promise.resolve(null) }
     }
   }
 

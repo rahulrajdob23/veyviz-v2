@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { logoMark } from '../../design-system/brand';
-import { Avatar, Icon, PrimaryButton, TextField } from '../../design-system/components';
+import { Avatar, Icon, PrimaryButton, SecondaryButton, TextField } from '../../design-system/components';
 import { useScreenInsets } from '../../design-system/safeArea';
 import { useTheme, type Theme } from '../../design-system/theme';
 import type {
@@ -123,6 +123,7 @@ export function FingerprintUnlockScreen({
   onRetry,
   onUsePassword,
   onSwitchAccount,
+  getSavedPassword,
   onSubmitPassword,
 }: {
   // Kept in the props for callers that still pass it (AuthNavigator does), but
@@ -149,7 +150,8 @@ export function FingerprintUnlockScreen({
   onRetry: () => void;
   onUsePassword: () => void;
   onSwitchAccount: () => void;
-  onSubmitPassword: (password: string, username?: string) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
+  getSavedPassword?: (username: string) => Promise<string | null>;
+  onSubmitPassword: (password: string, username?: string, fromPasswordManager?: boolean) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
 }) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
@@ -182,11 +184,17 @@ export function FingerprintUnlockScreen({
     onRetry();
   }, [onRetry, state.phase]);
 
-  async function submit() {
+  async function submit(fromPasswordManager = false) {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    const result = await onSubmitPassword(password, username);
+    const saved = fromPasswordManager ? await getSavedPassword?.(username) : null;
+    if (fromPasswordManager && !saved) {
+      setBusy(false);
+      setError('savedPasswordUnavailable');
+      return;
+    }
+    const result = saved ? await onSubmitPassword(saved, username, true) : await onSubmitPassword(password, username);
     setBusy(false);
     setPassword('');
     if (!result.ok) setError(result.messageKey ?? 'signInFailure');
@@ -306,9 +314,9 @@ export function FingerprintUnlockScreen({
             </>
           ) : needsPassword ? (
             <View style={{ width: '100%', gap: theme.spacing.md }}>
-              <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="username" keyboardType="email-address" />
+              <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete={getSavedPassword ? 'off' : 'username'} keyboardType="email-address" />
               <TextField
-                autoComplete="password"
+                autoComplete={getSavedPassword ? 'off' : 'password'}
                 error={error ? t(error, { defaultValue: t('signInFailure') }) : undefined}
                 label={t('password')}
                 onChangeText={setPassword}
@@ -316,7 +324,10 @@ export function FingerprintUnlockScreen({
                 secureTextEntry={secure}
                 value={password}
               />
-              <PrimaryButton busy={busy} label={t('signIn')} onPress={submit} />
+              <PrimaryButton busy={busy} label={t('signIn')} onPress={() => void submit()} />
+              {getSavedPassword && username.trim().toLowerCase() === accountName.toLowerCase() ? (
+                <SecondaryButton disabled={busy} label={t('useSavedPassword')} onPress={() => void submit(true)} />
+              ) : null}
             </View>
           ) : (
             <>

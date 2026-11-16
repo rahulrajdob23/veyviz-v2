@@ -47,11 +47,12 @@ function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps
       void controller.switchAccount();
       navigation.navigate('Discovery');
     }}
-    onSubmit={async (password, username) => {
+    getSavedPassword={controller.getSavedPassword}
+    onSubmit={async (password, username, fromPasswordManager) => {
       leaving.current = false;
       const generation = ++submissionGeneration.current;
       const current = () => !leaving.current && generation === submissionGeneration.current;
-      const result = await controller.signIn(password, username);
+      const result = await controller.signIn(password, username, fromPasswordManager);
       if (!current()) return { ok: false };
       if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
       if (!result.ok) return result;
@@ -141,8 +142,9 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
                   ]);
                 });
               }}
-              onSubmitPassword={async (password, username) => {
-                const result = await controller.signIn(password, username);
+              getSavedPassword={controller.getSavedPassword}
+              onSubmitPassword={async (password, username, fromPasswordManager) => {
+                const result = await controller.signIn(password, username, fromPasswordManager);
                 if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
                 if (!result.ok) return result;
                 const completed = await controller.completePasswordFallback();

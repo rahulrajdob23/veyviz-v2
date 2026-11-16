@@ -1,6 +1,6 @@
 import { act, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Text } from 'react-native';
+import { NativeModules, Platform, Text } from 'react-native';
 import { BIOMETRIC_SESSION_KEY } from '../../../src/redesign-v2/auth/biometricStore';
 import { useAuthController, type AuthController, type AuthControllerDependencies } from '../../../src/redesign-v2/auth/useAuthController';
 import { createEnvironment, SESSION, RENEWED_SESSION } from './authControllerHarness';
@@ -19,6 +19,40 @@ function Probe({ dependencies, onController }: { dependencies: AuthControllerDep
 const replacement = { ...SESSION, sessionId: 'password-replacement-session', accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
 
 describe('password replacement biometric durability', () => {
+  it('scopes password-manager entries to the selected workspace and keeps sign-in when saving is declined', async () => {
+    const originalOS = Object.getOwnPropertyDescriptor(Platform, 'OS')!;
+    const originalNative = NativeModules.VeyvizSecureSession;
+    const offerPasswordSave = jest.fn(async () => false);
+    const selectSavedPassword = jest.fn(async () => 'fixture-password');
+    Object.defineProperty(Platform, 'OS', { ...originalOS, value: 'android' });
+    NativeModules.VeyvizSecureSession = { offerPasswordSave, selectSavedPassword };
+    try {
+      const environment = await createEnvironment({ biometricEnabled: true });
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+      let controller!: AuthController;
+      const view = render(<Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+      await act(async () => {
+        controller.usePassword();
+        expect((await controller.signIn('fixture-password')).ok).toBe(true);
+      });
+      expect(offerPasswordSave).toHaveBeenCalledWith('["tenant-a","owner@example.com"]', 'fixture-password');
+      expect(await controller.getSavedPassword?.('other@example.com')).toBeNull();
+      expect(selectSavedPassword).not.toHaveBeenCalled();
+      expect(await controller.getSavedPassword?.('owner@example.com')).toBe('fixture-password');
+      expect(selectSavedPassword).toHaveBeenLastCalledWith('["tenant-a","owner@example.com"]');
+      await act(async () => {
+        await controller.selectAccount({ tenantId: 'tenant-b', tenantLabel: 'Second workspace', email: 'owner@example.com' });
+      });
+      await controller.getSavedPassword?.('owner@example.com');
+      expect(selectSavedPassword).toHaveBeenLastCalledWith('["tenant-b","owner@example.com"]');
+      view.unmount();
+    } finally {
+      Object.defineProperty(Platform, 'OS', originalOS);
+      NativeModules.VeyvizSecureSession = originalNative;
+    }
+  });
+
   it('commits a cold-unlock rotation before Tabs and restores that replacement after controller restart', async () => {
     const environment = await createEnvironment({ biometricEnabled: true });
     const originalUpdate = environment.biometric.update.bind(environment.biometric);
