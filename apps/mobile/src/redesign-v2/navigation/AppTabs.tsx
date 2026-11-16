@@ -3,7 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { CommonActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { CommonActions, getFocusedRouteNameFromRoute, TabActions } from '@react-navigation/native';
 
 import { Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
@@ -107,17 +107,22 @@ export function AppTabs() {
                 const child = selectedTab.state;
                 const landingRoute = child?.routes.find((screen) => screen.name === landing);
                 const heldParams = landingRoute?.params;
-                if (state.index === index && child?.index === 0 && child.routes[0]?.name === landing) {
-                  const alertParams = heldParams as Record<string, unknown> | undefined;
-                  const defaultAlerts = alertParams?.view === 'incidents' &&
-                    Object.entries(alertParams).every(([key, value]) => key === 'view' || value === undefined);
-                  if (name !== 'Alerts' || defaultAlerts) return;
-                }
                 const params = name === 'Alerts'
                   ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
                   : heldParams;
                 const tabParams: Record<string, unknown> = { ...(selectedTab.params as Record<string, unknown> | undefined) };
-                for (const key of ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path']) delete tabParams[key];
+                const routeCommandKeys = ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path'];
+                if (child?.index === 0 && child.routes[0]?.name === landing &&
+                    !routeCommandKeys.some((key) => key in tabParams)) {
+                  const alertParams = heldParams as Record<string, unknown> | undefined;
+                  const defaultAlerts = alertParams?.view === 'incidents' &&
+                    Object.entries(alertParams).every(([key, value]) => key === 'view' || value === undefined);
+                  if (name !== 'Alerts' || defaultAlerts) {
+                    if (state.index !== index) navigation.dispatch({ ...TabActions.jumpTo(name), target: state.key });
+                    return;
+                  }
+                }
+                for (const key of routeCommandKeys) delete tabParams[key];
                 // Reset actual state; a command stored in params would replay after session restoration.
                 navigation.dispatch({
                   ...CommonActions.reset({

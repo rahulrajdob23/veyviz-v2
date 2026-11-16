@@ -16,6 +16,7 @@ import {
   SecondaryButton,
   TextField,
 } from '../design-system/components';
+import { AppShellScopeRow } from '../design-system/components/AppShell';
 import { InsightsButton } from '../insights/InsightsOverlay';
 import { useTheme, type Theme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
@@ -43,10 +44,7 @@ import {
 import { decidePreview } from './previewPolicy';
 import { useLiveVideoSession } from './useLiveVideoSession';
 
-// A phone gets two columns, wide enough to read a name over a live preview without
-// shrinking it to a thumbnail; a tablet's extra width earns four (the design's --lcols,
-// markup line 1148) rather than four stretched tiles.
-const MIN_CAMERA_TILE_WIDTH = 160;
+const SHORT_WINDOW_HEIGHT = 440;
 
 // The design's own nesting ratios: each level sits further in than its parent so depth
 // reads at a glance instead of requiring the owner to count carets. These are paddingLeft
@@ -503,10 +501,15 @@ export function LiveGridScreen({
   const { scope } = useScope();
   const pins = usePins(screenFocused && appActive);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
 
-  const tileWidth = MIN_CAMERA_TILE_WIDTH * Math.min(Math.max(fontScale, 1), 1.5);
-  const columns = Math.max(1, Math.min(4, Math.floor((width - theme.spacing.md * 2) / tileWidth)));
+  const tileGap = theme.spacing.xs;
+  const gridWidth = width - theme.spacing.md * 2 - INDENT_TILES;
+  // Wide windows prioritize readable previews before adding another column.
+  const minimumTileWidth = (width < 600 ? 146 : 238) * Math.min(Math.max(fontScale, 1), 1.5);
+  const columns = Math.max(1, Math.min(4, Math.floor((gridWidth + tileGap) / (minimumTileWidth + tileGap))));
+  const scrollControls = height < SHORT_WINDOW_HEIGHT &&
+    (state.status === 'ready' || state.status === 'partial' || state.status === 'stale');
 
   // The design's subtitle leads with the business name ("Mehta Group · All businesses ·
   // 198 of 210 online"). It comes from discovery, via the same lookup the sibling
@@ -797,13 +800,8 @@ export function LiveGridScreen({
     ],
   );
 
-  return (
-    <AppShell title={t('title')}>
-      {/* The search field and the filter stay put while the tree scrolls: they are how
-          an owner narrows a long list, and a control that scrolls away is a control they
-          have to hunt for. Held to the tighter vertical rhythm, though - at the roomier
-          one this block plus the tab's own title took a third of a 720x1600 phone before
-          a single camera was drawn, which is space the cameras want and this does not. */}
+  const controls = (
+    <>
       <View
         style={{
           gap: theme.spacing.sm,
@@ -877,6 +875,12 @@ export function LiveGridScreen({
         {favouritesOnly ? <Text style={{ color: theme.color.text3 }}>{t('favouritesScope')}</Text> : null}
         {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label={t('retryFavourites')} onPress={pins.retry} /></> : null}
       </View>
+    </>
+  );
+
+  return (
+    <AppShell title={t('title')} scopeRowInContent={scrollControls}>
+      {scrollControls ? null : controls}
 
       <LiveFilterSheet
         cameras={cameras}
@@ -909,6 +913,7 @@ export function LiveGridScreen({
             }}
             refreshControl={refreshControl}
             data={rows}
+            ListHeaderComponent={scrollControls ? <><AppShellScopeRow />{controls}</> : undefined}
             // Keep the initial viewport filled, then yield between subsequent batches of tiles.
             initialNumToRender={8}
             maxToRenderPerBatch={4}

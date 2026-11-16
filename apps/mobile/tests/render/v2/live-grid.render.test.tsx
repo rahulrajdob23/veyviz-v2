@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/live-grid.render.test.tsx
 import React from 'react';
-import { FlatList } from 'react-native';
+import { Dimensions, FlatList } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { buildTheme, ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -105,6 +105,24 @@ function reportOnScreen(
 }
 
 describe('v2 LiveGridScreen', () => {
+  it('scrolls controls with the cameras and uses larger cards in a short wide window', () => {
+    const window = Dimensions.get('window');
+    const screen = Dimensions.get('screen');
+    const landscape = { width: 840, height: 380, scale: 2, fontScale: 1 };
+    const cameras = Array.from({ length: 6 }, (_, index) =>
+      camera({ id: `wide-${index}`, cameraId: `wide-${index}`, name: `Camera ${index + 1}` }));
+    act(() => Dimensions.set({ window: landscape, screen: landscape }));
+    try {
+      const view = wrap(<LiveGridScreen {...baseProps} state={{ status: 'ready', data: cameras, error: null, truncated: null }} />);
+      const list = view.UNSAFE_getByType(FlatList);
+      expect(list.props.ListHeaderComponent).toBeTruthy();
+      expect(view.getByRole('button', { name: 'Filter cameras' })).toBeTruthy();
+      expect(tileRowsOf(list).map(row => row.cameras.length)).toEqual([3, 3]);
+      view.unmount();
+    } finally {
+      act(() => Dimensions.set({ window, screen }));
+    }
+  });
   it('keeps collapsed tree state when existing data changes language', async () => {
     const onRetry = jest.fn();
     const view = wrap(<LiveGridScreen {...baseProps} onRetry={onRetry}
