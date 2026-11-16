@@ -46,7 +46,7 @@ import { useLiveVideoSession } from './useLiveVideoSession';
 // A phone gets two columns, wide enough to read a name over a live preview without
 // shrinking it to a thumbnail; a tablet's extra width earns four (the design's --lcols,
 // markup line 1148) rather than four stretched tiles.
-const TABLET_MIN_WIDTH = 600;
+const MIN_CAMERA_TILE_WIDTH = 160;
 
 // The design's own nesting ratios: each level sits further in than its parent so depth
 // reads at a glance instead of requiring the owner to count carets. These are paddingLeft
@@ -503,9 +503,10 @@ export function LiveGridScreen({
   const { scope } = useScope();
   const pins = usePins(screenFocused && appActive);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
 
-  const columns = width >= TABLET_MIN_WIDTH ? 4 : 2;
+  const tileWidth = MIN_CAMERA_TILE_WIDTH * Math.min(Math.max(fontScale, 1), 1.5);
+  const columns = Math.max(1, Math.min(4, Math.floor((width - theme.spacing.md * 2) / tileWidth)));
 
   // The design's subtitle leads with the business name ("Mehta Group · All businesses ·
   // 198 of 210 online"). It comes from discovery, via the same lookup the sibling
@@ -908,10 +909,9 @@ export function LiveGridScreen({
             }}
             refreshControl={refreshControl}
             data={rows}
-            // A tile row is a full square, so the default window keeps roughly ten screens
-            // of video tiles mounted. Eight rows to start and five screens of window is
-            // what stops the tree juddering under the thumb.
-            initialNumToRender={8}
+            // Mount the first screen in smaller batches so tile creation does not delay input.
+            initialNumToRender={5}
+            maxToRenderPerBatch={4}
             windowSize={5}
             // With the keyboard up, the first tap on a search result used to be spent
             // closing the keyboard instead of opening the thing tapped, so the owner had

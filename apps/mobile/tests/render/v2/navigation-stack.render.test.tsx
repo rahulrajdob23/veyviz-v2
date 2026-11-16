@@ -235,6 +235,19 @@ describe('Root native notification authority', () => {
     expect(view.queryByText('Opened alert-a')).toBeNull(); view.unmount();
   });
 
+  it('opens the same deferred tap when access first finishes loading', async () => {
+    mockWarm.mockResolvedValue({ status: 'deferred', notificationId: 'tap-a', source: 'warm' });
+    const view = render(<RootNavigator {...tapAccess} notificationAccessRevision={undefined} controller={tapController()} />);
+    await waitFor(() => expect(mockWarmListener).toBeDefined());
+    await act(async () => { mockWarmListener?.(tapResponse); });
+    expect(mockResume).not.toHaveBeenCalled();
+    expect(view.queryByText('Opened alert-a')).toBeNull();
+
+    mockResume.mockResolvedValue(tapResult);
+    view.rerender(<RootNavigator {...tapAccess} controller={tapController()} />);
+    await waitFor(() => expect(view.getByText('Opened alert-a')).toBeTruthy());
+    expect(mockClear).not.toHaveBeenCalled();
+  });
   it('drops a pending site confirmation after the current capability is revoked', async () => {
     let confirm!: (value: boolean) => void;
     mockWarm.mockResolvedValue({ ...tapResult, status: 'site-switch-required', intentGeneration: 1, target: { ...tapResult.target, siteId: 'site-a' } });

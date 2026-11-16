@@ -107,6 +107,12 @@ export function AppTabs() {
                 const child = selectedTab.state;
                 const landingRoute = child?.routes.find((screen) => screen.name === landing);
                 const heldParams = landingRoute?.params;
+                if (state.index === index && child?.index === 0 && child.routes[0]?.name === landing) {
+                  const alertParams = heldParams as Record<string, unknown> | undefined;
+                  const defaultAlerts = alertParams?.view === 'incidents' &&
+                    Object.entries(alertParams).every(([key, value]) => key === 'view' || value === undefined);
+                  if (name !== 'Alerts' || defaultAlerts) return;
+                }
                 const params = name === 'Alerts'
                   ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
                   : heldParams;

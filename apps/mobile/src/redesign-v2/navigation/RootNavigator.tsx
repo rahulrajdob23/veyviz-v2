@@ -102,7 +102,15 @@ export function RootNavigator({
   const tapRuntime = useMemo(() => new NativeNotificationTapRuntime({
     api: controller.api,
     // A held biometric session must not authorize navigation before unlock.
-    sessionRuntime: { loadSession: async () => destinationRef.current === 'Tabs' && scopeReadyRef.current && (!servicesRef.current?.activeWorkspaceId || servicesRef.current.activeWorkspaceId === sessionRef.current?.tenantId) ? sessionRef.current : null },
+    sessionRuntime: {
+      loadSession: async () =>
+        destinationRef.current === 'Tabs' &&
+        scopeReadyRef.current &&
+        /^[a-f0-9]{64}$/.test(accessRevisionRef.current ?? '') &&
+        (!servicesRef.current?.activeWorkspaceId || servicesRef.current.activeWorkspaceId === sessionRef.current?.tenantId)
+          ? sessionRef.current
+          : null,
+    },
     currentSiteId: () => activeSiteId.current,
   }), [controller.api]);
   const setNavigationRef = useCallback((value: NavigationContainerRef<RootStackParamList> | null) => {
@@ -130,6 +138,7 @@ export function RootNavigator({
   const handleTapResult = useCallback(async (result: Awaited<ReturnType<NativeNotificationTapRuntime['handleWarmTap']>>) => {
     if (authority !== authorityRef.current || destinationRef.current !== 'Tabs' || !scopeReadyRef.current || !sessionRef.current || (servicesRef.current?.activeWorkspaceId && servicesRef.current.activeWorkspaceId !== sessionRef.current.tenantId)) return;
     if (result.status === 'resolved' || result.status === 'site-switch-required') {
+      if (result.target.tenantId !== sessionRef.current.tenantId) return;
       const destination = resolveNotificationRoute({ type: result.target.resourceType, id: result.target.resourceId });
       if (!destination || !hasCurrentAccess(destination.screen) || (result.target.expiresAt !== undefined && (!Number.isFinite(Date.parse(result.target.expiresAt)) || Date.parse(result.target.expiresAt) <= Date.now()))) {
         if (result.status === 'site-switch-required') await tapRuntime.discardDeferredTap(sessionRef.current!, { notificationId: result.notificationId, generation: result.intentGeneration });
@@ -166,29 +175,54 @@ export function RootNavigator({
     flushNavigation();
     if (pendingNavigation.current?.notificationId === current.notificationId) return 'pending-navigation' as const;
   }, [authority, flushNavigation, hasCurrentAccess, setScope, tapRuntime]);
+  const handleTapResultRef = useRef(handleTapResult);
+  handleTapResultRef.current = handleTapResult;
   useEffect(() => {
     let notifications: NotificationResponseSource;
     try { notifications = require('expo-notifications') as NotificationResponseSource; } catch { return; }
-    const listener = startNotificationTapListener({ notifications, runtime: tapRuntime, onResult: handleTapResult });
+    const listener = startNotificationTapListener({ notifications, runtime: tapRuntime, authority: () => authorityRef.current, onResult: (result) => handleTapResultRef.current(result) });
     tapListener.current = listener;
     return () => { if (tapListener.current === listener) tapListener.current = null; listener(); };
-  }, [handleTapResult, tapRuntime]);
+  }, [tapRuntime]);
   useEffect(() => registerMobileServerSessionClear(() => {
     authorityRef.current = { ...authorityRef.current };
     pendingNavigation.current = null;
     return tapRuntime.clearDeferredTap();
   }), [tapRuntime]);
-  const previousActor = useRef({ session: controller.session, api: controller.api, route: destination?.route, workspaceId: services?.activeWorkspaceId, accessRevision: notificationAccessRevision });
+  const previousActor = useRef({
+    tenantId: controller.account?.tenantId,
+    workspaceId: services?.activeWorkspaceId,
+    session: controller.session,
+    api: controller.api,
+    accessRevision: notificationAccessRevision,
+  });
   useEffect(() => {
     const previous = previousActor.current;
-    previousActor.current = { session: controller.session, api: controller.api, route: destination?.route, workspaceId: services?.activeWorkspaceId, accessRevision: notificationAccessRevision };
-    if (previous.session && (previous.session.tenantId !== controller.session?.tenantId || previous.session.principalId !== controller.session?.principalId || previous.session.sessionId !== controller.session?.sessionId || previous.api !== controller.api || previous.workspaceId !== services?.activeWorkspaceId || previous.accessRevision !== notificationAccessRevision || (previous.route === 'Tabs' && destination?.route !== 'Tabs'))) {
+    const session = controller.session;
+    const tenantId = controller.account?.tenantId;
+    const workspaceId = services?.activeWorkspaceId;
+    const accountChanged = Boolean(previous.tenantId && previous.tenantId !== tenantId);
+    const workspaceChanged = Boolean(previous.workspaceId && workspaceId && previous.workspaceId !== workspaceId);
+    const sessionChanged = Boolean(previous.session && session && (
+      previous.session.tenantId !== session.tenantId ||
+      previous.session.principalId !== session.principalId ||
+      previous.session.sessionId !== session.sessionId
+    ));
+    const accessChanged = Boolean(previous.accessRevision && notificationAccessRevision &&
+      previous.accessRevision !== notificationAccessRevision);
+    previousActor.current = { tenantId, workspaceId, session, api: controller.api, accessRevision: notificationAccessRevision };
+    if (accountChanged || workspaceChanged || sessionChanged || accessChanged || previous.api !== controller.api ||
+        (previous.session && !session && destination?.route !== 'Unlock')) {
       void tapRuntime.clearDeferredTap();
     }
-    if (controller.session && destination?.route === 'Tabs' && scopeReady && (!services?.activeWorkspaceId || services.activeWorkspaceId === controller.session.tenantId)) {
-      void tapRuntime.resumeDeferredTapAfterAuthentication(controller.session).then(handleTapResult).catch(() => undefined);
+    // Cold start and device unlock can expose the session before permissions have loaded.
+    // Resolve the kept notification only after both are available.
+    if (session && destination?.route === 'Tabs' && scopeReady &&
+        /^[a-f0-9]{64}$/.test(notificationAccessRevision ?? '') &&
+        (!services?.activeWorkspaceId || services.activeWorkspaceId === session.tenantId)) {
+      void tapRuntime.resumeDeferredTapAfterAuthentication(session).then(handleTapResult).catch(() => undefined);
     }
-  }, [controller.session, controller.api, destination?.route, scopeReady, services?.activeWorkspaceId, notificationAccessRevision, handleTapResult, tapRuntime]);
+  }, [controller.account?.tenantId, controller.session, controller.api, destination?.route, scopeReady, services?.activeWorkspaceId, notificationAccessRevision, handleTapResult, tapRuntime]);
   useEffect(flushNavigation, [destination?.route, scopeIdentity, flushNavigation]);
 
   const authScreen = () => <AuthNavigator controller={controller} key={destination?.route} />;

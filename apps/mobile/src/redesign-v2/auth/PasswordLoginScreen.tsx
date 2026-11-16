@@ -52,7 +52,7 @@ export function PasswordLoginScreen({
       style={{ flex: 1, backgroundColor: theme.color.bg }}
     >
       <ScrollView
-        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
       >
         <Pressable
@@ -114,7 +114,7 @@ export function PasswordLoginScreen({
           {t('passwordHeading')}
         </Text>
 
-        <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="email" />
+        <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="username" keyboardType="email-address" />
         <TextField
           autoComplete="password"
           error={error ? t(error, { defaultValue: t('signInFailure') }) : undefined}

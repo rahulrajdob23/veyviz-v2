@@ -306,7 +306,7 @@ export function FingerprintUnlockScreen({
             </>
           ) : needsPassword ? (
             <View style={{ width: '100%', gap: theme.spacing.md }}>
-              <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="email" />
+              <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="username" keyboardType="email-address" />
               <TextField
                 autoComplete="password"
                 error={error ? t(error, { defaultValue: t('signInFailure') }) : undefined}

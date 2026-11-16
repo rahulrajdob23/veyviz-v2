@@ -123,7 +123,7 @@ export function AccountDiscoveryScreen({
         // flexGrow lets the trailing spacer (below) actually push the footer
         // line to the bottom of a tall screen instead of it floating mid-page
         // right under a form that only fills the top half.
-        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1 }}
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
       >
         {notice ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.regular }}>{t('logoutNotice')}</Text> : null}
