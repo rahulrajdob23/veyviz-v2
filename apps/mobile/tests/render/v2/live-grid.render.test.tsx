@@ -105,6 +105,22 @@ function reportOnScreen(
 }
 
 describe('v2 LiveGridScreen', () => {
+  let restoreFixtureWindow: (() => void) | undefined;
+
+  afterEach(() => {
+    restoreFixtureWindow?.();
+    restoreFixtureWindow = undefined;
+  });
+
+  function mountAllFixtureRows() {
+    const window = Dimensions.get('window');
+    const screen = Dimensions.get('screen');
+    const size = { width: 1200, height: 900, scale: 2, fontScale: 1 };
+    // These stream-budget tests report every fixture row as on-screen.
+    act(() => Dimensions.set({ window: size, screen: size }));
+    restoreFixtureWindow = () => act(() => Dimensions.set({ window, screen }));
+  }
+
   it('scrolls controls with the cameras and uses larger cards in a short wide window', () => {
     const window = Dimensions.get('window');
     const screen = Dimensions.get('screen');
@@ -512,6 +528,7 @@ describe('v2 LiveGridScreen', () => {
   // to say "Unable to connect right now", which blamed a failure that never happened -
   // nothing was even attempted for them.
   it('never tells the owner a connection failed when the phone simply ran out of streams', () => {
+    mountAllFixtureRows();
     const data = Array.from({ length: 8 }, (_, index) =>
       camera({ id: `c${index + 1}`, cameraId: `c${index + 1}`, name: `Camera ${index + 1}` }),
     );
@@ -543,6 +560,7 @@ describe('v2 LiveGridScreen', () => {
   // Counting it against the six anyway was how a working camera further down the screen
   // sat paused behind a dead one, for a slot that was never in use.
   it('a camera that is offline or has no agent does not use up one of the six streams', () => {
+    mountAllFixtureRows();
     const data = Array.from({ length: 8 }, (_, index) =>
       camera({
         id: `c${index + 1}`,
@@ -602,6 +620,7 @@ describe('v2 LiveGridScreen', () => {
   // still runs six, so the cards the owner is actually looking at are served first and the
   // edge card queues - which it says, rather than claiming a failure or a pause.
   it('serves the cards the owner is looking at before the one hanging off the top', () => {
+    mountAllFixtureRows();
     const data = Array.from({ length: 12 }, (_, index) =>
       camera({ id: `c${index + 1}`, cameraId: `c${index + 1}`, name: `Camera ${index + 1}` }),
     );
