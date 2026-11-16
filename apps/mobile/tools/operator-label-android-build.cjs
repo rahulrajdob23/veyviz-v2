@@ -93,19 +93,18 @@ if ((!customerBuild && profileName !== 'release-apk') ||
     app.expo.android.package !== 'ai.veyviz.mobile.v1' ||
     profile?.env?.EXPO_PUBLIC_API_BASE_URL !== origin ||
     profile.env.EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS !== `${origin}/keycloak/realms` ||
-    profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED !== (customerBuild ? 'false' : 'true')) {
+    profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED !== 'true') {
   throw new Error('Approved mobile identity and profile required');
 }
 if (read(path.join(mobile, 'package.json')).expo.autolinking.android.buildFromSource.join(',') !== 'expo-video') throw new Error('Only patched Expo Video may build from source');
 const firebase = path.join(privateRoot, 'google-services' + '.json');
-if (!customerBuild) {
-  const sender = read(firebase);
-  if (sender.type || sender.project_info?.project_id !== 'veyviz-staging' || !sender.client?.some(client => client.client_info?.android_client_info?.package_name === app.expo.android.package)) throw new Error('Approved Android Firebase config required');
-}
+// Both profiles use the Firebase identity assigned to this Android package in Expo.
+const sender = read(firebase);
+if (sender.type || sender.project_info?.project_id !== 'veyviz-staging' || !sender.client?.some(client => client.client_info?.android_client_info?.package_name === app.expo.android.package)) throw new Error('Approved Android Firebase config required');
 const signing = read(path.join(privateRoot, 'signing-backup.json'));
 const keyFile = path.join(privateRoot, path.win32.basename(signing.keystorePath));
 if (!fs.statSync(keyFile).isFile() || ![signing.keystorePassword, signing.keyAlias, signing.keyPassword].every(value => typeof value === 'string' && value.length)) throw new Error('Complete original signing inputs required');
-const env = { ...process.env, ...profile.env, GOOGLE_SERVICES_JSON: customerBuild ? '' : firebase,
+const env = { ...process.env, ...profile.env, GOOGLE_SERVICES_JSON: firebase,
   NODE_ENV: 'production', CI: '1', EXPO_NO_TELEMETRY: '1', NODE_OPTIONS: '--max-old-space-size=1536',
   VEYVIZ_LOCAL_KEYSTORE: keyFile, VEYVIZ_LOCAL_STORE_PASSWORD: signing.keystorePassword,
   VEYVIZ_LOCAL_KEY_ALIAS: signing.keyAlias, VEYVIZ_LOCAL_KEY_PASSWORD: signing.keyPassword };
@@ -180,7 +179,7 @@ const files = [apk, aab].map(file => {
 fs.writeFileSync(path.join(output, 'native-build-receipt.json'), JSON.stringify({
   sourceRevision: process.env.MOBILE_SOURCE_REVISION, cloudBuildId: process.env.MOBILE_CLOUD_BUILD_ID,
   versionCode, package: app.expo.android.package, certificateSHA256: certificate,
-  profile: profileName, apiOrigin: origin, pushEnabled: !customerBuild,
+  profile: profileName, apiOrigin: origin, pushEnabled: true,
   activitySHA256: activityHash, protectedActivityUnchanged: true, packagedFlagSecureVerified: true, packagedABIs, sourceBinding, files,
   installed: false, nativeDeviceProof: false, fcmSendPerformed: false,
 }, null, 2) + '\n');
