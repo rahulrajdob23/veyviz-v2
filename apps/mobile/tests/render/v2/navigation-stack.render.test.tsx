@@ -88,7 +88,10 @@ describe('Root native notification authority', () => {
     mockSetScope.mockClear();
   });
 
+  afterEach(() => jest.restoreAllMocks());
+
   it('forwards the existing container ref and callbacks, retains viewport sizing and routes an authorized warm tap', async () => {
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
     const navigationRef = React.createRef<any>();
     const onReady = jest.fn();
     const onStateChange = jest.fn();

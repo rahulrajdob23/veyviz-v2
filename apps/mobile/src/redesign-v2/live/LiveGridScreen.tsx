@@ -909,8 +909,8 @@ export function LiveGridScreen({
             }}
             refreshControl={refreshControl}
             data={rows}
-            // Mount the first screen in smaller batches so tile creation does not delay input.
-            initialNumToRender={5}
+            // Keep the initial viewport filled, then yield between subsequent batches of tiles.
+            initialNumToRender={8}
             maxToRenderPerBatch={4}
             windowSize={5}
             // With the keyboard up, the first tap on a search result used to be spent
