@@ -40,7 +40,6 @@ import {
 import {
   Avatar,
   ErrorState,
-  LoadingSkeleton,
   PrimaryButton,
   SecondaryButton,
 } from './design-system/components';
@@ -93,6 +92,7 @@ type ServiceLoad =
       access: ReturnType<typeof resolveAccess>;
       displayName: string;
       rows: ServiceRows;
+      initialWorkspaceInventory: NonNullable<Services['initialWorkspaceInventory']>;
       // Whether `rows.sites` is the owner's whole list of sites. A failed
       // request looks exactly like a business with no sites once it has been
       // turned into an empty array, and the server sends at most this many, so
@@ -637,6 +637,7 @@ function AuthenticatedApp({
           cameras: cameras.ok ? cameras.data : [],
           zones: zones.ok ? zones.data : [],
         },
+        initialWorkspaceInventory: { receivedAt: Date.now(), sites, cameras, zones },
         sitesComplete: sites.ok && sites.data.length < SERVER_SITE_LIMIT,
         cameraInventory: {
           status: !cameras.ok || cameras.meta.completeness === 'unavailable' ? 'unavailable'
@@ -661,11 +662,7 @@ function AuthenticatedApp({
 
   // Previous rows and grants cannot accompany a replacement token before its /me settles.
   if (loaded.status === 'loading' || (loaded.status === 'ready' && loaded.session !== session)) {
-    return (
-      <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
-        <LoadingSkeleton lines={4} />
-      </View>
-    );
+    return <SplashScreen />;
   }
 
   if (loaded.status === 'denied') {
@@ -745,6 +742,7 @@ function AuthenticatedApp({
     access: loaded.access,
     names: buildNameMaps({ ...loaded.rows, cameraInventoryAvailable: loaded.cameraInventory.status !== 'unavailable' }),
     sites,
+    initialWorkspaceInventory: loaded.initialWorkspaceInventory,
     cameraInventory: loaded.cameraInventory,
     workspaces: controller.workspaces,
     activeWorkspaceId,
@@ -814,7 +812,7 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
     });
     return () => { cancelled = true; };
   }, [controller.secureStorage]);
-  if (cleanupBlocked === null) return <LoadingSkeleton />;
+  if (cleanupBlocked === null) return <SplashScreen />;
   if (cleanupBlocked) return <ErrorState
     title={t('account.finishSignOut')}
     body={t('account.cleanupFailed')}

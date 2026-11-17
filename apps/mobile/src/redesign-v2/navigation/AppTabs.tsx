@@ -1,7 +1,7 @@
 // apps/mobile/src/redesign-v2/navigation/AppTabs.tsx
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { CommonActions, getFocusedRouteNameFromRoute, TabActions } from '@react-navigation/native';
 
@@ -52,6 +52,7 @@ export function AppTabs() {
     <InsightsOverlayProvider>
       <Tab.Navigator
         backBehavior="firstRoute"
+        detachInactiveScreens={Platform.OS !== 'android'}
         screenOptions={({ route }: { route: { name: keyof TabParamList } }) => {
           const child = getFocusedRouteNameFromRoute(route);
           // The landscape recording uses the existing screen as its player
