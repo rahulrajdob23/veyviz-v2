@@ -113,6 +113,8 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
     // A late grid disposal cannot replace a newer fullscreen picture.
     if (previous != null && previous.presentedAt >= presentedAt) return;
     pictures.put(key, new Picture(bitmap, at, presentedAt));
+    Log.i(TAG, "retained frame stored width=" + bitmap.getWidth() + " height=" + bitmap.getHeight()
+      + " ageMs=" + Math.max(0, (SystemClock.elapsedRealtimeNanos() - presentedAt) / 1000000));
     if (previous != null) pictureBytes -= previous.bitmap.getAllocationByteCount();
     pictureBytes += bitmap.getAllocationByteCount();
     while (pictures.size() > 12 || pictureBytes > 12 * 1024 * 1024) {
@@ -220,6 +222,8 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
         stream = requestedStream;
         bindingStarted = SystemClock.elapsedRealtime();
         restore();
+        // Paused cells keep a bitmap, not an idle GL thread for every mounted row.
+        if (stream == null || stream.isEmpty()) releaseRenderer();
         bind();
       }
     }
@@ -252,6 +256,8 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
       still.setImageBitmap(picture == null ? null : picture.bitmap);
       frameAt = picture == null ? 0 : picture.capturedAt;
       presentedAt = picture == null ? 0 : picture.presentedAt;
+      if (picture != null) Log.i(TAG, "retained frame restored ageMs="
+        + Math.max(0, (SystemClock.elapsedRealtimeNanos() - picture.presentedAt) / 1000000));
       emit(picture == null ? "empty" : "last-frame");
     }
 
