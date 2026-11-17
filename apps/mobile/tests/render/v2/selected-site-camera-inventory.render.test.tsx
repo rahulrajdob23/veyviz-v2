@@ -24,6 +24,7 @@ function harness(scoped: (siteId: string, session: { sessionId?: string }) => Pr
     listZones: jest.fn(async () => result([])),
     getCameras: jest.fn((session: unknown, siteId?: string) => siteId ? scoped(siteId, session as { sessionId?: string }) : Promise.resolve(whole)),
     getAlerts: jest.fn(async () => result([])),
+    listIncidents: jest.fn(async () => complete([])),
     getAlertAggregate: jest.fn(async (_session: unknown, _siteId?: string, query?: { view?: string }) => result({ total: 0, openTotal: 0, completeness: query?.view === 'incidents' ? 'unavailable' : 'complete', byStatus: [{ status: 'new', count: 0 }], byCategory: [], bySeverity: [] })),
   };
   const services = { api, session: { principalId: 'actor-a', tenantId: 'tenant-a', sessionId: 'session-a' }, activeWorkspaceId: 'tenant-a', sites: [{ id: 'site-a', name: 'Warehouse' }, { id: 'site-b', name: 'Depot' }], workspaces: [], onOpenAccount: jest.fn() };

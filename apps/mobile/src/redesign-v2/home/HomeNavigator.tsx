@@ -197,7 +197,7 @@ function useHomeModel() {
     const [sitesResult, zonesResult, camerasResult, activeIncidentsResult, incidentsResult] = await Promise.all([
       initial?.sites.ok ? initial.sites : services.api.listSites(services.session),
       initial?.zones.ok ? initial.zones : services.api.listZones(services.session),
-      initial?.cameras.ok && !initial.cameras.meta?.liveStatusUnavailable ? initial.cameras : services.api.getCameras(services.session),
+      initial?.cameras.ok && !initial.cameras.meta?.liveStatusUnavailable ? initial.cameras : services.api.getCameras(services.session, undefined),
       loadActiveIncidentPages(page => services.api.listIncidents(services.session, { status: 'active', page, limit: HOME_INCIDENT_PAGE_SIZE })),
       services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...incidentWindow }),
     ]);
