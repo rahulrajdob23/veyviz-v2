@@ -311,7 +311,7 @@ export default function LiveNavigator() {
       return;
     }
     return services.livePool.beginNetworkPreparation?.();
-  }, [services.livePool, services.session.accessToken, liveFocused, appActive, state.data]);
+  }, [services.livePool, services.session.accessToken, liveFocused, appActive]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) =>
       setAppActive(isForeground(next)),

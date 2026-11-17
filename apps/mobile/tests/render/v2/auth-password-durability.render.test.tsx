@@ -1,9 +1,11 @@
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { NativeModules, Platform, Text } from 'react-native';
 import { BIOMETRIC_SESSION_KEY } from '../../../src/redesign-v2/auth/biometricStore';
 import { useAuthController, type AuthController, type AuthControllerDependencies } from '../../../src/redesign-v2/auth/useAuthController';
 import { createEnvironment, SESSION, RENEWED_SESSION } from './authControllerHarness';
+import { PasswordLoginScreen } from '../../../src/redesign-v2/auth/PasswordLoginScreen';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 
 jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: jest.fn(async () => true),
@@ -19,6 +21,46 @@ function Probe({ dependencies, onController }: { dependencies: AuthControllerDep
 const replacement = { ...SESSION, sessionId: 'password-replacement-session', accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
 
 describe('password replacement biometric durability', () => {
+  it('fills a masked password from Android and waits for the normal sign-in action', async () => {
+    const email = 'owner@example.com';
+    const getSavedPassword = jest.fn(async () => 'fixture-password');
+    const submit = jest.fn(async () => ({ ok: true }));
+    const view = render(<ThemeProvider scheme="light"><PasswordLoginScreen
+      email={email} tenantLabel="Workspace A" getSavedPassword={getSavedPassword} onSubmit={submit} onSwitchAccount={jest.fn()}
+    /></ThemeProvider>);
+    await waitFor(() => expect(view.getByLabelText('Password').props.value).toBe('fixture-password'));
+    expect(getSavedPassword).toHaveBeenCalledWith(email);
+    expect(view.getByLabelText('Password').props.secureTextEntry).toBe(true);
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'other@example.com');
+    expect(view.getByLabelText('Password').props.value).toBe('');
+    fireEvent.changeText(view.getByLabelText('Email or username'), email);
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(submit).toHaveBeenCalledWith('fixture-password', email, true));
+  });
+
+  it('can retry an interrupted password lookup without overwriting a manual edit', async () => {
+    let finishFirst!: (password: string) => void;
+    let finishSecond!: (password: string) => void;
+    const getSavedPassword = jest.fn()
+      .mockReturnValueOnce(new Promise<string>(resolve => { finishFirst = resolve; }))
+      .mockReturnValueOnce(new Promise<string>(resolve => { finishSecond = resolve; }));
+    const form = (focused: boolean) => <ThemeProvider scheme="light"><PasswordLoginScreen
+      email="owner@example.com" tenantLabel="Workspace A" getSavedPassword={focused ? getSavedPassword : undefined}
+      onSubmit={jest.fn()} onSwitchAccount={jest.fn()}
+    /></ThemeProvider>;
+    const view = render(form(true));
+    await waitFor(() => expect(getSavedPassword).toHaveBeenCalledTimes(1));
+    view.rerender(form(false));
+    await act(async () => { finishFirst('discarded-password'); });
+    expect(view.getByLabelText('Password').props.value).toBe('');
+    view.rerender(form(true));
+    await waitFor(() => expect(getSavedPassword).toHaveBeenCalledTimes(2));
+    fireEvent.changeText(view.getByLabelText('Password'), 'manually-typed');
+    await act(async () => { finishSecond('saved-password'); });
+    expect(view.getByLabelText('Password').props.value).toBe('manually-typed');
+  });
+
   it('scopes password-manager entries to the selected workspace and keeps sign-in when saving is declined', async () => {
     const originalOS = Object.getOwnPropertyDescriptor(Platform, 'OS')!;
     const originalNative = NativeModules.VeyvizSecureSession;

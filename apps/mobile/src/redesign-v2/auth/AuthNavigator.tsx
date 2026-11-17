@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import type { AuthStackParamList } from '../navigation/routes';
@@ -16,6 +16,10 @@ import type { AuthController } from './useAuthController';
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps<AuthStackParamList, 'Password'> & { controller: AuthController }) {
+  const focused = useIsFocused();
+  const tenantId = route.params.tenantId;
+  const getSavedPassword = useCallback((email: string) =>
+    controller.getSavedPassword?.(email, tenantId) ?? Promise.resolve(null), [controller.getSavedPassword, tenantId]);
   const submissionGeneration = useRef(0);
   const leaving = useRef(false);
   const invalidateBack = useCallback(() => {
@@ -38,6 +42,7 @@ function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps
   }), [invalidateBack, navigation]);
 
   return <PasswordLoginScreen
+    key={JSON.stringify([tenantId, route.params.email])}
     email={route.params.email}
     tenantLabel={route.params.tenantLabel}
     onBack={onBack}
@@ -47,12 +52,12 @@ function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps
       void controller.switchAccount();
       navigation.navigate('Discovery');
     }}
-    getSavedPassword={controller.getSavedPassword}
+    getSavedPassword={focused && controller.getSavedPassword ? getSavedPassword : undefined}
     onSubmit={async (password, username, fromPasswordManager) => {
       leaving.current = false;
       const generation = ++submissionGeneration.current;
       const current = () => !leaving.current && generation === submissionGeneration.current;
-      const result = await controller.signIn(password, username, fromPasswordManager);
+      const result = await controller.signIn(password, username, fromPasswordManager, tenantId);
       if (!current()) return { ok: false };
       if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
       if (!result.ok) return result;
@@ -113,6 +118,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
           if (!account) return <SplashScreen />;
           return (
             <FingerprintUnlockScreen
+              key={JSON.stringify([account.tenantId, account.email])}
               accountName={account.email}
               workspaceName={account.tenantLabel}
               state={controller.unlockState}
@@ -144,7 +150,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
               }}
               getSavedPassword={controller.getSavedPassword}
               onSubmitPassword={async (password, username, fromPasswordManager) => {
-                const result = await controller.signIn(password, username, fromPasswordManager);
+                const result = await controller.signIn(password, username, fromPasswordManager, account.tenantId);
                 if (result.discoveryEmail) { navigation.navigate('Discovery', { email: result.discoveryEmail }); return result; }
                 if (!result.ok) return result;
                 const completed = await controller.completePasswordFallback();

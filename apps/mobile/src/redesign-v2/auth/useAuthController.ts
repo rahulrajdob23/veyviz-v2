@@ -794,9 +794,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     }
   }, [subscribeToAppState]);
 
-  const getSavedPassword = useCallback(async (username: string): Promise<string | null> => {
+  const getSavedPassword = useCallback(async (username: string, tenantId?: string): Promise<string | null> => {
     const account = accountRef.current;
-    if (passwordDialog.current || !account || username.trim().toLowerCase() !== account.email.toLowerCase()) return null;
+    if (passwordDialog.current || !account || (tenantId && tenantId !== account.tenantId) || username.trim().toLowerCase() !== account.email.toLowerCase()) return null;
     const phase = authPhase.current;
     try {
       const outcome = await runPasswordDialog(() => NativeModules.VeyvizSecureSession.selectSavedPassword(passwordCredentialId(account)));
@@ -805,7 +805,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   }, [runPasswordDialog]);
 
   const signIn = useCallback(
-    async (password: string, username?: string, fromPasswordManager = false): Promise<{ ok: boolean; message?: string; messageKey?: string; discoveryEmail?: string }> => {
+    async (password: string, username?: string, fromPasswordManager = false, tenantId?: string): Promise<{ ok: boolean; message?: string; messageKey?: string; discoveryEmail?: string }> => {
       if (passwordDialog.current || signInFlight.current === unlockGeneration.current) return { ok: false, messageKey: 'signInBusy', message: 'Sign-in is already in progress.' };
       invalidateUnlock();
       let generation = unlockGeneration.current;
@@ -814,7 +814,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       const phase = authPhase.current;
       const request = ++signInRequest.current;
       const selected = accountRef.current;
-      if (!selected) return { ok: false, messageKey: 'selectWorkspace', message: SELECT_WORKSPACE };
+      if (!selected || (tenantId && tenantId !== selected.tenantId)) return { ok: false, messageKey: 'selectWorkspace', message: SELECT_WORKSPACE };
       if (username !== undefined && username.trim().toLowerCase() !== selected.email.toLowerCase()) {
         const changed = createSelectedAccount({ ...selected, email: username.trim() });
         if (!changed) return { ok: false, messageKey: 'validUsername', message: 'Enter a valid username.' };

@@ -12,9 +12,10 @@ import {
 } from 'react-native';
 
 import { logoMark } from '../../design-system/brand';
-import { Avatar, Icon, PrimaryButton, SecondaryButton, TextField } from '../../design-system/components';
+import { Avatar, Icon, PrimaryButton, TextField } from '../../design-system/components';
 import { useScreenInsets } from '../../design-system/safeArea';
 import { useTheme, type Theme } from '../../design-system/theme';
+import { usePasswordEntry } from '../usePasswordEntry';
 import type {
   PasswordFallbackReason,
   ReauthenticationReason,
@@ -159,7 +160,6 @@ export function FingerprintUnlockScreen({
   // owner's name sit under the status bar or the camera cutout, and "Switch account" lands in
   // the home-gesture strip where a press either misses or swipes the app away.
   const insets = useScreenInsets();
-  const [password, setPassword] = useState('');
   const [username, setUsername] = useState(accountName);
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -168,6 +168,7 @@ export function FingerprintUnlockScreen({
 
   const needsPassword =
     state.phase === 'password-fallback' || state.phase === 'reauthenticate-required';
+  const { password, setPassword, fromPasswordManager } = usePasswordEntry(username, accountName, needsPassword ? getSavedPassword : undefined);
   const unlocked = state.phase === 'unlocked';
   const sessionUnavailable = state.phase === 'session-unavailable';
 
@@ -184,17 +185,11 @@ export function FingerprintUnlockScreen({
     onRetry();
   }, [onRetry, state.phase]);
 
-  async function submit(fromPasswordManager = false) {
+  async function submit() {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    const saved = fromPasswordManager ? await getSavedPassword?.(username) : null;
-    if (fromPasswordManager && !saved) {
-      setBusy(false);
-      setError('savedPasswordUnavailable');
-      return;
-    }
-    const result = saved ? await onSubmitPassword(saved, username, true) : await onSubmitPassword(password, username);
+    const result = fromPasswordManager ? await onSubmitPassword(password, username, true) : await onSubmitPassword(password, username);
     setBusy(false);
     setPassword('');
     if (!result.ok) setError(result.messageKey ?? 'signInFailure');
@@ -325,9 +320,6 @@ export function FingerprintUnlockScreen({
                 value={password}
               />
               <PrimaryButton busy={busy} label={t('signIn')} onPress={() => void submit()} />
-              {getSavedPassword && username.trim().toLowerCase() === accountName.toLowerCase() ? (
-                <SecondaryButton disabled={busy} label={t('useSavedPassword')} onPress={() => void submit(true)} />
-              ) : null}
             </View>
           ) : (
             <>

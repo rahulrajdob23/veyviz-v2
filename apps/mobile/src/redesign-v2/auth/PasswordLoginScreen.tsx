@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'rea
 
 import { Avatar, PrimaryButton, SecondaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { usePasswordEntry } from './usePasswordEntry';
 
 
 export function PasswordLoginScreen({
@@ -29,23 +30,17 @@ export function PasswordLoginScreen({
 }) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
-  const [password, setPassword] = useState('');
   const [username, setUsername] = useState(email);
+  const { password, setPassword, fromPasswordManager } = usePasswordEntry(username, email, getSavedPassword);
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
-  async function submit(fromPasswordManager = false) {
+  async function submit() {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    const saved = fromPasswordManager ? await getSavedPassword?.(username) : null;
-    if (fromPasswordManager && !saved) {
-      setBusy(false);
-      setError('savedPasswordUnavailable');
-      return;
-    }
-    const result = saved ? await onSubmit(saved, username, true) : await onSubmit(password, username);
+    const result = fromPasswordManager ? await onSubmit(password, username, true) : await onSubmit(password, username);
     setBusy(false);
     // The password is cleared from state whatever the outcome; it is never
     // retained in app state after the sign-in request.
@@ -168,9 +163,6 @@ export function PasswordLoginScreen({
           label={t('signIn')}
           onPress={() => void submit()}
         />
-        {getSavedPassword && username.trim().toLowerCase() === email.toLowerCase() ? (
-          <SecondaryButton disabled={busy} label={t('useSavedPassword')} onPress={() => void submit(true)} />
-        ) : null}
         <SecondaryButton label={t('switchAccount')} onPress={onSwitchAccount} />
 
         <Text

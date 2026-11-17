@@ -17,6 +17,7 @@ import MoreTab from './tabs/MoreTab';
 import PlatesTab from './tabs/PlatesTab';
 
 const Tab = createBottomTabNavigator<TabParamList>();
+const TAB_LANDINGS = { Home: 'PortfolioHome', Live: 'LiveGrid', Alerts: 'AlertsList', Plates: 'PlatesList', More: 'MoreHub' } as const;
 
 // This is the tab registry (R6). Each entry is a file its own feature plan
 // alone writes - see navigation/tabs/*.tsx. AppTabs.tsx is written once, here,
@@ -52,13 +53,15 @@ export function AppTabs() {
       <Tab.Navigator
         backBehavior="firstRoute"
         screenOptions={({ route }: { route: { name: keyof TabParamList } }) => {
+          const child = getFocusedRouteNameFromRoute(route);
           // The landscape recording uses the existing screen as its player
           // window. Its Close action provides an exit while the tabs return
           // when the phone is upright or another screen is selected.
           const landscapeRecording = width > height && route.name === 'More' &&
-            getFocusedRouteNameFromRoute(route) === 'RecordingPlayer';
+            child === 'RecordingPlayer';
           return ({
           headerShown: false,
+          freezeOnBlur: (route.name === 'Home' || route.name === 'More') && (!child || child === TAB_LANDINGS[route.name]),
           tabBarLabel: t(`tabs.${route.name}`),
           tabBarAccessibilityLabel: t(`tabs.${route.name}`),
           tabBarActiveTintColor: theme.color.primary,
@@ -99,12 +102,14 @@ export function AppTabs() {
           <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name}
             listeners={({ navigation, route }) => ({
               tabPress: (event) => {
-                const landing = { Home: 'PortfolioHome', Live: 'LiveGrid', Alerts: 'AlertsList', Plates: 'PlatesList', More: 'MoreHub' }[name];
-                event.preventDefault();
+                const landing = TAB_LANDINGS[name];
                 const state = navigation.getState();
                 const index = state.routes.findIndex((tab) => tab.key === route.key);
                 const selectedTab = state.routes[index];
                 const child = selectedTab.state;
+                // Let the tab router mount a clean first visit in one navigation action.
+                if (!child && !Object.keys(selectedTab.params ?? {}).length) return;
+                event.preventDefault();
                 const landingRoute = child?.routes.find((screen) => screen.name === landing);
                 const heldParams = landingRoute?.params;
                 const params = name === 'Alerts'
@@ -115,8 +120,8 @@ export function AppTabs() {
                 if (child?.index === 0 && child.routes[0]?.name === landing &&
                     !routeCommandKeys.some((key) => key in tabParams)) {
                   const alertParams = heldParams as Record<string, unknown> | undefined;
-                  const defaultAlerts = alertParams?.view === 'incidents' &&
-                    Object.entries(alertParams).every(([key, value]) => key === 'view' || value === undefined);
+                  const defaultAlerts = Object.entries(alertParams ?? {}).every(([key, value]) =>
+                    value === undefined || (key === 'view' && value === 'incidents'));
                   if (name !== 'Alerts' || defaultAlerts) {
                     if (state.index !== index) navigation.dispatch({ ...TabActions.jumpTo(name), target: state.key });
                     return;
