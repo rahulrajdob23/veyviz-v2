@@ -70,6 +70,7 @@ const LIVE_CAMERA = {
 const NOTIFICATION = {
   id: 'notification-1',
   title: 'Someone at the fence',
+  typeLabel: 'Perimeter breach',
   message: 'Perimeter breach',
   severity: 'high',
   occurredAt: '2030-01-01T11:00:00.000Z',
@@ -363,7 +364,7 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     expect(view.api.getAlertDetail).toHaveBeenCalledWith(expect.anything(), 'alert-1');
     fireEvent.press(await view.findByLabelText('View evidence'));
-    expect(await view.findByText('Evidence')).toBeTruthy();
+    expect(await view.findByTestId('evidence-viewer.frame')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Close evidence viewer'));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Open live' }));
@@ -376,7 +377,7 @@ describe('cross-tab navigation', () => {
     expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
     fireEvent.press(view.getByRole('button', { name: 'Go back' }));
     fireEvent.press(await view.findByLabelText(/^Notifications(, new items)?$/));
-    fireEvent.press(await view.findByRole('button', { name: 'Someone at the fence' }));
+    fireEvent.press(await view.findByRole('button', { name: /^Unread\. Perimeter breach\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Go back' }));
     expect(await view.findByText('Grouped incidents · All time · All statuses')).toBeTruthy();
@@ -496,7 +497,7 @@ describe('cross-tab navigation', () => {
     fireEvent.press(await view.findByLabelText(/^Notifications(, new items)?$/));
     expect(await view.findByLabelText('Read all')).toBeTruthy();
 
-    fireEvent.press(await view.findByRole('button', { name: 'Someone at the fence' }));
+    fireEvent.press(await view.findByRole('button', { name: /^Unread\. Perimeter breach\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
   });
 

@@ -4,7 +4,7 @@ import { liveData, liveText } from './copy';
 import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
 import React, { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
 import { DEFAULT_MAX_SESSIONS } from '../../native/media/nativeLiveGridPlaybackPool';
@@ -269,12 +269,14 @@ const LiveTile = React.memo(function LiveTile({
   favouritePending,
   favouriteDisabled,
   onFavourite,
+  maxMediaHeight,
 }: {
   favouriteSelected: boolean | null;
   favouriteLoading: boolean;
   favouritePending: boolean;
   favouriteDisabled: boolean;
   onFavourite: (id: string) => void;
+  maxMediaHeight?: number;
   camera: LiveCamera;
   visible: boolean;
   // On screen, but queueing behind the six streams the phone will run. Told apart from
@@ -323,6 +325,7 @@ const LiveTile = React.memo(function LiveTile({
       location={[camera.site, camera.floor, camera.zone].filter(Boolean).join(' · ')}
       captionLocation={[camera.floor, camera.zone, camera.site].filter(Boolean).join(' · ')}
       startupSlow={session.startupSlow}
+      maxMediaHeight={maxMediaHeight}
       name={camera.name}
       onPress={() => onOpenCamera(camera)}
     >
@@ -508,6 +511,10 @@ export function LiveGridScreen({
   const pins = usePins(screenFocused && appActive);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const { width, height, fontScale } = useWindowDimensions();
+  const [listHeight, setListHeight] = useState<number>();
+  const measureList = useCallback(({ nativeEvent }: LayoutChangeEvent) => {
+    if (nativeEvent.layout.height > 0) setListHeight(nativeEvent.layout.height);
+  }, []);
 
   const tileGap = theme.spacing.xs;
   const gridWidth = width - theme.spacing.md * 2 - INDENT_TILES - theme.spacing.sm - 2;
@@ -516,6 +523,7 @@ export function LiveGridScreen({
   const columns = Math.max(1, Math.min(4, Math.floor((gridWidth + tileGap) / (minimumTileWidth + tileGap))));
   const scrollControls = height < SHORT_WINDOW_HEIGHT &&
     (state.status === 'ready' || state.status === 'partial' || state.status === 'stale');
+  const maxMediaHeight = scrollControls ? Math.min(height, listHeight ?? height) : undefined;
 
   // The design's subtitle leads with the business name ("Mehta Group · All businesses ·
   // 198 of 210 online"). It comes from discovery, via the same lookup the sibling
@@ -769,6 +777,7 @@ export function LiveGridScreen({
                   onFavourite={pins.toggle}
                   measured={measured}
                   onOpenCamera={onOpenCamera}
+                  maxMediaHeight={maxMediaHeight}
                   screenFocused={screenFocused}
                   overBudget={streaming !== null && streaming.waiting.has(camera.id)}
                   visible={streaming === null || streaming.allowed.has(camera.id)}
@@ -785,6 +794,7 @@ export function LiveGridScreen({
     },
     [
       appActive,
+      maxMediaHeight,
       measured,
       narrowing,
       onOpenCamera,
@@ -915,6 +925,7 @@ export function LiveGridScreen({
             refreshControl={refreshControl}
             data={rows}
             ListHeaderComponent={scrollControls ? <><AppShellScopeRow />{controls}</> : undefined}
+            onLayout={scrollControls ? measureList : undefined}
             // Keep the initial viewport filled, then yield between subsequent batches of tiles.
             initialNumToRender={8}
             maxToRenderPerBatch={4}

@@ -25,6 +25,7 @@ export interface CameraPreviewCardProps {
   imageUri?: string | null;
   children?: React.ReactNode;
   favourite?: React.ReactNode;
+  maxMediaHeight?: number;
   onPress?: () => void;
 }
 
@@ -40,6 +41,7 @@ export function CameraPreviewCard({
   imageUri,
   children,
   favourite,
+  maxMediaHeight,
   onPress,
 }: CameraPreviewCardProps) {
   const theme = useTheme();
@@ -62,7 +64,7 @@ export function CameraPreviewCard({
           },
         ]}
       >
-        <View testID="camera-preview-media-frame" style={styles.mediaFrame}>
+        <View testID="camera-preview-media-frame" style={[styles.mediaFrame, maxMediaHeight === undefined ? undefined : { maxHeight: maxMediaHeight }]}>
           {showsMedia ? (
             <View style={styles.media}>
               {children ?? (

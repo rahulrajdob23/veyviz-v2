@@ -134,6 +134,8 @@ describe('v2 LiveGridScreen', () => {
       expect(list.props.ListHeaderComponent).toBeTruthy();
       expect(view.getByRole('button', { name: 'Filter cameras' })).toBeTruthy();
       expect(tileRowsOf(list).map(row => [row.cameras.length, row.columns])).toEqual([[1, 1], [2, 2], [2, 2], [1, 2]]);
+      fireEvent(list, 'layout', { nativeEvent: { layout: { width: 840, height: 230 } } });
+      expect(view.getAllByTestId('camera-preview-media-frame')[0]).toHaveStyle({ maxHeight: 230 });
       const portrait = { ...landscape, width: 380, height: 840 };
       act(() => Dimensions.set({ window: portrait, screen: portrait }));
       expect(tileRowsOf(view.UNSAFE_getByType(FlatList)).map(row => [row.cameras.length, row.columns])).toEqual(Array.from({ length: 6 }, () => [1, 1]));
