@@ -40,7 +40,7 @@ describe('password replacement biometric durability', () => {
     expect(view.getByTestId('auth-progress')).toBeTruthy();
     await act(async () => { finishSignIn({ ok: false, messageKey: 'signInFailure' }); });
     expect(view.queryByTestId('auth-progress')).toBeNull();
-    expect(view.getByLabelText('Password').props.value).toBe('');
+    expect(view.getByLabelText('Password. We could not sign you in. Please try again.').props.value).toBe('');
     expect(view.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   });
 
