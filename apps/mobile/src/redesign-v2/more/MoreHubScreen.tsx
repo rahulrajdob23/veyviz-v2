@@ -229,7 +229,7 @@ export function MoreHubScreen({
         {t('buildLabel')}
       </Text>
 
-      <WorkspaceSwitcherSheet
+      {switcherOpen ? <WorkspaceSwitcherSheet
         activeTenantId={services.activeWorkspaceId}
         isFingerprintEnrolled={() => services.biometric.isEnabledOrAssumed()}
         onClose={() => setSwitcherOpen(false)}
@@ -239,9 +239,9 @@ export function MoreHubScreen({
         // Alert.alert on top of a confirmation the owner just answered.
         onSignOut={services.onSignOut}
         onSwitchAccount={services.onOpenAccount}
-        visible={switcherOpen}
+        visible
         workspaces={services.workspaces}
-      />
+      /> : null}
     </ScrollView>
   );
 }

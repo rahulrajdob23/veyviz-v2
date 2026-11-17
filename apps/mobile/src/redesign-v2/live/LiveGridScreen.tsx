@@ -288,7 +288,6 @@ const LiveTile = React.memo(function LiveTile({
   appActive: boolean;
   onOpenCamera: (camera: LiveCamera) => void;
 }) {
-  useTranslation('live');
   const offline = camera.health === 'offline';
   const decision = decidePreview({
     visible,
@@ -765,25 +764,30 @@ export function LiveGridScreen({
           testID="live-row-tiles"
         >
           <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-            {item.cameras.map((camera) => (
-              <View key={camera.id} style={{ flex: 1, minWidth: 0 }}>
-                <LiveTile
-                  appActive={appActive}
-                  camera={camera}
-                  favouriteSelected={pins.ids ? pins.ids.has(camera.resourceId) : null}
-                  favouriteLoading={pins.ids === null && !pins.error}
-                  favouritePending={pins.pending === camera.resourceId}
-                  favouriteDisabled={pins.pending !== null || !screenFocused || !appActive}
-                  onFavourite={pins.toggle}
-                  measured={measured}
-                  onOpenCamera={onOpenCamera}
-                  maxMediaHeight={maxMediaHeight}
-                  screenFocused={screenFocused}
-                  overBudget={streaming !== null && streaming.waiting.has(camera.id)}
-                  visible={streaming === null || streaming.allowed.has(camera.id)}
-                />
-              </View>
-            ))}
+            {item.cameras.map((camera) => {
+              const visible = streaming === null || streaming.allowed.has(camera.id);
+              const overBudget = streaming?.waiting.has(camera.id) ?? false;
+              const onScreen = visible || overBudget;
+              return (
+                <View key={camera.id} style={{ flex: 1, minWidth: 0 }}>
+                  <LiveTile
+                    appActive={!onScreen || appActive}
+                    camera={camera}
+                    favouriteSelected={pins.ids ? pins.ids.has(camera.resourceId) : null}
+                    favouriteLoading={pins.ids === null && !pins.error}
+                    favouritePending={pins.pending === camera.resourceId}
+                    favouriteDisabled={pins.pending !== null || (onScreen && (!screenFocused || !appActive))}
+                    onFavourite={pins.toggle}
+                    measured={measured}
+                    onOpenCamera={onOpenCamera}
+                    maxMediaHeight={maxMediaHeight}
+                    screenFocused={onScreen && screenFocused}
+                    overBudget={overBudget}
+                    visible={visible}
+                  />
+                </View>
+              );
+            })}
             {/* Keep the last row consistent with other rows in the same zone. */}
             {Array.from({ length: item.columns - item.cameras.length }).map((_, spacer) => (
               <View key={`${item.key}-spacer-${spacer}`} style={{ flex: 1 }} />

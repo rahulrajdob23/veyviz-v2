@@ -16,6 +16,8 @@ export function usePins(active = true) {
   const current = useRef({ identity, api });
   if (current.current.identity !== identity || current.current.api !== api) current.current = { identity, api };
   const owner = current.current;
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const request = useRef(0);
   const saving = useRef<typeof owner | null>(null);
   const [held, setHeld] = useState<{
@@ -48,7 +50,13 @@ export function usePins(active = true) {
       await pinWrites.get(api)?.get(pinAuthority);
       if (!isCurrent()) return;
       const ids = await read();
-      if (isCurrent() && request.current === attempt) setHeld({ owner, identity, api, ids, pending: null, error: null });
+      if (isCurrent() && request.current === attempt) setHeld((previous) => {
+        if (previous?.owner === owner && !previous.error && !previous.pending &&
+            previous.ids?.size === ids.size && Array.from(ids).every((id) => previous.ids?.has(id))) {
+          return previous;
+        }
+        return { owner, identity, api, ids, pending: null, error: null };
+      });
     } catch {
       if (isCurrent() && request.current === attempt) setHeld({ owner, identity, api, ids: null, pending: null, error: 'favouritesReadFailed' });
     }
@@ -57,7 +65,7 @@ export function usePins(active = true) {
 
   const save = useCallback(async (resourceId: string, selected: boolean) => {
     const id = canonicalId({ id: resourceId });
-    if (!id || !active || saving.current === owner || !visible || (!visible.ids && !visible.failed) || !isCurrent()) return;
+    if (!id || !activeRef.current || saving.current === owner || !visible || (!visible.ids && !visible.failed) || !isCurrent()) return;
     saving.current = owner;
     ++request.current;
     setHeld({ ...visible, pending: id, error: null, failed: undefined });
@@ -81,7 +89,7 @@ export function usePins(active = true) {
     catch {
       if (isCurrent()) setHeld({ ...visible, ids: committed ? null : visible.ids, pending: null, error: 'favouriteSaveFailed', failed: { id, selected } });
     } finally { if (saving.current === owner) saving.current = null; }
-  }, [active, visible, isCurrent, api, session, read, identity, owner, pinAuthority]);
+  }, [visible, isCurrent, api, session, read, identity, owner, pinAuthority]);
   const toggle = useCallback((resourceId: string) => {
     const id = canonicalId({ id: resourceId });
     if (id && visible?.ids) void save(id, !visible.ids.has(id));

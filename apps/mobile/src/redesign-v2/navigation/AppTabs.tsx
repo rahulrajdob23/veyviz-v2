@@ -61,7 +61,7 @@ export function AppTabs() {
             child === 'RecordingPlayer';
           return ({
           headerShown: false,
-          freezeOnBlur: (route.name === 'Home' || route.name === 'More') && (!child || child === TAB_LANDINGS[route.name]),
+          freezeOnBlur: route.name === 'Home' && (!child || child === TAB_LANDINGS.Home),
           tabBarLabel: t(`tabs.${route.name}`),
           tabBarAccessibilityLabel: t(`tabs.${route.name}`),
           tabBarActiveTintColor: theme.color.primary,

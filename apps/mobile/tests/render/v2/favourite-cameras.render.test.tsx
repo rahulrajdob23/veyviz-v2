@@ -53,6 +53,27 @@ function Probe() {
 const camera = (id: string, name: string): LiveCamera => ({ id, resourceId: id, cameraId: 'edge-source', name, agentId: null, streamable: false, site: null, floor: null, zone: null, location: '', health: 'online' });
 
 describe('camera favourites', () => {
+  it('preserves unchanged pins across focus changes and ignores writes while inactive', async () => {
+    const f = fixture();
+    const session = actor();
+    const observe = jest.fn();
+    function FocusProbe({ active }: { active: boolean }) {
+      observe(usePins(active));
+      return null;
+    }
+    const view = render(tree(<FocusProbe active />, f.api, session));
+    await waitFor(() => expect(observe.mock.lastCall?.[0].ids).toEqual(new Set()));
+    const { ids, toggle } = observe.mock.lastCall![0];
+    view.rerender(tree(<FocusProbe active={false} />, f.api, session));
+    expect(observe.mock.lastCall?.[0].toggle).toBe(toggle);
+    await act(async () => { toggle('registry-A'); });
+    expect(f.api.upsertPin).not.toHaveBeenCalled();
+    await act(async () => { view.rerender(tree(<FocusProbe active />, f.api, session)); });
+    expect(f.api.listPins).toHaveBeenCalledTimes(2);
+    expect(observe.mock.lastCall?.[0].ids).toBe(ids);
+    expect(observe.mock.lastCall?.[0].toggle).toBe(toggle);
+  });
+
   it('does not invent a favourite after a failed save, and retries the intended canonical ID', async () => {
     const f = fixture();
     f.api.upsertPin.mockImplementationOnce(async () => failure as never);
