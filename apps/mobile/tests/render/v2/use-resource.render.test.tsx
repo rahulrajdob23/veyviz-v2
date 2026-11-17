@@ -50,12 +50,15 @@ function Probe<T>({
   loader,
   isEmpty,
   resourceKey,
+  onCommit,
 }: {
   loader: (signal: AbortSignal) => Promise<LoaderResult<T>>;
   isEmpty?: (data: T) => boolean;
   resourceKey?: string;
+  onCommit?: (data: T | null, refreshing: boolean) => void;
 }) {
   const state = useResource(loader, { isEmpty, key: resourceKey });
+  React.useLayoutEffect(() => { onCommit?.(state.data, state.refreshing); }, [onCommit, state.data, state.refreshing]);
   return (
     <>
       <Text>{state.status}</Text>
@@ -125,13 +128,14 @@ describe('useResource - reachable states through the real hook', () => {
       new Promise<LoaderResult<string[]>>((resolve) => {
         resolveSecond = resolve;
       });
+    const onCommit = jest.fn();
 
     function Wrapper({
       loader,
     }: {
       loader: (signal: AbortSignal) => Promise<LoaderResult<string[]>>;
     }) {
-      return <Probe loader={loader} resourceKey="same-question" />;
+      return <Probe loader={loader} resourceKey="same-question" onCommit={onCommit} />;
     }
 
     const view = render(<Wrapper loader={firstLoader} />);
@@ -147,6 +151,8 @@ describe('useResource - reachable states through the real hook', () => {
       resolveSecond({ ok: true, data: ['second'] });
     });
     await waitFor(() => expect(view.getByText('second')).toBeTruthy());
+    expect(onCommit).toHaveBeenCalledWith(['second'], false);
+    expect(onCommit).not.toHaveBeenCalledWith(['second'], true);
   });
 
   it('says the connection is gone instead of quietly keeping the last numbers', async () => {
