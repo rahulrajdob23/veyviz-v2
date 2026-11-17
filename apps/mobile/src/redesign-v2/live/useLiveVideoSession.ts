@@ -119,7 +119,10 @@ export function useLiveVideoSession({
       if (disposed || failed || timeUp || url !== currentStream) return;
       clearTimeout(presentationTimer);
       if (!presented) fail(true);
-      else console.info('Veyviz live startup', { stage: 'displayed', elapsedMs: Date.now() - startedAt });
+      else {
+        setSession(current => ({ ...current, status: 'live' }));
+        console.info('Veyviz live startup', { stage: 'displayed', elapsedMs: Date.now() - startedAt });
+      }
     } };
 
     void (async () => {
@@ -146,7 +149,7 @@ export function useLiveVideoSession({
               pictured = true;
               clearTimeout(deadline);
               clearTimeout(targetTimer);
-              setSession({ status: 'live', streamUrl });
+              setSession({ status: Platform.OS === 'android' && NativeModules.VeyvizPreviewCache ? 'connecting' : 'live', streamUrl });
               return;
             }
             // The picture went away. After one has arrived that is a feed recovering;

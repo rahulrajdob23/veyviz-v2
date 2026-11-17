@@ -130,7 +130,7 @@ it('bounds a decoded stream that never reaches the native surface', async () => 
   const view = render(wrap(<Probe />));
   try {
     await act(async () => { await Promise.resolve(); });
-    expect(view.getByText('live')).toBeTruthy();
+    expect(view.getByText('connecting')).toBeTruthy();
     await act(async () => { jest.advanceTimersByTime(10_000); });
     expect(view.getByText('unavailable')).toBeTruthy();
     await act(async () => { jest.advanceTimersByTime(1000); });
@@ -139,5 +139,22 @@ it('bounds a decoded stream that never reaches the native surface', async () => 
     await act(async () => { jest.advanceTimersByTime(60_000); });
     expect(pool.start).toHaveBeenCalledTimes(2);
     expect(view.getByText('unavailable')).toBeTruthy();
+  } finally { view.unmount(); jest.useRealTimers(); }
+});
+
+it('reports Live only after presentation and cancels the presentation deadline', async () => {
+  jest.useFakeTimers();
+  function Probe() {
+    const value = useLiveVideoSession({ camera, active: true });
+    return <Text onPress={() => value.onPresentationState?.(value.streamUrl ?? '', true)}>{value.status}</Text>;
+  }
+  const view = render(wrap(<Probe />));
+  try {
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.press(view.getByText('connecting'));
+    expect(view.getByText('live')).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(30_000); });
+    expect(view.getByText('live')).toBeTruthy();
+    expect(pool.start).toHaveBeenCalledTimes(1);
   } finally { view.unmount(); jest.useRealTimers(); }
 });
