@@ -109,9 +109,10 @@ function wrap(node: React.ReactElement) {
 
 // Adapt the retained raw fixtures to the grouped owner contract without making raw API calls.
 function incidentPage(rows: Array<Record<string, unknown>>, page: number, total: number) {
+  const lastSeenAt = Date.now();
   return Promise.resolve({ ok: true as const, data: rows.map(row => ({ ...row,
     id: `incident-${row.id}`, incidentId: `incident-${row.id}`, latestEventId: row.id,
-    incidentStatus: 'active', summary: row.title, lastSeenAt: Date.now(),
+    incidentStatus: 'active', summary: row.title, lastSeenAt,
     snapshotUrl: row.hasPreview ? '/representative.jpg' : undefined,
   })), meta: { page, limit: 50, total, completeness: total > page * 50 ? 'partial' : 'complete' } });
 }
