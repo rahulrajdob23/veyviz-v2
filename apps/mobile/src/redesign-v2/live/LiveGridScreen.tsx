@@ -3,7 +3,7 @@ import { getAppLocale } from '../i18n/translate';
 import { liveData, liveText } from './copy';
 import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
@@ -84,11 +84,16 @@ const PEEKING = { itemVisiblePercentThreshold: 10, minimumViewTime: 250 };
 // deliberately not the peeking threshold: FlatList counts a mounted-but-offscreen row as
 // nought per cent visible, and nought clears a threshold of nought - every row it keeps in
 // memory would have come back as "on screen".
-function reportViewable(store: (keys: ReadonlySet<string>) => void) {
-  return ({ viewableItems }: { viewableItems: Array<{ key?: string | null }> }) => {
-    store(
-      new Set(viewableItems.map((item) => item.key).filter((key): key is string => Boolean(key))),
-    );
+function reportViewable(store: Dispatch<SetStateAction<ReadonlySet<string> | null>>) {
+  return ({ viewableItems }: { viewableItems: Array<{ key?: string | null; item: TreeRow }> }) => {
+    const keys = new Set<string>();
+    for (const { key, item } of viewableItems) {
+      if (key && item.kind === 'tiles') keys.add(key);
+    }
+    store((previous) => {
+      if (previous?.size === keys.size && [...keys].every((key) => previous.has(key))) return previous;
+      return keys;
+    });
   };
 }
 
@@ -143,7 +148,7 @@ type TreeRow =
   | { kind: 'site'; key: string; site: LiveSite }
   | { kind: 'floor'; key: string; floor: LiveFloor; last: boolean }
   | { kind: 'zone'; key: string; zone: LiveZone; last: boolean }
-  | { kind: 'tiles'; key: string; cameras: LiveCamera[]; last: boolean };
+  | { kind: 'tiles'; key: string; cameras: LiveCamera[]; columns: number; last: boolean };
 
 // Gives a floor/zone/tiles row the site's own left/right edge and fill, so it reads as
 // still inside the card above it rather than a second box stacked underneath. Only the
@@ -230,8 +235,9 @@ function flattenTree(
         const namedZone = zone.name !== null;
         if (namedZone) siteRows.push({ kind: 'zone', key: zone.key, zone, last: false });
         if (namedZone && !isOpen(zone.key)) continue;
-        for (const [index, run] of Array.from(chunk(cameras, columns).entries())) {
-          siteRows.push({ kind: 'tiles', key: `${zone.key}#${index}`, cameras: run, last: false });
+        const zoneColumns = Math.min(columns, cameras.length);
+        for (const [index, run] of chunk(cameras, zoneColumns).entries()) {
+          siteRows.push({ kind: 'tiles', key: `${zone.key}#${index}`, cameras: run, columns: zoneColumns, last: false });
         }
       }
     }
@@ -504,9 +510,9 @@ export function LiveGridScreen({
   const { width, height, fontScale } = useWindowDimensions();
 
   const tileGap = theme.spacing.xs;
-  const gridWidth = width - theme.spacing.md * 2 - INDENT_TILES;
+  const gridWidth = width - theme.spacing.md * 2 - INDENT_TILES - theme.spacing.sm - 2;
   // Wide windows prioritize readable previews before adding another column.
-  const minimumTileWidth = (width < 600 ? 146 : 238) * Math.min(Math.max(fontScale, 1), 1.5);
+  const minimumTileWidth = 320 * Math.min(Math.max(fontScale, 1), 1.5);
   const columns = Math.max(1, Math.min(4, Math.floor((gridWidth + tileGap) / (minimumTileWidth + tileGap))));
   const scrollControls = height < SHORT_WINDOW_HEIGHT &&
     (state.status === 'ready' || state.status === 'partial' || state.status === 'stale');
@@ -752,7 +758,7 @@ export function LiveGridScreen({
         >
           <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
             {item.cameras.map((camera) => (
-              <View key={camera.id} style={{ flex: 1 }}>
+              <View key={camera.id} style={{ flex: 1, minWidth: 0 }}>
                 <LiveTile
                   appActive={appActive}
                   camera={camera}
@@ -769,12 +775,8 @@ export function LiveGridScreen({
                 />
               </View>
             ))}
-            {/* Keeps a short final run the same tile width as a full one. */}
-            {/* Spacers have no identity of their own; the row's own key makes these
-                unique across rows. No disable comment: this repo does not configure
-                react/no-array-index-key, and naming an unconfigured rule is itself a
-                lint failure. */}
-            {Array.from({ length: columns - item.cameras.length }).map((_, spacer) => (
+            {/* Keep the last row consistent with other rows in the same zone. */}
+            {Array.from({ length: item.columns - item.cameras.length }).map((_, spacer) => (
               <View key={`${item.key}-spacer-${spacer}`} style={{ flex: 1 }} />
             ))}
           </View>
@@ -783,7 +785,6 @@ export function LiveGridScreen({
     },
     [
       appActive,
-      columns,
       measured,
       narrowing,
       onOpenCamera,

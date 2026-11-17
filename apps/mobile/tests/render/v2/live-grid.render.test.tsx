@@ -75,7 +75,7 @@ beforeEach(() => {
   mockVideoSession.streamUrl = undefined;
 });
 
-type TileRow = { kind: string; key: string; cameras: Array<{ name: string }> };
+type TileRow = { kind: string; key: string; cameras: Array<{ name: string }>; columns: number };
 
 // How many tiles ride in one row depends on the screen width the test environment
 // reports, so nothing below counts cameras by hand - it reads them off the rows the
@@ -96,11 +96,11 @@ function reportOnScreen(
   peeking: TileRow[] = watching,
 ) {
   const pairs = list.props.viewabilityConfigCallbackPairs as Array<{
-    onViewableItemsChanged: (report: { viewableItems: TileRow[] }) => void;
+    onViewableItemsChanged: (report: { viewableItems: Array<{ key: string; item: TileRow }> }) => void;
   }>;
   act(() => {
-    pairs[0].onViewableItemsChanged({ viewableItems: watching });
-    pairs[1].onViewableItemsChanged({ viewableItems: peeking });
+    pairs[0].onViewableItemsChanged({ viewableItems: watching.map((item) => ({ key: item.key, item })) });
+    pairs[1].onViewableItemsChanged({ viewableItems: peeking.map((item) => ({ key: item.key, item })) });
   });
 }
 
@@ -126,14 +126,17 @@ describe('v2 LiveGridScreen', () => {
     const screen = Dimensions.get('screen');
     const landscape = { width: 840, height: 380, scale: 2, fontScale: 1 };
     const cameras = Array.from({ length: 6 }, (_, index) =>
-      camera({ id: `wide-${index}`, cameraId: `wide-${index}`, name: `Camera ${index + 1}` }));
+      camera({ id: `wide-${index}`, cameraId: `wide-${index}`, name: `Camera ${index + 1}`, zone: index === 0 ? 'Entrance' : 'Kitchen' }));
     act(() => Dimensions.set({ window: landscape, screen: landscape }));
     try {
       const view = wrap(<LiveGridScreen {...baseProps} state={{ status: 'ready', data: cameras, error: null, truncated: null }} />);
       const list = view.UNSAFE_getByType(FlatList);
       expect(list.props.ListHeaderComponent).toBeTruthy();
       expect(view.getByRole('button', { name: 'Filter cameras' })).toBeTruthy();
-      expect(tileRowsOf(list).map(row => row.cameras.length)).toEqual([3, 3]);
+      expect(tileRowsOf(list).map(row => [row.cameras.length, row.columns])).toEqual([[1, 1], [2, 2], [2, 2], [1, 2]]);
+      const portrait = { ...landscape, width: 380, height: 840 };
+      act(() => Dimensions.set({ window: portrait, screen: portrait }));
+      expect(tileRowsOf(view.UNSAFE_getByType(FlatList)).map(row => [row.cameras.length, row.columns])).toEqual(Array.from({ length: 6 }, () => [1, 1]));
       view.unmount();
     } finally {
       act(() => Dimensions.set({ window, screen }));

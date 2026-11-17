@@ -2,9 +2,10 @@ import { useAppLanguage } from '../i18n';
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import { AppState, ScrollView, Text, View } from 'react-native';
+import { AppState, FlatList, ScrollView, Text, View, type ListRenderItemInfo } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import type { MobileIncidentQuery, MobileStaffResponse } from '../../services/veyvizPorts';
+import type { CanonicalIncident } from '../../services/canonicalModels';
 import { AppShell, LoadMoreFooter, ResourceBoundary, SecondaryButton, TextField } from '../design-system/components';
 import { useServices } from '../state/ServicesContext';
 import { useResource } from '../state/useResource';
@@ -42,7 +43,12 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const [localQuerySearch, setQuerySearch] = useState('');
   const querySearch = shared?.querySearch ?? localQuerySearch;
   const searchAliasesKey = resolveAlertSearchTypeAliases(querySearch)?.join(',');
-  useEffect(() => { const timer = setTimeout(() => setQuerySearch(search.trim()), 300); return () => clearTimeout(timer); }, [search]);
+  const usesSharedSearch = shared !== undefined;
+  useEffect(() => {
+    if (usesSharedSearch) return;
+    const timer = setTimeout(() => setQuerySearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search, usesSharedSearch]);
   const siteId = shared ? shared.siteId : filters.siteId ?? params.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
   const [cameraScope, setCameraScope] = useState({ cameraId: params.cameraId, siteId, cleared: false });
   const effectiveCameraScope = cameraScope.cameraId !== params.cameraId ? { cameraId: params.cameraId, siteId, cleared: false } : !cameraScope.cleared && cameraScope.siteId !== siteId ? { ...cameraScope, cleared: true } : cameraScope;
@@ -51,7 +57,7 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const severity = filters.severity === 'all' ? undefined : filters.severity;
   const category = filters.category ?? undefined;
   const zoneId = filters.zoneId ?? undefined;
-  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, ...(searchAliasesKey ? { searchTypeAliases: searchAliasesKey.split(',') } : {}), from: params.from, to: params.to, timeBasis: params.timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services, siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.timeBasis, params.status]);
+  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, ...(searchAliasesKey ? { searchTypeAliases: searchAliasesKey.split(',') } : {}), from: params.from, to: params.to, timeBasis: params.timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services.api, services.session, siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.timeBasis, params.status]);
   const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.status, params.timeBasis]), fetchPage);
   const categories = useMemo(() => Array.from(new Set([category, ...(state.data ?? []).map(row => readString(row, 'category'))].filter((key): key is string => Boolean(key)))), [state.data, category]);
   const windowed = typeof params.from === 'number' || typeof params.to === 'number';
@@ -59,8 +65,15 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const emptyTitle = filtered ? t('noIncidentsMatch') : state.total !== 0 ? t('noIncidentsToShow') : windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('noOpenIncidentsToday') : t('noIncidentsToday') : params.status === 'active' ? t('noOpenIncidentsRange') : t('noIncidentsRange') : params.status === 'active' ? t('noOpenIncidents') : t('noIncidents');
   const emptyBody = filtered ? t('changeIncidentFilters') : state.total !== 0 ? t('noIncidentsView') : windowed ? params.windowIntent === 'today' ? t(params.status === 'active' ? siteId ? 'noOpenTodaySite' : 'noOpenTodayAll' : siteId ? 'noTodaySite' : 'noTodayAll') : t(params.status === 'active' ? 'noOpenRangeBody' : 'noRangeBody') : t(params.status === 'active' ? siteId ? 'noOpenSiteBody' : 'noOpenAllBody' : siteId ? 'noSiteBody' : 'noAllBody');
   const siteLabel = siteId ? t('siteNamed', { name: services.sites.find(site => site.id === siteId)?.name?.trim() || t('selectedSite') }) : t('allSites');
-  return <AppShell title={windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('openIncidentsToday') : t('incidentsToday') : params.status === 'active' ? t('openIncidentsRange') : t('incidentsRange') : t('alertsTitle')} onBack={onBack}>
-    <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+  const renderIncident = useCallback(({ item }: ListRenderItemInfo<CanonicalIncident>) => {
+    const projected = projectIncident(item, services.names, t, locale);
+    return projected ? <AlertCard alert={projected.alert} incident={projected} onPress={() => onOpen(item.incidentId)} /> : null;
+  }, [locale, onOpen, services.names, t]);
+  const separator = useCallback(() => <View style={{ height: theme.spacing.sm }} />, [theme.spacing.sm]);
+  const incidents = state.status === 'ready' || state.status === 'partial' || state.status === 'stale' ? state.data : null;
+
+  const header = (
+    <View style={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}>
       {windowed ? <Text style={{ color: theme.color.text2 }}>{siteLabel}</Text> : null}
       <Text style={{ color: theme.color.text2 }}>{windowed ? t('incidentRange', { from: params.from === undefined ? t('noStart') : new Date(params.from).toLocaleString(locale), to: params.to === undefined ? t('noEnd') : new Date(params.to).toLocaleString(locale) }) : t('groupedAllTime')}</Text>
       <Text style={{ color: theme.color.text2 }}>{state.total === null ? t('incidentTotalUnavailable') : t('incidentsTotal', { count: state.total })}</Text>
@@ -70,14 +83,28 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
       {categories.length > 0 ? <View><Text style={{ color: theme.color.text2 }}>{t('loadedCategories')}</Text><AlertChipRail accessibilityLabel={t('incidentCategory')} chips={[{ key: null, label: t('all'), count: null, selected: !category, tone: 'primary' }, ...categories.map(key => ({ key, label: humanizeKey(key, t), count: null, selected: key === category, tone: 'primary' as const }))]} onSelect={value => setFilters(current => ({ ...current, category: value }))} /></View> : null}
       <SecondaryButton label={t('filterIncidents')} onPress={() => setFilterOpen(true)} />
       <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={emptyTitle} emptyBody={emptyBody}>
-        {rows => <View style={{ gap: theme.spacing.sm }}>{rows.map(incident => {
-          const projected = projectIncident(incident, services.names, t, locale);
-          return projected ? <AlertCard key={incident.incidentId} alert={projected.alert} incident={projected} onPress={() => onOpen(incident.incidentId)} /> : null;
-        })}</View>}
+        {() => null}
       </ResourceBoundary>
+    </View>
+  );
+  const footer = (
+    <View style={{ gap: theme.spacing.md, paddingTop: incidents?.length ? theme.spacing.md : 0 }}>
       <LoadMoreFooter hasMore={state.hasMore} moreFailed={state.moreFailed} loading={state.refreshing} label={t('showOlderIncidents')} failureMessage={t('olderIncidentsFailed')} onPress={state.loadMore} />
       {onOpenRaw ? <SecondaryButton label={t('rawEvents')} onPress={onOpenRaw} /> : null}
-    </ScrollView>
+    </View>
+  );
+  return <AppShell title={windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('openIncidentsToday') : t('incidentsToday') : params.status === 'active' ? t('openIncidentsRange') : t('incidentsRange') : t('alertsTitle')} onBack={onBack}>
+    <FlatList
+      contentContainerStyle={{ padding: theme.spacing.md }}
+      data={incidents}
+      renderItem={renderIncident}
+      keyExtractor={item => item.incidentId}
+      initialNumToRender={4}
+      maxToRenderPerBatch={4}
+      ItemSeparatorComponent={separator}
+      ListHeaderComponent={header}
+      ListFooterComponent={footer}
+    />
     <AlertFilterSheet filters={filters} onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined} onApply={next => { setFilters(current => ({ ...current, ...next, zoneId: next.siteId === current.siteId ? next.zoneId : null })); setFilterOpen(false); }} onClose={() => setFilterOpen(false)} sites={services.sites} zones={Array.from(services.names.zone, ([id, name]) => ({ id, name }))} visible={filterOpen} />
   </AppShell>;
 }

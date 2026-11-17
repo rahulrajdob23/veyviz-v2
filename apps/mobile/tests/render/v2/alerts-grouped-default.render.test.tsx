@@ -1,4 +1,5 @@
 import React from 'react';
+import { FlatList } from 'react-native';
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, addEventListener: () => () => undefined, fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }) }));
@@ -34,6 +35,28 @@ function wrap(services: ReturnType<typeof buildServices>, params?: AlertsStackPa
 }
 
 describe('Alerts follows the grouped web default', () => {
+  it('keeps a bounded initial render when a grouped page contains many incidents', async () => {
+    const services = buildServices();
+    const incidents = Array.from({ length: 50 }, (_, index) => ({
+      ...incident,
+      id: `group-${index}`,
+      incidentId: `group-${index}`,
+      summary: `Incident ${index}`,
+    }));
+    services.api.listIncidents.mockImplementation((_session, query) => query.page === 1
+      ? result(incidents, { total: 51, hasMore: true })
+      : result([{ ...incident, id: 'group-older', incidentId: 'group-older' }], { total: 51, hasMore: false }));
+    const { view } = wrap(services);
+    await view.findByText('Original text: Incident 0');
+    const list = view.UNSAFE_getByType(FlatList);
+    expect(list.props.initialNumToRender).toBeLessThan(incidents.length);
+    expect(list.props.data).toHaveLength(50);
+    fireEvent.press(view.getByRole('button', { name: 'Show older incidents' }));
+    await waitFor(() => expect(view.UNSAFE_getByType(FlatList).props.data.at(-1)?.incidentId).toBe('group-older'));
+    expect(view.UNSAFE_getByType(FlatList).props.data).toHaveLength(51);
+    expect(view.queryByRole('button', { name: 'Show older incidents' })).toBeNull();
+  });
+
   it.each([
     { siteId: 'site-1', label: 'Site: Aluva', status: 'active' as const },
     { siteId: 'site-2', label: 'Site: a1', status: undefined },

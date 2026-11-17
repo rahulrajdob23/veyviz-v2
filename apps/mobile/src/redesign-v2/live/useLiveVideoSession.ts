@@ -22,6 +22,8 @@ export type LiveVideoSession = {
   startupSlow?: boolean;
 };
 
+const IDLE_SESSION: LiveVideoSession = { status: 'idle' };
+
 export function useLiveVideoSession({
   camera,
   active,
@@ -35,7 +37,7 @@ export function useLiveVideoSession({
   attempt?: number;
 }): LiveVideoSession {
   const { livePool } = useServices();
-  const [session, setSession] = useState<LiveVideoSession>({ status: 'idle' });
+  const [session, setSession] = useState<LiveVideoSession>(IDLE_SESSION);
   // Destructured so the effect depends on the three identifiers rather than on the
   // camera object's identity. The pool tears a session down and rebuilds it on every
   // start(), so a fresh object each render would restart a live peer connection every
@@ -50,7 +52,7 @@ export function useLiveVideoSession({
 
   useEffect(() => {
     if (!active) {
-      setSession({ status: 'idle' });
+      setSession(IDLE_SESSION);
       return undefined;
     }
 
