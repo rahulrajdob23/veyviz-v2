@@ -83,6 +83,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
         {({ navigation, route }) => (
           <AccountDiscoveryScreen
             initialEmail={route.params?.email}
+            rememberedEmail={controller.rememberedEmail ?? undefined}
             notice={controller.logoutNotice ?? undefined}
             onDiscover={controller.discover}
             onSelectTenant={(input) => {

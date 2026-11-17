@@ -22,7 +22,9 @@ import {
   clearSelectedAccount,
   createSelectedAccount,
   loadSelectedAccount,
+  loadSignInHint,
   saveSelectedAccount,
+  SIGN_IN_HINT_KEY,
   type SelectedAccount,
 } from './authAccount';
 import { resolveLaunchDestination, type LaunchDestination } from './authFlow';
@@ -199,6 +201,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     setUnlockStateRaw(next);
   }, []);
   const [logoutNotice, setLogoutNotice] = useState<string | null>(null);
+  const [rememberedEmail, setRememberedEmail] = useState<string | null>(null);
   const [biometricRecoveryKey, setBiometricRecoveryKey] = useState<string | undefined>();
   const [biometricRecoveryMessage, setBiometricRecoveryMessage] = useState<string | null>(null);
   // Whether the sensor is still a way in from the password screen. See askForPassword.
@@ -485,11 +488,12 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       ])
         .then(([hasHardware, isEnrolled]) => ({ hasHardware, isEnrolled }))
         .catch(() => ({ hasHardware: false, isEnrolled: false }));
-      const [bootstrap, enabled, biometricCapability, storedAccount] = await Promise.all([
+      const [bootstrap, enabled, biometricCapability, storedAccount, signInHint] = await Promise.all([
         runtime.sessions.bootstrapForLaunch(),
         runtime.biometric.isEnabled(),
         capability,
         loadSelectedAccount(runtime.secureStorage),
+        loadSignInHint(runtime.secureStorage),
       ]);
       if (cancelled) return;
 
@@ -500,6 +504,10 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         : null;
       accountRef.current = remembered;
       setAccount(remembered);
+      setRememberedEmail(storedAccount?.email ?? signInHint);
+      if (storedAccount && storedAccount.email !== signInHint) {
+        void runtime.secureStorage.setItemAsync(SIGN_IN_HINT_KEY, storedAccount.email).catch(() => undefined);
+      }
       setWorkspaces(
         storedAccount && storedLabel
           ? [{ tenantId: storedAccount.tenantId, displayLabel: storedLabel }]
@@ -763,6 +771,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       }
       accountRef.current = selected;
       setAccount(selected);
+      setRememberedEmail(selected.email);
       return selected;
     },
     [invalidateUnlock, runtime.secureStorage],
@@ -1177,6 +1186,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     refreshSession,
     signOut,
     logoutNotice,
+    rememberedEmail,
     switchAccount,
     switchWorkspace,
   };

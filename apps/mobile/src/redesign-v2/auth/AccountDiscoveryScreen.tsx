@@ -29,6 +29,7 @@ const EMAIL_PLACEHOLDER = 'you@company.com';
 export function AccountDiscoveryScreen({
   onDiscover,
   initialEmail,
+  rememberedEmail,
   onSelectTenant,
   notice,
 }: {
@@ -36,11 +37,12 @@ export function AccountDiscoveryScreen({
   onSelectTenant: (input: { tenantId: string; tenantLabel: string; email: string }) => void;
   notice?: string;
   initialEmail?: string;
+  rememberedEmail?: string;
 }) {
   const { t } = useTranslation('auth');
   const { locale } = useAppLanguage();
   const theme = useTheme();
-  const [email, setEmail] = useState(initialEmail ?? '');
+  const [email, setEmail] = useState(initialEmail ?? rememberedEmail ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   // Transport failures and incomplete scans can be retried; definitive refusals or no-match answers cannot.

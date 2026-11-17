@@ -6,6 +6,8 @@ import { useAuthController, type AuthController, type AuthControllerDependencies
 import { createEnvironment, SESSION, RENEWED_SESSION } from './authControllerHarness';
 import { PasswordLoginScreen } from '../../../src/redesign-v2/auth/PasswordLoginScreen';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { AccountDiscoveryScreen } from '../../../src/redesign-v2/auth/AccountDiscoveryScreen';
+import { ACCOUNT_CONTEXT_KEY, SIGN_IN_HINT_KEY } from '../../../src/redesign-v2/auth/authAccount';
 
 jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: jest.fn(async () => true),
@@ -21,6 +23,36 @@ function Probe({ dependencies, onController }: { dependencies: AuthControllerDep
 const replacement = { ...SESSION, sessionId: 'password-replacement-session', accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
 
 describe('password replacement biometric durability', () => {
+  it('keeps the sign-in email after logout and relaunch without restoring account authority', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    environment.secureStore.values.delete(SIGN_IN_HINT_KEY);
+    let controller!: AuthController;
+    const probe = () => <Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />;
+    const view = render(probe());
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    expect(controller.rememberedEmail).toBe('owner@example.com');
+    await act(async () => { await controller.signOut(); });
+    expect(controller.destination?.route).toBe('Discovery');
+    expect(controller.account).toBeNull();
+    expect(controller.session).toBeNull();
+    expect(environment.secureStore.values.has(ACCOUNT_CONTEXT_KEY)).toBe(false);
+    view.unmount();
+    const relaunched = render(probe());
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    expect(controller.rememberedEmail).toBe('owner@example.com');
+    expect(controller.account).toBeNull();
+    expect(controller.session).toBeNull();
+    relaunched.unmount();
+    const discover = jest.fn(async () => ({ ok: true as const, data: { tenants: [] }, meta: {} }));
+    const form = render(<ThemeProvider scheme="light"><AccountDiscoveryScreen
+      rememberedEmail={controller.rememberedEmail ?? undefined} onDiscover={discover} onSelectTenant={jest.fn()}
+    /></ThemeProvider>);
+    expect(form.getByLabelText('Email or username').props.value).toBe('owner@example.com');
+    expect(discover).not.toHaveBeenCalled();
+    fireEvent.press(form.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(discover).toHaveBeenCalledWith('owner@example.com'));
+  });
+
   it('shows branded progress during credential lookup and restores the password form after failure', async () => {
     let finishLookup!: (value: string | null) => void;
     let finishSignIn!: (value: { ok: boolean; messageKey: string }) => void;
