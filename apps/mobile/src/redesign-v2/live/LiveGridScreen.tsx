@@ -91,7 +91,7 @@ function reportViewable(store: Dispatch<SetStateAction<ReadonlySet<string> | nul
       if (key && item.kind === 'tiles') keys.add(key);
     }
     store((previous) => {
-      if (previous?.size === keys.size && [...keys].every((key) => previous.has(key))) return previous;
+      if (previous?.size === keys.size && Array.from(keys).every((key) => previous.has(key))) return previous;
       return keys;
     });
   };
@@ -236,9 +236,9 @@ function flattenTree(
         if (namedZone) siteRows.push({ kind: 'zone', key: zone.key, zone, last: false });
         if (namedZone && !isOpen(zone.key)) continue;
         const zoneColumns = Math.min(columns, cameras.length);
-        for (const [index, run] of chunk(cameras, zoneColumns).entries()) {
+        chunk(cameras, zoneColumns).forEach((run, index) => {
           siteRows.push({ kind: 'tiles', key: `${zone.key}#${index}`, cameras: run, columns: zoneColumns, last: false });
-        }
+        });
       }
     }
     const closingRow = siteRows[siteRows.length - 1];
