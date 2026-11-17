@@ -6,6 +6,7 @@ export function usePasswordEntry(
   getSavedPassword?: (username: string) => Promise<string | null>,
 ) {
   const [entry, setEntry] = useState({ password: '', fromPasswordManager: false });
+  const [loading, setLoading] = useState(Boolean(getSavedPassword));
   const edited = useRef(false);
   const request = useRef<Promise<string | null> | null>(null);
   const completed = useRef(false);
@@ -14,16 +15,25 @@ export function usePasswordEntry(
   useEffect(() => {
     if (!getSavedPassword || !matchesAccount) return;
     let current = true;
-    void Promise.resolve().then(async () => {
+    let frame: number;
+    setLoading(true);
+    // Paint the branded progress before Android opens its credential picker.
+    const painted = new Promise<void>((resolve) => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => resolve());
+      });
+    });
+    void painted.then(async () => {
       if (!current || edited.current || completed.current) return;
       const lookup = request.current ??= getSavedPassword(username).catch(() => null);
       const saved = await lookup;
       if (request.current === lookup) request.current = null;
       if (!current) return;
       completed.current = true;
+      setLoading(false);
       if (!edited.current && saved) setEntry({ password: saved, fromPasswordManager: true });
     });
-    return () => { current = false; };
+    return () => { current = false; cancelAnimationFrame(frame); };
   }, [getSavedPassword, matchesAccount, username]);
 
   function setPassword(password: string) {
@@ -31,6 +41,7 @@ export function usePasswordEntry(
     setEntry({ password, fromPasswordManager: false });
   }
 
-  if (entry.fromPasswordManager && !matchesAccount) return { password: '', fromPasswordManager: false, setPassword };
-  return { ...entry, setPassword };
+  const lookingUpPassword = Boolean(getSavedPassword && matchesAccount && loading && !edited.current && !completed.current);
+  if (entry.fromPasswordManager && !matchesAccount) return { password: '', fromPasswordManager: false, setPassword, lookingUpPassword };
+  return { ...entry, setPassword, lookingUpPassword };
 }

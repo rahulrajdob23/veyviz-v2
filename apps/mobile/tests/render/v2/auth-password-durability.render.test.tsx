@@ -21,6 +21,29 @@ function Probe({ dependencies, onController }: { dependencies: AuthControllerDep
 const replacement = { ...SESSION, sessionId: 'password-replacement-session', accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
 
 describe('password replacement biometric durability', () => {
+  it('shows branded progress during credential lookup and restores the password form after failure', async () => {
+    let finishLookup!: (value: string | null) => void;
+    let finishSignIn!: (value: { ok: boolean; messageKey: string }) => void;
+    const getSavedPassword = jest.fn(() => new Promise<string | null>((resolve) => { finishLookup = resolve; }));
+    const onSubmit = jest.fn(() => new Promise<{ ok: boolean; messageKey: string }>((resolve) => { finishSignIn = resolve; }));
+    const view = render(<ThemeProvider scheme="light"><PasswordLoginScreen
+      email="owner@example.com" tenantLabel="Workspace A" getSavedPassword={getSavedPassword}
+      onSubmit={onSubmit} onSwitchAccount={jest.fn()}
+    /></ThemeProvider>);
+    expect(view.getByTestId('auth-progress')).toBeTruthy();
+    expect(view.getByLabelText('Veyviz')).toBeTruthy();
+    await waitFor(() => expect(getSavedPassword).toHaveBeenCalledTimes(1));
+    await act(async () => { finishLookup(null); });
+    expect(view.queryByTestId('auth-progress')).toBeNull();
+    fireEvent.changeText(view.getByLabelText('Password'), 'fixture-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    expect(view.getByTestId('auth-progress')).toBeTruthy();
+    await act(async () => { finishSignIn({ ok: false, messageKey: 'signInFailure' }); });
+    expect(view.queryByTestId('auth-progress')).toBeNull();
+    expect(view.getByLabelText('Password').props.value).toBe('');
+    expect(view.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+  });
+
   it('fills a masked password from Android and waits for the normal sign-in action', async () => {
     const email = 'owner@example.com';
     const getSavedPassword = jest.fn(async () => 'fixture-password');
@@ -56,7 +79,7 @@ describe('password replacement biometric durability', () => {
     expect(view.getByLabelText('Password').props.value).toBe('');
     view.rerender(form(true));
     await waitFor(() => expect(getSavedPassword).toHaveBeenCalledTimes(2));
-    fireEvent.changeText(view.getByLabelText('Password'), 'manually-typed');
+    fireEvent.changeText(view.getByLabelText('Password', { includeHiddenElements: true }), 'manually-typed');
     await act(async () => { finishSecond('saved-password'); });
     expect(view.getByLabelText('Password').props.value).toBe('manually-typed');
   });

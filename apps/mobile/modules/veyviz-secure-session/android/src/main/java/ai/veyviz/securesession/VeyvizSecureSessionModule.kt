@@ -101,7 +101,10 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
     val activity = context.currentActivity ?: return promise.resolve(null)
     activity.runOnUiThread {
       try {
-        val request = GetCredentialRequest(listOf(GetPasswordOption(allowedUserIds = setOf(id), isAutoSelectAllowed = true)))
+        val request = GetCredentialRequest(
+          listOf(GetPasswordOption(allowedUserIds = setOf(id), isAutoSelectAllowed = false)),
+          preferImmediatelyAvailableCredentials = true
+        )
         CredentialManager.create(activity).getCredentialAsync(
           activity, request, null, ContextCompat.getMainExecutor(activity),
           object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {

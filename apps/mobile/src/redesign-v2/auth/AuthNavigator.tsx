@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler } from 'react-native';
+import { Alert, BackHandler, View } from 'react-native';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -72,9 +72,12 @@ function PasswordRoute({ controller, navigation, route }: NativeStackScreenProps
 export function AuthNavigator({ controller }: { controller: AuthController }) {
   const { t } = useTranslation('auth');
   const [enrollmentBusy, setEnrollmentBusy] = useState(false);
+  const [selectingWorkspace, setSelectingWorkspace] = useState(false);
+  const selectionPending = useRef(false);
   const initialRouteName = controller.destination?.route === 'Unlock' ? 'Unlock' : 'Discovery';
 
   return (
+    <View style={{ flex: 1 }}>
     <Stack.Navigator initialRouteName={initialRouteName} screenOptions={{ headerShown: false }}>
       <Stack.Screen name={'Discovery'}>
         {({ navigation, route }) => (
@@ -83,8 +86,14 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
             notice={controller.logoutNotice ?? undefined}
             onDiscover={controller.discover}
             onSelectTenant={(input) => {
+              if (selectionPending.current) return;
+              selectionPending.current = true;
+              setSelectingWorkspace(true);
               void controller.selectAccount(input).then((selected) => {
                 if (selected) navigation.navigate('Password', selected);
+              }).catch(() => undefined).finally(() => {
+                selectionPending.current = false;
+                setSelectingWorkspace(false);
               });
             }}
           />
@@ -163,5 +172,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
         }}
       </Stack.Screen>
     </Stack.Navigator>
+    {selectingWorkspace ? <SplashScreen overlay /> : null}
+    </View>
   );
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +17,7 @@ import { Avatar, Icon, PrimaryButton, TextField } from '../../design-system/comp
 import { useScreenInsets } from '../../design-system/safeArea';
 import { useTheme, type Theme } from '../../design-system/theme';
 import { usePasswordEntry } from '../usePasswordEntry';
+import { SplashScreen } from '../SplashScreen';
 import type {
   PasswordFallbackReason,
   ReauthenticationReason,
@@ -168,7 +170,7 @@ export function FingerprintUnlockScreen({
 
   const needsPassword =
     state.phase === 'password-fallback' || state.phase === 'reauthenticate-required';
-  const { password, setPassword, fromPasswordManager } = usePasswordEntry(username, accountName, needsPassword ? getSavedPassword : undefined);
+  const { password, setPassword, fromPasswordManager, lookingUpPassword } = usePasswordEntry(username, accountName, needsPassword ? getSavedPassword : undefined);
   const unlocked = state.phase === 'unlocked';
   const sessionUnavailable = state.phase === 'session-unavailable';
 
@@ -187,6 +189,7 @@ export function FingerprintUnlockScreen({
 
   async function submit() {
     if (busy) return;
+    Keyboard.dismiss();
     setBusy(true);
     setError(undefined);
     const result = fromPasswordManager ? await onSubmitPassword(password, username, true) : await onSubmitPassword(password, username);
@@ -207,6 +210,7 @@ export function FingerprintUnlockScreen({
       style={{ flex: 1, backgroundColor: theme.color.bg }}
     >
       <ScrollView
+        importantForAccessibility={busy || lookingUpPassword ? 'no-hide-descendants' : 'auto'}
         contentContainerStyle={{
           flexGrow: 1,
           alignItems: 'center',
@@ -399,6 +403,7 @@ export function FingerprintUnlockScreen({
           </Text>
         </View>
       </ScrollView>
+      {busy || lookingUpPassword ? <SplashScreen overlay /> : null}
     </KeyboardAvoidingView>
   );
 }

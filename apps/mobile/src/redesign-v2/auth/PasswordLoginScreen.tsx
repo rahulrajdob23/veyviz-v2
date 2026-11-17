@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
 
 import { Avatar, PrimaryButton, SecondaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { usePasswordEntry } from './usePasswordEntry';
+import { SplashScreen } from './SplashScreen';
 
 
 export function PasswordLoginScreen({
@@ -31,13 +32,14 @@ export function PasswordLoginScreen({
   const { t } = useTranslation('auth');
   const theme = useTheme();
   const [username, setUsername] = useState(email);
-  const { password, setPassword, fromPasswordManager } = usePasswordEntry(username, email, getSavedPassword);
+  const { password, setPassword, fromPasswordManager, lookingUpPassword } = usePasswordEntry(username, email, getSavedPassword);
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   async function submit() {
     if (busy) return;
+    Keyboard.dismiss();
     setBusy(true);
     setError(undefined);
     const result = fromPasswordManager ? await onSubmit(password, username, true) : await onSubmit(password, username);
@@ -55,6 +57,7 @@ export function PasswordLoginScreen({
       style={{ flex: 1, backgroundColor: theme.color.bg }}
     >
       <ScrollView
+        importantForAccessibility={busy || lookingUpPassword ? 'no-hide-descendants' : 'auto'}
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
       >
@@ -175,6 +178,7 @@ export function PasswordLoginScreen({
           {t(getSavedPassword ? 'securePasswordManager' : 'securePassword')}
         </Text>
       </ScrollView>
+      {busy || lookingUpPassword ? <SplashScreen overlay /> : null}
     </KeyboardAvoidingView>
   );
 }

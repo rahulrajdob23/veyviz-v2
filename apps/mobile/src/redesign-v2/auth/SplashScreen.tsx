@@ -1,22 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
-import { ActivityIndicator, Image, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
 import { logoMark } from '../design-system/brand';
 import { useTheme } from '../design-system/theme';
 
-export function SplashScreen() {
+export function SplashScreen({ overlay = false }: { overlay?: boolean } = {}) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
   return (
     <View
-      style={{
+      testID={overlay ? 'auth-progress' : undefined}
+      accessibilityViewIsModal={overlay}
+      accessibilityLiveRegion="polite"
+      style={[{
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
         gap: theme.spacing.md,
         backgroundColor: theme.color.bg,
-      }}
+      }, overlay ? { ...StyleSheet.absoluteFillObject, zIndex: 1 } : undefined]}
     >
       <Image
         accessibilityLabel={'Veyviz'}
