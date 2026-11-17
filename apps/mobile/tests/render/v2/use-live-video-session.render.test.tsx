@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text } from 'react-native';
-import { act, render } from '@testing-library/react-native';
+import { NativeModules, Pressable, Text } from 'react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { NativeLiveGridPlaybackPool } from '../../../src/native/media/nativeLiveGridPlaybackPool';
 import { useLiveVideoSession } from '../../../src/redesign-v2/live/useLiveVideoSession';
@@ -74,7 +74,9 @@ function makePool() {
 
 function Probe({ active = true, attempt = 0 }: { active?: boolean; attempt?: number }) {
   const session = useLiveVideoSession({ camera, active, attempt });
-  return <Text testID="session">{session.status}:{session.streamUrl ?? ''}</Text>;
+  return <><Text testID="session">{session.status}:{session.streamUrl ?? ''}</Text>
+    <Pressable testID="presentation-failed" onPress={() => session.onPresentationState?.(session.streamUrl ?? '', false)} />
+    <Pressable testID="presentation-ready" onPress={() => session.onPresentationState?.(session.streamUrl ?? '', true)} /></>;
 }
 
 function Tile({ pool, active = true, attempt = 0 }: {
@@ -98,6 +100,55 @@ beforeEach(() => {
 });
 
 describe('Live session attempt ownership', () => {
+  it('revalidates transport denials and clears frames only for confirmed current camera denial', async () => {
+    const original = NativeModules.VeyvizPreviewCache;
+    const cache = { evict: jest.fn(), authorize: jest.fn(), setOwner: jest.fn(), clearOwner: jest.fn() };
+    NativeModules.VeyvizPreviewCache = cache;
+    try {
+      const media = runtime();
+      mockRuntimeFactory.mockReturnValue(media);
+      const { pool, requestStreamToken } = makePool();
+      const denied = jest.fn();
+      const started = pool.start(camera, () => undefined, undefined, undefined, undefined, denied);
+      await settle();
+      media.startup.resolve(connected);
+      await started;
+      const options = mockRuntimeFactory.mock.calls[0][0];
+      options.onAccessDenied();
+      await settle();
+      expect(requestStreamToken).toHaveBeenCalledTimes(2);
+      expect(pool.size()).toBe(1);
+      expect(cache.evict).not.toHaveBeenCalled();
+      expect(denied).not.toHaveBeenCalled();
+
+      requestStreamToken.mockResolvedValue({ ok: false, error: { status: 403, retryable: false }, meta: {} });
+      options.onAccessDenied();
+      await settle();
+      expect(cache.evict).toHaveBeenCalledWith(expect.any(String), 'agent-1:resource-1:camera-1');
+      expect(denied).toHaveBeenCalledTimes(1);
+      expect(media.dispose).toHaveBeenCalledTimes(1);
+      expect(pool.size()).toBe(0);
+    } finally { NativeModules.VeyvizPreviewCache = original; }
+  });
+
+  it('does not revoke replacement frames for a stale descriptor denial', async () => {
+    const original = NativeModules.VeyvizPreviewCache;
+    const cache = { evict: jest.fn(), authorize: jest.fn(), setOwner: jest.fn(), clearOwner: jest.fn() };
+    NativeModules.VeyvizPreviewCache = cache;
+    try {
+      const { pool, requestStreamToken } = makePool();
+      const descriptor = deferred<unknown>();
+      requestStreamToken.mockReturnValueOnce(descriptor.promise);
+      const starting = pool.start(camera, () => undefined);
+      await settle();
+      await pool.stop(camera);
+      descriptor.resolve({ ok: false, error: { status: 403 }, meta: {} });
+      await starting;
+      expect(cache.evict).not.toHaveBeenCalled();
+      expect(mockRuntimeFactory).not.toHaveBeenCalled();
+    } finally { NativeModules.VeyvizPreviewCache = original; }
+  });
+
   it('keeps retry B playing when superseded startup A completes', async () => {
     const a = runtime();
     const b = runtime();
@@ -182,6 +233,71 @@ describe('Live session attempt ownership', () => {
 describe('Bounded transient startup recovery', () => {
   beforeEach(() => { jest.useFakeTimers(); });
   afterEach(() => { jest.useRealTimers(); });
+
+  it('reconnects a dropped established picture once without looping after another drop', async () => {
+    const frames: Array<(url?: string) => void> = [];
+    const pool = {
+      start: jest.fn().mockImplementation((_camera, onFrame) => {
+        frames.push(onFrame);
+        onFrame(`picture-${frames.length}`);
+        return Promise.resolve(connected);
+      }),
+      stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    await act(async () => { frames[0](undefined); });
+    expect(view.getByText('stale:')).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    await settle();
+    expect(view.getByText('live:picture-2')).toBeTruthy();
+    await act(async () => { frames[1](undefined); jest.advanceTimersByTime(1000); });
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    expect(view.getByText('unavailable:')).toBeTruthy();
+    view.unmount();
+  });
+
+  it('keeps a deliberate route handoff and recovers a later actual loss', async () => {
+    let frame!: (url?: string) => void;
+    const pool = {
+      start: jest.fn().mockImplementation((_camera, onFrame) => {
+        frame = onFrame;
+        onFrame('first');
+        return Promise.resolve(connected);
+      }), stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    await act(async () => { frame(undefined); frame('direct-upgrade'); jest.advanceTimersByTime(2000); });
+    expect(pool.start).toHaveBeenCalledTimes(1);
+    expect(view.getByText('live:direct-upgrade')).toBeTruthy();
+    await act(async () => { frame(undefined); jest.advanceTimersByTime(1000); });
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    await settle();
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
+  it('routes native presentation failure through the same single retry budget', async () => {
+    const pool = {
+      start: jest.fn().mockImplementation((_camera, onFrame) => {
+        onFrame('decoded'); return Promise.resolve(connected);
+      }), stop: jest.fn().mockResolvedValue(undefined),
+    };
+    const view = render(<Tile pool={pool as never} />);
+    await settle();
+    fireEvent.press(view.getByTestId('presentation-failed'));
+    expect(view.getByText('unavailable:')).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    await settle();
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    fireEvent.press(view.getByTestId('presentation-failed'));
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(pool.start).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
 
   it('retries an explicitly transient failure once and caps retries', async () => {
     const pool = {

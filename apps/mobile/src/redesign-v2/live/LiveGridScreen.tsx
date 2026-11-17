@@ -7,6 +7,7 @@ import React, { useCallback, useMemo, useRef, useState, type Dispatch, type SetS
 import { FlatList, Pressable, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
+import { RetainedLivePreview, supportsRetainedPreview } from './RetainedLivePreview';
 import { DEFAULT_MAX_SESSIONS } from '../../native/media/nativeLiveGridPlaybackPool';
 import {
   AppShell,
@@ -325,10 +326,11 @@ const LiveTile = React.memo(function LiveTile({
       captionLocation={[camera.floor, camera.zone, camera.site].filter(Boolean).join(' · ')}
       startupSlow={session.startupSlow}
       maxMediaHeight={maxMediaHeight}
+      retainMedia={supportsRetainedPreview}
       name={camera.name}
       onPress={() => onOpenCamera(camera)}
     >
-      {session.streamUrl ? (
+      {supportsRetainedPreview ? <RetainedLivePreview camera={camera} session={session} decision={decision} /> : session.streamUrl ? (
         <RawLiveVideoView
           streamUrl={session.streamUrl}
           objectFit="contain"

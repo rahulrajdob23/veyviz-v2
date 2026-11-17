@@ -13,6 +13,62 @@ const stream = {
   expiresInSec: 60,
 };
 
+test('a refused WHEP cleanup never revokes camera access', async () => {
+  let remote;
+  let denials = 0;
+  let deleted = false;
+  const runtime = new module.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://hub.veyviz.com',
+    onAccessDenied: () => { denials += 1; },
+    createPeerConnection: () => ({
+      createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+      setLocalDescription: async () => {},
+      setRemoteDescription: async () => remote?.({ id: 'video' }),
+      subscribeToRemoteStream: listener => { remote = listener; return () => {}; },
+      waitForRenderableMedia: async () => {}, close: async () => {},
+    }),
+    videoPlayback: { attachRemoteStream: async () => {}, detachRemoteStream: async () => {} },
+    fetchImpl: async (_url, init) => {
+      if (init.method === 'GET') return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      if (init.method === 'DELETE') { deleted = true; return new Response(null, { status: 403 }); }
+      return new Response('v=0\r\n', { status: 201, headers: { location: stream.whepEndpoint + '/session-one' } });
+    },
+  });
+  try {
+    const started = await runtime.startLiveSession({ session, cameraId: stream.cameraId, stream });
+    assert.equal(started.ok, true);
+  } finally { await runtime.dispose(); }
+  assert.equal(deleted, true);
+  assert.equal(denials, 0);
+});
+
+test('an initial demand denial awaits current authorization proof before startup ends', async () => {
+  const loaded = loadServiceModule('mobileWhepSessionRuntime.ts', {
+    requireOverrides: { 'expo-crypto': { randomUUID: () => 'demand-one' } },
+  });
+  let release;
+  let checking = false;
+  let proved = false;
+  const proof = new Promise(resolve => { release = resolve; });
+  const runtime = new loaded.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://hub.veyviz.com',
+    onAccessDenied: async () => { checking = true; await proof; proved = true; },
+    fetchImpl: async () => new Response(null, { status: 403 }),
+  });
+  let finished = false;
+  const startup = runtime.startLiveSession({ session, cameraId: stream.cameraId,
+    stream: { ...stream, agentId: 'agent-1', resourceId: 'resource-1' } }).then(result => { finished = true; return result; });
+  try {
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(checking, true);
+    assert.equal(finished, false);
+    release();
+    const result = await startup;
+    assert.equal(result.ok, false);
+    assert.equal(proved, true);
+  } finally { release(); await runtime.dispose(); }
+});
+
 test('canonical connector HTTP session acquires one local demand lease and closes its scoped session', async () => {
   const loaded = loadServiceModule('mobileWhepSessionRuntime.ts', {
     requireOverrides: {

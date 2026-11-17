@@ -26,6 +26,7 @@ export interface CameraPreviewCardProps {
   children?: React.ReactNode;
   favourite?: React.ReactNode;
   maxMediaHeight?: number;
+  retainMedia?: boolean;
   onPress?: () => void;
 }
 
@@ -42,6 +43,7 @@ export function CameraPreviewCard({
   children,
   favourite,
   maxMediaHeight,
+  retainMedia = false,
   onPress,
 }: CameraPreviewCardProps) {
   const theme = useTheme();
@@ -49,8 +51,7 @@ export function CameraPreviewCard({
   const status = previewStatusLabel(decision, feedStatus, cameraKnownOffline);
   const label = startupSlow && decision.active && (feedStatus === 'idle' || feedStatus === 'connecting')
     ? t('startupSlow') : decision.active && feedStatus === 'stale' ? t('recovering') : status.label;
-  // An inactive preview must never show a frozen frame as though it were still watching.
-  const showsMedia = decision.active && Boolean(children || imageUri);
+  const showsMedia = Boolean(children || imageUri) && (decision.active || retainMedia);
 
   return (
     <View style={[styles.card, { borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.color.border, backgroundColor: theme.color.surface2 }]}>

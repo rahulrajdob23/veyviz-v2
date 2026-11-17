@@ -66,6 +66,7 @@ import { ReduceMotionProvider, useModalAnimationType } from './state/ReduceMotio
 import { ServicesProvider, type Services } from './state/ServicesContext';
 import { buildNameMaps } from './state/records';
 import { primeStoredScope, ScopeProvider } from './state/ScopeContext';
+import { RetainedFrameAuthority } from './live/RetainedFrameAuthority';
 
 const GestureRootView = GestureHandlerRootView as React.ComponentType<
   React.PropsWithChildren<ViewProps>
@@ -482,9 +483,11 @@ function AuthenticatedApp({
   );
 
   // An identity remount must stop old media even if no account-switch callback ran.
-  useEffect(() => () => {
-    sessionRef.current = null;
-    void runtimes.livePool.stopAll().catch(() => undefined);
+  useEffect(() => {
+    return () => {
+      sessionRef.current = null;
+      void runtimes.livePool.stopAll().catch(() => undefined);
+    };
   }, [runtimes]);
 
   // Deleting the stored copies of the session is not enough: this tree is holding one in
@@ -762,6 +765,7 @@ function AuthenticatedApp({
     <ServicesProvider value={services}>
       <CapabilityProvider granted={services.access.granted}>
         <ScopeProvider sitesComplete={sitesComplete}>
+          <RetainedFrameAuthority>
           <PushReadinessBridge />
           <RootNavigator
             controller={authorityController}
@@ -783,6 +787,7 @@ function AuthenticatedApp({
               }
             }}
           />
+          </RetainedFrameAuthority>
         </ScopeProvider>
       </CapabilityProvider>
       <AccountSheet

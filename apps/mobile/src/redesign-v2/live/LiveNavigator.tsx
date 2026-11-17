@@ -38,6 +38,7 @@ import { LiveGridScreen } from './LiveGridScreen';
 import { projectLiveCameras, UNNAMED_CAMERA_LABEL, type LiveCamera } from './liveProjection';
 import { decidePreview } from './previewPolicy';
 import { useLiveVideoSession } from './useLiveVideoSession';
+import { RetainedLivePreview, supportsRetainedPreview } from './RetainedLivePreview';
 import { navigateToTabScreen } from '../navigation/crossTabNavigation';
 
 // Camera detail is reached from a notification tap and from a deep link, both
@@ -192,7 +193,7 @@ function FullscreenLiveOverlay({
       // for a real connection attempt or a stream; otherwise the screen's own
       // failure and policy copy remains the only status shown.
       videoSurface={
-        decision.active && !offline && (session.status === 'connecting' || Boolean(session.streamUrl)) ? (
+        supportsRetainedPreview ? <RetainedLivePreview camera={camera} session={session} decision={decision} style={StyleSheet.absoluteFill} /> : decision.active && !offline && (session.status === 'connecting' || Boolean(session.streamUrl)) ? (
           <RawLiveVideoView
             objectFit="contain"
             showConnectionBadge={false}

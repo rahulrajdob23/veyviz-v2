@@ -25,7 +25,19 @@ declare const require: (name: string) => {
     isConnected?: boolean;
     details?: { ipAddress?: string; cellularGeneration?: string };
   }>;
+  NativeModules?: { VeyvizPreviewCache?: {
+    setOwner(owner: string): void;
+    clearOwner(owner: string): void;
+    evict(owner: string, key: string): void;
+    authorize(owner: string, key: string): void;
+  } };
 };
+let previewSequence = 0;
+
+function previewCache() {
+  try { return require('react-native').NativeModules?.VeyvizPreviewCache; }
+  catch { return undefined; }
+}
 type GridSession = {
   generation: number;
   runtime?: NativeMobileWhepSessionRuntime;
@@ -43,6 +55,8 @@ export const DEFAULT_MAX_SESSIONS = 6;
  * as a card leaves the visible budget.
  */
 export class NativeLiveGridPlaybackPool {
+  private readonly previewLifetime = `${Date.now()}:${++previewSequence}`;
+  private previewOwner = this.previewLifetime;
   private readonly active = new Map<string, GridSession>();
   private readonly disposing = new Map<string, Promise<void>>();
   private generation = 0;
@@ -62,6 +76,24 @@ export class NativeLiveGridPlaybackPool {
       maxSessions?: number;
     },
   ) {}
+
+  previewNamespace(scope: string) { return `${this.previewLifetime}:${scope}`; }
+
+  activatePreviewFrames(scope: string) {
+    this.previewOwner = this.previewNamespace(scope);
+    previewCache()?.setOwner(this.previewOwner);
+  }
+
+  clearPreviewFrames(scope: string) { previewCache()?.clearOwner(this.previewNamespace(scope)); }
+
+  frameIdentity(camera: GridCameraIdentity, scope?: string) {
+    return { owner: scope === undefined ? this.previewOwner : this.previewNamespace(scope), cameraKey: gridKey(camera) ?? '' };
+  }
+
+  private evictFrame(camera: GridCameraIdentity) {
+    const key = gridKey(camera);
+    if (key) previewCache()?.evict(this.previewOwner, key);
+  }
 
   invalidateNetwork() {
     this.routeHistory.clear();
@@ -134,6 +166,7 @@ export class NativeLiveGridPlaybackPool {
     onRelayTimeUp?: () => void,
     onConnectionMode?: (mode: ConnectionMode) => void,
     signal?: AbortSignal,
+    onAccessDenied?: () => void,
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
     const requestStartedAt = Date.now();
     const cameraId = camera.cameraId?.trim();
@@ -150,6 +183,7 @@ export class NativeLiveGridPlaybackPool {
     }
 
     const slot: GridSession = { generation: ++this.generation };
+    const frameOwner = this.previewOwner;
     this.active.set(key, slot);
     const session = this.options.session();
     if (!session || this.active.get(key) !== slot) {
@@ -157,27 +191,29 @@ export class NativeLiveGridPlaybackPool {
       return gridError('Sign in is required before starting a live preview.');
     }
     // Never persist network identifiers or route hints. Unknown networking clears hints.
-    let networkTimeout: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const network = await Promise.race([
-        require('@react-native-community/netinfo').fetch(),
-        new Promise<never>((_resolve, reject) => {
-          networkTimeout = setTimeout(() => reject(new Error('Network state unavailable')), 200);
-        }),
-      ]);
-      const fingerprint = JSON.stringify([
-        network.type,
-        network.isConnected,
-        network.details?.ipAddress,
-        network.details?.cellularGeneration,
-      ]);
-      if (!network.type || fingerprint !== this.networkFingerprint) this.routeHistory.clear();
-      this.networkFingerprint = fingerprint;
-    } catch {
-      this.routeHistory.clear();
-    } finally {
-      if (networkTimeout) clearTimeout(networkTimeout);
-    }
+    const networkPreparation = (async () => {
+      let networkTimeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const network = await Promise.race([
+          require('@react-native-community/netinfo').fetch(),
+          new Promise<never>((_resolve, reject) => {
+            networkTimeout = setTimeout(() => reject(new Error('Network state unavailable')), 200);
+          }),
+        ]);
+        const fingerprint = JSON.stringify([
+          network.type,
+          network.isConnected,
+          network.details?.ipAddress,
+          network.details?.cellularGeneration,
+        ]);
+        if (!network.type || fingerprint !== this.networkFingerprint) this.routeHistory.clear();
+        this.networkFingerprint = fingerprint;
+      } catch {
+        this.routeHistory.clear();
+      } finally {
+        if (networkTimeout) clearTimeout(networkTimeout);
+      }
+    })();
 
     let descriptor = await this.options.api.requestStreamToken(
       session,
@@ -194,20 +230,49 @@ export class NativeLiveGridPlaybackPool {
         { quality: 'sd', prepareOnly: true },
       );
     }
+    await networkPreparation;
+    console.info('Veyviz live startup', { stage: 'descriptor', elapsedMs: Date.now() - requestStartedAt,
+      variant: descriptor.ok ? descriptor.data.variant : undefined });
     if (!descriptor.ok) {
+      if (this.active.get(key) === slot && !signal?.aborted && frameOwner === this.previewOwner &&
+          (descriptor.error.status === 401 || descriptor.error.status === 403)) this.evictFrame(camera);
       this.deleteIfCurrent(key, slot);
       return descriptor;
     }
 
+    let accessCheck: Promise<void> | undefined;
+    const revalidateAccess = (): Promise<void> => {
+      if (this.active.get(key) !== slot || signal?.aborted || frameOwner !== this.previewOwner) return Promise.resolve();
+      if (accessCheck) return accessCheck;
+      accessCheck = (async () => {
+        // A losing transport's denial is not proof that camera access was revoked.
+        const current = this.options.session();
+        if (!current || current.tenantId !== session.tenantId || current.principalId !== session.principalId ||
+            current.sessionId !== session.sessionId) return;
+        const verified = await this.options.api.requestStreamToken(current,
+          { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
+          { quality: 'sd', prepareOnly: true });
+        if (this.active.get(key) !== slot || signal?.aborted || frameOwner !== this.previewOwner || verified.ok ||
+            (verified.error.status !== 401 && verified.error.status !== 403)) return;
+        this.evictFrame(camera);
+        onAccessDenied?.();
+        void this.stop(camera);
+      })().catch(() => undefined).finally(() => { accessCheck = undefined; });
+      return accessCheck;
+    };
     const runtime = createNativeWhepSessionRuntimeFromEnv({
       requestStartedAt,
+      onAccessDenied: revalidateAccess,
       preparedIce: () => this.prepareNetwork(),
-      acquireCloudDescriptor: () =>
-        this.options.api.requestStreamToken(
+      acquireCloudDescriptor: async () => {
+        const result = await this.options.api.requestStreamToken(
           this.options.session() ?? session,
           { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
           { quality: 'sd' },
-        ),
+        );
+        if (!result.ok && (result.error.status === 401 || result.error.status === 403)) await revalidateAccess();
+        return result;
+      },
       routeHistory: this.routeHistory,
       routeHistoryKey: `${session.tenantId}:${key}`,
       onConnectionMode: (mode) => {
@@ -254,6 +319,7 @@ export class NativeLiveGridPlaybackPool {
       // transport: "WHEP" is our word, not theirs.
       return gridError('This camera sent back a live preview we could not read.');
     }
+    if (frameOwner === this.previewOwner) previewCache()?.authorize(frameOwner, key);
     slot.runtime = runtime;
     const started = await runtime.startLiveSession({
       session,
@@ -293,6 +359,7 @@ export class NativeLiveGridPlaybackPool {
   }
 
   async stopAll() {
+    previewCache()?.clearOwner(this.previewOwner);
     this.routeHistory.clear();
     const keys = new Set(Array.from(this.active.keys()).concat(Array.from(this.disposing.keys())));
     await Promise.allSettled(Array.from(keys, (key) => this.stopKey(key)));

@@ -62,6 +62,7 @@ export type NativeMobileWhepSessionRuntimeOptions = {
   routeHistory?: RecentMediaRoutes;
   routeHistoryKey?: string;
   onConnectionMode?: (mode: ConnectionMode) => void;
+  onAccessDenied?: () => void | Promise<void>;
   baseUrl: string;
   fetchImpl?: typeof fetch;
   mediaAdapter?: NativeWebRtcVideoAdapter;
@@ -149,7 +150,16 @@ export class NativeMobileWhepSessionRuntime {
     private readonly options: NativeMobileWhepSessionRuntimeOptions,
     private readonly routeOnly?: LivePath,
   ) {
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    const fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = async (input, init) => {
+      const generation = this.operationGeneration;
+      const response = await fetchImpl(input, init);
+      const method = init?.method?.toUpperCase() ?? 'GET';
+      // Cleanup and shared ICE credentials cannot revoke a playing camera.
+      if ((response.status === 401 || response.status === 403) && generation === this.operationGeneration &&
+          (method === 'POST' || method === 'PATCH')) await options.onAccessDenied?.();
+      return response;
+    };
     this.createPeerConnection =
       options.createPeerConnection ??
       ((iceServers) => options.mediaAdapter?.createPeerConnection(iceServers) ?? null);
@@ -190,6 +200,7 @@ export class NativeMobileWhepSessionRuntime {
             return unavailable('Mobile live video startup was cancelled.');
           }
           this.demandLease = { id: leaseId, accessToken: input.session.accessToken };
+          console.info('Veyviz live startup', { stage: 'demand', elapsedMs: Date.now() - this.requestStartedAt });
           this.scheduleDemandRenewal();
         } catch {
           return unavailable('Viewer demand could not be registered.');
@@ -258,6 +269,7 @@ export class NativeMobileWhepSessionRuntime {
       const iceServers = await this.fetchIceServers(input.session.accessToken, controller.signal);
       ensureCurrent();
       if (!iceServers.ok) throw new Error('network credentials unavailable');
+      this.startupStage('cloud', 'network ready');
 
       peer = this.createPeerConnection(iceServers.data) ?? undefined;
       if (!peer) throw new Error('native WebRTC unavailable');
@@ -296,6 +308,7 @@ export class NativeMobileWhepSessionRuntime {
       ensureCurrent();
       await peer.waitForIceGatheringComplete?.(Math.min(8_000, timeoutMs));
       ensureCurrent();
+      this.startupStage('cloud', 'offer ready');
       const gatheredOffer = peer.getLocalDescription?.() ?? offer;
 
       stage = 'gateway negotiation';
@@ -311,6 +324,7 @@ export class NativeMobileWhepSessionRuntime {
       ensureCurrent();
       const answer = await response.text();
       ensureCurrent();
+      this.startupStage('cloud', 'answer received');
       const sessionEndpoint = this.resolveSessionEndpoint(
         response.headers.get('location'),
         endpoint,
@@ -573,6 +587,8 @@ export class NativeMobileWhepSessionRuntime {
             return;
           }
           cloudDescriptor = acquired.data;
+          console.info('Veyviz live startup', { stage: 'fallback descriptor', elapsedMs: Date.now() - this.requestStartedAt,
+            variant: cloudDescriptor.variant });
           if (cancelled || this.displayedCandidate?.routeOnly === 'connector') {
             await this.releaseUnusedCompatibilityLease({ ...input, stream: cloudDescriptor });
             return;
@@ -1004,6 +1020,7 @@ export class NativeMobileWhepSessionRuntime {
         controller.signal,
       );
       if (!ice.ok || controller.signal.aborted) return undefined;
+      this.startupStage('connector', 'network ready');
       peer = this.createPeerConnection(ice.data) ?? undefined;
       if (!peer?.waitForRenderableMedia) return undefined;
       pending.peer = peer;
@@ -1018,6 +1035,7 @@ export class NativeMobileWhepSessionRuntime {
       if (!offer) return undefined;
       await peer.setLocalDescription(offer);
       await peer.waitForIceGatheringComplete?.(1500);
+      this.startupStage('connector', 'offer ready');
       const signedTicket = await ticket();
       opened = true;
       const answer = await post('/signaling/offer', {
@@ -1026,6 +1044,7 @@ export class NativeMobileWhepSessionRuntime {
         sdp: peer.getLocalDescription?.()?.sdp ?? offer.sdp,
         meta: { iceServers: ice.data },
       });
+      this.startupStage('connector', 'answer received');
       if (!answer.answer?.sdp?.trimStart().startsWith('v=')) return undefined;
       await peer.setRemoteDescription({ type: 'answer', sdp: answer.answer.sdp });
       await peer.waitForRenderableMedia(Math.max(1, this.requestStartedAt + 10_000 - Date.now()));
@@ -1118,6 +1137,10 @@ export class NativeMobileWhepSessionRuntime {
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  private startupStage(path: LivePath, stage: string) {
+    console.info('Veyviz live startup', { path, stage, elapsedMs: Date.now() - this.requestStartedAt });
   }
 
   private scheduleDemandRenewal() {
