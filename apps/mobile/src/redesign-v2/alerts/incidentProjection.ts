@@ -6,7 +6,7 @@ import { alertTitleKey, formatOccurredAt, humanizeAlertTitle, resolveDisplayCame
 
 export const INCIDENT_EVIDENCE_HINT = 'Open an event to view available evidence';
 
-function ownerTimestamp(row: unknown, ...keys: string[]): string | null {
+export function ownerTimestamp(row: unknown, ...keys: string[]): string | null {
   for (const key of keys) {
     const value = readNumber(row, key);
     if (value === null || !Number.isSafeInteger(value) || value < 0) continue;

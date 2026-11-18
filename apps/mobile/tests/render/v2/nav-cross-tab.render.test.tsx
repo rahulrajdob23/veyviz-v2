@@ -267,7 +267,7 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
     await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-1', expect.anything()));
     expect(view.api.getAlertDetail).not.toHaveBeenCalled();
-    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    fireEvent.press(view.getByRole('button', { name: /^Detection 1\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id));
     expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
@@ -289,7 +289,7 @@ describe('cross-tab navigation', () => {
     fireEvent.press(await view.findByRole('button', { name: /Loading bay motion/ }));
     expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
     await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-2', expect.anything()));
-    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    fireEvent.press(view.getByRole('button', { name: /^Detection 1\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), secondAlert.id));
     expect(view.getByText(secondAlert.title)).toBeTruthy();
@@ -474,7 +474,7 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
     await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-1', expect.anything()));
     expect(view.api.getAlertDetail).not.toHaveBeenCalled();
-    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    fireEvent.press(view.getByRole('button', { name: /^Detection 1\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id));
 

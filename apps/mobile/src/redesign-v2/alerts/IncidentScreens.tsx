@@ -2,10 +2,11 @@ import { useAppLanguage } from '../i18n';
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import { AppState, FlatList, ScrollView, Text, View, type ListRenderItemInfo } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { AppState, FlatList, Pressable, Text, View, type ListRenderItemInfo } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import type { MobileIncidentQuery, MobileStaffResponse } from '../../services/veyvizPorts';
-import type { CanonicalIncident } from '../../services/canonicalModels';
+import type { CanonicalIncident, CanonicalRecord } from '../../services/canonicalModels';
 import { AppShell, LoadMoreFooter, ResourceBoundary, SecondaryButton, TextField } from '../design-system/components';
 import { useServices } from '../state/ServicesContext';
 import { useResource } from '../state/useResource';
@@ -14,14 +15,14 @@ import { useScope } from '../state/ScopeContext';
 import { readString } from '../state/records';
 import { usePagedVisits } from '../insights/usePagedVisits';
 import { useTheme } from '../design-system/theme';
-import { INCIDENT_EVIDENCE_HINT, projectIncident } from './incidentProjection';
+import { INCIDENT_EVIDENCE_HINT, ownerTimestamp, projectIncident } from './incidentProjection';
 import { AlertCard } from './components/AlertCard';
-import { alertThumbnailViewability, useVisibleAlertThumbnailRows } from './components/AlertThumbnail';
+import { AlertThumbnail, alertThumbnailViewability, useVisibleAlertThumbnailRows } from './components/AlertThumbnail';
 import { AlertFilterButton } from './components/AlertChipRail';
 import { AlertFilterSheet } from './components/AlertFilterSheet';
 import type { Dispatch, SetStateAction } from 'react';
 import { alertTimeWindow, buildSeverityChips, hasAlertFilters, NO_ALERT_FACETS, NO_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
-import { humanizeKey, resolveAlertSearchTypeAliases } from './alertProjection';
+import { alertRowTitle, formatOccurredAt, humanizeKey, resolveAlertSearchTypeAliases, resolveDisplayCameraName } from './alertProjection';
 import { projectPolicyResults } from './policyResultProjection';
 
 export type IncidentListParams = { view: 'incidents'; windowIntent?: 'today' | 'absolute'; entryRevision?: number; from?: number; to?: number; timeBasis?: 'detection_event_time' | 'last_seen'; status?: 'active'; siteId?: string; cameraId?: string; returnTab?: 'Home' };
@@ -135,17 +136,21 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
   const theme = useTheme();
   const loader = useCallback((signal: AbortSignal) => services.api.getIncident(services.session, incidentId, signal), [services, incidentId]);
   const state = useResource(loader, { key: incidentId });
-  return <AppShell title={t('incident')} onBack={onBack}><ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+  const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
+  return <AppShell title={t('incident')} onBack={onBack}>
     <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={t('incidentUnavailable')} emptyBody={t('incidentOutsideScope')}>
       {incident => {
         const projected = projectIncident(incident, services.names, t, locale);
         const policy = projectPolicyResults(incident, incidentId);
         const uncertainOrder = policy.unavailable || policy.results.some(result => result.orderUncertain);
-        return <View style={{ gap: theme.spacing.md }}>
-        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section }}>{projected?.alert.title ?? t('needsReview')}</Text>
+        const heading = <View style={{ gap: theme.spacing.xs, marginBottom: theme.spacing.sm }}>
+        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section, fontFamily: theme.fontFamily.bold }}>{projected?.alert.title ?? t('needsReview')}</Text>
+        {projected?.alert.cameraName ? <Text style={{ color: theme.color.text2 }}>{projected.alert.cameraName}</Text> : null}
         {projected?.originalDetails.map(text => <Text key={text} style={{ color: theme.color.text2 }}>{t('originalText', { text })}</Text>)}
         <Text style={{ color: theme.color.text2 }}>{uncertainOrder ? t('policySourceOrderUnknown') : projected?.timeRange ?? t('incidentTimeUnavailable')}</Text>
         <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? t('detections', { count: incident.detectionCount }) : t('detectionCountUnavailable')}</Text>
+        </View>;
+        const policyAndStaff = <View style={{ gap: theme.spacing.md, marginTop: theme.spacing.md }}>
         {policy.unavailable ? <Text style={{ color: theme.color.text2 }}>{t('policyResultUnavailable')}</Text> : null}
         {policy.results.map(result => <View key={result.decisionId} style={{ gap: theme.spacing.sm }}>
           <Text style={{ color: theme.color.text }}>{t('policyResultName', { name: result.policyName })}</Text>
@@ -159,11 +164,92 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
           </View>)}
         </View>)}
         <IncidentStaffStatus incidentId={incidentId} siteId={readString(incident, 'siteId')} cameraId={readString(incident, 'cameraId')} />
-        <Text style={{ color: theme.color.text2 }}>{t('incidentEvidenceHint')}</Text>
-        {incident.sourceEvents.map((event, index) => <SecondaryButton key={event.id} label={index === 0 ? t('openDetection') : t('openDetectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) })} onPress={() => onOpenEvent(event.id)} />)}
-      </View>; }}
+        </View>;
+        return <FlatList
+          contentContainerStyle={{ padding: theme.spacing.md }}
+          data={incident.sourceEvents}
+          keyExtractor={event => event.id}
+          initialNumToRender={4}
+          maxToRenderPerBatch={4}
+          windowSize={5}
+          extraData={visibleKeys}
+          viewabilityConfig={alertThumbnailViewability}
+          onViewableItemsChanged={onViewableItemsChanged}
+          ListHeaderComponent={heading}
+          ListEmptyComponent={<Text style={{ color: theme.color.text2 }}>{t('incidentDetectionsUnavailable')}</Text>}
+          ListFooterComponent={policyAndStaff}
+          renderItem={({ item, index }) =>
+            <IncidentDetectionRow
+              event={item}
+              index={index}
+              showPreview={visibleKeys.has(item.id)}
+              onOpen={onOpenEvent}
+            />
+          }
+        />;
+      }}
     </ResourceBoundary>
-  </ScrollView></AppShell>;
+  </AppShell>;
+}
+
+const detectionPreviewSize = { width: 108, height: 68 };
+
+function IncidentDetectionRow({ event, index, showPreview, onOpen }: {
+  event: CanonicalRecord & { id: string };
+  index: number;
+  showPreview: boolean;
+  onOpen: (alertId: string) => void;
+}) {
+  const { t } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
+  const { names } = useServices();
+  const theme = useTheme();
+  const type = readString(event, 'type');
+  const title = alertRowTitle({
+    ...event,
+    typeKey: readString(event, 'typeKey') ?? type,
+    title: readString(event, 'title') ?? type,
+  }, t) || t('detectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) });
+  const time = formatOccurredAt(ownerTimestamp(event, 'ts', 'occurredAt') ?? readString(event, 'ts', 'occurredAt'), t, locale);
+  const camera = resolveDisplayCameraName({
+    cameraId: readString(event, 'cameraId') ?? readString(event.presentation, 'cameraId'),
+    cameraName: readString(event, 'cameraName') ?? readString(event.presentation, 'cameraName'),
+  }, names);
+  const hasPreview = event.hasPreview === true || Boolean(readString(event, 'snapshotUrl'));
+  const hasClip = event.hasClip === true || Boolean(readString(event, 'alertRecordingUrl'));
+  const fallback = (
+    <View style={{
+      ...detectionPreviewSize,
+      backgroundColor: theme.color.surface2,
+      borderRadius: theme.radius.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}>
+      <MaterialIcons name={hasClip ? 'play-circle-outline' : hasPreview ? 'image' : 'image-not-supported'} size={22} color={theme.color.text2} />
+    </View>
+  );
+  return <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={[title, camera, time, hasClip ? t('playVideo') : null].filter(Boolean).join('. ')}
+    onPress={() => onOpen(event.id)}
+    style={({ pressed }) => ({
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing.sm,
+      paddingVertical: theme.spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.color.border,
+      backgroundColor: pressed ? theme.color.surface2 : theme.color.bg,
+    })}
+  >
+    {showPreview && hasPreview ? <AlertThumbnail alertId={event.id} size={detectionPreviewSize} fallback={fallback} /> : fallback}
+    <View style={{ flex: 1, gap: theme.spacing.xxs }}>
+      <Text numberOfLines={2} style={{ color: theme.color.text, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.body }}>{title}</Text>
+      {camera ? <Text numberOfLines={2} style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{camera}</Text> : null}
+      <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption }}>{time}</Text>
+    </View>
+    <MaterialIcons name="chevron-right" size={20} color={theme.color.text2} />
+  </Pressable>;
 }
 
 function IncidentStaffStatus({ incidentId, siteId, cameraId }: { incidentId: string; siteId: string | null; cameraId: string | null }) {

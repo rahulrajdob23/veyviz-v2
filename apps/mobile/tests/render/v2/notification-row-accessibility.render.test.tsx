@@ -75,16 +75,16 @@ it('configured replay inbox keeps an independent visible marker beside a truncat
 it.each([true, false])('uses only an authorized alert preview (available=%s)', async (allowed) => {
   const session = { tenantId: 'tenant-1', principalId: 'user-1', sessionId: 'session-1' };
   const uri = 'file:///private/authorized-preview.jpg';
-  const loadPreview = jest.fn(async () => allowed
+  const loadThumbnail = jest.fn(async () => allowed
     ? { ok: true, data: { alertId: 'alert-1', kind: 'preview', uri, expiresAt: new Date(Date.now() + 60_000).toISOString() } }
     : { ok: false, error: { status: 403 } });
-  const services = { session, evidenceRuntime: { loadPreview } };
+  const services = { session, evidenceRuntime: { loadThumbnail } };
   const view = wrap(
     <ServicesProvider value={services as never}>
       <NotificationRow notification={base} thumbnailAlertId="alert-1" onPress={jest.fn()} />
     </ServicesProvider>,
   );
-  await waitFor(() => expect(loadPreview).toHaveBeenCalledWith({ session, alertId: 'alert-1' }));
+  await waitFor(() => expect(loadThumbnail).toHaveBeenCalledWith({ session, alertId: 'alert-1' }, undefined, expect.anything()));
   if (allowed) {
     await waitFor(() => expect(view.getByTestId('alert-thumbnail').props.source).toEqual({ uri }));
   } else {

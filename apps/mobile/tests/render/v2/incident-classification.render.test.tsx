@@ -189,7 +189,12 @@ it('renders real incident detail counts through EN/AR switches and opens the ori
   expect(view.getByText('الكاميرات غير متصلة')).toBeTruthy();
   expect(view.getByText(i18n.getFixedT('ar', 'alerts')('detections', { count: 93 }))).toBeTruthy();
   expect(view.getByText(`النص الأصلي: ${incident.summary}`, { normalizer: text => text })).toBeTruthy();
-  fireEvent.press(view.getByText(i18n.getFixedT('ar', 'alerts')('openDetection')));
+  fireEvent.press(view.getByRole('button', {
+    name: [
+      i18n.getFixedT('ar', 'alerts')('detectionNumber', { number: new Intl.NumberFormat('ar-SA').format(1) }),
+      i18n.getFixedT('ar', 'alerts')('timeUnknown'),
+    ].join('. '),
+  }));
   expect(onOpen).toHaveBeenCalledWith('event-7');
   expect(services.api.getIncident.mock.calls[0][1]).toBe('group-7');
   expect(incident.detectionCount).toBe(93);

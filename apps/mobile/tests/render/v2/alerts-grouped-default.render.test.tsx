@@ -22,7 +22,7 @@ function buildServices() {
       getAlertAggregate: jest.fn(() => result({ bySeverity: [{ severity: 'high', count: 999 }], byCategory: [] })),
       getAlertDetail: jest.fn(() => result({ alert: { id: 'event-99', title: 'Restricted zone presence', severity: 'high', status: 'new', hasPreview: true, hasClip: false }, evidence: {} })),
     },
-    evidenceRuntime: { loadPreview: jest.fn(async ({ alertId }: { alertId: string }) => ({ ok: true, data: { alertId, kind: 'preview', uri: 'file:///private/authorized-preview.jpg', expiresAt: new Date(Date.now() + 60_000).toISOString() } })) },
+    evidenceRuntime: { loadThumbnail: jest.fn(async ({ alertId }: { alertId: string }) => ({ ok: true, data: { alertId, kind: 'preview', uri: 'file:///private/authorized-preview.jpg', expiresAt: new Date(Date.now() + 60_000).toISOString() } })) },
     session: { tenantId: 'tenant-1', principalId: 'actor-1' }, activeWorkspaceId: 'tenant-1',
     names: { camera: new Map([['camera-1', 'Gate camera']]), site: new Map([['site-1', 'HQ'], ['site-2', 'Reception']]), zone: new Map() },
     sites: [{ id: 'site-1', name: 'HQ' }, { id: 'site-2', name: 'Reception' }], onOpenAccount: jest.fn(), onRequestReauth: jest.fn(),
@@ -47,10 +47,10 @@ describe('Alerts follows the grouped web default', () => {
       viewableItems: [{ key: imageEvent.incidentId, item: imageEvent, index: 0, isViewable: true }],
       changed: [],
     }));
-    await waitFor(() => expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledWith({
+    await waitFor(() => expect(services.evidenceRuntime.loadThumbnail).toHaveBeenCalledWith({
       session: services.session, alertId: 'event-77',
-    }));
-    expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledTimes(1);
+    }, undefined, expect.anything()));
+    expect(services.evidenceRuntime.loadThumbnail).toHaveBeenCalledTimes(1);
     await view.findByTestId('alert-thumbnail');
   });
 
@@ -178,7 +178,7 @@ describe('Alerts follows the grouped web default', () => {
     expect(view.getAllByText(range).length).toBeGreaterThan(0);
     expect(view.getByText('93 detections')).toBeTruthy();
     expect(view.getByText('Original text: Gate motion')).toBeTruthy();
-    fireEvent.press(await view.findByRole('button', { name: 'Open detection' }));
+    fireEvent.press(await view.findByRole('button', { name: /^Detection 1\./ }));
     await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-99'));
   });
 
@@ -231,14 +231,39 @@ describe('Alerts follows the grouped web default', () => {
     await waitFor(() => expect(services.api.listIncidents).toHaveBeenLastCalledWith(services.session, expect.objectContaining({ siteId: 'site-2', from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', severity: undefined, page: 1 })));
   });
 
-  it('labels separate source detections and opens each genuine event ID', async () => {
+  it('places the authorized still on the matching detection and opens that exact event', async () => {
     const services = buildServices();
-    services.api.getIncident.mockImplementation(() => result({ ...incident, sourceEvents: [{ id: 'event-99' }, { id: 'event-100' }] }));
+    const first = { id: 'event-99' };
+    const second = {
+      id: 'event-100',
+      title: 'Door held open',
+      ts: Date.UTC(2026, 9, 14, 10, 35),
+      presentation: { cameraId: 'camera-1' },
+      snapshotUrl: '/evidence/other-route-hint',
+    };
+    services.api.getIncident.mockImplementation(() => result({ ...incident, sourceEvents: [first, second] }));
     const { view } = wrap(services);
     fireEvent.press(await view.findByRole('button', { name: /Restricted zone presence/ }));
-    expect(await view.findByRole('button', { name: 'Open detection' })).toBeTruthy();
-    fireEvent.press(await view.findByRole('button', { name: 'Open detection 2' }));
-    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-100'));
+    expect(await view.findByRole('button', { name: /^Detection 1\. Time unknown$/ })).toBeTruthy();
+    const row = await view.findByRole('button', { name: /^Door held open\. Gate camera\./ });
+    expect(row.props.accessibilityLabel).toContain('2026');
+    expect(services.evidenceRuntime.loadThumbnail).not.toHaveBeenCalled();
+    const timeline = view.UNSAFE_getAllByType(FlatList).find(list => list.props.data?.[1]?.id === second.id);
+    expect(timeline).toBeDefined();
+    act(() => timeline?.props.onViewableItemsChanged({
+      viewableItems: [
+        { key: first.id, item: first, index: 0, isViewable: true },
+        { key: second.id, item: second, index: 1, isViewable: true },
+      ],
+      changed: [],
+    }));
+    await view.findByTestId('alert-thumbnail');
+    expect(services.evidenceRuntime.loadThumbnail).toHaveBeenCalledTimes(1);
+    expect(services.evidenceRuntime.loadThumbnail).toHaveBeenCalledWith(
+      { session: services.session, alertId: second.id }, undefined, expect.anything(),
+    );
+    fireEvent.press(row);
+    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, second.id));
   });
 
   it('labels a single detection without implying an evidence guarantee', async () => {
@@ -248,8 +273,7 @@ describe('Alerts follows the grouped web default', () => {
     fireEvent.press(await view.findByRole('button', { name: /Restricted zone presence/ }));
     expect(await view.findByText('1 detection')).toBeTruthy();
     expect(view.queryByText('1 detections')).toBeNull();
-    expect(view.getByText('Open an event to view available evidence')).toBeTruthy();
-    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    fireEvent.press(view.getByRole('button', { name: /^Detection 1\. Time unknown$/ }));
     await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'event-99'));
   });
 
