@@ -204,12 +204,11 @@ function IncidentDetectionRow({ event, index, showPreview, onOpen }: {
   const { locale } = useAppLanguage();
   const { names } = useServices();
   const theme = useTheme();
-  const type = readString(event, 'type');
-  const title = alertRowTitle({
-    ...event,
-    typeKey: readString(event, 'typeKey') ?? type,
-    title: readString(event, 'title') ?? type,
-  }, t) || t('detectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) });
+  const type = readString(event, 'typeKey', 'type');
+  const eventTitle = readString(event, 'title') ?? type;
+  const title = eventTitle || readString(event, 'typeLabel')
+    ? alertRowTitle({ ...event, typeKey: type, title: eventTitle }, t)
+    : t('detectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) });
   const time = formatOccurredAt(ownerTimestamp(event, 'ts', 'occurredAt') ?? readString(event, 'ts', 'occurredAt'), t, locale);
   const camera = resolveDisplayCameraName({
     cameraId: readString(event, 'cameraId') ?? readString(event.presentation, 'cameraId'),
