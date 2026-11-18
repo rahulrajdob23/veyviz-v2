@@ -10,6 +10,12 @@ const deploy={apiVersion:'apps/v1',kind:'Deployment',metadata:{name},spec:{templ
 const cm={apiVersion:'v1',kind:'ConfigMap',metadata:{name:'protected'},data:{key:'value'}},hook={apiVersion:'batch/v1',kind:'Job',metadata:{name:'retained-hook',annotations:{'helm.sh/hook':'post-upgrade'}},spec:{template:{spec:{containers:[{name:'hook',image:'retained@sha256:'+'f'.repeat(64)}]}}}};
 const before=[deploy,cm,cm,hook],after=copy(before);after[0].spec.template.spec.containers.forEach(c=>c.image=repo+'@'+next);
 let count=0;const test=(label,fn)=>{fn();count++;},refuses=(label,fn)=>test(label,()=>assert.throws(fn)),admit=x=>g.admission(x,now);
+const disabledPod={enabled:'false',mode:'no-send',authority:'alerts',migration:'false',key:false,source:false};
+test('Topology and Web can retain the exact disabled push profile',()=>assert.deepEqual(g.verifyMobilePushPod(disabledPod,true),disabledPod));
+refuses('Other rollout modes cannot admit disabled push',()=>g.verifyMobilePushPod(disabledPod,false));
+for(const [key,value] of [['mode','expo'],['authority','mobile-experience'],['migration','true'],['key',true],['source',true]])
+ refuses('Disabled push still rejects drift in '+key,()=>g.verifyMobilePushPod({...disabledPod,[key]:value},true));
+refuses('A scoped rollout must retain its original push profile',()=>g.verifyMobilePushPod({enabled:'true',mode:'no-send',authority:'mobile-experience',migration:'false',key:true,source:false},true,disabledPod));
 test('closed finite admission',()=>admit(a));
 for(const [key,value]of [['kind','me-image-update-v1'],['service','mobile-experience-service'],['baselineRevision',0],['fromDigest',next],['toDigest','not-a-digest'],['imageSourceRevision','not-a-revision'],['qualifiedBuildId','invalid'],['providerEffectsAuthorized',true],['sendAuthorized',true],['expiresAt','2000-01-01T00:00:00Z'],['qualifiedBuildSha256','x']])refuses('admission '+key,()=>admit({...a,[key]:value}));
 test('explicit future release parameters admitted without defaults',()=>admit({...a,baselineRevision:200,fromDigest:'sha256:'+'1'.repeat(64),toDigest:'sha256:'+'2'.repeat(64),imageSourceRevision:'a'.repeat(40),qualifiedBuildId:'12345678-1234-1234-1234-123456789abc'}));
@@ -44,6 +50,16 @@ for(const [label,fn]of [['state',v=>{v.targets.acl.state='Failed';}],['hash',v=>
 for(const kind of ['HorizontalPodAutoscaler','SecretProviderClass'])test(kind+' full spec retained',()=>{const o={kind,metadata:{name:'protected',uid:'same'},spec:{keep:'value'}},n=copy(o);n.spec.keep='changed';assert.notDeepEqual(g.protectedObjects({items:[o]}),g.protectedObjects({items:[n]}));});
 const meImage='retained-me-image',facts={complete:true,helmRevisionBefore:183,helmRevisionAfter:183,owners:{alerts:{runtimeIdentityStable:true,facts:{registry:{count:0}}},'mobile-experience':{runtimeIdentityStable:true,before:{image:meImage,readyPods:[{}]},facts:{flags:{enabled:true,providerMode:'no-send',registrationAuthority:'mobile-experience',migrationEnabled:false},authorityMarker:{found:true,unique:true,state:'target_authoritative',currentAuthority:'mobile-experience',previousAuthority:'alerts',sourceRetained:true,switchEnabled:true,tenantProofPresent:true},registry:{count:1},expoJobs:{total:0,pending:0,due:0,sending:0,staleLease:0}}}}};
 test('Mobile unchanged no-send owner proof',()=>g.ownerFacts(facts,183,meImage));for(const [label,fn]of [['provider',f=>{f.owners['mobile-experience'].facts.flags.providerMode='expo';}],['job',f=>{f.owners['mobile-experience'].facts.expoJobs.pending=1;}],['authority',f=>{f.owners['mobile-experience'].facts.authorityMarker.sourceRetained=false;}],['revision',f=>{f.helmRevisionAfter=184;}],['owner image',f=>{f.owners['mobile-experience'].before.image='other';}]])refuses(label,()=>{const f=copy(facts);fn(f);g.ownerFacts(f,183,meImage);});
+test('Disabled Alerts authority retains read-only owner and registry evidence',()=>{
+ const f=copy(facts),me=f.owners['mobile-experience'].facts;
+ me.flags={enabled:false,providerMode:'no-send',registrationAuthority:'alerts',migrationEnabled:false};
+ me.authorityMarker={found:false,unique:false};
+ me.keyConfigurationMetadata={keyFileConfigured:false};
+ f.owners.alerts.facts.registry.count=2;
+ g.ownerFacts(f,183,meImage,true);
+ assert.throws(()=>g.ownerFacts(f,183,meImage));
+ me.expoJobs.pending=1;assert.throws(()=>g.ownerFacts(f,183,meImage,true));
+});
 const runtime={items:[{...copy(deploy),metadata:{name,uid:'d',generation:1},status:{observedGeneration:1,readyReplicas:1,availableReplicas:1,updatedReplicas:1}},{kind:'ReplicaSet',metadata:{uid:'rs',ownerReferences:[{uid:'d'}]}},{kind:'Pod',metadata:{uid:'p',ownerReferences:[{uid:'rs'}]},spec:copy(deploy.spec.template.spec),status:{conditions:[{type:'Ready',status:'True'}],containerStatuses:deploy.spec.template.spec.containers.map(c=>({name:c.name,ready:true,imageID:c.image}))}}]};
 test('both Reports containers Ready',()=>g.workloads(runtime,[name]));for(const [label,fn]of [['unready deployment',r=>{r.items[0].status.updatedReplicas=0;}],['unready printer',r=>{r.items[2].status.containerStatuses[1].ready=false;}],['wrong printer digest',r=>{r.items[2].status.containerStatuses[1].imageID='wrong';}],['terminating pod',r=>{r.items[2].metadata.deletionTimestamp='now';}]])refuses(label,()=>{const r=copy(runtime);fn(r);g.workloads(r,[name]);});
 const services=g.OPERATOR_SERVICES,operatorBuild=copy(build);operatorBuild.steps=['verify-release-provenance','buildx',...services].map(id=>({id,status:'SUCCESS'}));operatorBuild.results.images=services.map(s=>({name:'asia-south1-docker.pkg.dev/veyviz-staging/veyviz/'+s+':qualified',digest:next}));const operatorRaw=JSON.stringify(operatorBuild);
