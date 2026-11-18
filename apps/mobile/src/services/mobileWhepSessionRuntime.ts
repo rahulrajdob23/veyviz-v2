@@ -173,13 +173,18 @@ export class NativeMobileWhepSessionRuntime {
     this.createSignalingSocket = options.createSignalingSocket ?? defaultSignalingSocketFactory();
   }
 
-  async startGridSession(session: AuthSession, target: GridLiveTarget): Promise<MobileApiResult<WhepSessionState>> {
+  async startGridSession(
+    session: AuthSession,
+    target: GridLiveTarget,
+    isCurrent: () => boolean = () => true,
+  ): Promise<MobileApiResult<WhepSessionState>> {
     if (this.routeOnly || !this.options.acquireCloudDescriptor ||
         !target.cameraId.trim() || !target.agentId.trim() || !target.resourceId.trim()) {
       return validationFailure('Mobile camera identity is invalid.');
     }
     this.requestStartedAt = this.options.requestStartedAt ?? Date.now();
     await this.stopLiveSession();
+    if (!isCurrent()) return unavailable('Mobile live video startup was cancelled.');
     return this.startRoutedSession({ session, cameraId: target.cameraId }, target);
   }
 
@@ -448,12 +453,12 @@ export class NativeMobileWhepSessionRuntime {
 
   stopLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
     if (!this.closing) {
-      this.closing = this.closeLiveSession().finally(() => { this.closing = undefined; });
+      this.closing = this.disposeLiveSession().finally(() => { this.closing = undefined; });
     }
     return this.closing;
   }
 
-  private async closeLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+  private async disposeLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
     this.operationGeneration += 1;
     const demandLease = this.demandLease;
     this.demandLease = undefined;

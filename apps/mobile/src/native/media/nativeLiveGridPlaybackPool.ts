@@ -287,7 +287,7 @@ export class NativeLiveGridPlaybackPool {
       }),
     });
     slot.runtime = runtime;
-    const started = await runtime.startGridSession(session, target);
+    const started = await runtime.startGridSession(session, target, isCurrent);
     if (!started.ok || !isCurrent()) {
       await runtime.dispose();
       if (this.active.get(key) === slot) this.active.delete(key);
