@@ -154,6 +154,7 @@ describe('v2 LiveGridScreen', () => {
       await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
       expect(view.getByText('البث المباشر')).toBeTruthy();
       expect(tileRowsOf(view.UNSAFE_getByType(FlatList))).toHaveLength(0);
+      fireEvent.press(view.getByRole('button', { name: 'البحث عن كاميرات أو مواقع' }));
       expect(view.getByLabelText('البحث عن كاميرات أو مواقع').props.value).toBe('');
       expect(onRetry).not.toHaveBeenCalled();
     } finally {
