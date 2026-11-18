@@ -6,7 +6,7 @@ import type { AppLanguage } from '../i18n/language';
 import { logoMark } from '../design-system/brand';
 import { useTheme } from '../design-system/theme';
 
-export function SplashScreen({ overlay = false, topAction, language }: { overlay?: boolean; topAction?: React.ReactNode; language?: AppLanguage } = {}) {
+export function SplashScreen({ overlay = false, topAction, language }: { overlay?: boolean; topAction?: React.ReactNode; language?: AppLanguage }) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
   const label = t('starting', { lng: language });
