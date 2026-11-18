@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Film } from 'lucide-react';
 import type { RecordingSegment } from '@veyviz/shared';
 import { Button } from '@/components/ui/button';
 import { catalogMedia, type CatalogSegment } from './catalog';
 
-function TimelineStill({ file, arabic }: { file: RecordingSegment; arabic: boolean }) {
+export function TimelineStill({ file, arabic, emptyText }: { file: RecordingSegment; arabic: boolean; emptyText?: string }) {
   const [failed, setFailed] = useState(false);
   const url = catalogMedia(file as CatalogSegment).thumbnail;
   useEffect(() => setFailed(false), [file.id, url]);
@@ -14,7 +15,7 @@ function TimelineStill({ file, arabic }: { file: RecordingSegment; arabic: boole
       // Existing authenticated still only: selecting a file never starts playback.
       // eslint-disable-next-line @next/next/no-img-element
       <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
-    ) : <span className="text-muted-foreground p-2 text-center text-xs">{arabic ? 'الصورة المصغرة غير متاحة' : 'Thumbnail unavailable'}</span>}
+    ) : <span className="text-muted-foreground flex flex-col items-center gap-0.5 p-1 text-center text-[11px]"><Film aria-hidden className="h-4 w-4" />{emptyText ?? (arabic ? 'الصورة المصغرة غير متاحة' : 'Thumbnail unavailable')}</span>}
   </span>;
 }
 

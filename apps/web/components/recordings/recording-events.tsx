@@ -102,7 +102,7 @@ function EventsSession({ segment, window, locale, scope, seekWindow, onSeekUtc, 
         </li>)}</ul>
         </> : null}
         {selected ? <div aria-label={ar ? 'تفاصيل الحدث المحدد' : 'Selected event details'} className="space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-4 text-slate-100">
-          <div className="flex flex-wrap items-center justify-between gap-2"><span className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${severityStyle}`}>{!compact ? (ar ? 'شدة الحدث الأصلية: ' : 'Original event severity: ') : ''}{selected.severity}</span><span className="break-all font-mono text-[11px] text-slate-400">{selected.eventId}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><span className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${severityStyle}`}>{!compact ? (ar ? 'شدة الحدث الأصلية: ' : 'Original event severity: ') : ''}{selected.severity}</span>{!compact ? <span className="break-all font-mono text-[11px] text-slate-400">{selected.eventId}</span> : null}</div>
           <h4 className="text-sm font-bold">{selected.typeLabel || selected.typeKey}</h4>
           <p className="break-words text-xs text-slate-300">{selected.description}</p>
           <dl className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs">

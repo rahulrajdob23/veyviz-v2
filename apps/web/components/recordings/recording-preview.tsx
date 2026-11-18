@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Play, Pause, RefreshCw, Film, Maximize2, Minimize2, Radio, ShieldAlert, Sparkles } from 'lucide-react';
+import { Play, Pause, RefreshCw, Film, Maximize2, Minimize2, Radio, ShieldAlert, Sparkles, ChevronDown } from 'lucide-react';
 import type { RecordingSegment } from '@veyviz/shared';
 import type { CatalogOccurrence } from '@veyviz/contracts/dist/recording-catalog';
 import { Button } from '@/components/ui/button';
@@ -25,9 +25,9 @@ type PreviewContinuation = {
   startRequest?: { id: number; at: number };
   onStarted?: () => void; onStopped?: () => void; onPositionUtc?: (at: number) => void; onEnded?: (at: number | null) => void;
   workspaceLayout?: boolean; autoPlay?: boolean; onAutoPlayConsumed?: () => void;
-  actions?: ReactNode; fullscreenTarget?: RefObject<HTMLDivElement>;
+  actions?: ReactNode; sideContent?: ReactNode; fullscreenTarget?: RefObject<HTMLDivElement>;
   playerTitle?: string; onOpenLive?: () => void; playbackNotice?: ReactNode; timeline?: ReactNode; siteName?: string;
-  activeEventId?: string; onVerifiedEvents?: (events: CatalogOccurrence[]) => void;
+  activeEvent?: { id: string }; onVerifiedEvents?: (events: CatalogOccurrence[]) => void;
 };
 
 export function RecordingPreview({ segment, canPlayback, canReadEvents = false, locale, ...continuation }: {
@@ -42,7 +42,7 @@ export function RecordingPreview({ segment, canPlayback, canReadEvents = false, 
   return <PreviewSession key={JSON.stringify([segment.id, catalog?.sourceOwner, catalog?.sourceId, segment.cameraId, segment.start, segment.end, segment.hasMedia, segment.vaultKey, canPlayback])} segment={segment} canPlayback={canPlayback} canReadEvents={canReadEvents} locale={locale} text={text} {...continuation} />;
 }
 
-function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, startRequest, onStarted, onStopped, onPositionUtc, onEnded, workspaceLayout = false, autoPlay = false, onAutoPlayConsumed, actions, fullscreenTarget, playerTitle, onOpenLive, playbackNotice, timeline, siteName, activeEventId, onVerifiedEvents }: {
+function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, startRequest, onStarted, onStopped, onPositionUtc, onEnded, workspaceLayout = false, autoPlay = false, onAutoPlayConsumed, actions, sideContent, fullscreenTarget, playerTitle, onOpenLive, playbackNotice, timeline, siteName, activeEvent, onVerifiedEvents }: {
   segment: RecordingSegment;
   canPlayback: boolean;
   canReadEvents: boolean;
@@ -51,6 +51,7 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
 } & PreviewContinuation) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const alertDetailsRef = useRef<HTMLDetailsElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const knownCapture = !(segment as CatalogSegment).catalog || Boolean((segment as CatalogSegment).catalog?.capture);
   const targetSeconds = startRequest && knownCapture && startRequest.at >= Date.parse(segment.start) && startRequest.at < Date.parse(segment.end)
@@ -79,6 +80,7 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
   const clip = media.clip;
   const markers = canReadEvents ? (segment.alertMarkers ?? []).filter(marker => Number.isFinite(Date.parse(marker.at))) : [];
 
+  useEffect(() => { if (activeEvent && alertDetailsRef.current) alertDetailsRef.current.open = true; }, [activeEvent]);
   useEffect(() => { if (autoPlay) onAutoPlayConsumed?.(); }, [autoPlay, onAutoPlayConsumed]);
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement === (fullscreenTarget?.current ?? canvasRef.current));
@@ -180,10 +182,22 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
       else void target?.requestFullscreen?.().catch(() => undefined);
     }}>{fullscreen ? <Minimize2 aria-hidden className="h-3.5 w-3.5" /> : <Maximize2 aria-hidden className="h-3.5 w-3.5" />}{fullscreen ? (ar ? 'إنهاء ملء الشاشة' : 'Exit Full Screen') : (ar ? 'ملء الشاشة' : 'Full Screen')}</Button>
   );
+  const detailsHeading = <><ShieldAlert aria-hidden className="h-4 w-4" />{ar ? 'تفاصيل التنبيه' : 'Alert Details'}</>;
+  const detailsContent = <>
+    {markers.length ? <div className="space-y-2"><ul className="space-y-1">{markers.map(marker => {
+      const seconds = (Date.parse(marker.at) - Date.parse(segment.start)) / 1000;
+      return <li key={marker.id} className="flex flex-wrap items-center gap-2 text-sm"><span>{marker.type}</span><time dateTime={marker.at}>{new Date(marker.at).toLocaleString(locale)}</time>{started && ready && seconds >= 0 && seconds <= duration ? <Button variant="ghost" size="sm" onClick={() => seek(seconds)} aria-label={`${text.position}: ${marker.type}`}>{Math.floor(seconds)} s</Button> : null}</li>;
+    })}</ul></div> : null}
+    {catalog && canReadEvents ? <RecordingEvents segment={segment} locale={locale} initialOpen
+      compact={workspaceLayout} siteName={siteName} activeEventId={activeEvent?.id} onVerifiedEvents={onVerifiedEvents}
+      seekWindow={started && ready && catalog.capture && duration > 0 ? { from: catalog.capture.from, to: Math.min(catalog.capture.to, catalog.capture.from + duration * 1000) } : undefined}
+      onSeekUtc={started && ready && catalog.capture ? at => seek((at - catalog.capture!.from) / 1000) : undefined} /> : null}
+    {!canReadEvents ? <p className="text-muted-foreground text-xs">{locale === 'ar' ? 'الأحداث غير متاحة لهذا الحساب.' : 'Events are unavailable for this account.'}</p> : null}
+  </>;
 
   return (
     <div className={workspaceLayout ? 'contents' : 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)]'} dir={ar ? 'rtl' : 'ltr'}>
-      <div className={workspaceLayout ? 'min-w-0 xl:col-start-2 xl:row-start-1' : 'min-w-0 space-y-3'}>
+      <div className={workspaceLayout ? 'min-w-0' : 'min-w-0 space-y-3'}>
       {workspaceLayout ? <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-4 py-2.5 text-xs">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {kind === 'continuous' || kind === 'event_clip' ? <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase text-white ${kind === 'continuous' ? 'bg-blue-600' : 'bg-rose-600'}`}>{kind === 'continuous' ? (ar ? 'تسجيل مستمر' : 'Continuous Recording') : (ar ? 'مقطع حدث' : 'AI Event Clip')}</span> : null}
@@ -277,17 +291,17 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
       ) : null}
       {timeline ? <div className="min-w-0 bg-slate-900">{timeline}</div> : null}
       </div>
-      <aside aria-label={text.events} className={workspaceLayout ? 'min-w-0 space-y-3 border-t border-slate-800 bg-slate-900/60 p-3 md:border-s md:border-t-0 xl:col-start-3 xl:row-start-1' : 'border-border bg-card min-w-0 space-y-4 rounded-xl border p-4'}>
-      <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-400"><ShieldAlert aria-hidden className="h-4 w-4" />{ar ? 'تفاصيل التنبيه' : 'Alert Details'}</h3>
-      {markers.length ? <div className="space-y-2"><ul className="space-y-1">{markers.map(marker => {
-        const seconds = (Date.parse(marker.at) - Date.parse(segment.start)) / 1000;
-        return <li key={marker.id} className="flex flex-wrap items-center gap-2 text-sm"><span>{marker.type}</span><time dateTime={marker.at}>{new Date(marker.at).toLocaleString(locale)}</time>{started && ready && seconds >= 0 && seconds <= duration ? <Button variant="ghost" size="sm" onClick={() => seek(seconds)} aria-label={`${text.position}: ${marker.type}`}>{Math.floor(seconds)} s</Button> : null}</li>;
-      })}</ul></div> : null}
-      {catalog && canReadEvents ? <RecordingEvents segment={segment} locale={locale} initialOpen
-        compact={workspaceLayout} siteName={siteName} activeEventId={activeEventId} onVerifiedEvents={onVerifiedEvents}
-        seekWindow={started && ready && catalog.capture && duration > 0 ? { from: catalog.capture.from, to: Math.min(catalog.capture.to, catalog.capture.from + duration * 1000) } : undefined}
-        onSeekUtc={started && ready && catalog.capture ? at => seek((at - catalog.capture!.from) / 1000) : undefined} /> : null}
-      {!canReadEvents ? <p className="text-muted-foreground text-xs">{locale === 'ar' ? 'الأحداث غير متاحة لهذا الحساب.' : 'Events are unavailable for this account.'}</p> : null}
+      <aside aria-label={text.events} className={workspaceLayout ? 'min-w-0 space-y-3 border-t border-slate-800 bg-slate-900/60 p-3 md:border-s md:border-t-0' : 'border-border bg-card min-w-0 space-y-4 rounded-xl border p-4'}>
+      {sideContent}
+      {workspaceLayout ? <details ref={alertDetailsRef} className="group border-y border-slate-800">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded px-1 py-2 text-xs font-bold text-blue-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400 sm:min-h-0 [&::-webkit-details-marker]:hidden">
+          {detailsHeading}<ChevronDown aria-hidden className="ms-auto h-4 w-4 shrink-0 group-open:rotate-180" />
+        </summary>
+        <div className="space-y-2 pb-2">{detailsContent}</div>
+      </details> : <>
+        <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-400">{detailsHeading}</h3>
+        {detailsContent}
+      </>}
       {actions}
       </aside>
     </div>

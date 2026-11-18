@@ -71,6 +71,19 @@ jest.mock('@/components/ui/select', () => {
     SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => R.createElement('option', { value }, children),
   };
 });
+jest.mock('@/components/ui/sheet', () => {
+  const R = require('react') as typeof React;
+  const Open = R.createContext<{ isOpen: boolean; open: () => void }>({ isOpen: false, open: () => undefined });
+  return {
+    Sheet: ({ open, onOpenChange, children }: { open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode }) =>
+      R.createElement(Open.Provider, { value: { isOpen: open, open: () => onOpenChange(true) } }, children),
+    SheetTrigger: ({ children }: { children: React.ReactElement<{ onClick?: () => void }> }) =>
+      R.cloneElement(children, { onClick: R.useContext(Open).open }),
+    SheetContent: ({ children }: { children: React.ReactNode }) =>
+      R.useContext(Open).isOpen ? R.createElement('section', { role: 'dialog' }, children) : null,
+    SheetTitle: 'h2',
+  };
+});
 jest.mock('@/components/ui/drawer', () => {
   const R = require('react') as typeof React;
   const box = ({ children }: { children: React.ReactNode }) => R.createElement('div', null, children);
@@ -82,6 +95,15 @@ describe('Recordings filter and detail navigation', () => {
   let root: ReturnType<typeof createRoot>;
   let originalFetch: typeof fetch;
   const render = async () => { await act(async () => { root.render(React.createElement(RecordingsPage)); }); };
+  const selectPlayerCamera = async (value: string) => {
+    const filter = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.startsWith('عوامل التصفية'))!;
+    await act(async () => filter.click());
+    const panel = container.querySelector('[role="dialog"]')!;
+    const camera = Array.from(panel.querySelectorAll('select')).find(select => [...select.options].some(option => option.value === value))!;
+    await act(async () => { camera.value = value; camera.dispatchEvent(new Event('change', { bubbles: true })); });
+    const apply = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'تطبيق عوامل التصفية')!;
+    await act(async () => apply.click());
+  };
   const navigate = (href: string) => {
     const url = new URL(href, window.location.origin);
     mockSearch = url.search.slice(1);
@@ -110,6 +132,33 @@ describe('Recordings filter and detail navigation', () => {
   });
   afterEach(async () => { await act(async () => { root.unmount(); }); container.remove(); globalThis.fetch = originalFetch; jest.restoreAllMocks(); });
 
+
+  it('batches hierarchy, recording type and date in one committed filter update', async () => {
+    navigate('/ar/recordings?siteId=site-a'); await render();
+    const filter = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.startsWith('عوامل التصفية'))!;
+    await act(async () => filter.click());
+    const panel = container.querySelector('[role="dialog"]')!;
+    const choose = async (value: string) => {
+      const select = Array.from(panel.querySelectorAll('select')).find(element => Array.from(element.options).some(option => option.value === value))!;
+      await act(async () => { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); });
+    };
+    mockRouter.replace.mockClear();
+    await choose('agent-2');
+    await choose('zone-2');
+    await choose('registry-2');
+    await choose('event_clip');
+    await choose('today');
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    const apply = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'تطبيق عوامل التصفية')!;
+    await act(async () => apply.click());
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(readRecordingDeepLink(new URLSearchParams(mockSearch))).toMatchObject({
+      siteId: 'site-a', floorId: 'agent-2', zoneId: 'zone-2', cameraId: 'registry-2', kind: 'event_clip',
+      from: expect.any(Number), to: expect.any(Number),
+    });
+  });
+
   it('searches loaded recording labels and camera names without inventing matches', async () => {
     navigate('/ar/recordings?siteId=site-a&label=Camera01'); await render();
     expect(container.querySelector('button[aria-label^="فتح المشغل:"]')).not.toBeNull();
@@ -127,8 +176,8 @@ describe('Recordings filter and detail navigation', () => {
     await act(async () => play.click());
     const video = container.querySelector('video')!;
     expect(video.getAttribute('src')).toBe('/web-api/media/recordings/recording-1/clip');
-    const camera = Array.from(container.querySelectorAll('select')).find(select => Array.from(select.options).some(option => option.value === 'registry-2'))!;
-    await act(async () => { camera.value = 'registry-2'; camera.dispatchEvent(new Event('change', { bubbles: true })); }); await render();
+
+    await selectPlayerCamera('registry-2'); await render();
     expect(new URLSearchParams(mockSearch).has('recordingId')).toBe(false);
     expect(container.querySelector('video')).toBeNull();
     expect(video.getAttribute('src')).toBeNull();
@@ -311,8 +360,8 @@ describe('Recordings filter and detail navigation', () => {
     mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'registry-2' ? [catalogSegment(other)] : [catalogSegment(mockItem())], loading: false, error: null, refetch: jest.fn() }));
     globalThis.fetch = jest.fn(async url => ({ ok: true, json: async () => ({ item: String(url).endsWith('/recording-2?includeFidelity=1') ? other : mockItem() }) } as Response));
     navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
-    const camera = [...container.querySelectorAll('select')].find(select => [...select.options].some(option => option.value === 'registry-2'))!;
-    await act(async () => { camera.value = 'registry-2'; camera.dispatchEvent(new Event('change', { bubbles: true })); }); await render(); await render();
+
+    await selectPlayerCamera('registry-2'); await render(); await render();
     expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-2');
     expect(container.querySelector('video')).toBeNull();
   });
@@ -322,8 +371,8 @@ describe('Recordings filter and detail navigation', () => {
     const other = catalogItem({ id: 'recording-2', sourceId: 'recording-2', cameraId: 'registry-2', siteId: 'site-a', floorId: 'agent-2', zoneId: 'zone-2', capture: { from: 500, to: 1500 }, sortAt: 500 });
     mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'registry-2' ? (loadingCamera ? [] : [catalogSegment(other)]) : [catalogSegment(mockItem())], loading: filters.cameraId === 'registry-2' && loadingCamera, error: null, refetch: jest.fn() }));
     navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
-    const camera = [...container.querySelectorAll('select')].find(select => [...select.options].some(option => option.value === 'registry-2'))!;
-    await act(async () => { camera.value = 'registry-2'; camera.dispatchEvent(new Event('change', { bubbles: true })); }); await render();
+
+    await selectPlayerCamera('registry-2'); await render();
     await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'دليل التسجيلات')!.click());
     loadingCamera = false; await render();
     expect(new URLSearchParams(mockSearch).has('recordingId')).toBe(false);
@@ -336,8 +385,8 @@ describe('Recordings filter and detail navigation', () => {
     mockUseRecordings.mockImplementation((filters: { cameraId?: string }) => ({ segments: filters.cameraId === 'registry-2' ? (loadingCamera ? [] : [catalogSegment(other)]) : [catalogSegment(mockItem())], loading: filters.cameraId === 'registry-2' && loadingCamera, error: null, refetch: jest.fn() }));
     const origin = '/ar/recordings?siteId=site-a&recordingId=recording-1';
     navigate(origin); await render();
-    const camera = [...container.querySelectorAll('select')].find(select => [...select.options].some(option => option.value === 'registry-2'))!;
-    await act(async () => { camera.value = 'registry-2'; camera.dispatchEvent(new Event('change', { bubbles: true })); }); await render();
+
+    await selectPlayerCamera('registry-2'); await render();
     const destination = `/ar/recordings?${mockSearch}`;
     navigate(origin); await render();
     loadingCamera = false; navigate(destination); await render();

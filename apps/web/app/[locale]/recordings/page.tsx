@@ -2,8 +2,8 @@
 
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Layers, Loader2, MapPin, Play, Radio, Search, Trash2, Video } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Camera, Loader2, Play, Radio, Search, Trash2, Video } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
@@ -13,7 +13,7 @@ import {
   useZonesRegistry,
   useAgents,
 } from '@/hooks/use-mock-data';
-import { TimeRangePicker, type TimeRangeValue } from '@/components/atoms/time-range-picker';
+import type { TimeRangeValue } from '@/components/atoms/time-range-picker';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import {
@@ -49,6 +49,7 @@ import { buildRecordingDetailQueryString, buildRecordingPageQueryString, readRec
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { RecordingFilterPanel, type DraftRecordingFilters } from '@/components/recordings/recording-filter-panel';
 import { RecordingBrowser } from '@/components/recordings/recording-browser';
 import { RecordingFilePlayback, type RecordingFileFilters } from '@/components/recordings/recording-file-playback';
 import { RecordingTimeline } from '@/components/recordings/recording-timeline';
@@ -540,7 +541,9 @@ export default function RecordingsPage() {
   const scopedSegments = useMemo(() => segments.flatMap(segment => {
     const camera = (cameraLookup.get(segment.cameraId) ?? cameraLookup.get(normalizeId(segment.cameraId)))?.camera;
     const segmentSite = 'siteId' in segment && typeof segment.siteId === 'string' ? normalizeId(segment.siteId) : '';
-    if (!camera || (segmentSite && segmentSite !== camera.siteId)) return [];
+    if (!camera || (segmentSite && segmentSite !== camera.siteId)
+      || (segment.floorId && camera.floorId && normalizeId(segment.floorId) !== camera.floorId)
+      || (segment.zoneId && camera.zoneId && normalizeId(segment.zoneId) !== camera.zoneId)) return [];
     return [{ ...segment, cameraId: camera.segmentCameraId }];
   }), [segments, cameraLookup]);
   const timelineItems = useTimelineData(filterCameras, scopedSegments, recordingFilters.filters);
@@ -572,13 +575,6 @@ export default function RecordingsPage() {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [filterCameras, recordingFilters.filters.site, locale],
   );
-
-  const zoneOptionsForFloor = useMemo(() => {
-    if (recordingFilters.filters.floorId === 'all') {
-      return zoneOptions;
-    }
-    return zoneOptions.filter((zone) => zone.floorId === recordingFilters.filters.floorId);
-  }, [recordingFilters.filters.floorId, zoneOptions]);
 
   const [activeSelection, setActiveSelection] = useState<{ segment: RecordingSegment; scope: string; site: string } | null>(null);
   const continuedFile = useRef<{ scope: string; site: string; owner: string; id: string } | null>(null);
@@ -744,10 +740,53 @@ export default function RecordingsPage() {
     );
   }
 
-  const selectedRange = recordingFilters.filters.range;
-  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-  const todaySelected = selectedRange.from?.getTime() === todayStart.getTime()
-    && selectedRange.to?.toDateString() === todayStart.toDateString();
+  const currentFilters = recordingFilters.filters;
+  const selectedRange = currentFilters.range;
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const datePreset = !selectedRange.from && !selectedRange.to ? 'all'
+    : selectedRange.from?.getTime() === todayStart.getTime() && selectedRange.to?.toDateString() === todayStart.toDateString() ? 'today' : 'custom';
+  const ar = locale === 'ar';
+  const activeFilterCount = Number(currentFilters.kind !== 'all') + Number(currentFilters.cameraKey !== 'all')
+    + Number(currentFilters.floorId !== 'all' && currentFilters.cameraKey === 'all')
+    + Number(currentFilters.zoneId !== 'all' && currentFilters.cameraKey === 'all')
+    + Number(datePreset !== 'all') + Number(Boolean(currentFilters.label));
+
+  const applyFilters = (draft: DraftRecordingFilters) => {
+    const changedCamera = draft.cameraKey !== currentFilters.cameraKey;
+    const sameRange = draft.range.from?.getTime() === selectedRange.from?.getTime()
+      && draft.range.to?.getTime() === selectedRange.to?.getTime();
+    if (!changedCamera && draft.floorId === currentFilters.floorId && draft.zoneId === currentFilters.zoneId
+      && draft.kind === currentFilters.kind && draft.label === currentFilters.label && sameRange) return;
+
+    const camera = changedCamera ? filterCameras.find(item => item.id === draft.cameraKey) : undefined;
+    if (showPlayer && authScope && camera) {
+      const expected = buildRecordingPageQueryString({
+        ...readRecordingDeepLink(new URLSearchParams(query)), recordingId: undefined, siteId,
+        cameraId: camera.segmentCameraId, floorId: camera.floorId ?? 'all', zoneId: camera.zoneId ?? 'all',
+        label: draft.label, kind: draft.kind, from: draft.range.from?.getTime(), to: draft.range.to?.getTime(),
+      }, query);
+      pendingCamera.current = { scope: authScope, site: siteId, cameraId: camera.segmentCameraId, fromQuery: query, expectedQuery: new URLSearchParams(expected).toString(), arrived: false };
+    } else {
+      pendingCamera.current = null;
+      if (showPlayer) waitingForPlayerSource.current = true;
+    }
+
+    const { cameraKey, floorId, zoneId, kind, label, range } = draft;
+    recordingFilters.updateFilters({
+      floorId, zoneId, kind, label, range,
+      ...(changedCamera ? { cameraKey } : {}),
+    });
+  };
+  const dateLabel = datePreset === 'all' ? (ar ? 'كل التواريخ' : 'All dates')
+    : datePreset === 'today' ? (ar ? 'اليوم' : 'Today')
+    : `${selectedRange.from?.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) ?? '…'} – ${selectedRange.to?.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) ?? '…'}`;
+  const filterAction = <RecordingFilterPanel key={JSON.stringify([authScope, siteId])} locale={locale} current={currentFilters}
+    activeCount={activeFilterCount} includeDateShortcut={!showPlayer} dateLabel={dateLabel} datePreset={datePreset}
+    cameras={filterCameras.filter(camera => siteId === 'all' || camera.siteId === normalizeId(siteId))}
+    floorOptions={floorOptions} zoneOptions={zoneOptions} onApply={applyFilters}
+    floorLabel={t('filters.floor')} zoneLabel={t('filters.zone')} cameraLabel={t('filters.camera')}
+    allFloors={t('filters.allFloors')} allZones={t('filters.allZones')} allCameras={t('filters.allCameras')} />;
 
   return (
     <MenuRouteGate menuId="recordings">
@@ -775,131 +814,32 @@ export default function RecordingsPage() {
               </div>
             </div>
 
-            <div>
-              <div className="flex w-full flex-col gap-2 text-sm">
-                <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:max-w-[960px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
-                  <div className="min-w-0">
-                    <Label className="sr-only">
-                      {t('filters.floor')}
-                    </Label>
-                    <Select
-                      value={recordingFilters.filters.floorId}
-                      onValueChange={(value) =>
-                        recordingFilters.updateFilters({
-                          floorId: value,
-                          zoneId: 'all',
-                          cameraId: 'all',
-                          cameraKey: 'all',
-                        })
-                      }
-                      disabled={floorOptions.length === 0}
-                    >
-                      <SelectTrigger id="recordings-floor" className="h-8 gap-2 text-xs border-slate-700 bg-slate-900 text-slate-100">
-                        <Layers aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-emerald-400" /><div className="min-w-0 flex-1 truncate"><SelectValue placeholder={t('filters.floor')} /></div>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t('filters.allFloors')} ({floorOptions.length})</SelectItem>
-                        {floorOptions.map(([floorId, floorName]) => (
-                          <SelectItem key={floorId} value={floorId}>
-                            {floorName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="min-w-0">
-                    <Label className="sr-only">
-                      {t('filters.zone')}
-                    </Label>
-                    <Select
-                      value={recordingFilters.filters.zoneId}
-                      onValueChange={(value) => recordingFilters.updateFilters({ zoneId: value, cameraId: 'all', cameraKey: 'all' })}
-                      disabled={zoneOptionsForFloor.length === 0}
-                    >
-                      <SelectTrigger id="recordings-zone" className="h-8 gap-2 text-xs border-slate-700 bg-slate-900 text-slate-100">
-                        <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-amber-400" /><div className="min-w-0 flex-1 truncate"><SelectValue placeholder={t('filters.zone')} /></div>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t('filters.allZones')} ({zoneOptionsForFloor.length})</SelectItem>
-                        {zoneOptionsForFloor.map((zone) => (
-                          <SelectItem key={zone.id} value={zone.id}>
-                            {zone.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="col-span-2 min-w-0 sm:col-span-1">
-                    <Label className="sr-only">
-                      {t('filters.camera')}
-                    </Label>
-                    <Select
-                      value={recordingFilters.filters.cameraKey}
-                      onValueChange={(value) => {
-                        const camera = filterCameras.find(item => item.id === value);
-                        const expected = camera ? buildRecordingPageQueryString({
-                          ...readRecordingDeepLink(new URLSearchParams(query)), recordingId: undefined, siteId,
-                          cameraId: camera.segmentCameraId, floorId: camera.floorId ?? 'all', zoneId: camera.zoneId ?? 'all',
-                        }, query) : '';
-                        pendingCamera.current = activeSegment && authScope && camera && value !== recordingFilters.filters.cameraKey
-                          ? { scope: authScope, site: siteId, cameraId: camera.segmentCameraId, fromQuery: query, expectedQuery: new URLSearchParams(expected).toString(), arrived: false } : null;
-                        recordingFilters.updateFilters({ cameraKey: value });
-                      }}
-                    >
-                      <SelectTrigger id="recordings-camera" className="h-8 gap-2 text-xs border-slate-700 bg-slate-900 text-slate-100">
-                        <Camera aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-blue-400" /><div className="min-w-0 flex-1 truncate"><SelectValue placeholder={t('filters.camera')} /></div>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{locale === 'ar' ? t('filters.allCameras') : 'All Cameras in Scope'} ({recordingFilters.filteredCameras.length})</SelectItem>
-                        {recordingFilters.filteredCameras.map((camera) => (
-                          <SelectItem key={camera.id} value={camera.id}>
-                            {camera.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="relative flex flex-wrap items-start gap-2">
-                  <div role="group" aria-label={locale === 'ar' ? 'نوع التسجيل' : 'Recording kind'} className="flex min-w-0 flex-wrap gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
-                    {(['all', 'continuous', 'event_clip', ...(recordingFilters.filters.kind === 'unknown' ? ['unknown' as const] : [])] as const).map(kind => <Button key={kind} type="button" size="sm" variant={recordingFilters.filters.kind === kind ? 'default' : 'ghost'} aria-pressed={recordingFilters.filters.kind === kind} onClick={() => recordingFilters.updateFilters({ kind })}>{kind === 'all' ? (locale === 'ar' ? 'كل الأنواع' : 'All Types') : kind === 'continuous' ? (locale === 'ar' ? 'مستمر' : 'Continuous') : kind === 'unknown' ? (locale === 'ar' ? 'نوع غير معروف' : 'Unknown') : (locale === 'ar' ? 'مقاطع الأحداث' : 'AI Clips')}</Button>)}
-                  </div>
-                  <div className="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
-                    <Button type="button" size="sm" variant={!selectedRange.from && !selectedRange.to ? 'default' : 'ghost'} aria-pressed={!selectedRange.from && !selectedRange.to} onClick={() => recordingFilters.updateFilters({ range: { from: null, to: null } })}>{locale === 'ar' ? 'كل التواريخ' : 'All Dates'}</Button>
-                    <Button type="button" size="sm" variant={todaySelected ? 'default' : 'ghost'} aria-pressed={todaySelected} onClick={() => { const from = new Date(); from.setHours(0, 0, 0, 0); recordingFilters.updateFilters({ range: { from, to: new Date() } }); }}>{locale === 'ar' ? 'اليوم' : 'Today'}</Button>
-                    <details><summary className={`flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md px-2.5 text-xs hover:text-white sm:min-h-6 ${!todaySelected && (selectedRange.from || selectedRange.to) ? 'bg-primary text-primary-foreground' : 'text-slate-400'}`} aria-describedby={!todaySelected && (selectedRange.from || selectedRange.to) ? 'recordings-custom-range' : undefined}>{locale === 'ar' ? 'نطاق مخصص' : 'Custom Range'}</summary><div className="absolute start-0 top-full z-20 mt-2 w-full max-w-xl rounded-lg border border-slate-700 bg-slate-950 p-3 shadow-xl"><TimeRangePicker value={recordingFilters.filters.range} onChange={(range) => recordingFilters.updateFilters({ range })} variant="compact" /></div></details>
-                  </div>
-                  <div className="relative w-full sm:w-52">
-                    <Label className="sr-only">
-                      {t('filters.labelContains')}
-                    </Label>
-                    <Search aria-hidden="true" className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                    <Input
-                      id="recordings-label"
-                      aria-label={locale === 'ar' ? 'البحث في هذه الصفحة' : 'Search this page'}
-                      value={recordingFilters.filters.label}
-                      placeholder={locale === 'ar' ? 'البحث في هذه الصفحة' : 'Search this page'}
-                      className="h-7 border-slate-700 bg-slate-900 ps-8 text-xs text-slate-100"
-                      onChange={(event) =>
-                        recordingFilters.updateFilters({ label: event.target.value })
-                      }
-                    />
-                  </div>
-                  {!todaySelected && (selectedRange.from || selectedRange.to) ? <span id="recordings-custom-range" className="self-center break-words px-0.5 text-xs text-slate-400">{selectedRange.from?.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) ?? '…'} – {selectedRange.to?.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) ?? '…'}</span> : null}
-                  {recordingFilters.filters.floorId !== 'all' || recordingFilters.filters.zoneId !== 'all' || recordingFilters.filters.cameraKey !== 'all' ? <div className="flex items-end">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => recordingFilters.updateFilters({ floorId: 'all', zoneId: 'all', cameraId: 'all', cameraKey: 'all' })}
-                      className="h-7 w-full px-2.5 text-xs text-blue-300 sm:w-auto"
-                    >
-                      {locale === 'ar' ? 'إزالة عوامل التصفية' : 'Clear Filter'}
-                    </Button>
-                  </div> : null}
-                </div>
+            {!showPlayer ? <div className="flex min-w-0 items-center gap-2">
+              <div className="hidden min-w-0 sm:block sm:w-48">
+                <Select value={currentFilters.cameraKey} onValueChange={cameraKey => {
+                  const camera = recordingFilters.filteredCameras.find(item => item.id === cameraKey);
+                  applyFilters(camera ? { ...currentFilters, cameraKey, floorId: camera.floorId ?? 'all', zoneId: camera.zoneId ?? 'all' }
+                    : { ...currentFilters, cameraKey });
+                }}>
+                  <SelectTrigger id="recordings-camera" aria-label={t('filters.camera')} className="h-8 gap-2 border-slate-700 bg-slate-900 text-xs">
+                    <Camera aria-hidden className="h-3.5 w-3.5 shrink-0 text-blue-400" />
+                    <div className="min-w-0 flex-1 truncate"><SelectValue /></div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('filters.allCameras')}</SelectItem>
+                    {recordingFilters.filteredCameras.map(camera => <SelectItem key={camera.id} value={camera.id}>{camera.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
-            </div>
+              {filterAction}
+              <div className="relative min-w-0 flex-1 sm:max-w-52">
+                <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Input id="recordings-label" aria-label={ar ? 'البحث في هذه الصفحة' : 'Search this page'}
+                  value={currentFilters.label} placeholder={ar ? 'البحث في هذه الصفحة' : 'Search this page'}
+                  className="h-8 border-slate-700 bg-slate-900 ps-8 text-xs text-slate-100"
+                  onChange={event => recordingFilters.updateFilters({ label: event.target.value })} />
+              </div>
+            </div> : null}
           </div>
         </header>
 
@@ -979,6 +919,7 @@ export default function RecordingsPage() {
                 ? t('states.loading')
                 : locale === 'ar' ? 'اختر تسجيلاً من الدليل.' : 'Choose a recording from the directory.'}
             </p>
+            {filterAction}
             <Button type="button" size="sm" variant="outline" onClick={closeRecording}>
               {locale === 'ar' ? 'العودة إلى دليل التسجيلات' : 'Back to Recordings Directory'}
             </Button>
@@ -988,6 +929,7 @@ export default function RecordingsPage() {
         <RecordingDrawer
           segment={displayedSegment}
           resultCount={visibleRecordings.length}
+          filterAction={filterAction}
           siteName={playerSiteName}
           autoPlay={Boolean(activeSegment && pendingPlay.current && pendingPlay.current.scope === authScope && pendingPlay.current.site === siteId && pendingPlay.current.owner === catalogSource(activeSegment).owner && pendingPlay.current.id === catalogSource(activeSegment).id)}
           onAutoPlayConsumed={() => { pendingPlay.current = null; }}
@@ -1031,6 +973,7 @@ export default function RecordingsPage() {
 function RecordingDrawer({
   segment,
   resultCount,
+  filterAction,
   siteName,
   relatedSegments,
   onSelectSegment,
@@ -1057,9 +1000,10 @@ function RecordingDrawer({
 }: {
   segment: RecordingSegment | null;
   resultCount: number;
+  filterAction: ReactNode;
   siteName?: string;
   relatedSegments: RecordingSegment[];
-  onSelectSegment: (segment: RecordingSegment) => void;
+  onSelectSegment: (segment: RecordingSegment, intent?: 'play') => void;
   onTransitionSegment: (segment: RecordingSegment) => boolean;
   fileFilters: RecordingFileFilters;
   canDelete: boolean;
@@ -1191,7 +1135,7 @@ function RecordingDrawer({
               key={JSON.stringify([authScope, segment.cameraId, canPlayback])}
               segment={segment} loadedSegments={relatedSegments} canPlayback={canPlayback} canReadEvents={canReadEvents}
               locale={locale} filters={fileFilters} autoPlay={autoPlay} onAutoPlayConsumed={onAutoPlayConsumed}
-              onSelect={onSelectSegment} onTransition={onTransitionSegment} onBack={onClose} suspended={liveActive}
+              onSelect={onSelectSegment} onTransition={onTransitionSegment} onBack={onClose} filterAction={filterAction} suspended={liveActive}
               resultCount={resultCount} siteName={siteName} playerTitle={segment.label ?? t('defaultClipName')}
               onOpenLive={liveCamera && !liveActive ? onOpenLive : undefined}
               actions={<RecordingExport segment={segment} canExport={canExport} locale={locale} compact />}
@@ -1240,7 +1184,7 @@ function RecordingDrawer({
                 <Button variant={playbackSource === 'clip' ? 'ghost' : 'secondary'} type="button" onClick={() => setPlaybackSource(playbackSource === 'clip' ? 'historical' : 'clip')}>
                   {playbackSource === 'clip' ? (locale === 'ar' ? 'عرض سجل الكاميرا' : 'View camera history') : (locale === 'ar' ? 'العودة إلى التسجيل' : 'Back to recording')}
                 </Button>
-                {playbackSource === 'historical' ? <Button variant="ghost" type="button" onClick={onClose}>{locale === 'ar' ? 'دليل التسجيلات' : 'Recordings directory'}</Button> : null}
+                {playbackSource === 'historical' ? <><Button variant="ghost" type="button" onClick={onClose}>{locale === 'ar' ? 'دليل التسجيلات' : 'Recordings directory'}</Button>{filterAction}</> : null}
               </div>
               {playbackSource === 'historical' ? (!liveActive ? <HistoricalRecordingPlayer cameraResourceId={segment.cameraId}
                   from={coverageFrom ?? (segment as CatalogSegment).catalog?.capture?.from ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.start))}

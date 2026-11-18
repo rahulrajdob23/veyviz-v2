@@ -92,6 +92,76 @@ it('shows only the selected camera files in the studio sidebar and selects witho
   expect(host.querySelector('video')).toBeNull(); expect(transport).not.toHaveBeenCalled();
 });
 
+it('browses saved clips newest first using event time, real stills and playable no-preview fallbacks', async () => {
+  const savedClip = (id: string, occurredAt: number, thumbnail: boolean, playback = true, cameraId = 'camera-1') => catalogSegment(catalogItem({
+    id: `alerts:${id}`, sourceId: id, sourceOwner: 'alerts', kind: 'event_clip', cameraId, cameraName: 'Safety demo',
+    sortAt: 0, capture: null, media: { owner: 'alerts', sourceId: id, thumbnail, playback },
+    occurrence: { eventId: id, incidentId: null, cameraId, occurredAt, typeKey: 'safety-check', typeLabel: 'Safety check', description: '', severity: 'low', severitySource: 'original_event' },
+  }));
+  selected = savedClip('current', Date.parse('2026-11-04T12:00:00Z'), true);
+  const missing = savedClip('missing', Date.parse('2026-11-04T11:00:00Z'), false);
+  const unavailable = savedClip('unavailable', Date.parse('2026-11-04T10:00:00Z'), false, false);
+  const foreign = savedClip('foreign', Date.parse('2026-11-04T09:00:00Z'), true, true, 'camera-2');
+  loaded = [unavailable, missing, selected, foreign, next];
+  filters = { from: 0, to: 86_400_000 };
+  await render();
+  const sidebar = host.querySelector('[aria-label="Loaded camera recordings"]')!;
+  const cards = Array.from(sidebar.querySelectorAll<HTMLButtonElement>('li > button'));
+  expect(sidebar.textContent).toContain('AI clips');
+  expect(cards.map(card => card.querySelector('time')?.dateTime)).toEqual(['2026-11-04T12:00:00.000Z', '2026-11-04T11:00:00.000Z', '2026-11-04T10:00:00.000Z']);
+  expect(cards[0].getAttribute('aria-current')).toBe('true');
+  const still = cards[0].querySelector('img')!;
+  expect(still.getAttribute('src')).toBe('/web-api/media/alerts/current/preview');
+  expect(still.getAttribute('loading')).toBe('lazy');
+  expect(cards[1].textContent).toContain('No preview');
+  expect(cards[2].textContent).toContain('Playback unavailable');
+  expect(host.querySelector('[aria-label="Recording timeline"]')).toBeNull();
+  expect(host.querySelector('video')).toBeNull();
+  await act(async () => still.dispatchEvent(new Event('error')));
+  expect(cards[0].textContent).toContain('No preview');
+  await act(async () => cards[1].click());
+  expect(selection).toHaveBeenLastCalledWith(missing, 'play');
+  await act(async () => (host.querySelectorAll<HTMLButtonElement>('[aria-label="Loaded camera recordings"] li > button')[2]).click());
+  expect(selection).toHaveBeenLastCalledWith(unavailable);
+  expect(transport).not.toHaveBeenCalled();
+});
+
+it('keeps the timeline and export accessible with Alert Details collapsed by default', async () => {
+  await act(async () => root.render(<RecordingFilePlayback segment={first} loadedSegments={loaded} canPlayback canReadEvents={false}
+    locale="en" filters={{}} onSelect={selection} onTransition={transition} onBack={jest.fn()}
+    filterAction={<button type="button">Filters</button>} actions={<a href="/test-export">Download Recording MP4</a>} />));
+  const details = host.querySelector('details')!;
+  const summary = details.querySelector('summary')!;
+  const side = host.querySelector('aside')!;
+  expect(summary.textContent).toBe('Alert Details');
+  expect(details.open).toBe(false);
+  expect(side.firstElementChild?.getAttribute('aria-label')).toBe('Loaded camera recordings');
+  expect(side.querySelector('a[href="/test-export"]')?.closest('details')).toBeNull();
+  expect(host.querySelector('#recordings-file-workspace > div:first-child')?.textContent).toContain('Filters');
+  await act(async () => summary.click());
+  expect(details.open).toBe(true);
+  await act(async () => summary.click());
+  expect(details.open).toBe(false);
+});
+
+it('shows the selected camera location and excludes clips with conflicting explicit lineage', async () => {
+  const lineage = { siteId: 'site-1', floorId: 'floor-1', zoneId: 'zone-1' };
+  const clip = (id: string, location: Partial<typeof lineage> = {}) => catalogSegment(catalogItem({
+    id, cameraName: 'Safety demo', kind: 'event_clip', ...lineage, ...location,
+  }));
+  const target = { ...clip('selected'), floorName: 'Ground floor', zoneName: 'Receiving' };
+  const absentLineage = catalogSegment(catalogItem({ id: 'no-lineage', kind: 'event_clip', siteId: null, floorId: null, zoneId: null }));
+  const files = [target, absentLineage, clip('other-site', { siteId: 'site-2' }), clip('other-floor', { floorId: 'floor-2' }), clip('other-zone', { zoneId: 'zone-2' })];
+  await act(async () => root.render(<RecordingFilePlayback segment={target} loadedSegments={files} canPlayback canReadEvents={false}
+    locale="en" filters={{}} onSelect={selection} onTransition={transition} siteName="Rameez Supermarket" />));
+  const sidebar = host.querySelector('[aria-label="Loaded camera recordings"]')!;
+  expect(sidebar.textContent).toContain('Rameez Supermarket › Ground floor › Receiving');
+  expect(sidebar.querySelector('h3')?.textContent).toContain('Safety demo');
+  expect(Array.from(sidebar.querySelectorAll('img')).map(image => image.getAttribute('src'))).toEqual([
+    '/web-api/media/recordings/no-lineage/thumbnail', '/web-api/media/recordings/selected/thumbnail',
+  ]);
+});
+
 it('rechecks a destination owner, detaches old media and starts only at the actual seekable offset', async () => {
   await render(); await click('Play recording'); const old = host.querySelector('video')!;
   await seek(70_000);
