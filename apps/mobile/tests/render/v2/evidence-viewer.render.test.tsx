@@ -288,7 +288,7 @@ describe('EvidenceViewerScreen', () => {
       expect(view.getByTestId('evidence-viewer.still').props.resizeMode).toBe('contain');
       expect(view.getByRole('button', { name: 'Still image' })).toBeTruthy();
       expect(view.getByRole('button', { name: 'Play video' })).toBeTruthy();
-      expect(view.getByLabelText('Close evidence')).toBeTruthy();
+      expect(view.getByLabelText('Close evidence viewer')).toBeTruthy();
       expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledTimes(1);
     } finally {
       act(() => Dimensions.set({ window: originalWindow, screen: originalScreen }));
