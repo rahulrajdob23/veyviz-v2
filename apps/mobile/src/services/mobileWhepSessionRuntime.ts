@@ -663,35 +663,46 @@ export class NativeMobileWhepSessionRuntime {
         const demand = this.demandLease;
         const admitCloud = async (): Promise<MobileApiResult<MobileWhepSessionDescriptor>> => {
           const acquire = this.options.acquireCloudDescriptor;
-          const acquired = acquire ? await acquire() : validateDescriptor(input.cameraId, descriptor);
-          if (!acquired.ok) return acquired;
-          const cloud = acquired.data;
-          if (acquire) console.info('Veyviz live startup', {
-            stage: 'fallback descriptor', elapsedMs: Date.now() - this.requestStartedAt, variant: cloud.variant,
-          });
           const lost = () => cancelled || this.displayedCandidate?.routeOnly === 'connector';
-          const release = () => this.releaseUnusedCompatibilityLease({ ...input, stream: cloud });
-          if (lost()) {
-            await release();
-            return unavailable('Mobile live video startup was cancelled.');
-          }
-          if (demand) {
+          const activateDemand = async () => {
+            if (!demand) return true;
             try {
               await this.demandRequest(demand.accessToken, demand.id, 'PATCH', { cloudActive: true });
+              return true;
             } catch {
-              await release();
-              return unavailable('Cloud demand could not be authorized.');
+              return false;
             }
-            if (lost()) {
-              if (this.demandLease === demand)
-                await this.demandRequest(demand.accessToken, demand.id, 'PATCH', {
-                  cloudActive: false,
-                }).catch(() => undefined);
-              await release();
-              return unavailable('Mobile live video startup was cancelled.');
+          };
+          // Start the authorized cloud publisher while the descriptor waits for compatible video.
+          const preparing = acquire ? activateDemand() : undefined;
+          let cloud: MobileWhepSessionDescriptor | undefined;
+          let activated = false;
+          let admitted = false;
+          try {
+            const acquired = acquire ? await acquire() : validateDescriptor(input.cameraId, descriptor);
+            if (!acquired.ok) return acquired;
+            cloud = acquired.data;
+            if (acquire) console.info('Veyviz live startup', {
+              stage: 'fallback descriptor', elapsedMs: Date.now() - this.requestStartedAt, variant: cloud.variant,
+            });
+            if (lost()) return unavailable('Mobile live video startup was cancelled.');
+            activated = await (preparing ?? activateDemand());
+            if (!activated) return unavailable('Cloud demand could not be authorized.');
+            if (lost()) return unavailable('Mobile live video startup was cancelled.');
+            admitted = true;
+            return acquired;
+          } finally {
+            if (!admitted) {
+              if (cloud) await this.releaseUnusedCompatibilityLease({ ...input, stream: cloud });
+              if (demand && (preparing || activated)) {
+                await preparing;
+                if (this.demandLease === demand)
+                  await this.demandRequest(demand.accessToken, demand.id, 'PATCH', {
+                    cloudActive: false,
+                  }).catch(() => undefined);
+              }
             }
           }
-          return acquired;
         };
         const admitted = path === 'cloud' && !this.options.acquireCloudDescriptor ? await admitCloud() : undefined;
         if (admitted && !admitted.ok) {
@@ -1071,7 +1082,11 @@ export class NativeMobileWhepSessionRuntime {
       const requestController = new AbortController();
       const abort = () => requestController.abort();
       controller.signal.addEventListener('abort', abort, { once: true });
-      const timer = setTimeout(abort, 3000);
+      let requestTimedOut = false;
+      const timer = setTimeout(() => {
+        requestTimedOut = true;
+        abort();
+      }, 3000);
       try {
         if (controller.signal.aborted) throw new Error('Cancelled');
         const response = await this.fetchImpl(new URL(path, this.options.baseUrl).toString(), {
@@ -1083,12 +1098,21 @@ export class NativeMobileWhepSessionRuntime {
           body: JSON.stringify(body),
           signal: requestController.signal,
         });
-        if (!response.ok) throw new Error('Connector request refused');
+        if (!response.ok) {
+          if (path === '/signaling/offer') this.startupStage('connector', `offer HTTP ${response.status}`);
+          throw new Error('Connector request refused');
+        }
         return (await response.json()) as {
           data?: { ticket?: string };
           ticket?: string;
           answer?: { sdp?: string };
         };
+      } catch (error) {
+        if (path === '/signaling/offer' && !controller.signal.aborted) {
+          if (requestTimedOut) this.startupStage('connector', 'offer response timed out');
+          else if (error instanceof TypeError) this.startupStage('connector', 'offer network error');
+        }
+        throw error;
       } finally {
         clearTimeout(timer);
         controller.signal.removeEventListener('abort', abort);

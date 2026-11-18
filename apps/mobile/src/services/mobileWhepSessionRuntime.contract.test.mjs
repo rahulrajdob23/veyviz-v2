@@ -126,7 +126,7 @@ for (const cancelBeforeGrant of [false, true]) {
         if (path.endsWith('/connector-access')) return new Response(null, { status: 404 });
         if (path.endsWith('/sd-demand-leases')) return Response.json({ data: { leaseId: 'parallel-demand' } });
         if (path.endsWith('/parallel-demand')) {
-          if (init.method === 'PATCH') {
+          if (init.method === 'PATCH' && JSON.parse(init.body).cloudActive === true) {
             patchRequested();
             await patch;
           }
@@ -150,8 +150,11 @@ for (const cancelBeforeGrant of [false, true]) {
     try {
       await gathered;
       assert.equal(whepPosts, 0);
+      await patchStarted;
+      assert.equal(whepPosts, 0);
       if (cancelBeforeGrant) {
         await runtime.dispose();
+        allowPatch();
         assert.equal(cloudCloses, 1);
         grant();
         await released;
@@ -159,7 +162,6 @@ for (const cancelBeforeGrant of [false, true]) {
         assert.equal(whepPosts, 0);
       } else {
         grant();
-        await patchStarted;
         assert.equal(whepPosts, 0);
         allowPatch();
         assert.equal((await startup).ok, true);
