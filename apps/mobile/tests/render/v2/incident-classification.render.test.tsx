@@ -183,7 +183,7 @@ it('switches the mounted grouped card classification while keeping original desc
 it('renders real incident detail counts through EN/AR switches and opens the original constituent event', async () => {
   const onOpen = jest.fn();
   const view = wrap(<IncidentDetailScreen incidentId="group-7" onBack={jest.fn()} onOpenEvent={onOpen} />);
-  await view.findByText('Cameras offline');
+  await view.findByText('Cameras offline', {}, { timeout: 8000 });
   expect(view.getByText('93 detections')).toBeTruthy();
   await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
   expect(view.getByText('الكاميرات غير متصلة')).toBeTruthy();

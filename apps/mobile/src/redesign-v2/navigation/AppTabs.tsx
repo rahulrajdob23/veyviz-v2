@@ -54,11 +54,11 @@ export function AppTabs() {
         backBehavior="firstRoute"
         screenOptions={({ route }: { route: { name: keyof TabParamList } }) => {
           const child = getFocusedRouteNameFromRoute(route);
-          // The landscape recording uses the existing screen as its player
-          // window. Its Close action provides an exit while the tabs return
-          // when the phone is upright or another screen is selected.
-          const landscapeRecording = width > height && route.name === 'More' &&
-            child === 'RecordingPlayer';
+          // Both media viewers provide their own exit in landscape.
+          const landscapeMedia = width > height && (
+            (route.name === 'More' && child === 'RecordingPlayer') ||
+            (route.name === 'Alerts' && child === 'EvidenceViewer')
+          );
           return ({
           headerShown: false,
           freezeOnBlur: route.name === 'Home' && (!child || child === TAB_LANDINGS.Home),
@@ -71,9 +71,9 @@ export function AppTabs() {
             borderTopColor: theme.color.border,
             // Navigation reserves space from height; minHeight alone is ignored.
             // Its own bottom padding consumes the inset, leaving the content above it.
-            height: landscapeRecording ? 0 : tabBarHeight,
-            minHeight: landscapeRecording ? 0 : tabBarHeight,
-            display: landscapeRecording ? 'none' : 'flex',
+            height: landscapeMedia ? 0 : tabBarHeight,
+            minHeight: landscapeMedia ? 0 : tabBarHeight,
+            display: landscapeMedia ? 'none' : 'flex',
           },
           // The tab labels were the one strip of text on every screen still
           // set in the phone's system font at a size the type scale doesn't

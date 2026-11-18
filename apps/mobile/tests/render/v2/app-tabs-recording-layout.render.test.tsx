@@ -31,6 +31,20 @@ jest.mock('../../../src/redesign-v2/navigation/tabs/MoreTab', () => {
   ) };
 });
 
+jest.mock('../../../src/redesign-v2/navigation/tabs/AlertsTab', () => {
+  const React = require('react');
+  const { Text, Pressable } = require('react-native');
+  const { createNativeStackNavigator } = require('@react-navigation/native-stack');
+  const Stack = createNativeStackNavigator();
+  const List = () => React.createElement(Text, null, 'Alert queue');
+  const Evidence = ({ navigation }: { navigation: { goBack(): void } }) =>
+    React.createElement(Pressable, { onPress: () => navigation.goBack() }, React.createElement(Text, null, 'Close evidence'));
+  return { __esModule: true, default: () => React.createElement(Stack.Navigator, { screenOptions: { headerShown: false } },
+    React.createElement(Stack.Screen, { name: 'AlertsList', component: List }),
+    React.createElement(Stack.Screen, { name: 'EvidenceViewer', component: Evidence }),
+  ) };
+});
+
 const originalWindow = Dimensions.get('window');
 const originalScreen = Dimensions.get('screen');
 
@@ -45,13 +59,16 @@ afterEach(() => {
   act(() => Dimensions.set({ window: originalWindow, screen: originalScreen }));
 });
 
-function mount(child: 'RecordingPlayer' | 'Reports') {
+function mount(child: 'RecordingPlayer' | 'Reports' | 'EvidenceViewer') {
+  const evidence = child === 'EvidenceViewer';
   return render(
     <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 24 }}>
       <ThemeProvider scheme="dark">
-        <NavigationContainer initialState={{ index: 4, routes: [
-          { name: 'Home' }, { name: 'Live' }, { name: 'Alerts' }, { name: 'Plates' },
-          { name: 'More', state: { index: 1, routes: [{ name: 'MoreHub' }, { name: child }] } },
+        <NavigationContainer initialState={{ index: evidence ? 2 : 4, routes: [
+          { name: 'Home' }, { name: 'Live' },
+          { name: 'Alerts', state: evidence ? { index: 1, routes: [{ name: 'AlertsList' }, { name: 'EvidenceViewer' }] } : undefined },
+          { name: 'Plates' },
+          { name: 'More', state: evidence ? undefined : { index: 1, routes: [{ name: 'MoreHub' }, { name: child }] } },
         ] }}>
           <AppTabs />
         </NavigationContainer>
@@ -91,5 +108,15 @@ it('keeps navigation available on other More screens in landscape', async () => 
   rotate(720, 360);
   const view = mount('Reports');
   await view.findByText('Reports reader');
+  expect(barHeight(view)).toBeGreaterThan(44);
+});
+
+it('frees landscape space for alert evidence and restores tabs after closing', async () => {
+  rotate(720, 360);
+  const view = mount('EvidenceViewer');
+  await view.findByText('Close evidence');
+  expect(barHeight(view)).toBe(0);
+  fireEvent.press(view.getByText('Close evidence'));
+  await view.findByText('Alert queue');
   expect(barHeight(view)).toBeGreaterThan(44);
 });
