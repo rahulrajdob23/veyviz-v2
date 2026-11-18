@@ -138,7 +138,7 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
   const state = useResource(loader, { key: incidentId });
   const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
   return <AppShell title={t('incident')} onBack={onBack}>
-    <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={t('incidentUnavailable')} emptyBody={t('incidentOutsideScope')}>
+    <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={t('incidentUnavailable')} emptyBody={t('incidentOutsideScope')} style={{ flex: 1 }}>
       {incident => {
         const projected = projectIncident(incident, services.names, t, locale);
         const policy = projectPolicyResults(incident, incidentId);
@@ -146,11 +146,11 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
         const heading = <View style={{ gap: theme.spacing.xs, marginBottom: theme.spacing.sm }}>
         <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section, fontFamily: theme.fontFamily.bold }}>{projected?.alert.title ?? t('needsReview')}</Text>
         {projected?.alert.cameraName ? <Text style={{ color: theme.color.text2 }}>{projected.alert.cameraName}</Text> : null}
-        {projected?.originalDetails.map(text => <Text key={text} style={{ color: theme.color.text2 }}>{t('originalText', { text })}</Text>)}
         <Text style={{ color: theme.color.text2 }}>{uncertainOrder ? t('policySourceOrderUnknown') : projected?.timeRange ?? t('incidentTimeUnavailable')}</Text>
         <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? t('detections', { count: incident.detectionCount }) : t('detectionCountUnavailable')}</Text>
         </View>;
         const policyAndStaff = <View style={{ gap: theme.spacing.md, marginTop: theme.spacing.md }}>
+        {projected?.originalDetails.map(text => <Text key={text} style={{ color: theme.color.text2 }}>{t('originalText', { text })}</Text>)}
         {policy.unavailable ? <Text style={{ color: theme.color.text2 }}>{t('policyResultUnavailable')}</Text> : null}
         {policy.results.map(result => <View key={result.decisionId} style={{ gap: theme.spacing.sm }}>
           <Text style={{ color: theme.color.text }}>{t('policyResultName', { name: result.policyName })}</Text>
@@ -214,7 +214,7 @@ function IncidentDetectionRow({ event, index, showPreview, onOpen }: {
   const camera = resolveDisplayCameraName({
     cameraId: readString(event, 'cameraId') ?? readString(event.presentation, 'cameraId'),
     cameraName: readString(event, 'cameraName') ?? readString(event.presentation, 'cameraName'),
-  }, names);
+  }, names) ?? readString(event.presentation, 'cameraName');
   const hasPreview = event.hasPreview === true || Boolean(readString(event, 'snapshotUrl'));
   const hasClip = event.hasClip === true || Boolean(readString(event, 'alertRecordingUrl'));
   const fallback = (
