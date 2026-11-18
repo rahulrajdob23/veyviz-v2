@@ -7,7 +7,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-import { HumanLocationLabel, StatusPill, type StatusTone } from '../../design-system/components';
+import { StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
 import {
   formatAlertAge,
@@ -73,7 +73,7 @@ export function AlertCard({
   // assert it without one (same reason AttentionCard takes it).
   now?: Date;
   onPress: (alert: ProjectedAlert) => void;
-  incident?: { timeRange: string; evidenceUnknown: boolean; originalDetails?: readonly string[] };
+  incident?: { timeRange: string; evidenceUnknown: boolean };
 }) {
   const { t } = useTranslation('alerts');
   const { locale } = useAppLanguage();
@@ -103,7 +103,6 @@ export function AlertCard({
         alert.isWatchlistMatch && alert.watchlistPersonName
           ? t('matched', { name: alert.watchlistPersonName })
           : null,
-        ...(incident?.originalDetails ?? []).map(text => t('originalText', { text })),
         cameraName,
         alert.location,
         time,
@@ -115,7 +114,7 @@ export function AlertCard({
       style={({ pressed }) => ({
         flexDirection: 'row',
         gap: theme.spacing.sm,
-        padding: theme.spacing.md,
+        padding: theme.spacing.sm,
         minHeight: theme.touch.minimum,
         borderRadius: theme.radius.lg,
         borderWidth: 1,
@@ -131,12 +130,12 @@ export function AlertCard({
           alignItems: 'center',
           backgroundColor: theme.color.surface2,
           borderRadius: theme.radius.md,
-          height: 56,
+          height: 36,
           justifyContent: 'center',
-          width: 56,
+          width: 36,
         }}
       >
-        <MaterialIcons name={evidence.icon as never} size={24} color={theme.color.text3} />
+        <MaterialIcons name={evidence.icon as never} size={18} color={theme.color.text3} />
       </View>
 
       <View style={{ flex: 1, gap: theme.spacing.xxs }}>
@@ -167,17 +166,16 @@ export function AlertCard({
         </View>
         {replay ? <Text accessibilityLabel="TEST REPLAY" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.caption }}>TEST REPLAY</Text> : null}
         <Text
-          numberOfLines={2}
+          numberOfLines={1}
           style={{
             color: theme.color.text,
             fontFamily: theme.fontFamily.bold,
-            fontSize: theme.fontSize.section,
+            fontSize: theme.fontSize.body,
             fontWeight: theme.fontWeight.bold,
           }}
         >
           {alert.titleKey ? alertText(alert.titleKey, t) : alert.title}
         </Text>
-        {incident?.originalDetails?.map(text => <Text key={text} style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.label }}>{t('originalText', { text })}</Text>)}
         {alert.isWatchlistMatch && alert.watchlistPersonName ? (
           <Text
             style={{
@@ -190,7 +188,7 @@ export function AlertCard({
             {t('matched', { name: alert.watchlistPersonName })}
           </Text>
         ) : null}
-        {cameraName ? (
+        {cameraName || alert.location ? (
           <Text
             numberOfLines={1}
             style={{
@@ -200,22 +198,21 @@ export function AlertCard({
               fontWeight: theme.fontWeight.medium,
             }}
           >
-            {cameraName}
+            {[cameraName, alert.location].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
-        {alert.location ? <HumanLocationLabel site={alert.location} /> : null}
-        {incident ? <Text style={{ color: theme.color.text3, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption }}>{incident.timeRange}</Text> : null}
         {/* The workflow state and what there is to look at (markup 410). Without
             it the queue cannot say whether anyone has touched this alert, and a
             tap into an alert whose video has not landed is a wasted trip. */}
         <Text
+          numberOfLines={1}
           style={{
             color: theme.color.text3,
             fontFamily: theme.fontFamily.regular,
             fontSize: theme.fontSize.caption,
           }}
         >
-          {statusLine}
+          {incident ? [incident.timeRange, alert.status && humanizeKey(alert.status, t)].filter(Boolean).join(' · ') : statusLine}
         </Text>
       </View>
     </Pressable>

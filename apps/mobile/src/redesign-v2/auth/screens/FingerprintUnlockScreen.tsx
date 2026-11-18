@@ -123,6 +123,7 @@ export function FingerprintUnlockScreen({
   displayName,
   state,
   canRetryFingerprint = false,
+  screenLock = false,
   onRetry,
   onUsePassword,
   onSwitchAccount,
@@ -150,6 +151,7 @@ export function FingerprintUnlockScreen({
   // switched, or the server refused the token - where a second gesture returns them to this
   // same screen. Defaults to false so no caller offers the sensor by accident.
   canRetryFingerprint?: boolean;
+  screenLock?: boolean;
   onRetry: () => void;
   onUsePassword: () => void;
   onSwitchAccount: () => void;
@@ -292,7 +294,7 @@ export function FingerprintUnlockScreen({
                 textAlign: 'center',
               }}
             >
-              {t(reauthenticationCopy(state.reason))}
+              {t(screenLock ? 'screenLockRecovery' : reauthenticationCopy(state.reason))}
             </Text>
           ) : null}
 
@@ -305,7 +307,7 @@ export function FingerprintUnlockScreen({
                 textAlign: 'center',
               }}
             >
-              {t(fallbackCopy(state.reason))}
+              {t(screenLock && ['failed', 'lockout'].includes(state.reason) ? 'screenLockRecovery' : fallbackCopy(state.reason))}
             </Text>
           ) : null}
 
@@ -340,7 +342,7 @@ export function FingerprintUnlockScreen({
                   unlocked so a lingering render can't re-fire the gesture. */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={unlocked ? t('unlocked') : t('touchUnlock')}
+                accessibilityLabel={unlocked ? t('unlocked') : t(screenLock ? 'useScreenLock' : 'touchUnlock')}
                 accessibilityState={{ disabled: unlocked }}
                 disabled={unlocked}
                 hitSlop={8}
@@ -355,7 +357,7 @@ export function FingerprintUnlockScreen({
                   opacity: pressed && !unlocked ? 0.9 : 1,
                 })}
               >
-                <Icon color={theme.color.primary} name="fingerprint" size={SENSOR_ICON_SIZE} />
+                <Icon color={theme.color.primary} name={screenLock ? 'lock' : 'fingerprint'} size={SENSOR_ICON_SIZE} />
               </Pressable>
               <Text
                 style={{
@@ -365,7 +367,7 @@ export function FingerprintUnlockScreen({
                   fontFamily: theme.fontFamily.semibold,
                 }}
               >
-                {unlocked ? t('unlocked') : t('touchUnlock')}
+                {unlocked ? t('unlocked') : t(screenLock ? 'useScreenLock' : 'touchUnlock')}
               </Text>
             </>
           )}
@@ -388,7 +390,7 @@ export function FingerprintUnlockScreen({
               (see canRetryFingerprint), so this is never a door onto the same room. */}
           {needsPassword && canRetryFingerprint && state.phase === 'password-fallback' ? (
             <TextLink
-              label={t('fingerprintInstead')}
+              label={t(screenLock ? 'useScreenLock' : 'fingerprintInstead')}
               onPress={onRetry}
               theme={theme}
               tone="primary"
@@ -404,7 +406,7 @@ export function FingerprintUnlockScreen({
               marginTop: theme.spacing.xs,
             }}
           >
-            {t('fingerprintPrivate')}
+            {t(screenLock ? 'screenLockPrivate' : 'fingerprintPrivate')}
           </Text>
         </View>
       </ScrollView>

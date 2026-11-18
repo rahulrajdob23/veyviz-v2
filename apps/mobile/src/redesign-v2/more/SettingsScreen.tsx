@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { createBiometricFlagStorage } from '../auth/protectedStorage';
+import { createBiometricFlagStorage, type UnlockMethod } from '../auth/protectedStorage';
 import { Icon } from '../design-system/components/Icon';
 import { ResourceBoundary } from '../design-system/components/ResourceBoundary';
 import { SectionHeader } from '../design-system/components/SectionHeader';
@@ -80,13 +80,19 @@ export function SettingsScreen() {
   const pushReadiness = usePushReadiness();
   const flagStorage = useMemo(() => createBiometricFlagStorage(), []);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [screenLockEnabled, setScreenLockEnabled] = useState(false);
+  const [screenLockAvailable, setScreenLockAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [unlockDelay, setUnlockDelay] = useState<UnlockDelayOption>(DEFAULT_UNLOCK_DELAY);
   const [unlockDelayUnreadable, setUnlockDelayUnreadable] = useState(false);
   const prefs = useNotificationPreferences();
 
   useEffect(() => {
-    void services.biometric.isEnabled().then(setBiometricEnabled);
+    void Promise.all([services.biometric.isEnabled(), services.biometric.usesScreenLock?.()]).then(([enabled, screenLock]) => {
+      setBiometricEnabled(enabled && !screenLock);
+      setScreenLockEnabled(enabled && Boolean(screenLock));
+    });
+    void services.biometric.canUseScreenLock?.().then(setScreenLockAvailable);
     // readUnlockDelay is the same reader RedesignV2App's useStoredUnlockDelay uses, so the
     // chip drawn as selected and the delay actually applied are the same value - including
     // when the store cannot be read at all, where both fail closed to 'Immediately'. That
@@ -98,9 +104,12 @@ export function SettingsScreen() {
     });
   }, [services.biometric, flagStorage]);
 
-  const handleToggle = async (next: boolean) => {
+  const handleToggle = async (next: boolean, method: UnlockMethod = 'fingerprint') => {
+    const screenLock = method === 'screen-lock';
+    const setEnabled = screenLock ? setScreenLockEnabled : setBiometricEnabled;
+    if (busy || (next && (screenLock ? biometricEnabled : screenLockEnabled))) return;
     if (biometricToggleRequiresConfirmation(next)) {
-      Alert.alert(t('disableTitle'), t('disableBody'), [
+      Alert.alert(t(screenLock ? 'disableScreenLockTitle' : 'disableTitle'), t('disableBody'), [
         { text: t('cancel'), style: 'cancel' },
         {
           text: t('turnOff'),
@@ -112,7 +121,7 @@ export function SettingsScreen() {
                 const confirmed = await services.onRequestReauth();
                 if (confirmed) {
                   await services.biometric.disable();
-                  setBiometricEnabled(false);
+                  setEnabled(false);
                 }
               } finally {
                 setBusy(false);
@@ -126,12 +135,13 @@ export function SettingsScreen() {
 
     setBusy(true);
     try {
-      await services.biometric.enable(services.session);
-      setBiometricEnabled(true);
+      if (screenLock) await services.biometric.enable(services.session, method);
+      else await services.biometric.enable(services.session);
+      setEnabled(true);
     } catch {
       Alert.alert(
-        t('enableFailed'),
-        t('enableFailedBody'),
+        t(screenLock ? 'screenLockEnableFailed' : 'enableFailed'),
+        t(screenLock ? 'screenLockDetail' : 'enableFailedBody'),
       );
     } finally {
       setBusy(false);
@@ -224,13 +234,21 @@ export function SettingsScreen() {
         <SectionHeader title={t('security')} />
         <SettingCard>
           <SettingRow
-            detail={t('backup')}
-            disabled={busy}
+            detail={t(screenLockEnabled ? 'turnOffScreenLockFirst' : 'backup')}
+            disabled={busy || screenLockEnabled}
             icon="fingerprint"
             label={t('fingerprint')}
             onValueChange={(next) => void handleToggle(next)}
             value={biometricEnabled}
           />
+          {screenLockAvailable || screenLockEnabled ? <SettingRow
+            detail={t(biometricEnabled ? 'turnOffFingerprintFirst' : 'screenLockDetail')}
+            disabled={busy || biometricEnabled}
+            icon="lock"
+            label={t('screenLock')}
+            onValueChange={(next) => void handleToggle(next, 'screen-lock')}
+            value={screenLockEnabled}
+          /> : null}
           {/* The delay chips stay visible whether or not fingerprint unlock is on
               (prototype 977-982). The choice is stored either way and takes effect
               the moment the toggle above is turned on, so hiding it only makes the

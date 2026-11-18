@@ -7,6 +7,7 @@ import {
   clearLegacyProtectedSession,
   type BiometricFlagStorage,
   type ProtectedStorage,
+  type UnlockMethod,
 } from './protectedStorage';
 
 export const BIOMETRIC_SESSION_KEY = 'veyviz.mobile.v2.biometric-session';
@@ -149,9 +150,10 @@ export class BiometricSessionStore {
     return this.protectedStorage.hasSession(BIOMETRIC_SESSION_KEY);
   }
 
-  async enable(session: AuthSession): Promise<void> {
+  async enable(session: AuthSession, method: UnlockMethod = 'fingerprint'): Promise<void> {
     const generation = this.generation;
-    if (!isEnrollable(session) || !(await this.canUseBiometrics())) {
+    const available = method === 'screen-lock' ? await this.canUseScreenLock() : await this.canUseBiometrics();
+    if (!isEnrollable(session) || !available || (method === 'screen-lock' && await this.isEnabled())) {
       throw new Error('Unable to enable biometric session protection.');
     }
     if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
@@ -159,7 +161,7 @@ export class BiometricSessionStore {
     try {
       // The public-key envelope commits encrypted context without a private-key unlock.
       const serialized = serializeSession(session);
-      await this.protectedStorage.setItemAsync(BIOMETRIC_SESSION_KEY, serialized);
+      await this.protectedStorage.setItemAsync(BIOMETRIC_SESSION_KEY, serialized, method);
       if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
       await this.flagStorage.setItemAsync(BIOMETRIC_ENABLED_KEY, 'true');
       if (generation !== this.generation) throw { code: 'cancelled', message: 'Protected operation cancelled.' };
@@ -205,7 +207,8 @@ export class BiometricSessionStore {
     // and the owner is offered another go; a sensor that is genuinely gone for good is
     // cleared where the evidence for it is, on the next password sign-in, when re-sealing
     // the protected key fails.
-    if (!(await this.canUseBiometrics())) return { status: 'retry', reason: 'failed' };
+    const available = await this.usesScreenLock() ? await this.canUseScreenLock() : await this.canUseBiometrics();
+    if (!available) return { status: 'retry', reason: 'failed' };
     if (generation !== this.generation) return { status: 'retry', reason: 'cancelled' };
 
     // This read is where the biometric prompt happens: the key requires per-use
@@ -283,6 +286,10 @@ export class BiometricSessionStore {
   async canUseBiometrics(): Promise<boolean> {
     return this.protectedStorage.canUseBiometrics();
   }
+
+  canUseScreenLock(): Promise<boolean> { return this.protectedStorage.canUseScreenLock(); }
+
+  usesScreenLock(): Promise<boolean> { return this.protectedStorage.usesScreenLock(BIOMETRIC_SESSION_KEY); }
 
   private async invalidate(): Promise<void> {
     try {

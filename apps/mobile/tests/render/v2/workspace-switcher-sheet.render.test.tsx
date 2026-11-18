@@ -145,7 +145,7 @@ describe('v2 WorkspaceSwitcherSheet', () => {
 
     fireEvent.press(view.getByLabelText('Sign out'));
 
-    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+    expect(await view.findByText(/Veyviz unlock will be turned off/)).toBeTruthy();
   });
 
   it('promises nothing about a fingerprint the owner never set up', async () => {
@@ -192,7 +192,7 @@ describe('v2 WorkspaceSwitcherSheet', () => {
     // Settings turned fingerprint unlock on in between - no remount here.
     enrolled = true;
     fireEvent.press(view.getByLabelText('Sign out'));
-    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+    expect(await view.findByText(/Veyviz unlock will be turned off/)).toBeTruthy();
   });
 
   it('fills the business you are in and outlines the ones you are not', () => {

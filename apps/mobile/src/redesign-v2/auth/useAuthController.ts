@@ -37,6 +37,7 @@ import {
   type UnlockState,
 } from './biometricState';
 import { BiometricSessionStore, type BiometricStoredSession } from './biometricStore';
+import type { UnlockMethod } from './protectedStorage';
 
 const APP_VERSION = process.env.EXPO_PUBLIC_MOBILE_APP_VERSION ?? '0.0.0';
 const WRONG_PASSWORD = 'That password did not match.';
@@ -195,6 +196,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [workspaces, setWorkspaces] = useState<MobileTenantDiscovery['tenants']>([]);
   const [availability, setAvailability] = useState<BiometricAvailability>('no-hardware');
+  const [screenLockAvailable, setScreenLockAvailable] = useState(false);
+  const [screenLockEnabled, setScreenLockEnabled] = useState(false);
   const [unlockState, setUnlockStateRaw] = useState<UnlockState>({ phase: 'prompting' });
   const setUnlockState = useCallback((next: UnlockState) => {
     authPhase.current = next.phase;
@@ -488,12 +491,14 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       ])
         .then(([hasHardware, isEnrolled]) => ({ hasHardware, isEnrolled }))
         .catch(() => ({ hasHardware: false, isEnrolled: false }));
-      const [bootstrap, enabled, biometricCapability, storedAccount, signInHint] = await Promise.all([
+      const [bootstrap, enabled, biometricCapability, storedAccount, signInHint, deviceLockAvailable, usesScreenLock] = await Promise.all([
         runtime.sessions.bootstrapForLaunch(),
         runtime.biometric.isEnabled(),
         capability,
         loadSelectedAccount(runtime.secureStorage),
         loadSignInHint(runtime.secureStorage),
+        runtime.biometric.canUseScreenLock(),
+        runtime.biometric.usesScreenLock(),
       ]);
       if (cancelled) return;
 
@@ -522,6 +527,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       // cannot be asked at all the stored entry above simply stands.
       if (storedAccount) void discover(storedAccount.email);
       setAvailability(nextAvailability);
+      setScreenLockAvailable(deviceLockAvailable);
+      setScreenLockEnabled(enabled && usesScreenLock);
       biometricEnabledRef.current = enabled;
       const requiresUnlock = shouldRequireUnlock({
         enabled,
@@ -897,15 +904,17 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     [deviceInfo, invalidateUnlock, runPasswordDialog, runtime.api, runtime.biometric, runtime.secureStorage, runtime.sessions, setSession],
   );
 
-  const enableBiometric = useCallback(async (): Promise<boolean> => {
+  const enableBiometric = useCallback(async (method: UnlockMethod = 'fingerprint'): Promise<boolean> => {
     const current = sessionRef.current;
     if (!current) return false;
     const generation = unlockGeneration.current;
     const selected = accountRef.current;
     try {
-      await runtime.biometric.enable(current);
+      if (method === 'screen-lock') await runtime.biometric.enable(current, method);
+      else await runtime.biometric.enable(current);
       if (generation !== unlockGeneration.current || sessionRef.current !== current || accountRef.current !== selected) return false;
       biometricEnabledRef.current = true;
+      setScreenLockEnabled(method === 'screen-lock');
       setBiometricRecoveryMessage(null);
       setDestination({ route: 'Tabs' });
       return true;
@@ -978,6 +987,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     setUnlockState({ phase: 'prompting' });
 
     const selected = accountRef.current;
+    const usesScreenLock = await runtime.biometric.usesScreenLock();
+    checkpoint();
+    setScreenLockEnabled(usesScreenLock);
     const stored = unlockedRefreshContext.current
       ? { status: 'ok' as const, session: unlockedRefreshContext.current }
       : await runtime.biometric.read();
@@ -1171,6 +1183,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     session,
     workspaces,
     availability,
+    screenLockAvailable,
+    screenLockEnabled,
     unlockState,
     canRetryFingerprint,
     biometricRecoveryMessage,

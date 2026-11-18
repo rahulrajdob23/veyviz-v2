@@ -19,7 +19,7 @@ function wrap(insets: typeof gestureBar | null = null) {
   const tree = (
     <ThemeProvider scheme="light">
       <AlertFilterSheet
-        filters={{ siteId: null, zoneId: null, severity: null, category: null, cameraId: null }}
+        filters={{ siteId: null, zoneId: null, severity: 'all', category: null }}
         onApply={jest.fn()}
         onClose={jest.fn()}
         sites={[{ id: 'site-1', name: 'HQ' }]}

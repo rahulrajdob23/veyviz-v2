@@ -14,7 +14,7 @@ test('native biometric copy supports both app languages without changing the pro
   const en = read('values');
   const ar = read('values-ar');
   assert.deepEqual([...en.keys()].sort(), [...ar.keys()].sort());
-  for (const key of ['veyviz_unlock_title', 'veyviz_unlock_subtitle', 'veyviz_use_password']) {
+  for (const key of ['veyviz_unlock_title', 'veyviz_unlock_subtitle', 'veyviz_use_password', 'veyviz_screen_lock_subtitle']) {
     assert.ok(en.get(key));
     assert.match(ar.get(key), /[\u0600-\u06ff]/);
     assert.ok(source.includes(`getString(R.string.${key})`));

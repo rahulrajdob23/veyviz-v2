@@ -54,6 +54,7 @@ import javax.crypto.spec.SecretKeySpec
 class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   private val legacyAlias = "veyviz.session.hardware.biometric.v1"
   private val rsaAlias = "veyviz.session.hardware.biometric.v2"
+  private val screenLockAlias = "veyviz.session.hardware.screen-lock.v3"
   private val prefs = context.getSharedPreferences("veyviz.hardware.session.v1", 0)
   private val stateLock = Any()
   private val crypto = Executors.newSingleThreadExecutor()
@@ -196,7 +197,15 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
   private fun supported(): Boolean = Build.VERSION.SDK_INT >= 23 && BiometricManager.from(context)
     .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
+  private fun screenLockSupported(): Boolean = Build.VERSION.SDK_INT >= 30 && BiometricManager.from(context)
+    .canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+
   @ReactMethod fun canUseBiometrics(promise: Promise) { promise.resolve(supported()) }
+  @ReactMethod fun canUseScreenLock(promise: Promise) { promise.resolve(screenLockSupported()) }
+  @ReactMethod fun usesScreenLock(key: String, promise: Promise) {
+    val stored = if (validKey(key)) synchronized(stateLock) { prefs.getString(key, null) } else null
+    promise.resolve(stored?.let { runCatching { envelope(it).version == 3 }.getOrDefault(false) } ?: false)
+  }
   @ReactMethod fun configureLanguage(language: String, promise: Promise) {
     promptLanguage = if (language == "ar") "ar" else "en"
     promise.resolve(null)
@@ -229,7 +238,11 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
         active = null
         val committed = prefs.edit().remove(key).commit()
         // Explicit removal of the last enrollment permits a fresh key after biometric invalidation.
-        if (committed && prefs.all.isEmpty()) store().deleteEntry(rsaAlias)
+        if (committed && prefs.all.isEmpty()) {
+          val store = store()
+          store.deleteEntry(rsaAlias)
+          store.deleteEntry(screenLockAlias)
+        }
         committed
       }
     } catch (_: Exception) { false }
@@ -247,35 +260,39 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
 
   private fun store(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
-  private fun verifyHardware(info: KeyInfo) {
+  private fun verifyHardware(info: KeyInfo, screenLock: Boolean = false) {
     val hardware = if (Build.VERSION.SDK_INT >= 31) {
       info.securityLevel == KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT || info.securityLevel == KeyProperties.SECURITY_LEVEL_STRONGBOX
     } else info.isInsideSecureHardware
     if (!hardware || !info.isUserAuthenticationRequired || !info.isUserAuthenticationRequirementEnforcedBySecureHardware ||
       info.userAuthenticationValidityDurationSeconds !in listOf(-1, 0) ||
-      (Build.VERSION.SDK_INT >= 30 && info.userAuthenticationType != KeyProperties.AUTH_BIOMETRIC_STRONG) ||
-      (Build.VERSION.SDK_INT >= 24 && !info.isInvalidatedByBiometricEnrollment)) {
-      throw SecurityException("Hardware-enforced per-use biometric protection is unavailable.")
+      (Build.VERSION.SDK_INT >= 30 && info.userAuthenticationType !=
+        (if (screenLock) KeyProperties.AUTH_DEVICE_CREDENTIAL else KeyProperties.AUTH_BIOMETRIC_STRONG)) ||
+      (!screenLock && Build.VERSION.SDK_INT >= 24 && !info.isInvalidatedByBiometricEnrollment)) {
+      throw SecurityException("Hardware-enforced per-use authentication is unavailable.")
     }
   }
 
-  private fun rsaKey(create: Boolean): Pair<PrivateKey, PublicKey>? {
-    if (Build.VERSION.SDK_INT < 23) throw SecurityException()
+  private fun rsaKey(create: Boolean, screenLock: Boolean): Pair<PrivateKey, PublicKey>? {
+    if (Build.VERSION.SDK_INT < 23 || (screenLock && Build.VERSION.SDK_INT < 30)) throw SecurityException()
+    val alias = if (screenLock) screenLockAlias else rsaAlias
     val store = store()
-    if (!store.containsAlias(rsaAlias)) {
+    if (!store.containsAlias(alias)) {
       if (!create) return null
-      val builder = KeyGenParameterSpec.Builder(rsaAlias, KeyProperties.PURPOSE_DECRYPT)
+      val builder = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_DECRYPT)
         .setKeySize(2048).setAlgorithmParameterSpec(RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4))
         .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_OAEP).setDigests(KeyProperties.DIGEST_SHA256)
         .setUserAuthenticationRequired(true)
-      if (Build.VERSION.SDK_INT >= 30) builder.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
+      if (Build.VERSION.SDK_INT >= 30) builder.setUserAuthenticationParameters(
+        0, if (screenLock) KeyProperties.AUTH_DEVICE_CREDENTIAL else KeyProperties.AUTH_BIOMETRIC_STRONG
+      )
       else builder.setUserAuthenticationValidityDurationSeconds(-1)
-      if (Build.VERSION.SDK_INT >= 24) builder.setInvalidatedByBiometricEnrollment(true)
+      if (!screenLock && Build.VERSION.SDK_INT >= 24) builder.setInvalidatedByBiometricEnrollment(true)
       KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore").apply { initialize(builder.build()) }.generateKeyPair()
     }
-    val entry = store.getEntry(rsaAlias, null) as KeyStore.PrivateKeyEntry
+    val entry = store.getEntry(alias, null) as KeyStore.PrivateKeyEntry
     val info = KeyFactory.getInstance("RSA", "AndroidKeyStore").getKeySpec(entry.privateKey, KeyInfo::class.java)
-    verifyHardware(info)
+    verifyHardware(info, screenLock)
     if (info.keySize != 2048 || info.purposes != KeyProperties.PURPOSE_DECRYPT ||
       !info.encryptionPaddings.contains(KeyProperties.ENCRYPTION_PADDING_RSA_OAEP) || !info.digests.contains(KeyProperties.DIGEST_SHA256)) throw SecurityException()
     // A software public-key copy permits wrapping without invoking authenticated private-key use.
@@ -329,14 +346,15 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
       require(fields(json) == setOf("iv", "ciphertext"))
       return Envelope(1, decode(json, "iv", 12, 12), decode(json, "ciphertext", 17, maxValueBytes + 16))
     }
-    require(json.get("v") is Int && json.getInt("v") == 2 && json.get("alg") == algorithm &&
+    val version = json.getInt("v")
+    require(json.get("v") is Int && version in 2..3 && json.get("alg") == algorithm &&
       fields(json) == setOf("v", "alg", "iv", "ciphertext", "wrappedKey"))
-    return Envelope(2, decode(json, "iv", 12, 12), decode(json, "ciphertext", 17, maxValueBytes + 16), decode(json, "wrappedKey", 256, 256))
+    return Envelope(version, decode(json, "iv", 12, 12), decode(json, "ciphertext", 17, maxValueBytes + 16), decode(json, "wrappedKey", 256, 256))
   }
 
-  private fun aad(storageKey: String): ByteArray = ("veyviz.secure-session|v2|" + algorithm + "|" + storageKey).toByteArray(Charsets.UTF_8)
+  private fun aad(storageKey: String, version: Int): ByteArray = ("veyviz.secure-session|v" + version + "|" + algorithm + "|" + storageKey).toByteArray(Charsets.UTF_8)
 
-  private fun seal(storageKey: String, value: String, publicKey: PublicKey): String {
+  private fun seal(storageKey: String, value: String, publicKey: PublicKey, version: Int): String {
     refreshOnly(value)
     val dek = ByteArray(32).also { random.nextBytes(it) }
     val iv = ByteArray(12).also { random.nextBytes(it) }
@@ -344,10 +362,10 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
     try {
       val dataCipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
         init(Cipher.ENCRYPT_MODE, SecretKeySpec(dek, "AES"), GCMParameterSpec(128, iv))
-        updateAAD(aad(storageKey))
+        updateAAD(aad(storageKey, version))
       }
       val wrapping = Cipher.getInstance("RSA/ECB/OAEPPadding").apply { init(Cipher.ENCRYPT_MODE, publicKey, oaep) }
-      return JSONObject().put("v", 2).put("alg", algorithm)
+      return JSONObject().put("v", version).put("alg", algorithm)
         .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
         .put("ciphertext", Base64.encodeToString(dataCipher.doFinal(plaintext), Base64.NO_WRAP))
         .put("wrappedKey", Base64.encodeToString(wrapping.doFinal(dek), Base64.NO_WRAP)).toString()
@@ -355,11 +373,22 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
   }
 
   @ReactMethod fun write(id: String, key: String, value: String, promise: Promise) {
+    writeProtected(id, key, value, null, promise)
+  }
+
+  @ReactMethod fun enroll(id: String, key: String, value: String, screenLock: Boolean, promise: Promise) {
+    writeProtected(id, key, value, screenLock, promise)
+  }
+
+  private fun writeProtected(id: String, key: String, value: String, enrollWithScreenLock: Boolean?, promise: Promise) {
     val operation = begin(id, key, promise) ?: return
     enqueue(operation) {
       refreshOnly(value)
-      val protectedKey = rsaKey(true) ?: throw SecurityException()
-      val sealed = seal(key, value, protectedKey.second)
+      val previous = synchronized(stateLock) { prefs.getString(key, null) }
+      val screenLock = enrollWithScreenLock ?: previous?.let { envelope(it).version == 3 } ?: false
+      if (screenLock && !screenLockSupported()) throw SecurityException()
+      val protectedKey = rsaKey(true, screenLock) ?: throw SecurityException()
+      val sealed = seal(key, value, protectedKey.second, if (screenLock) 3 else 2)
       synchronized(stateLock) {
         if (current(operation)) {
           val committed = prefs.edit().putString(key, sealed).commit()
@@ -373,12 +402,15 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
   @ReactMethod fun read(id: String, key: String, promise: Promise) {
     val operation = begin(id, key, promise) ?: return
     enqueue(operation) {
-      if (!supported()) { finish(operation, result("retry", "unavailable")); return@enqueue }
       val stored = synchronized(stateLock) { if (current(operation)) prefs.getString(key, null) else null }
       if (stored == null) { finish(operation, result("absent")); return@enqueue }
       val envelope = envelope(stored)
-      val cipher = if (envelope.version == 2) {
-        val protectedKey = rsaKey(false)
+      val screenLock = envelope.version == 3
+      if (!(if (screenLock) screenLockSupported() else supported())) {
+        finish(operation, result("retry", "unavailable")); return@enqueue
+      }
+      val cipher = if (envelope.version >= 2) {
+        val protectedKey = rsaKey(false, screenLock)
         if (protectedKey == null) { finish(operation, result("unreadable")); return@enqueue }
         Cipher.getInstance("RSA/ECB/OAEPPadding").apply { init(Cipher.DECRYPT_MODE, protectedKey.first, oaep) }
       } else {
@@ -393,7 +425,10 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
   private fun prompt(operation: Operation, stored: String, envelope: Envelope, cipher: Cipher) {
     if (!synchronized(stateLock) { current(operation) }) return
     val activity = context.currentActivity as? FragmentActivity
-    if (activity == null || !supported()) { finish(operation, result("retry", "unavailable")); return }
+    val screenLock = envelope.version == 3
+    if (activity == null || !(if (screenLock) screenLockSupported() else supported())) {
+      finish(operation, result("retry", "unavailable")); return
+    }
     try {
       val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(context), object : BiometricPrompt.AuthenticationCallback() {
         override fun onAuthenticationError(code: Int, message: CharSequence) {
@@ -409,16 +444,17 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
           enqueue(operation) {
             val authenticated = auth.cryptoObject?.cipher ?: throw SecurityException()
             if (authenticated !== cipher) throw SecurityException()
+            if (screenLock && auth.authenticationType != BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL) throw SecurityException()
             var dek: ByteArray? = null
             var plaintext: ByteArray? = null
             try {
-              val decoded = if (envelope.version == 2) {
+              val decoded = if (envelope.version >= 2) {
                 val unwrapped = authenticated.doFinal(envelope.wrappedKey!!)
                 dek = unwrapped
                 require(unwrapped.size == 32)
                 Cipher.getInstance("AES/GCM/NoPadding").apply {
                   init(Cipher.DECRYPT_MODE, SecretKeySpec(unwrapped, "AES"), GCMParameterSpec(128, envelope.iv))
-                  updateAAD(aad(operation.key))
+                  updateAAD(aad(operation.key, envelope.version))
                 }.doFinal(envelope.ciphertext)
               } else authenticated.doFinal(envelope.ciphertext)
               plaintext = decoded
@@ -442,9 +478,16 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
         operation.prompt = prompt
         val configuration = Configuration(context.resources.configuration).apply { setLocale(Locale(promptLanguage)) }
         val localized = context.createConfigurationContext(configuration)
-        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(localized.getString(R.string.veyviz_unlock_title))
-          .setSubtitle(localized.getString(R.string.veyviz_unlock_subtitle)).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-          .setNegativeButtonText(localized.getString(R.string.veyviz_use_password)).build(), BiometricPrompt.CryptoObject(cipher))
+        val info = BiometricPrompt.PromptInfo.Builder().setTitle(localized.getString(R.string.veyviz_unlock_title))
+        if (screenLock) {
+          info.setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+            .setSubtitle(localized.getString(R.string.veyviz_screen_lock_subtitle))
+        } else {
+          info.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .setSubtitle(localized.getString(R.string.veyviz_unlock_subtitle))
+            .setNegativeButtonText(localized.getString(R.string.veyviz_use_password))
+        }
+        prompt.authenticate(info.build(), BiometricPrompt.CryptoObject(cipher))
       }
     } catch (_: Exception) { finish(operation, result("storage-failure")) }
   }

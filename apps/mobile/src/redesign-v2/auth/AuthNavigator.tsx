@@ -109,6 +109,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
         {() => (
           <BiometricEnrollmentScreen
             availability={controller.availability}
+            screenLockAvailable={controller.screenLockAvailable}
             busy={enrollmentBusy}
             recoveryNotice={controller.biometricRecoveryMessage ?? undefined}
             recoveryKey={controller.biometricRecoveryKey}
@@ -116,6 +117,10 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
             onEnable={() => {
               setEnrollmentBusy(true);
               void controller.enableBiometric().finally(() => setEnrollmentBusy(false));
+            }}
+            onEnableScreenLock={() => {
+              setEnrollmentBusy(true);
+              void controller.enableBiometric('screen-lock').finally(() => setEnrollmentBusy(false));
             }}
             onSkip={controller.continueWithoutBiometric}
           />
@@ -133,6 +138,7 @@ export function AuthNavigator({ controller }: { controller: AuthController }) {
               workspaceName={account.tenantLabel}
               state={controller.unlockState}
               canRetryFingerprint={controller.canRetryFingerprint}
+              screenLock={controller.screenLockEnabled}
               onRetry={() => void controller.unlock()}
               onUsePassword={controller.usePassword}
               // This is the button 16px under the one the owner reaches for right after a

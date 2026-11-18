@@ -78,6 +78,44 @@ const session = {
   authMode: 'native-credential',
 };
 
+test('screen-lock enrollment works without fingerprints and keeps its method on renewal', async () => {
+  const runtime = createRuntime({ canUseBiometrics: false });
+  let screenLock = false;
+  const hardware = { ...runtime.secureStore,
+    canUseScreenLock: async () => true,
+    usesScreenLock: async () => screenLock,
+    async enroll(id, key, value, useScreenLock) {
+      screenLock = useScreenLock;
+      return this.write(id, key, value);
+    },
+  };
+  const store = new BiometricSessionStore({ secureStore: runtime.secureStore, hardwareModule: hardware, sessions: runtime.sessions });
+  try {
+    await store.enable(session, 'screen-lock');
+    assert.equal(await store.usesScreenLock(), true);
+    await store.update({ ...session, refreshToken: 'rotated-refresh' });
+    const result = await store.read();
+    assert.equal(result.status, 'ok');
+    assert.equal(result.session.refreshToken, 'rotated-refresh');
+    assert.equal(await store.usesScreenLock(), true);
+    await store.disable();
+    assert.equal(await store.isEnabled(), false);
+    assert.equal(await store.hasSavedSession(), false);
+  } finally { store.release(); }
+});
+
+test('a second unlock method cannot replace a working enrollment', async () => {
+  const runtime = createRuntime();
+  const hardware = { ...runtime.secureStore, canUseScreenLock: async () => true };
+  const store = new BiometricSessionStore({ secureStore: runtime.secureStore, hardwareModule: hardware, sessions: runtime.sessions });
+  try {
+    await store.enable(session);
+    await assert.rejects(store.enable(session, 'screen-lock'));
+    assert.equal(await store.isEnabled(), true);
+    assert.equal((await store.read()).status, 'ok');
+  } finally { store.release(); }
+});
+
 test('public encrypted updates save newest minimized context without a private read or clearing live authority', async () => {
   const runtime = createRuntime({ canUseBiometrics: false });
   runtime.values.set(BIOMETRIC_ENABLED_KEY, 'true');

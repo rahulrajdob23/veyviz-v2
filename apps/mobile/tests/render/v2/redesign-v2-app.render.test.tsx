@@ -339,7 +339,7 @@ describe('RedesignV2App account sheet', () => {
 
     fireEvent.press(view.getByText('Sign out'));
 
-    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+    expect(await view.findByText(/Veyviz unlock will be turned off/)).toBeTruthy();
   });
 
   it('promises nothing about a fingerprint the owner never set up', async () => {
@@ -396,7 +396,7 @@ describe('RedesignV2App account sheet', () => {
     const { view } = await openAccountSheet({ fingerprintEnrolled: true });
 
     fireEvent.press(view.getByText('Sign out'));
-    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+    expect(await view.findByText(/Veyviz unlock will be turned off/)).toBeTruthy();
 
     const actions = view.getByTestId('account-sheet-actions');
     // A ScrollView, so a block taller than the space left can still be dragged.
@@ -426,10 +426,10 @@ describe('RedesignV2App account sheet', () => {
     const { view } = await openAccountSheet({ fingerprintEnrolled: true });
 
     fireEvent.press(view.getByText('Sign out'));
-    await view.findByText(/fingerprint unlock will be turned off/);
+    await view.findByText(/Veyviz unlock will be turned off/);
 
     expect(announce).toHaveBeenCalledWith(
-      expect.stringContaining('fingerprint unlock will be turned off'),
+      expect.stringContaining('Veyviz unlock will be turned off'),
     );
     announce.mockRestore();
   });

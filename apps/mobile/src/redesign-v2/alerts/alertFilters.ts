@@ -89,7 +89,24 @@ export type AlertFilterState = {
   // renders the human name beside them and never shows these.
   siteId: string | null;
   zoneId: string | null;
+  timeRange?: { hours: AlertRangeHours; appliedAt: number };
 };
+
+export const ALERT_RANGE_HOURS = [1, 6, 12, 24, 168, 720] as const;
+type AlertRangeHours = (typeof ALERT_RANGE_HOURS)[number];
+
+export function alertTimeWindow(
+  range: AlertFilterState['timeRange'],
+  bounds: { from?: number; to?: number },
+) {
+  if (!range) return bounds;
+  const to = bounds.to ?? range.appliedAt;
+  return { from: Math.max(bounds.from ?? -Infinity, to - range.hours * 3_600_000), to };
+}
+
+export function hasAlertFilters(filters: AlertFilterState) {
+  return Boolean(filters.siteId || filters.zoneId || filters.category || filters.severity !== 'all' || filters.timeRange);
+}
 
 export const NO_ALERT_FILTERS: AlertFilterState = {
   category: null,

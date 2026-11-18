@@ -21,7 +21,8 @@ import { PrimaryButton, SecondaryButton } from '../../design-system/components';
 import { useScreenInsets } from '../../design-system/safeArea';
 import { useTheme } from '../../design-system/theme';
 import { useModalAnimationType } from '../../state/ReduceMotionContext';
-import type { AlertFilterState } from '../alertFilters';
+import { ALERT_RANGE_HOURS, NO_ALERT_FILTERS, type AlertChip, type AlertFilterState, type AlertSeverityFilterKey } from '../alertFilters';
+import { AlertChipRail } from './AlertChipRail';
 
 export type AlertFilterFacet = { id: string; name: string };
 
@@ -110,6 +111,8 @@ export function AlertFilterSheet({
   filters,
   sites,
   zones,
+  categoryChips = [],
+  severityChips = [],
   onApply,
   onApplyWithIntent,
   onClose,
@@ -118,8 +121,10 @@ export function AlertFilterSheet({
   filters: AlertFilterState;
   sites: readonly AlertFilterFacet[];
   zones: readonly AlertFilterFacet[];
-  onApply: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>) => void;
-  onApplyWithIntent?: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>, siteIntent: 'default' | 'explicit') => void;
+  categoryChips?: readonly AlertChip[];
+  severityChips?: readonly AlertChip<AlertSeverityFilterKey>[];
+  onApply: (next: AlertFilterState) => void;
+  onApplyWithIntent?: (next: AlertFilterState, siteIntent: 'default' | 'explicit') => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation('alerts');
@@ -128,15 +133,21 @@ export function AlertFilterSheet({
   // padding is all it gets - without this the Apply row lands under Android's
   // gesture bar and a tap can dismiss the app instead of applying the filter.
   const insetBottom = useScreenInsets().bottom;
-  const [draft, setDraft] = useState({ siteId: filters.siteId, zoneId: filters.zoneId });
+  const [draft, setDraft] = useState(filters);
   const [siteIntent, setSiteIntent] = useState<'default' | 'explicit'>('explicit');
+  const { category, severity, siteId, zoneId, timeRange } = filters;
 
   // Reopening shows what is actually applied, not the draft abandoned last time.
   useEffect(() => {
-    if (visible) { setDraft({ siteId: filters.siteId, zoneId: filters.zoneId }); setSiteIntent('explicit'); }
-  }, [visible, filters.siteId, filters.zoneId]);
+    if (visible) { setDraft({ category, severity, siteId, zoneId, timeRange }); setSiteIntent('explicit'); }
+  }, [visible, category, severity, siteId, zoneId, timeRange]);
 
-  const clear = () => { setDraft({ siteId: null, zoneId: null }); setSiteIntent('default'); };
+  const clear = () => { setDraft(NO_ALERT_FILTERS); setSiteIntent('default'); };
+  const apply = () => {
+    const next = { ...draft, timeRange: draft.timeRange && { ...draft.timeRange, appliedAt: Date.now() } };
+    if (onApplyWithIntent) onApplyWithIntent(next, siteIntent);
+    else onApply(next);
+  };
 
   // An owner who turned on "remove animations" in Android accessibility settings
   // gets the sheet without the slide.
@@ -203,15 +214,6 @@ export function AlertFilterSheet({
             >{t('clearAll')}</Text>
           </Pressable>
         </View>
-        <Text
-          style={{
-            color: theme.color.text2,
-            fontFamily: theme.fontFamily.medium,
-            fontSize: theme.fontSize.label,
-            paddingHorizontal: theme.spacing.md,
-          }}
-        >{t('narrowSiteZone')}</Text>
-
         <ScrollView
           contentContainerStyle={{
             gap: theme.spacing.lg,
@@ -219,8 +221,39 @@ export function AlertFilterSheet({
           }}
         >
           <ChipGroup
+            allLabel={t('anyTime')}
+            options={ALERT_RANGE_HOURS.map((hours) => ({
+              id: String(hours),
+              name: hours === 1 ? t('lastHour') : hours < 24 ? t('lastHours', { hours }) :
+                hours === 24 ? t('lastDay') : t('lastDays', { days: hours / 24 }),
+            }))}
+            selected={draft.timeRange ? String(draft.timeRange.hours) : null}
+            onSelect={(id) => {
+              const hours = ALERT_RANGE_HOURS.find((value) => String(value) === id);
+              setDraft((current) => ({ ...current, timeRange: hours ? { hours, appliedAt: 0 } : undefined }));
+            }}
+            title={t('timeFilter')}
+          />
+          {categoryChips.length ? <View>
+            <Text accessibilityRole="header" style={{ color: theme.color.text2 }}>{t('filterKind')}</Text>
+            <AlertChipRail
+              accessibilityLabel={t('filterKind')}
+              chips={categoryChips.map((chip) => ({ ...chip, selected: chip.key === draft.category }))}
+              onSelect={(category) => setDraft((current) => ({ ...current, category }))}
+            />
+          </View> : null}
+          {severityChips.length ? <View>
+            <Text accessibilityRole="header" style={{ color: theme.color.text2 }}>{t('filterUrgency')}</Text>
+            <AlertChipRail
+              accessibilityLabel={t('filterUrgency')}
+              chips={severityChips.map((chip) => ({ ...chip, selected: (chip.key ?? 'all') === draft.severity }))}
+              onSelect={(key) => setDraft((current) => ({ ...current, severity: key ?? 'all' }))}
+              showCounts={severityChips.some((chip) => chip.count !== null)}
+            />
+          </View> : null}
+          <ChipGroup
             allLabel={t('allSites')}
-            onSelect={(siteId) => { setDraft((current) => ({ ...current, siteId })); setSiteIntent('explicit'); }}
+            onSelect={(siteId) => { setDraft((current) => ({ ...current, siteId, zoneId: siteId === current.siteId ? current.zoneId : null })); setSiteIntent('explicit'); }}
             options={sites}
             selected={draft.siteId}
             title={t('site')}
@@ -245,7 +278,7 @@ export function AlertFilterSheet({
             <SecondaryButton label={t('clear')} onPress={clear} />
           </View>
           <View style={{ flex: 2 }}>
-            <PrimaryButton label={t('applyFilters')} onPress={() => onApplyWithIntent ? onApplyWithIntent(draft, siteIntent) : onApply(draft)} />
+            <PrimaryButton label={t('applyFilters')} onPress={apply} />
           </View>
         </View>
       </View>

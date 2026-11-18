@@ -141,7 +141,7 @@ describe('MoreHubScreen sign-out', () => {
     await waitFor(() =>
       expect(alertSpy).toHaveBeenCalledWith(
         'Sign out?',
-        "Signing out removes this account from the phone. You will need your password to come back in, and fingerprint unlock will be turned off - you'll need to set it up again next time.",
+        "Signing out removes this account from the phone. You will need your password to come back in. Veyviz unlock will be turned off until you set it up again.",
         expect.anything(),
       ),
     );
@@ -156,7 +156,7 @@ describe('MoreHubScreen sign-out', () => {
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Sign out?',
-      "Signing out removes this account from the phone. You will need your password to come back in, and fingerprint unlock will be turned off - you'll need to set it up again next time.",
+      "Signing out removes this account from the phone. You will need your password to come back in. Veyviz unlock will be turned off until you set it up again.",
       expect.anything(),
     );
   });
@@ -197,7 +197,7 @@ describe('MoreHubScreen sign-out', () => {
     fireEvent.press(signOutControls[signOutControls.length - 1]);
 
     await waitFor(() =>
-      expect(view.queryByText(/fingerprint unlock will be turned off/)).not.toBeNull(),
+      expect(view.queryByText(/Veyviz unlock will be turned off/)).not.toBeNull(),
     );
   });
 });

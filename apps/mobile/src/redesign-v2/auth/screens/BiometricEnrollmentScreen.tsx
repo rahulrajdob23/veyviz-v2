@@ -35,7 +35,9 @@ const BENEFITS = ['fasterAccess', 'passwordBackup'];
 // only renders the derived availability, it never re-derives the decision.
 export function BiometricEnrollmentScreen({
   availability,
+  screenLockAvailable = false,
   onEnable,
+  onEnableScreenLock,
   onSkip,
   busy = false,
   recoveryNotice,
@@ -43,7 +45,9 @@ export function BiometricEnrollmentScreen({
   recoveryRequired = false,
 }: {
   availability: BiometricAvailability;
+  screenLockAvailable?: boolean;
   onEnable: () => void;
+  onEnableScreenLock?: () => void;
   onSkip: () => void;
   busy?: boolean;
   recoveryNotice?: string;
@@ -53,15 +57,16 @@ export function BiometricEnrollmentScreen({
   const { t } = useTranslation('auth');
   const theme = useTheme();
   const offerable = availability === 'available';
+  const offerScreenLock = screenLockAvailable && Boolean(onEnableScreenLock);
 
   useEffect(() => {
     // No hardware, or hardware with nothing enrolled: the feature does not
     // exist for this user. Skip past it rather than showing a control that
     // can never succeed.
-    if (!offerable) onSkip();
-  }, [offerable, onSkip]);
+    if (!offerable && !offerScreenLock) onSkip();
+  }, [offerable, offerScreenLock, onSkip]);
 
-  if (!offerable) return null;
+  if (!offerable && !offerScreenLock) return null;
 
   return (
     // A ScrollView, not a fixed centred View. At Android's larger font settings
@@ -99,7 +104,7 @@ export function BiometricEnrollmentScreen({
           marginTop: theme.spacing.xs,
         }}
       >
-        <Icon color={theme.color.primary} name="fingerprint" size={SENSOR_ICON_SIZE} />
+        <Icon color={theme.color.primary} name={offerable ? 'fingerprint' : 'lock'} size={SENSOR_ICON_SIZE} />
       </View>
 
       {/* The one question the screen asks, at the same size as every other
@@ -117,7 +122,7 @@ export function BiometricEnrollmentScreen({
           textAlign: 'center',
         }}
       >
-        {t('enrollmentHeading')}
+        {t(offerScreenLock ? 'chooseUnlock' : 'enrollmentHeading')}
       </Text>
 
       <Text
@@ -129,7 +134,7 @@ export function BiometricEnrollmentScreen({
           maxWidth: BODY_MAX_WIDTH,
         }}
       >
-        {t('enrollmentBody')}
+        {t(offerScreenLock ? 'screenLockBody' : 'enrollmentBody')}
       </Text>
 
       {recoveryNotice ? (
@@ -194,7 +199,8 @@ export function BiometricEnrollmentScreen({
       <View style={{ flex: 1, minHeight: theme.spacing.lg }} />
 
       <View style={{ width: '100%', gap: theme.spacing.sm }}>
-        <PrimaryButton busy={busy} label={t('enableFingerprint')} onPress={onEnable} />
+        {offerable ? <PrimaryButton busy={busy} label={t('enableFingerprint')} onPress={onEnable} /> : null}
+        {offerScreenLock && onEnableScreenLock ? <PrimaryButton busy={busy} label={t('enableScreenLock')} onPress={onEnableScreenLock} /> : null}
         <SecondaryButton label={recoveryRequired ? t('continueSession') : t('notNow')} onPress={onSkip} />
       </View>
     </ScrollView>

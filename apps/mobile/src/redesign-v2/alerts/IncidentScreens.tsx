@@ -16,16 +16,16 @@ import { usePagedVisits } from '../insights/usePagedVisits';
 import { useTheme } from '../design-system/theme';
 import { INCIDENT_EVIDENCE_HINT, projectIncident } from './incidentProjection';
 import { AlertCard } from './components/AlertCard';
-import { AlertChipRail } from './components/AlertChipRail';
+import { AlertFilterButton } from './components/AlertChipRail';
 import { AlertFilterSheet } from './components/AlertFilterSheet';
 import type { Dispatch, SetStateAction } from 'react';
-import { buildSeverityChips, NO_ALERT_FACETS, NO_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
+import { alertTimeWindow, buildSeverityChips, hasAlertFilters, NO_ALERT_FACETS, NO_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
 import { humanizeKey, resolveAlertSearchTypeAliases } from './alertProjection';
 import { projectPolicyResults } from './policyResultProjection';
 
 export type IncidentListParams = { view: 'incidents'; windowIntent?: 'today' | 'absolute'; entryRevision?: number; from?: number; to?: number; timeBasis?: 'detection_event_time' | 'last_seen'; status?: 'active'; siteId?: string; cameraId?: string; returnTab?: 'Home' };
 
-export type SharedIncidentFilters = { filters: AlertFilterState; setFilters: Dispatch<SetStateAction<AlertFilterState>>; search: string; setSearch: (value: string) => void; querySearch: string; siteId?: string; applyPlaceFilters?: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>, siteIntent: 'default' | 'explicit') => void };
+export type SharedIncidentFilters = { filters: AlertFilterState; setFilters: Dispatch<SetStateAction<AlertFilterState>>; search: string; setSearch: (value: string) => void; querySearch: string; siteId?: string; applyPlaceFilters?: (next: AlertFilterState, siteIntent: 'default' | 'explicit') => void };
 
 export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearCamera, shared }: { params: IncidentListParams; onOpen: (incidentId: string) => void; onBack?: () => void; onOpenRaw?: () => void; onClearCamera?: () => void; shared?: SharedIncidentFilters }) {
   const { t } = useTranslation('alerts');
@@ -57,11 +57,13 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const severity = filters.severity === 'all' ? undefined : filters.severity;
   const category = filters.category ?? undefined;
   const zoneId = filters.zoneId ?? undefined;
-  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, ...(searchAliasesKey ? { searchTypeAliases: searchAliasesKey.split(',') } : {}), from: params.from, to: params.to, timeBasis: params.timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services.api, services.session, siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.timeBasis, params.status]);
-  const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.status, params.timeBasis]), fetchPage);
+  const { from, to } = alertTimeWindow(filters.timeRange, { from: params.from, to: params.to });
+  const timeBasis = params.timeBasis ?? (filters.timeRange ? 'detection_event_time' : undefined);
+  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, ...(searchAliasesKey ? { searchTypeAliases: searchAliasesKey.split(',') } : {}), from, to, timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services.api, services.session, siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, from, to, timeBasis, params.status]);
+  const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, from, to, params.status, timeBasis]), fetchPage);
   const categories = useMemo(() => Array.from(new Set([category, ...(state.data ?? []).map(row => readString(row, 'category'))].filter((key): key is string => Boolean(key)))), [state.data, category]);
-  const windowed = typeof params.from === 'number' || typeof params.to === 'number';
-  const filtered = Boolean(severity || category || zoneId || cameraId || search.trim());
+  const windowed = from !== undefined || to !== undefined;
+  const filtered = Boolean(severity || category || zoneId || cameraId || search.trim() || filters.timeRange);
   const emptyTitle = filtered ? t('noIncidentsMatch') : state.total !== 0 ? t('noIncidentsToShow') : windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('noOpenIncidentsToday') : t('noIncidentsToday') : params.status === 'active' ? t('noOpenIncidentsRange') : t('noIncidentsRange') : params.status === 'active' ? t('noOpenIncidents') : t('noIncidents');
   const emptyBody = filtered ? t('changeIncidentFilters') : state.total !== 0 ? t('noIncidentsView') : windowed ? params.windowIntent === 'today' ? t(params.status === 'active' ? siteId ? 'noOpenTodaySite' : 'noOpenTodayAll' : siteId ? 'noTodaySite' : 'noTodayAll') : t(params.status === 'active' ? 'noOpenRangeBody' : 'noRangeBody') : t(params.status === 'active' ? siteId ? 'noOpenSiteBody' : 'noOpenAllBody' : siteId ? 'noSiteBody' : 'noAllBody');
   const siteLabel = siteId ? t('siteNamed', { name: services.sites.find(site => site.id === siteId)?.name?.trim() || t('selectedSite') }) : t('allSites');
@@ -73,15 +75,12 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const incidents = state.status === 'ready' || state.status === 'partial' || state.status === 'stale' ? state.data : null;
 
   const header = (
-    <View style={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}>
+    <View style={{ gap: theme.spacing.xs, paddingBottom: theme.spacing.sm }}>
       {windowed ? <Text style={{ color: theme.color.text2 }}>{siteLabel}</Text> : null}
-      <Text style={{ color: theme.color.text2 }}>{windowed ? t('incidentRange', { from: params.from === undefined ? t('noStart') : new Date(params.from).toLocaleString(locale), to: params.to === undefined ? t('noEnd') : new Date(params.to).toLocaleString(locale) }) : t('groupedAllTime')}</Text>
+      <Text style={{ color: theme.color.text2 }}>{windowed ? t('incidentRange', { from: from === undefined ? t('noStart') : new Date(from).toLocaleString(locale), to: to === undefined ? t('noEnd') : new Date(to).toLocaleString(locale) }) : t('groupedAllTime')}</Text>
       <Text style={{ color: theme.color.text2 }}>{state.total === null ? t('incidentTotalUnavailable') : t('incidentsTotal', { count: state.total })}</Text>
       {cameraId ? <View><Text style={{ color: theme.color.text2 }}>{t('cameraIncidents', { camera: services.names.camera.get(cameraId) ?? t('oneCamera') })}</Text><SecondaryButton label={t('allIncidents')} onPress={onClearCamera ?? (() => {})} /></View> : null}
       <TextField label={t('searchIncidents')} value={search} onChangeText={setSearch} />
-      <AlertChipRail accessibilityLabel={t('incidentSeverity')} chips={buildSeverityChips(NO_ALERT_FACETS, filters.severity, t)} onSelect={value => setFilters(current => ({ ...current, severity: value ?? 'all' }))} />
-      {categories.length > 0 ? <View><Text style={{ color: theme.color.text2 }}>{t('loadedCategories')}</Text><AlertChipRail accessibilityLabel={t('incidentCategory')} chips={[{ key: null, label: t('all'), count: null, selected: !category, tone: 'primary' }, ...categories.map(key => ({ key, label: humanizeKey(key, t), count: null, selected: key === category, tone: 'primary' as const }))]} onSelect={value => setFilters(current => ({ ...current, category: value }))} /></View> : null}
-      <SecondaryButton label={t('filterIncidents')} onPress={() => setFilterOpen(true)} />
       <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={emptyTitle} emptyBody={emptyBody}>
         {() => null}
       </ResourceBoundary>
@@ -95,7 +94,7 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   );
   return <AppShell title={windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('openIncidentsToday') : t('incidentsToday') : params.status === 'active' ? t('openIncidentsRange') : t('incidentsRange') : t('alertsTitle')} onBack={onBack}>
     <FlatList
-      contentContainerStyle={{ padding: theme.spacing.md }}
+      contentContainerStyle={{ padding: theme.spacing.md, paddingBottom: theme.touch.minimum + theme.spacing.xl }}
       data={incidents}
       renderItem={renderIncident}
       keyExtractor={item => item.incidentId}
@@ -105,7 +104,21 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
       ListHeaderComponent={header}
       ListFooterComponent={footer}
     />
-    <AlertFilterSheet filters={filters} onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined} onApply={next => { setFilters(current => ({ ...current, ...next, zoneId: next.siteId === current.siteId ? next.zoneId : null })); setFilterOpen(false); }} onClose={() => setFilterOpen(false)} sites={services.sites} zones={Array.from(services.names.zone, ([id, name]) => ({ id, name }))} visible={filterOpen} />
+    <AlertFilterButton active={hasAlertFilters(filters)} onPress={() => setFilterOpen(true)} />
+    <AlertFilterSheet
+      categoryChips={categories.length ? [
+        { key: null, label: t('all'), count: null, selected: !category, tone: 'primary' },
+        ...categories.map(key => ({ key, label: humanizeKey(key, t), count: null, selected: key === category, tone: 'primary' as const })),
+      ] : []}
+      severityChips={buildSeverityChips(NO_ALERT_FACETS, filters.severity, t)}
+      filters={filters}
+      onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined}
+      onApply={next => { setFilters(next); setFilterOpen(false); }}
+      onClose={() => setFilterOpen(false)}
+      sites={services.sites}
+      zones={Array.from(services.names.zone, ([id, name]) => ({ id, name }))}
+      visible={filterOpen}
+    />
   </AppShell>;
 }
 

@@ -38,13 +38,6 @@ const categoryChips: AlertChip[] = [
   { key: 'suspicious', label: 'Suspicious', count: 2, selected: false, tone: 'warning' },
 ];
 
-const severityChips: AlertChip<AlertSeverityFilterKey>[] = [
-  { key: null, label: 'All', count: null, selected: true, tone: 'neutral' },
-  { key: 'critical', label: 'Critical', count: 2, selected: false, tone: 'danger' },
-  { key: 'high', label: 'High', count: 5, selected: false, tone: 'danger' },
-  { key: 'medium', label: 'Medium', count: 1, selected: false, tone: 'warning' },
-];
-
 const alert: ProjectedAlert = {
   id: 'alert-1',
   title: 'Perimeter breach',
@@ -71,14 +64,11 @@ const readyState: ResourceState<ProjectedAlert[]> = {
 // about. A test that re-declares all ten props hides which one it is exercising.
 const baseProps = {
   categoryChips,
-  severityChips,
   criticalCount: 2 as number | null,
   filterActive: false,
   onOpenAlert: jest.fn(),
   onOpenFilter: jest.fn(),
   onRetry: jest.fn(),
-  onSelectCategory: jest.fn(),
-  onSelectSeverity: jest.fn(),
   state: readyState,
 };
 
@@ -113,13 +103,13 @@ describe('v2 AlertsListScreen', () => {
     expect(view.queryByText(/Operational/)).toBeNull();
   });
 
-  it('puts the live severity counts inside the chips, so the rail is the summary', () => {
+  it('keeps filter rails and counts out of the list', () => {
     const view = wrap(<AlertsListScreen {...baseProps} />);
     // The counts, not the labels: "Critical" also appears as the card's own
     // severity, so the numbers are what prove the rail carries the summary.
-    expect(view.getByText('High')).toBeTruthy();
-    expect(view.getByText('5')).toBeTruthy();
-    expect(view.getByText('1')).toBeTruthy();
+    expect(view.queryByRole('tablist')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Filter' }));
+    expect(baseProps.onOpenFilter).toHaveBeenCalled();
   });
 
   it('marks the Filter control when a place filter is hiding sites', () => {

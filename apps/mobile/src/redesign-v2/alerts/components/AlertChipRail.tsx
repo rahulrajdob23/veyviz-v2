@@ -156,6 +156,13 @@ export function AlertFilterButton({ active, onPress }: { active: boolean; onPres
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={({ pressed }) => ({
+        position: 'absolute',
+        right: theme.spacing.md,
+        bottom: theme.spacing.sm,
+        elevation: 3,
+        shadowColor: theme.color.text,
+        shadowOpacity: 0.18,
+        shadowRadius: 5,
         alignItems: 'center',
         backgroundColor: theme.color.surface,
         borderColor: theme.color.border,
