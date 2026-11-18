@@ -16,6 +16,7 @@ import { usePagedVisits } from '../insights/usePagedVisits';
 import { useTheme } from '../design-system/theme';
 import { INCIDENT_EVIDENCE_HINT, projectIncident } from './incidentProjection';
 import { AlertCard } from './components/AlertCard';
+import { alertThumbnailViewability, useVisibleAlertThumbnailRows } from './components/AlertThumbnail';
 import { AlertFilterButton } from './components/AlertChipRail';
 import { AlertFilterSheet } from './components/AlertFilterSheet';
 import type { Dispatch, SetStateAction } from 'react';
@@ -37,6 +38,7 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const filters = shared?.filters ?? localFilters;
   const setFilters = shared?.setFilters ?? setLocalFilters;
   const [filterOpen, setFilterOpen] = useState(false);
+  const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
   const [localSearch, setLocalSearch] = useState('');
   const search = shared?.search ?? localSearch;
   const setSearch = shared?.setSearch ?? setLocalSearch;
@@ -69,8 +71,11 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const siteLabel = siteId ? t('siteNamed', { name: services.sites.find(site => site.id === siteId)?.name?.trim() || t('selectedSite') }) : t('allSites');
   const renderIncident = useCallback(({ item }: ListRenderItemInfo<CanonicalIncident>) => {
     const projected = projectIncident(item, services.names, t, locale);
-    return projected ? <AlertCard alert={projected.alert} incident={projected} onPress={() => onOpen(item.incidentId)} /> : null;
-  }, [locale, onOpen, services.names, t]);
+    const thumbnailAlertId = visibleKeys.has(item.incidentId)
+      ? item.latestImageEventId ?? (projected?.alert.hasPreview ? item.latestEventId : undefined)
+      : undefined;
+    return projected ? <AlertCard alert={projected.alert} incident={projected} thumbnailAlertId={thumbnailAlertId} onPress={() => onOpen(item.incidentId)} /> : null;
+  }, [locale, onOpen, services.names, t, visibleKeys]);
   const separator = useCallback(() => <View style={{ height: theme.spacing.sm }} />, [theme.spacing.sm]);
   const incidents = state.status === 'ready' || state.status === 'partial' || state.status === 'stale' ? state.data : null;
 
@@ -96,6 +101,9 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
     <FlatList
       contentContainerStyle={{ padding: theme.spacing.md, paddingBottom: theme.touch.minimum + theme.spacing.xl }}
       data={incidents}
+      extraData={visibleKeys}
+      viewabilityConfig={alertThumbnailViewability}
+      onViewableItemsChanged={onViewableItemsChanged}
       renderItem={renderIncident}
       keyExtractor={item => item.incidentId}
       initialNumToRender={4}

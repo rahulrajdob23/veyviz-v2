@@ -42,6 +42,7 @@ import { InsightsButton } from '../insights/InsightsOverlay';
 import { type ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { AlertCard } from './components/AlertCard';
+import { alertThumbnailViewability, useVisibleAlertThumbnailRows } from './components/AlertThumbnail';
 import { AlertFilterButton } from './components/AlertChipRail';
 import {
   formatAlertsSubtitle,
@@ -64,14 +65,16 @@ import { matchesAlertSearch, type ProjectedAlert } from './alertProjection';
 const AlertRow = React.memo(function AlertRow({
   alert,
   onPress,
+  showThumbnail,
 }: {
   alert: ProjectedAlert;
+  showThumbnail: boolean;
   onPress: (alert: ProjectedAlert) => void;
 }) {
   const theme = useTheme();
   return (
     <View style={{ paddingHorizontal: theme.spacing.md }}>
-      <AlertCard alert={alert} onPress={onPress} />
+      <AlertCard alert={alert} onPress={onPress} thumbnailAlertId={showThumbnail && alert.hasPreview ? alert.id : undefined} />
     </View>
   );
 });
@@ -140,6 +143,7 @@ export function AlertsListScreen({
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
   const [localSearch, setLocalSearch] = useState('');
+  const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
   const search = searchValue ?? localSearch;
   const setSearch = onSearchChange ?? setLocalSearch;
 
@@ -159,8 +163,8 @@ export function AlertsListScreen({
   // inline arrow here makes a brand new type on every keystroke, which remounts
   // every visible card - the opposite of what AlertRow's memo is for.
   const renderItem = useCallback(
-    ({ item }: { item: ProjectedAlert }) => <AlertRow alert={item} onPress={onOpenAlert} />,
-    [onOpenAlert],
+    ({ item }: { item: ProjectedAlert }) => <AlertRow alert={item} onPress={onOpenAlert} showThumbnail={visibleKeys.has(item.id)} />,
+    [onOpenAlert, visibleKeys],
   );
 
   const typed = search.trim();
@@ -188,6 +192,9 @@ export function AlertsListScreen({
       <FlatList
         contentContainerStyle={{ gap: theme.spacing.xs, paddingTop: theme.spacing.sm, paddingBottom: theme.touch.minimum + theme.spacing.xl }}
         data={filtered}
+        extraData={visibleKeys}
+        viewabilityConfig={alertThumbnailViewability}
+        onViewableItemsChanged={onViewableItemsChanged}
         // Eight cards is a little more than one screenful on the F22, which is
         // all the tab needs to draw before it can be read. The default window of
         // twenty-one screenfuls would keep most of a 78-alert queue alive at

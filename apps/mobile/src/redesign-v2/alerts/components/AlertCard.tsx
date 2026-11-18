@@ -9,6 +9,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
+import { AlertThumbnail } from './AlertThumbnail';
 import {
   formatAlertAge,
   formatAlertStatusLine,
@@ -67,8 +68,10 @@ export function AlertCard({
   now,
   onPress,
   incident,
+  thumbnailAlertId,
 }: {
   alert: ProjectedAlert;
+  thumbnailAlertId?: string;
   // Injectable clock: the age on the pill row is relative, so a test cannot
   // assert it without one (same reason AttentionCard takes it).
   now?: Date;
@@ -90,6 +93,22 @@ export function AlertCard({
     ? [alert.status ? humanizeKey(alert.status, t) : null, alertText('incidentEvidenceHint', t)].filter(Boolean).join(' · ')
     : formatAlertStatusLine(alert, t);
   const cameraName = alert.cameraName;
+  const evidenceIcon = (
+    <View
+      accessible
+      accessibilityLabel={alertText(evidence.labelKey, t)}
+      style={{
+        alignItems: 'center',
+        backgroundColor: theme.color.surface2,
+        borderRadius: theme.radius.md,
+        height: 36,
+        justifyContent: 'center',
+        width: 36,
+      }}
+    >
+      <MaterialIcons name={evidence.icon as never} size={18} color={theme.color.text3} />
+    </View>
+  );
 
   return (
     <Pressable
@@ -123,20 +142,7 @@ export function AlertCard({
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
-      <View
-        accessible
-        accessibilityLabel={alertText(evidence.labelKey, t)}
-        style={{
-          alignItems: 'center',
-          backgroundColor: theme.color.surface2,
-          borderRadius: theme.radius.md,
-          height: 36,
-          justifyContent: 'center',
-          width: 36,
-        }}
-      >
-        <MaterialIcons name={evidence.icon as never} size={18} color={theme.color.text3} />
-      </View>
+      {thumbnailAlertId ? <AlertThumbnail alertId={thumbnailAlertId} fallback={evidenceIcon} /> : evidenceIcon}
 
       <View style={{ flex: 1, gap: theme.spacing.xxs }}>
         {/* The design's pill row (markup 405-406): urgency on the left, age hard
