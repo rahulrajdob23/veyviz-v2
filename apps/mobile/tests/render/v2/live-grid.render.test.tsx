@@ -240,15 +240,25 @@ describe('v2 LiveGridScreen', () => {
     expect(view.UNSAFE_queryAllByType(RawLiveVideoView)).toHaveLength(0);
   });
 
-  it('shows the header search field and the design copy exactly', () => {
+  it('shows cameras before opening search and keeps search reachable from the toolbar', () => {
+    const onSearchChange = jest.fn();
     const view = wrap(
       <LiveGridScreen
         {...baseProps}
+        onSearchChange={onSearchChange}
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    expect(view.getAllByText('Live').length).toBeGreaterThan(0);
-    expect(view.getByText('Search cameras or sites')).toBeTruthy();
+    const search = view.getByRole('button', { name: 'Search cameras or sites' });
+    expect(search.props.accessibilityState.expanded).toBe(false);
+    expect(view.getByTestId('live-camera-toolbar')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Filter cameras' })).toBeTruthy();
+    fireEvent.press(search);
+    fireEvent.changeText(view.getByLabelText('Search cameras or sites'), 'entrance');
+    expect(onSearchChange).toHaveBeenCalledWith('entrance');
+    fireEvent.press(view.getByRole('button', { name: 'Clear search' }));
+    expect(onSearchChange).toHaveBeenLastCalledWith('');
+    expect(view.getByRole('button', { name: 'Search cameras or sites' }).props.accessibilityState.expanded).toBe(false);
   });
 
   it('leads the subtitle with the business name, never the tenant id', () => {

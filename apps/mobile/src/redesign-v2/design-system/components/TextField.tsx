@@ -14,6 +14,7 @@ export function TextField({
   error,
   keyboardType,
   autoComplete,
+  autoFocus,
   placeholder,
 }: {
   label: string;
@@ -25,6 +26,7 @@ export function TextField({
   keyboardType?: 'default' | 'email-address';
   autoComplete?: 'email' | 'username' | 'password' | 'off';
   placeholder?: string;
+  autoFocus?: boolean;
 }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
@@ -62,6 +64,7 @@ export function TextField({
           accessibilityLabel={error ? `${label}. ${error}` : label}
           autoCapitalize="none"
           autoComplete={autoComplete}
+          autoFocus={autoFocus}
           importantForAutofill={autoComplete === 'off' ? 'no' : autoComplete ? 'yes' : undefined}
           keyboardType={keyboardType}
           onChangeText={onChangeText}

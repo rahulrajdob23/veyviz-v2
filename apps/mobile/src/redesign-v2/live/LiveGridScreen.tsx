@@ -4,7 +4,7 @@ import { liveData, liveText } from './copy';
 import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
 import React, { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { FlatList, Pressable, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { FlatList, Keyboard, Pressable, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
 import { RetainedLivePreview, supportsRetainedPreview } from './RetainedLivePreview';
@@ -511,6 +511,7 @@ export function LiveGridScreen({
   const { scope } = useScope();
   const pins = usePins(screenFocused && appActive);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
+  const [searchRequested, setSearchRequested] = useState(false);
   const { width, height, fontScale } = useWindowDimensions();
   const [listHeight, setListHeight] = useState<number>();
   const measureList = useCallback(({ nativeEvent }: LayoutChangeEvent) => {
@@ -817,82 +818,94 @@ export function LiveGridScreen({
     ],
   );
 
-  const controls = (
-    <>
-      <View
-        style={{
-          gap: theme.spacing.sm,
-          paddingBottom: theme.spacing.sm,
-          paddingHorizontal: theme.spacing.md,
-          paddingTop: theme.spacing.sm,
-        }}
-      >
-        <Text
-          style={{
-            color: theme.color.text2,
-            fontFamily: theme.fontFamily.regular,
-            fontSize: theme.fontSize.label,
-          }}
-        >
-          {[business ? liveData(business) : null, t('onlineTotal', { online: online === null ? '—' : countLabel(online), total: total === null ? '—' : countLabel(total) })]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
+  const searchOpen = searchRequested || Boolean(search.trim());
+  const showFilterDot = filterActive || favouritesOnly;
+  const summary = [business ? liveData(business) : null, t('onlineTotal', {
+    online: online === null ? '—' : countLabel(online),
+    total: total === null ? '—' : countLabel(total),
+  })].filter(Boolean).join(' · ');
 
-        {cameraHealth ? <SecondaryButton label={t('allCameras')} onPress={onClearCameraHealth ?? (() => {})} /> : null}
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}>
-          <View style={{ flex: 1 }}>
-            <TextField
-              label={t('searchCameras')}
-              onChangeText={onSearchChange}
-              value={search}
-            />
+  const controls = (
+    <View style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs }}>
+      <View
+        testID="live-camera-toolbar"
+        style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={searchOpen ? t('clearSearch') : t('searchCameras')}
+          accessibilityHint={summary}
+          accessibilityState={{ expanded: searchOpen }}
+          onPress={() => {
+            setSearchRequested(!searchOpen);
+            if (searchOpen) {
+              onSearchChange('');
+              Keyboard.dismiss();
+            }
+          }}
+          style={({ pressed }) => ({
+            minHeight: 48,
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.xs,
+            opacity: pressed ? 0.72 : 1,
+          })}
+        >
+          <Icon name={searchOpen ? 'close' : 'search'} size={20} color={theme.color.text2} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold, fontSize: theme.fontSize.label }}>
+              {searchOpen ? t('clearSearch') : t('searchCameras')}
+            </Text>
+            <Text numberOfLines={1} style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption }}>
+              {summary}
+            </Text>
           </View>
-          <InsightsButton />
-          {/* The design's own active-filter mark (markup line 322): a primary dot ringed
-              in the surface colour, sitting on the filter button's top-right corner. It
-              is the only thing on screen that answers "why is my tree suddenly short?" -
-              without it the owner comes back later to missing cameras and reads it as
-              cameras having gone away, not as a filter they left on. */}
-          <View>
-            <IconButton
-              accessibilityLabel={
-                filterActive ? t('filterActive') : t('filterCameras')
-              }
-              icon="filter"
-              onPress={() => setFilterOpen(true)}
+        </Pressable>
+        <InsightsButton minimumSize={48} />
+        <View>
+          <IconButton
+            accessibilityLabel={showFilterDot ? t('filterActive') : t('filterCameras')}
+            icon="filter"
+            minimumSize={48}
+            onPress={() => setFilterOpen(true)}
+          />
+          {showFilterDot ? (
+            <View
+              pointerEvents="none"
+              style={{
+                backgroundColor: theme.color.primary,
+                borderColor: theme.color.surface,
+                borderRadius: 6,
+                borderWidth: 2,
+                height: 12,
+                position: 'absolute',
+                end: 6,
+                top: 7,
+                width: 12,
+              }}
+              testID="live-filter-active-dot"
             />
-            {filterActive ? (
-              <View
-                // Purely a marker: it must never swallow the tap meant for the button
-                // underneath it.
-                pointerEvents="none"
-                style={{
-                  backgroundColor: theme.color.primary,
-                  borderColor: theme.color.surface,
-                  borderRadius: 6,
-                  borderWidth: 2,
-                  height: 12,
-                  position: 'absolute',
-                  end: 6,
-                  top: 7,
-                  width: 12,
-                }}
-                testID="live-filter-active-dot"
-              />
-            ) : null}
-          </View>
+          ) : null}
         </View>
       </View>
-
-      <View style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm, gap: theme.spacing.xs }}>
-        <Pressable accessibilityRole="checkbox" accessibilityLabel={t('favouritesOnly')} accessibilityHint={t('favouritesOnDevice')} accessibilityState={{ checked: favouritesOnly, disabled: pins.ids === null }} disabled={pins.ids === null} onPress={() => setFavouritesOnly((value) => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: favouritesOnly ? theme.color.primary : theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.medium }}>{favouritesOnly ? t('favouritesOnlySelected') : t('showFavourites')}</Text>
-        </Pressable>
-        {favouritesOnly ? <Text style={{ color: theme.color.text3 }}>{t('favouritesScope')}</Text> : null}
-        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label={t('retryFavourites')} onPress={pins.retry} /></> : null}
-      </View>
-    </>
+      {searchOpen ? (
+        <TextField
+          label={t('searchCameras')}
+          onChangeText={onSearchChange}
+          value={search}
+          autoFocus={searchRequested}
+          autoComplete="off"
+        />
+      ) : null}
+      {cameraHealth ? <SecondaryButton label={t('allCameras')} onPress={onClearCameraHealth ?? (() => {})} /> : null}
+      {pins.error ? (
+        <>
+          <Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text>
+          <SecondaryButton label={t('retryFavourites')} onPress={pins.retry} />
+        </>
+      ) : null}
+    </View>
   );
 
   return (
@@ -902,6 +915,7 @@ export function LiveGridScreen({
       <LiveFilterSheet
         cameras={cameras}
         filter={filter}
+        favourites={{ checked: favouritesOnly, disabled: pins.ids === null, onChange: setFavouritesOnly }}
         onChange={setFilter}
         onClose={() => setFilterOpen(false)}
         visible={filterOpen}

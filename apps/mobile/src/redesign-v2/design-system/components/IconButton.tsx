@@ -10,10 +10,12 @@ export function IconButton({
   accessibilityLabel,
   onPress,
   variant = 'plain',
+  minimumSize,
 }: {
   icon: string;
   accessibilityLabel: string;
   onPress: () => void;
+  minimumSize?: number;
   // 'plain' is the bare glyph this component always drew, kept as the default
   // so every existing call site is unaffected.
   // 'tile' draws the bordered surface the design uses for the app's one
@@ -26,6 +28,7 @@ export function IconButton({
   variant?: 'plain' | 'tile' | 'surface';
 }) {
   const theme = useTheme();
+  const size = Math.max(theme.touch.minimum, minimumSize ?? 0);
   const variantStyle =
     variant === 'tile'
       ? {
@@ -43,8 +46,8 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: theme.touch.minimum,
-        height: theme.touch.minimum,
+        width: size,
+        height: size,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: pressed ? 0.7 : 1,
