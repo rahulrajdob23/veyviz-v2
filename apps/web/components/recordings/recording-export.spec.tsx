@@ -13,6 +13,13 @@ jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() })
 const id = '12345678-1234-4234-8234-123456789012';
 const segment = catalogSegment(catalogItem());
 const job = { id, recordingId: 'recording-1', cameraId: 'camera-1', status: 'completed', expiresAt: Date.now() + 60000, output: { contentType: 'video/mp4', sizeBytes: 1000 } };
+
+it('accepts the server ISO expiry and rejects invalid expiry values', () => {
+  const expiry = new Date(Date.now() + 60000).toISOString();
+  expect(readRecordingExport({ ...job, expiresAt: expiry }, segment).expiresAt).toBe(Date.parse(expiry));
+  expect(readRecordingExport({ ...job, expiresAt: expiry, output: { ...job.output, actualFrameBounds: null, durationMs: null } }, segment).status).toBe('completed');
+  expect(() => readRecordingExport({ ...job, expiresAt: 'not-a-date' }, segment)).toThrow();
+});
 let host: HTMLDivElement; let root: ReturnType<typeof createRoot>;
 beforeEach(() => { host = document.createElement('div'); root = createRoot(host); Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => id }); });
 afterEach(async () => { await act(async () => root.unmount()); jest.useRealTimers(); jest.resetAllMocks(); mockScope = 'scope-a'; });

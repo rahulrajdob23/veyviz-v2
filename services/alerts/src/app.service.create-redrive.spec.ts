@@ -113,11 +113,11 @@ describe('AppService.create re-drives notification for an already-stored alert',
     // This suite isolates catalog/redrive behavior. Native grant verification and
     // transactional consumption are exercised by alert-media-upload-grant.mongo.spec.
     const mediaUploads = {
-      verify: jest.fn(async (tenantId: string, alertId: string, cameraId: string, siteId?: string) => ({
-        grant: { id: '00000000-0000-4000-8000-000000000001', tenantId, alertId, cameraId, siteId: siteId ?? 'site-a' },
+      verify: jest.fn(async (tenantId: string, alertId: string, cameraId: string, siteId?: string, kind?: string) => ({
+        grant: { id: kind === 'alertRecording' ? 'clip-grant' : '00000000-0000-4000-8000-000000000001', tenantId, alertId, cameraId, siteId: siteId ?? 'site-a' },
         reference: { owner: 'alerts', provider: 'gcs', tenantId, cameraId, bucketName: 'owned-alerts',
-          objectKey: `tenants/${tenantId}/alerts/${alertId}/grant/snapshot.jpg`, version: '1' },
-        fingerprint: 'fixture-owner-capture', contentType: 'image/jpeg', sizeBytes: 3, md5Base64: 'kAFQmDzST7DWlj99KOF/cg==',
+          objectKey: `tenants/${tenantId}/alerts/${alertId}/grant/${kind === 'alertRecording' ? 'clip.mp4' : 'snapshot.jpg'}`, version: '1' },
+        fingerprint: 'fixture-owner-capture', contentType: kind === 'alertRecording' ? 'video/mp4' : 'image/jpeg', sizeBytes: 3, md5Base64: 'kAFQmDzST7DWlj99KOF/cg==',
       })),
       consume: jest.fn(async (_upload: unknown, _session: unknown) => undefined),
     };
@@ -162,6 +162,24 @@ describe('AppService.create re-drives notification for an already-stored alert',
     await expect(f.service.create(dto(), 'tenant-a', undefined, 'external')).rejects.toThrow('external alert media requires an owner upload reference');
     expect(f.findOne).not.toHaveBeenCalled(); expect(f.mediaUploads.verify).not.toHaveBeenCalled();
     expect(f.saved).toHaveLength(0); expect(f.dailyUpdateOne).not.toHaveBeenCalled();
+  });
+
+  it('binds an admitted detection box and time offset to the verified clip transaction', async () => {
+    const session = {};
+    const f = buildService({ findOneResults: [null], camera: { siteId: 'site-a' },
+      connection: { transaction: async (operation: (session: object) => Promise<unknown>) => operation(session) } });
+    Object.assign(f.alertTypes, { resolveCatalogSelection: jest.fn().mockResolvedValue(null) });
+    const frame = { atUtc: TS, box: { x: 0.1, y: 0.2, width: 0.3, height: 0.4 }, clipOffsetMs: 50 };
+    const input = { ...(dto() as any), ...ownerMedia, alertRecordingUpload: { uploadGrantId: 'clip-grant' },
+      payload: { note: 'keep', recordingFrame: frame } };
+    const preflight = await f.service.preflightAlertIngestCamera('tenant-a', input, 'a'.repeat(64));
+    await f.service.create(input, 'tenant-a', undefined, 'external', undefined, { ...preflight, principalType: 'client', principalId: 'client-a' });
+    expect(f.mediaUploads.verify).toHaveBeenCalledWith('tenant-a', 'alert-1', 'cam-1', 'site-a', 'alertRecording',
+      input.alertRecordingUpload, expect.arrayContaining([frame]));
+    expect(f.mediaUploads.consume).toHaveBeenCalledWith(expect.objectContaining({ grant: expect.objectContaining({ id: 'clip-grant' }) }), session);
+    expect(f.saved[0].recordingFrameEvidence).toEqual({ grantId: 'clip-grant', objectVersion: '1', frame });
+    expect(f.saved[0].payload).toMatchObject({ note: 'keep' });
+    expect(f.saved[0].payload).not.toHaveProperty('recordingFrame');
   });
 
   it('rejects conflicting external AI-rule catalog mappings before an alert is written', async () => {

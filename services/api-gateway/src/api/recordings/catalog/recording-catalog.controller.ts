@@ -1,6 +1,7 @@
 import { BadRequestException, Controller, Get, Param, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { CatalogEventsQuerySchema, CatalogOwnerSchema, RecordingCatalogQuerySchema, CatalogCoverageQuerySchema, CatalogWindowEventsQuerySchema, type CatalogWindowEventsQuery, type CatalogCoverageQuery, type RecordingCatalogQuery } from '@veyviz/contracts/dist/recording-catalog';
+import { CatalogEventsQuerySchema, CatalogReadQuerySchema, CatalogOwnerSchema, RecordingCatalogQuerySchema, CatalogCoverageQuerySchema, CatalogWindowEventsQuerySchema, type CatalogWindowEventsQuery, type CatalogCoverageQuery, type RecordingCatalogQuery } from '@veyviz/contracts/dist/recording-catalog';
+import type { z } from 'zod';
 import { Tenant } from '../../../auth/tenant.decorator';
 import { Roles } from '../../../auth/roles.decorator';
 import { RequirePermission } from '../../../auth/permissions.decorator';
@@ -30,14 +31,15 @@ export class GatewayRecordingCatalogController {
   }
   @Get(':owner/:sourceId')
   read(@Param('owner') owner: string, @Param('sourceId') sourceId: string,
-    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(CatalogReadQuerySchema)) options: z.infer<typeof CatalogReadQuerySchema>) {
     const parsed = CatalogOwnerSchema.safeParse(owner);
     if (!parsed.success || !sourceId.trim() || sourceId.length > 256) throw new BadRequestException('Invalid catalog source');
-    return this.catalog.read(parsed.data, sourceId, tenantId, req.user, req.ip ?? req.socket?.remoteAddress);
+    return this.catalog.read(parsed.data, sourceId, tenantId, req.user, req.ip ?? req.socket?.remoteAddress, options);
   }
   @Get(':owner/:sourceId/events')
   events(@Param('owner') owner: string, @Param('sourceId') sourceId: string,
-    @Query(new ZodValidationPipe(CatalogEventsQuerySchema)) query: { limit: number; cursor?: string },
+    @Query(new ZodValidationPipe(CatalogEventsQuerySchema)) query: z.infer<typeof CatalogEventsQuerySchema>,
     @Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
     const parsed = CatalogOwnerSchema.safeParse(owner);
     if (!parsed.success || !sourceId.trim() || sourceId.length > 256) throw new BadRequestException('Invalid catalog source');

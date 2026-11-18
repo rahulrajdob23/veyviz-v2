@@ -2,6 +2,7 @@ import {LEGACY_INVENTORY_INDEX,LEGACY_INVENTORY_KEYS} from '../notification-deci
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { QueueProvenance } from '../queue-provenance';
 import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
+import type { CatalogOccurrence } from '@veyviz/contracts/dist/recording-catalog';
 import { HydratedDocument } from 'mongoose';
 
 import type { AlertCategory } from '@veyviz/shared';
@@ -147,6 +148,8 @@ export class AlertEntity {
   @Prop() alertRecordingUploadGrantId?: string;
   @Prop() alertRecordingContentType?: string;
   @Prop() alertRecordingSizeBytes?: number;
+  @Prop({ type: Object, select: false })
+  recordingFrameEvidence?: { grantId: string; objectVersion: string; frame: NonNullable<CatalogOccurrence['recordingFrame']> };
 
   @Prop({ type: Object })
   notifications?: {
@@ -172,7 +175,28 @@ export type AlertDocument = HydratedDocument<AlertEntity>;
 
 export const AlertSchema = SchemaFactory.createForClass(AlertEntity);
 
+export const ALERT_CLIP_CANDIDATE_INDEX = 'alerts_recording_clip_candidates_v1';
+export const ALERT_CLIP_CANDIDATE_KEYS = { tenantId: 1, ts: -1, _id: 1, cameraId: 1 } as const;
+
+// Keep the partial index's type-only superset and the exact lookup in lockstep.
+export function alertRecordingClipFilter(requireNonemptyStrings: boolean) {
+  const string = requireNonemptyStrings ? { $type: 'string', $ne: '' } : { $type: 'string' };
+  return { $or: [
+    { alertRecordingBucket: string, alertRecordingObjectKey: string },
+    { alertRecordingUrl: string },
+    { 'payload.alertRecordingBucket': string, 'payload.alertRecordingObjectKey': string },
+    { alertRecordingBucket: string, 'payload.alertRecordingObjectKey': string },
+    { 'payload.alertRecordingBucket': string, alertRecordingObjectKey: string },
+    { 'payload.alertRecordingUrl': string },
+    { alertRecordingStoredObject: { $type: 'object' } },
+  ] };
+}
+
 AlertSchema.index({ tenantId: 1, ts: -1 });
+AlertSchema.index(
+  ALERT_CLIP_CANDIDATE_KEYS,
+  { name: ALERT_CLIP_CANDIDATE_INDEX, partialFilterExpression: alertRecordingClipFilter(false) },
+);
 AlertSchema.index(
   { tenantId: 1, cameraId: 1, status: 1, ts: -1, _id: -1 },
   { name: 'alerts_camera_status_page_v1' },

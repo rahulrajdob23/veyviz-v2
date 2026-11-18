@@ -76,8 +76,18 @@ it('removes media immediately when access is lost and never restarts on access r
 });
 
 it('does not offer Play for missing media or a denied actor', async () => {
-  await render({ ...segment, hasMedia: false }); expect(host.querySelector('button')).toBeNull();
-  await render(segment, false); expect(host.querySelector('button')).toBeNull();
+  await render({ ...segment, hasMedia: false }); expect(host.textContent).not.toContain('Play recording');
+  await render(segment, false); expect(host.textContent).not.toContain('Play recording');
+});
+
+it('uses browser fullscreen on the actual player surface', async () => {
+  await render();
+  const button = [...host.querySelectorAll('button')].find(item => item.textContent?.includes('Full Screen'))!;
+  const canvas = button.parentElement!;
+  const request = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(canvas, 'requestFullscreen', { configurable: true, value: request });
+  await act(async () => button.click());
+  expect(request).toHaveBeenCalledTimes(1);
 });
 
 it('ends an existing session if its camera or availability changes with the same recording ID/time', async () => {
@@ -115,6 +125,15 @@ it('uses actual media duration/position and seeks markers only inside reported s
   expect(host.textContent).not.toContain('Configured event'); expect(host.querySelector('video')).toBe(video);
 });
 
+it('changes playback speed only on an explicitly started recording', async () => {
+  await render(); expect(host.querySelector('[aria-label="Playback speed"]')).toBeNull();
+  await click('Play recording'); const video = host.querySelector('video')!;
+  Object.defineProperty(video, 'duration', { configurable: true, value: 20 });
+  await act(async () => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('loadeddata')); });
+  const speed = [...host.querySelectorAll('button')].find(button => button.textContent === '4×')!;
+  await act(async () => speed.click()); expect(video.playbackRate).toBe(4); expect(speed.getAttribute('aria-pressed')).toBe('true');
+});
+
 it('buffers an explicit file continuation until the requested offset is actually seekable and acknowledged', async () => {
   await act(async () => root.render(<RecordingPreview segment={segment} canPlayback locale="en" startRequest={{ id: 1, at: Date.parse(segment.start) + 10_000 }} />));
   const video = host.querySelector('video')!;
@@ -136,4 +155,53 @@ it('cannot turn unknown Alert capture or an out-of-bounds continuation into auto
   expect(host.querySelector('video')).toBeNull();
   await act(async () => root.render(<RecordingPreview segment={segment} canPlayback locale="en" startRequest={{ id: 2, at: Date.parse(segment.end) + 1 }} />));
   expect(host.querySelector('video')).toBeNull();
+});
+
+it('seeks to the beginning with Home after playback ends', async () => {
+  await render(); await click('Play recording'); const video = host.querySelector('video')!;
+  Object.defineProperty(video, 'duration', { configurable: true, value: 60 });
+  Object.defineProperty(video, 'seekable', { configurable: true, value: { length: 1, start: () => 0, end: () => 60 } });
+  video.currentTime = 59;
+  await act(async () => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('loadeddata')); video.dispatchEvent(new Event('timeupdate')); video.dispatchEvent(new Event('ended')); });
+  await act(async () => host.querySelector('input[type="range"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true })));
+  expect(video.currentTime).toBe(0);
+});
+
+it('draws a clip-bound box only for the matching decoded frame and removes it on seek or toggle', async () => {
+  const source = catalogItem({ id: 'alerts:a', sourceId: 'a', sourceOwner: 'alerts', kind: 'event_clip', capture: null,
+    events: { authorized: true, count: null, deferred: true },
+    occurrence: { cameraId: 'camera-1', eventId: 'a', incidentId: null, occurredAt: 430_000, typeKey: 'security', typeLabel: 'Door opened', severity: 'high', description: '', severitySource: 'original_event',
+      recordingFrame: { atUtc: 430_000, clipOffsetMs: 2000, box: { x: 0.2, y: 0.3, width: 0.4, height: 0.5 }, label: 'Detected person' } } });
+  let paint: VideoFrameRequestCallback | undefined;
+  const request = jest.fn((fn: VideoFrameRequestCallback) => { paint = fn; return 1; });
+  const cancel = jest.fn();
+  const proto = HTMLVideoElement.prototype;
+  const names = ['requestVideoFrameCallback', 'cancelVideoFrameCallback'] as const;
+  const original = names.map(name => Object.getOwnPropertyDescriptor(proto, name));
+  Object.defineProperties(proto, {
+    requestVideoFrameCallback: { configurable: true, value: request }, cancelVideoFrameCallback: { configurable: true, value: cancel },
+  });
+  try {
+    await render(catalogSegment(source), true, true);
+    expect(host.querySelector('svg[role="img"]')).toBeNull();
+    await click('Play recording');
+    const video = host.querySelector('video')!;
+    Object.defineProperties(video, { duration: { value: 60 }, videoWidth: { value: 1280 }, videoHeight: { value: 720 } });
+    await act(async () => { video.dispatchEvent(new Event('loadedmetadata')); video.dispatchEvent(new Event('loadeddata')); });
+    const frame = () => host.querySelector('svg[role="img"]');
+    await act(async () => paint!(0, { mediaTime: 2.1 } as VideoFrameCallbackMetadata));
+    expect(frame()).toBeNull();
+    await act(async () => paint!(0, { mediaTime: 2 } as VideoFrameCallbackMetadata));
+    expect(frame()?.getAttribute('aria-label')).toBe('Detected person');
+    expect(frame()?.getAttribute('viewBox')).toBe('0 0 1280 720');
+    expect(frame()?.querySelector('rect')?.getAttribute('x')).toBe('256');
+    await act(async () => video.dispatchEvent(new Event('seeking')));
+    expect(frame()).toBeNull();
+    await act(async () => paint!(0, { mediaTime: 2 } as VideoFrameCallbackMetadata));
+    await click('AI Bounding Box: ON');
+    expect(frame()).toBeNull();
+    expect(cancel).toHaveBeenCalled();
+  } finally {
+    names.forEach((name, i) => { if (original[i]) Object.defineProperty(proto, name, original[i]!); else Reflect.deleteProperty(proto, name); });
+  }
 });

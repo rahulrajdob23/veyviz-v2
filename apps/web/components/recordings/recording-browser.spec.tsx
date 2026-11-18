@@ -17,7 +17,7 @@ const recording: RecordingSegment = {
   vaultKey: 'private-provider-locator', signedUrl: 'https://private.invalid/video',
 };
 
-describe('thumbnail-only recording browser', () => {
+describe('recording directory', () => {
   let host: HTMLDivElement;
   let root: Root;
   const onSelect = jest.fn();
@@ -34,11 +34,13 @@ describe('thumbnail-only recording browser', () => {
 
   it('keeps empty cameras navigable and selects metadata without allocating a player', async () => {
     await render();
-    expect(host.querySelectorAll('section')).toHaveLength(2);
+    expect(host.querySelectorAll('section')).toHaveLength(1);
+    expect(host.querySelector('table')).not.toBeNull();
+    expect(host.querySelector<HTMLDetailsElement>('section[aria-label="Entrance"] details')?.open).toBe(true);
+    expect([...host.querySelectorAll('details')].find(value => value.textContent?.includes('Cameras without loaded recordings'))?.open).toBe(false);
+    await act(async () => [...host.querySelectorAll('summary')].find(value => value.textContent?.includes('Cameras without loaded recordings'))!.click());
     expect(host.textContent).toContain('No loaded recordings for this camera.');
-    const image = host.querySelector('img');
-    expect(image?.getAttribute('src')).toBe('/web-api/media/recordings/recording-a/thumbnail');
-    expect(image?.getAttribute('loading')).toBe('lazy');
+    expect(host.querySelector('img')).toBeNull();
     await act(async () => { (host.querySelector('[aria-label="View recording details: Entrance · Door opened"]') as HTMLButtonElement).click(); });
     expect(onSelect).toHaveBeenCalledWith(recording);
     expect(host.querySelector('video, audio, iframe, source')).toBeNull();
@@ -49,25 +51,44 @@ describe('thumbnail-only recording browser', () => {
     expect(host.textContent).toContain('1:12');
   });
 
-  it('uses a still placeholder on thumbnail failure and retries for a different recording', async () => {
-    await render();
-    await act(async () => { host.querySelector('img')!.dispatchEvent(new Event('error')); });
-    expect(host.querySelector('img')).toBeNull();
-    expect(host.textContent).toContain('Thumbnail unavailable');
-    await render([{ ...recording, id: 'recording-b' }]);
-    expect(host.querySelector('img')?.getAttribute('src')).toBe('/web-api/media/recordings/recording-b/thumbnail');
-    expect(host.querySelector('video')).toBeNull();
+  it('keeps multiple camera groups open without starting video', async () => {
+    await render([recording, { ...recording, id: 'second', cameraId: 'camera-b' }]);
+    const groups = [...host.querySelectorAll<HTMLDetailsElement>('section > details')];
+    expect(groups.map(group => group.open)).toEqual([true, false]);
+    expect(host.querySelectorAll('table')).toHaveLength(1);
+    await act(async () => groups[1].querySelector('summary')!.click());
+    expect(groups.map(group => group.open)).toEqual([true, true]);
+    expect(host.querySelectorAll('table')).toHaveLength(2);
+    expect(host.querySelector('video')).toBeNull(); expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('switches to a flat grid without exposing segments outside the supplied camera scope', async () => {
+  it('switches to a flat list without exposing segments outside the supplied camera scope', async () => {
     await render([recording, { ...recording, id: 'foreign-recording', cameraId: 'foreign-camera', label: 'Private other camera' }]);
-    const grid = Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Grid')!;
+    const grid = Array.from(host.querySelectorAll('button')).find(button => button.textContent?.startsWith('Flat List'))!;
     await act(async () => { grid.click(); });
     expect(grid.getAttribute('aria-pressed')).toBe('true');
     expect(host.querySelectorAll('section')).toHaveLength(0);
-    expect(host.querySelectorAll('img')).toHaveLength(1);
+    expect(host.querySelectorAll('img')).toHaveLength(0);
     expect(host.textContent).not.toContain('Private other camera');
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('opens scoped Live and Play independently from the clickable flat row', async () => {
+    const onOpenLive = jest.fn();
+    await act(async () => { root.render(<RecordingBrowser cameras={cameras} segments={[recording]}
+      onSelect={onSelect} locale="en" onOpenLive={onOpenLive} canOpenLive={id => id === 'camera-a'} />); });
+    const grid = [...host.querySelectorAll('button')].find(button => button.textContent?.startsWith('Flat List'))!;
+    await act(async () => grid.click());
+    const row = host.querySelector<HTMLTableRowElement>('tbody tr')!;
+    const [live, play] = row.querySelectorAll('button');
+    await act(async () => live.click());
+    expect(onOpenLive).toHaveBeenCalledWith('camera-a');
+    expect(onSelect).not.toHaveBeenCalled();
+    await act(async () => play.click());
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(recording, 'play');
+    await act(async () => row.click());
+    expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
   it('searches camera names and location labels, with no claim of server-wide completeness', async () => {
@@ -88,5 +109,13 @@ describe('thumbnail-only recording browser', () => {
     expect(host.textContent).toContain('الوقت غير متاح');
     expect(host.textContent).toContain('المدة غير متاحة');
     expect(host.innerHTML).not.toContain('Invalid Date');
+  });
+
+  it('keeps a large unloaded camera inventory collapsed without mounting media or thousands of rows', async () => {
+    const many = Array.from({ length: 5000 }, (_, index) => ({ id: `camera-${index}`, segmentCameraId: `camera-${index}`, name: `Camera ${index}`, siteName: 'Site' }));
+    await act(async () => { root.render(<RecordingBrowser cameras={many} segments={[]} onSelect={onSelect} locale="en" />); });
+    expect(host.querySelectorAll('section')).toHaveLength(0);
+    expect(host.querySelector('img, video, audio, source, iframe')).toBeNull();
+    expect(host.textContent).toContain('Cameras without loaded recordings (5000)');
   });
 });

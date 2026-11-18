@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -12,7 +12,7 @@ import { RecordingCleanupAuthorizer } from '../retention/recording-cleanup-autho
 import { RecordingUploadGrantEntity } from './recording-upload-grant.model';
 import { RecordingStorageError, type StoredRecordingObject } from '../storage/object-storage';
 
-export type VerifiedRecordingUpload = { grant: RecordingUploadGrantEntity; reference: StoredRecordingObject; captureFingerprint: string; sizeBytes: number; md5Base64: string };
+export type VerifiedRecordingUpload = { grant: RecordingUploadGrantEntity; reference: StoredRecordingObject; captureFingerprint: string; captureKind?: 'continuous'; sizeBytes: number; md5Base64: string };
 
 export class RecordingSourceDeletePendingError extends ConflictException {
   constructor(readonly code: 'RECORDING_UPLOAD_CAPABILITY_PENDING' | 'RECORDING_UPLOAD_DISPOSITION_UNKNOWN' | 'RECORDING_UPLOAD_BINDING_CHANGED') { super(code); }
@@ -121,6 +121,8 @@ export class RecordingUploadGrantService {
 
   async verify(tenantId: string, dto: RecordingIngestInput): Promise<VerifiedRecordingUpload> {
     const media = RecordingIngestUploadMediaSchema.parse(dto.media);
+    const captureKind = dto.captureKind;
+    if (captureKind !== undefined && captureKind !== 'continuous') throw new BadRequestException('Invalid recording capture kind');
     let grant = await this.grants.findOne('uploadGrantId' in media ? { tenantId, id: media.uploadGrantId }
       : { tenantId, recordingId: dto.recordingId, cameraId: dto.camera.id, siteId: dto.site?.id,
         'object.bucketName': media.bucket, 'object.objectKey': media.objectKey }).lean().exec();
@@ -128,6 +130,7 @@ export class RecordingUploadGrantService {
       grant.purpose !== 'recording-capture' || grant.createOnly !== true || grant.status === 'cleanup_pending') throw new NotFoundException('recording upload grant unavailable');
     if (media.bucket !== undefined && (media.bucket !== grant.object.bucketName || media.objectKey !== grant.object.objectKey)) throw new NotFoundException('recording upload object does not match owner grant');
     if (grant.status !== 'consumed' && grant.expiresAt.getTime() <= Date.now()) throw new ConflictException('recording upload grant expired');
+    if (captureKind && (grant.mode !== 'verified' || !('uploadGrantId' in media))) throw new BadRequestException('Continuous capture requires a verified recording upload grant');
     const reference = { ...grant.object, ...(grant.objectVersion ? { version: grant.objectVersion } : {}) };
     const native = grant.nativeSession;
     if (native && (['initializing', 'aborting', 'abort_unknown', 'aborted'].includes(native.state) || native.bindingHash !== recordingNativeGrantBindingHash(grant))) throw new ConflictException('recording native upload unavailable');
@@ -183,9 +186,9 @@ export class RecordingUploadGrantService {
       }
     }
     const captureFingerprint = createHash('sha256').update(JSON.stringify([dto.recordingId, dto.camera.id, dto.site?.id, dto.floor.id, dto.zone.id,
-      dto.time.start, dto.time.end, media.durationSeconds ?? null, grant.id])).digest('hex');
+      dto.time.start, dto.time.end, media.durationSeconds ?? null, grant.id, ...(captureKind ? [captureKind] : [])])).digest('hex');
     if (grant.status === 'consumed' && grant.captureFingerprint !== captureFingerprint) throw new ConflictException('recording upload grant already bound to another capture');
-    return { grant, reference: { ...reference, version: actual.version }, captureFingerprint, sizeBytes: actual.sizeBytes, md5Base64: actual.md5Base64 };
+    return { grant, reference: { ...reference, version: actual.version }, captureFingerprint, ...(captureKind ? { captureKind } : {}), sizeBytes: actual.sizeBytes, md5Base64: actual.md5Base64 };
   }
 
   async consume(upload: VerifiedRecordingUpload, session: ClientSession) {

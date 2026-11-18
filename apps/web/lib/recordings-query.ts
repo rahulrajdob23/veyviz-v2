@@ -7,10 +7,17 @@ export type RecordingsQueryInput = {
   limit?: number;
   from?: number;
   to?: number;
-  kind?: 'all' | 'unknown' | 'event_clip';
+  kind?: 'all' | 'unknown' | 'continuous' | 'event_clip';
 };
 
-export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>) {
+type RecordingDeepLink = Omit<RecordingsQueryInput, 'page' | 'limit' | 'kind'> & {
+  recordingId?: string;
+  sourceOwner: 'alerts' | 'recordings';
+  kind: NonNullable<RecordingsQueryInput['kind']>;
+  label?: string;
+};
+
+export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>): RecordingDeepLink {
   const timestamp = (key: string) => {
     const value = params.get(key)?.trim();
     if (!value) return undefined;
@@ -21,10 +28,12 @@ export function readRecordingDeepLink(params: Pick<URLSearchParams, 'get'>) {
   };
   const from = timestamp('from');
   const to = timestamp('to');
+  const rawKind = params.get('kind');
+  const kind = rawKind === 'continuous' || rawKind === 'event_clip' || rawKind === 'unknown' ? rawKind : 'all';
   return {
     recordingId: params.get('recordingId')?.trim() || undefined,
-    sourceOwner: params.get('sourceOwner') === 'alerts' ? 'alerts' as const : 'recordings' as const,
-    kind: params.get('kind') === 'unknown' ? 'unknown' as const : params.get('kind') === 'event_clip' ? 'event_clip' as const : 'all' as const,
+    sourceOwner: params.get('sourceOwner') === 'alerts' ? 'alerts' : 'recordings',
+    kind,
     cameraId: params.get('cameraId')?.trim() || undefined,
     siteId: params.get('siteId')?.trim() || params.get('site')?.trim() || undefined,
     floorId: params.get('floorId')?.trim() || undefined,
@@ -72,9 +81,10 @@ export function buildRecordingDetailQueryString(search: string, recordingId?: st
   return q.size ? `?${q.toString()}` : '';
 }
 
-export function buildCatalogQueryString(filters: Omit<RecordingsQueryInput, 'page'> & { cursor?: string; kind?: 'all' | 'unknown' | 'event_clip' } = {}) {
+export function buildCatalogQueryString(filters: Omit<RecordingsQueryInput, 'page'> & { cursor?: string } = {}) {
   const q = new URLSearchParams(buildRecordingsQueryString(filters));
   q.delete('page');
+  q.set('includeFidelity', '1');
   q.set('limit', String(Math.min(filters.limit ?? 50, 100)));
   if (filters.cursor) q.set('cursor', filters.cursor);
   if (filters.kind && filters.kind !== 'all') q.set('kind', filters.kind);

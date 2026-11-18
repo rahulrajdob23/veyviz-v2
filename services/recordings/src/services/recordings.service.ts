@@ -194,6 +194,7 @@ export class RecordingsService {
             zoneName: normalizeString(dto.zone?.name) ?? dto.zone.id,
             tStart: dto.time.start,
             tEnd: dto.time.end,
+            ...(upload.captureKind ? { captureKind: upload.captureKind } : {}),
             vaultKey: tenantScopedObjectKey,
             storageBucket: reference.bucketName,
             storageProvider: reference.provider ?? 'gcs',

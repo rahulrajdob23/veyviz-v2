@@ -11,6 +11,25 @@ test.use({ serviceWorkers: 'block' });
 const readPermissions = ['recording.files.read', 'camera.registry.read', 'topology.sites.read', 'topology.agents.read', 'topology.zones.read'];
 const emptyPage = { data: [], meta: { ...catalogMeta, ownerTotals: { recordings: 0, alerts: 0 }, hasNextPage: false, nextCursor: null } };
 
+test('opens the empty Video Player through its tab and returns to the same filtered directory', async ({ page }) => {
+  await seedLocalSession(page.context(), 'admin');
+  await installForensicsBrowserStubs(page);
+  await mockForensicsApis(page, { accessSummary: createAccessSummary(readPermissions) });
+  await page.route(/\/web-api\/recording-catalog\?.*$/, route => route.fulfill({ json: emptyPage }));
+  await page.goto('/en/recordings?siteId=site-1&kind=continuous');
+  await expect(page.locator('#recordings-site')).toHaveCount(0);
+  const player = page.getByRole('button', { name: '2. Video Player', exact: true });
+  await expect(player).toBeEnabled();
+  await player.click();
+  await expect(player).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByText('Choose a recording from the directory.')).toBeVisible();
+  await expect(page.locator('video')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to Recordings Directory', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Recordings Directory/ })).toHaveAttribute('aria-current', 'page');
+  expect(new URL(page.url()).searchParams.get('siteId')).toBe('site-1');
+  expect(new URL(page.url()).searchParams.get('kind')).toBe('continuous');
+});
+
 test('opens an exact recording outside the list page and preserves camera/time scope', async ({
   page,
 }) => {

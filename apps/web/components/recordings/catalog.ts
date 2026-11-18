@@ -1,9 +1,15 @@
 import type { RecordingSegment } from '@veyviz/shared';
-import { RecordingCatalogItemSchema, type RecordingCatalogItem } from '@veyviz/contracts/dist/recording-catalog';
+import { RecordingCatalogItemSchema, RecordingCatalogReadResponseSchema, type RecordingCatalogItem } from '@veyviz/contracts/dist/recording-catalog';
 import { alertMediaClipUrl, alertMediaDownloadUrl, alertMediaPreviewUrl, recordingClipUrl, recordingThumbnailUrl } from '@/lib/media-proxy-url';
 
 /** The catalog identity is never an owner API identity. Keep both explicitly. */
-export type CatalogSegment = RecordingSegment & { siteId?: string; catalog?: RecordingCatalogItem };
+export type CatalogSegment = RecordingSegment & { siteId?: string; catalog?: RecordingCatalogItem; continuousContext?: ReturnType<typeof RecordingCatalogReadResponseSchema.parse>['continuousContext'] };
+
+export function readCatalogSelection(value: unknown): CatalogSegment {
+  const { item, continuousContext } = RecordingCatalogReadResponseSchema.parse(value);
+  const segment = catalogSegment(item);
+  return continuousContext ? { ...segment, continuousContext } : segment;
+}
 
 export function catalogSegment(value: unknown): CatalogSegment {
   const item = RecordingCatalogItemSchema.parse(value);

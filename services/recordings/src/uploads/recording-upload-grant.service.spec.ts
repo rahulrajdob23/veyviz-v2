@@ -1,4 +1,5 @@
-import { ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { RecordingUploadRequestSchema } from '@veyviz/contracts/dist/recording-upload-grant';
 import { RecordingUploadGrantService, RecordingSourceDeletePendingError } from './recording-upload-grant.service';
 import type { RecordingUploadGrantEntity } from './recording-upload-grant.model';
@@ -134,6 +135,26 @@ it('rejects changed consumed capture metadata and pins provider reads to the con
   const actual = await f.storage.inspectStoredObjectUpload(f.row.object);
   f.storage.inspectStoredObjectUpload.mockResolvedValue({ ...actual, version: '18' });
   await expect(f.service.verify('tenant', dto)).rejects.toBeInstanceOf(ConflictException);
+});
+
+it('binds explicit continuous capture to a verified grant without changing old capture fingerprints', async () => {
+  const f = fixture(), input = ingest();
+  const oldFingerprint = createHash('sha256').update(JSON.stringify([
+    input.recordingId, input.camera.id, input.site?.id, input.floor.id, input.zone.id, input.time.start, input.time.end, 59, id,
+  ])).digest('hex');
+  const old = await f.service.verify('tenant', { ...input, metadata: { captureKind: 'continuous' } });
+  expect(old.captureFingerprint).toBe(oldFingerprint);
+  expect(old).not.toHaveProperty('captureKind');
+  const classified = { ...input, captureKind: 'continuous' as const };
+  const verified = await f.service.verify('tenant', classified);
+  expect(verified.captureKind).toBe('continuous');
+  expect(verified.captureFingerprint).not.toBe(oldFingerprint);
+  f.row.status = 'consumed'; f.row.captureFingerprint = oldFingerprint; f.row.objectVersion = '17';
+  await expect(f.service.verify('tenant', classified)).rejects.toBeInstanceOf(ConflictException);
+  f.row.mode = 'legacy-gcs';
+  f.storage.inspectStoredObjectUpload.mockClear();
+  await expect(f.service.verify('tenant', classified)).rejects.toBeInstanceOf(BadRequestException);
+  expect(f.storage.inspectStoredObjectUpload).not.toHaveBeenCalled();
 });
 
 it('never turns expired, cleanup-owned or CAS-lost grants into a new capture', async () => {

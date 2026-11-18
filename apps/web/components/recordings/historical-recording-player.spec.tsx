@@ -6,6 +6,7 @@ import { historicalJson, openHistoricalPeer } from './historical-client';
 import type { HistoricalSessionView } from '@veyviz/contracts/dist/recording-historical-session';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
+jest.mock('./recording-event-actions', () => ({ RecordingEventActions: () => null }));
 jest.mock('@/i18n/navigation', () => ({ Link: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => require('react').createElement('a', props) }));
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -86,7 +87,7 @@ it('joins authorized NVR-window events lazily and sends occurrence UTC to the ac
   await act(async () => root.render(<HistoricalRecordingPlayer cameraResourceId="camera-a" from={0} to={60000} canPlayback canReadEvents locale="en" />));
   expect(authenticatedFetch).not.toHaveBeenCalled(); expect(openHistoricalPeer).not.toHaveBeenCalled();
   await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Related events')!.click());
-  expect(authenticatedFetch).toHaveBeenCalledWith('scope-a', '/web-api/recording-catalog/events?cameraId=camera-a&from=0&to=60000&limit=100', expect.objectContaining({ cache: 'no-store' }));
+  expect(authenticatedFetch).toHaveBeenCalledWith('scope-a', '/web-api/recording-catalog/events?cameraId=camera-a&from=0&to=60000&includeFidelity=1&limit=100', expect.objectContaining({ cache: 'no-store' }));
   expect(host.textContent).toContain('Actual owner event'); expect(host.textContent).not.toContain('Jump to event time'); expect(control).not.toHaveBeenCalled();
   await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Play recorder history')!.click());
   await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Jump to event time')!.click());

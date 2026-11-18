@@ -13,6 +13,12 @@ export const RECORDING_CATALOG_COMMANDS = {
 
 const id = z.string().trim().min(1).max(256);
 const epoch = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+// Accept the public query spelling and the boolean after Gateway normalization.
+const catalogOptIn = z.union([z.literal('1'), z.literal(true)]).transform(() => true as const).optional();
+export const CatalogReadQuerySchema = z.object({
+  includeFidelity: catalogOptIn,
+  includeContinuousContext: catalogOptIn,
+}).strict();
 export const CatalogOwnerSchema = z.enum(['alerts', 'recordings']);
 export const CatalogKeySchema = z.object({ at: epoch, owner: CatalogOwnerSchema, tie: z.string().regex(/^[a-f0-9]{24}$/i) }).strict();
 export const RecordingCatalogQuerySchema = z.object({
@@ -20,7 +26,8 @@ export const RecordingCatalogQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(40),
   cameraId: id.optional(), siteId: id.optional(), floorId: id.optional(), zoneId: id.optional(),
   from: z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(), to: z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
-  kind: z.enum(['all', 'unknown', 'event_clip']).default('all'),
+  kind: z.enum(['all', 'unknown', 'continuous', 'event_clip']).default('all'),
+  includeFidelity: catalogOptIn,
 }).strict().refine(q => q.from === undefined || q.to === undefined || q.from <= q.to, 'from must not exceed to');
 export type RecordingCatalogQuery = z.infer<typeof RecordingCatalogQuerySchema>;
 export const CatalogAuthoritySchema = z.object({
@@ -29,12 +36,21 @@ export const CatalogAuthoritySchema = z.object({
   exportCameraIds: z.array(id).max(100000), deleteCameraIds: z.array(id).max(100000),
 }).strict();
 export type CatalogAuthority = z.infer<typeof CatalogAuthoritySchema>;
+const axis = z.number().finite().min(0).max(1);
+const positiveAxis = z.number().finite().gt(0).max(1);
+export const CatalogRecordingFrameSchema = z.object({
+  atUtc: z.number().int().nonnegative().max(8.64e15),
+  box: z.object({ x: axis, y: axis, width: positiveAxis, height: positiveAxis }).strict()
+    .refine(box => box.x + box.width <= 1 && box.y + box.height <= 1, 'box must fit within the frame'),
+  label: z.string().trim().min(1).max(128).optional(),
+  clipOffsetMs: z.number().int().nonnegative().max(86_400_000).optional(),
+}).strict();
 export const CatalogOccurrenceSchema = z.object({
   eventId: id, incidentId: id.nullable(), cameraId: id, occurredAt: epoch,
   typeKey: id, typeLabel: z.string().max(2048).nullable(),
   description: z.string().max(8192), severity: z.string().max(128),
-  severitySource: z.literal('original_event'),
-}).strict();
+  severitySource: z.literal('original_event'), recordingFrame: CatalogRecordingFrameSchema.optional(),
+}).strict().refine(value => value.recordingFrame === undefined || value.recordingFrame.atUtc === value.occurredAt, 'frame UTC must match the occurrence');
 export type CatalogOccurrence = z.infer<typeof CatalogOccurrenceSchema>;
 /** Use this same identity for retained clip occurrences and continuous markers. */
 export function catalogOccurrenceIdentity(event: Pick<CatalogOccurrence, 'cameraId' | 'eventId'>): string {
@@ -47,7 +63,7 @@ export const RecordingCatalogItemSchema = z.object({
   id: id, sourceOwner: CatalogOwnerSchema, sourceId: id, cameraId: id,
   cameraName: z.string().nullable(), siteId: id.nullable(), floorId: id.nullable(), zoneId: id.nullable(),
   sortAt: epoch, capture: z.object({ from: epoch, to: epoch }).strict().nullable(),
-  kind: z.enum(['unknown', 'event_clip']), availability: z.enum(['unknown', 'unavailable']),
+  kind: z.enum(['unknown', 'continuous', 'event_clip']), availability: z.enum(['unknown', 'unavailable']),
   objectIdentity: z.literal('unknown'),
   media: z.object({ owner: CatalogOwnerSchema, sourceId: id, thumbnail: z.boolean(), playback: z.boolean() }).strict(),
   actions: z.object({ export: z.boolean(), delete: z.boolean() }).strict(),
@@ -55,8 +71,16 @@ export const RecordingCatalogItemSchema = z.object({
   events: z.object({ authorized: z.boolean(), count: z.null(), deferred: z.literal(true) }).strict(),
 }).strict();
 export type RecordingCatalogItem = z.infer<typeof RecordingCatalogItemSchema>;
-export const RecordingCatalogReadResponseSchema = z.object({ item: RecordingCatalogItemSchema }).strict();
-export const CatalogReadRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, owner: CatalogOwnerSchema, sourceId: id }).strict();
+export const RecordingCatalogReadResponseSchema = z.object({
+  item: RecordingCatalogItemSchema,
+  continuousContext: z.object({ sourceId: id, atUtc: epoch }).strict().optional(),
+}).strict().refine(value => !value.continuousContext || (
+  value.item.kind === 'event_clip' && value.item.sourceOwner === 'alerts' &&
+  value.item.occurrence?.occurredAt === value.continuousContext.atUtc
+), 'continuous context must match the selected Alert occurrence');
+export const CatalogReadRequestSchema = CatalogReadQuerySchema.extend({
+  tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, owner: CatalogOwnerSchema, sourceId: id,
+});
 
 export const CatalogCoverageQuerySchema = z.object({
   from: z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
@@ -89,13 +113,13 @@ export const RecordingCatalogPageSchema = z.object({
   }).strict(),
 }).strict();
 export type RecordingCatalogPage = z.infer<typeof RecordingCatalogPageSchema>;
-export const CatalogEventsQuerySchema = z.object({ cursor: z.string().max(8192).optional(), limit: z.coerce.number().int().min(1).max(100).default(100) }).strict();
+export const CatalogEventsQuerySchema = z.object({ cursor: z.string().max(8192).optional(), limit: z.coerce.number().int().min(1).max(100).default(100), includeFidelity: catalogOptIn }).strict();
 export const CatalogWindowEventsQuerySchema = z.object({
   cameraId: id,
   from: z.coerce.number().int().nonnegative().max(8.64e15),
   to: z.coerce.number().int().nonnegative().max(8.64e15),
   cursor: z.string().max(8192).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(100),
+  limit: z.coerce.number().int().min(1).max(100).default(100), includeFidelity: catalogOptIn,
 }).strict().refine(q => q.from <= q.to && q.to - q.from <= 31 * 86_400_000, 'events require an ordered UTC window of at most 31 days');
 export type CatalogWindowEventsQuery = z.infer<typeof CatalogWindowEventsQuerySchema>;
 export const CatalogEventsPageSchema = z.object({
@@ -111,11 +135,11 @@ export const CatalogSourceRequestSchema = z.object({ tenantId: id, internalToken
 export const CatalogCandidateSchema = z.object({ key: CatalogKeySchema, item: RecordingCatalogItemSchema }).strict();
 export type CatalogCandidate = z.infer<typeof CatalogCandidateSchema>;
 export const CatalogSourcePageSchema = z.object({ data: z.array(CatalogCandidateSchema).max(101), total: z.number().int().nonnegative() }).strict();
-export const CatalogAlertReadRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, sourceId: id }).strict();
+export const CatalogAlertReadRequestSchema = z.object({ tenantId: id, internalToken: id, authority: CatalogAuthoritySchema, sourceId: id, includeFidelity: catalogOptIn }).strict();
 export const CatalogAlertReadResponseSchema = z.object({ item: RecordingCatalogItemSchema.nullable() }).strict();
 export const CatalogAlertEventsRequestSchema = z.object({
   tenantId: id, internalToken: id, authority: CatalogAuthoritySchema,
-  cameraId: id, from: epoch, to: epoch, eventId: id.optional(),
+  cameraId: id, from: epoch, to: epoch, eventId: id.optional(), includeFidelity: catalogOptIn,
   after: CatalogKeySchema.nullable(), take: z.number().int().min(1).max(101),
 }).strict();
 export const CatalogAlertEventsResponseSchema = z.object({ data: z.array(z.object({ key: CatalogKeySchema, occurrence: CatalogOccurrenceSchema }).strict()).max(101), total: z.number().int().nonnegative() }).strict();

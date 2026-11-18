@@ -1,10 +1,12 @@
-import { Controller } from '@nestjs/common';
+import { Controller, UseFilters } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { CatalogRequestSchema, CatalogEventsRequestSchema, CatalogReadRequestSchema, CatalogCoverageRequestSchema, CatalogWindowEventsRequestSchema, RECORDING_CATALOG_COMMANDS } from '@veyviz/contracts/dist/recording-catalog';
 import { requireInternalServiceToken } from '../domains/internal-auth';
+import { HttpRpcExceptionFilter } from '../http-rpc-exception.filter';
 import { RecordingCatalogService } from './recording-catalog.service';
 
 @Controller()
+@UseFilters(HttpRpcExceptionFilter)
 export class RecordingCatalogController {
   constructor(private readonly catalog: RecordingCatalogService) {}
   @MessagePattern({ cmd: RECORDING_CATALOG_COMMANDS.windowEvents })

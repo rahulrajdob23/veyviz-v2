@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { AlertSearchTypeAliasesSchema } from '@veyviz/contracts/dist/alert-search';
+import { CatalogRecordingFrameSchema } from '@veyviz/contracts/dist/recording-catalog';
 import type { IncidentTaskOpening } from '@veyviz/contracts/dist/incident-task-context-v1';
 import { AlertsWorkspaceStore } from './services/alerts-workspace.store';
 import type { ManualIncidentTransactionPort } from './manual-incident/manual-incident.service';
@@ -1211,7 +1212,7 @@ export class AppService {
       if (committed)
         return this.replayRuleEpisodeDetection(committed, canonical);
     }
-    const payload: Record<string, unknown> = { ...(dto.payload ?? {}) };
+    const { recordingFrame, ...payload } = dto.payload ?? {};
     if (dto.snapshotUrl && !payload.snapshotUrl) {
       payload.snapshotUrl = dto.snapshotUrl;
     }
@@ -1568,13 +1569,21 @@ export class AppService {
       payload,
     });
     const verifiedMedia: Partial<Record<'snapshot' | 'alertRecording', VerifiedAlertUpload>> = {};
+    // Camera admission binds the producer claim; the clip grant binds its exact retained bytes.
+    const declaredFrame = source === 'external' && cameraAdmission ? CatalogRecordingFrameSchema.safeParse(recordingFrame) : undefined;
+    const frame = declaredFrame?.success && declaredFrame.data.atUtc === dto.ts ? declaredFrame.data : undefined;
     for (const kind of ['snapshot', 'alertRecording'] as const) {
       const pointer = kind === 'snapshot' ? dto.snapshotUpload : dto.alertRecordingUpload;
       if (!pointer) continue;
       if (!this.mediaUploads || !dto.id) throw new ServiceUnavailableException('alert media owner upload verification unavailable');
       verifiedMedia[kind] = await this.mediaUploads.verify(tenantId, dto.id, resolvedCameraId, normalizedSiteId ?? context.siteId, kind, pointer,
-        [dto.ts, normalizedType, normalizedFloorId ?? context.floorId, normalizedZoneId ?? context.zoneId]);
+        [dto.ts, normalizedType, normalizedFloorId ?? context.floorId, normalizedZoneId ?? context.zoneId,
+          ...(kind === 'alertRecording' && frame ? [frame] : [])]);
     }
+    const uploadedClip = verifiedMedia.alertRecording;
+    const recordingFrameEvidence = frame && uploadedClip?.reference.version
+      ? { grantId: uploadedClip.grant.id, objectVersion: uploadedClip.reference.version, frame }
+      : undefined;
     const mediaSites = [...new Set(Object.values(verifiedMedia).map(upload => upload.grant.siteId))];
     if (mediaSites.length > 1) throw new ConflictException('alert media site changed during admission');
     const mediaSiteId = mediaSites[0] ?? normalizedSiteId ?? context.siteId;
@@ -1602,6 +1611,7 @@ export class AppService {
         mediaSiteId,
         normalizedType,
         verifiedMedia,
+        recordingFrameEvidence,
       );
       const existingId = existing.id ?? existing._id?.toString?.();
       // The row is already stored, but nothing here proves anyone was ever told
@@ -1703,6 +1713,7 @@ export class AppService {
       alertRecordingUploadGrantId: verifiedMedia.alertRecording?.grant.id,
       alertRecordingContentType: verifiedMedia.alertRecording?.contentType,
       alertRecordingSizeBytes: verifiedMedia.alertRecording?.sizeBytes,
+      recordingFrameEvidence,
       notifications,
       ruleEpisodeOperation: canonical?.operation,
       ruleEpisodePayloadHash: canonical?.payloadHash,
@@ -1824,6 +1835,7 @@ export class AppService {
             mediaSiteId,
             normalizedType,
             verifiedMedia,
+            recordingFrameEvidence,
           );
           const duplicateId =
             duplicate.id ?? duplicate._id?.toString?.() ?? alertId;
@@ -5418,6 +5430,7 @@ export class AppService {
     siteId: string | undefined,
     type: string,
     verified: Partial<Record<'snapshot' | 'alertRecording', VerifiedAlertUpload>> = {},
+    recordingFrameEvidence?: AlertEntity['recordingFrameEvidence'],
   ) {
     if (Object.keys(verified).length) {
       return this.withMongoTransaction(async session => {
@@ -5442,6 +5455,7 @@ export class AppService {
           set[kind + 'ContentType'] = upload.contentType;
           set[kind + 'SizeBytes'] = upload.sizeBytes;
           set[kind + 'ObjectKey'] = upload.reference.objectKey;
+          if (kind === 'alertRecording' && !stored && recordingFrameEvidence) set.recordingFrameEvidence = recordingFrameEvidence;
           if (upload.reference.bucketName) set[kind + 'Bucket'] = upload.reference.bucketName;
           else unset[kind + 'Bucket'] = 1;
           unset[kind + 'Url'] = 1;

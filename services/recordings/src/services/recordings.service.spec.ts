@@ -43,7 +43,7 @@ describe('RecordingsService tenant safety', () => {
     const mediaOwner = {
       assertIngestAllowed: jest.fn(),
       assertReadAllowed: jest.fn(),
-      verifyIngest: jest.fn(async (dto, tenantId) => ({ reference: { tenantId, cameraId: dto.camera.id, bucketName: 'owner-bucket',
+      verifyIngest: jest.fn(async (dto, tenantId): Promise<Record<string, unknown>> => ({ reference: { tenantId, cameraId: dto.camera.id, bucketName: 'owner-bucket',
         objectKey: `tenants/${tenantId}/recordings/${dto.camera.id}/${dto.recordingId}/${uploadGrantId}/clip.mp4`, version: '7' },
         grant: { id: uploadGrantId }, sizeBytes: 10, md5Base64: '1B2M2Y8AsgTpgAmY7PhCfg==', captureFingerprint: 'capture' })),
       consumeUpload: jest.fn(async () => undefined),
@@ -78,6 +78,20 @@ describe('RecordingsService tenant safety', () => {
       time: { start: 1, end: 2 }, media: { uploadGrantId } }, 'tenant-A');
     expect(f.thumbnails.admit).toHaveBeenCalledWith(expect.objectContaining({ id: 'rec-1' }), f.session);
     expect(f.mediaOwner.consumeUpload).toHaveBeenCalledWith(expect.anything(), f.session);
+  });
+
+  it('persists classification only from the verified upload receipt, on initial insert', async () => {
+    const f = makeService();
+    const dto = { recordingId: 'rec-A', camera: { id: 'resource-A' }, site: { id: 'site-A' }, floor: { id: 'floor-A' }, zone: { id: 'zone-A' },
+      time: { start: 1, end: 2 }, media: { uploadGrantId }, metadata: { captureKind: 'continuous' } };
+    await f.service.ingest(dto, 'tenant-A');
+    expect(f.recordingModel.findOneAndUpdate.mock.calls[0][1].$setOnInsert).not.toHaveProperty('captureKind');
+    const receipt = await f.mediaOwner.verifyIngest(dto, 'tenant-A');
+    f.mediaOwner.verifyIngest.mockResolvedValueOnce({ ...receipt, captureKind: 'continuous' });
+    await f.service.ingest({ ...dto, captureKind: 'continuous' }, 'tenant-A');
+    const update = f.recordingModel.findOneAndUpdate.mock.calls[1][1];
+    expect(update.$setOnInsert.captureKind).toBe('continuous');
+    expect(update).not.toHaveProperty('$set');
   });
 
   it('preserves mixed-case identities and stamps only owner insert provenance', async () => {

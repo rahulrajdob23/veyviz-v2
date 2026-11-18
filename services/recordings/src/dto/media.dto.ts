@@ -28,6 +28,7 @@ export type RecordingIngestInput = {
     start: number;
     end: number;
   };
+  captureKind?: 'continuous';
   media: MediaObject | RecordingUploadMedia;
   metadata?: Record<string, unknown>;
 };

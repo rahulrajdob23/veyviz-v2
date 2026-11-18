@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { catalogItem, catalogMeta } from './catalog-test-data';
-import { catalogSegment } from './catalog';
+import { catalogSegment, readCatalogSelection } from './catalog';
 import { RecordingFilePlayback, recordingFileAtUtc, type RecordingFileFilters } from './recording-file-playback';
 import type { RecordingSegment } from '@veyviz/shared';
 
@@ -15,16 +15,17 @@ const item = (id: string, from: number, to: number, cameraId = 'camera-1') => ca
 const first = catalogSegment(item('first', 0, 60_000));
 const next = catalogSegment(item('next', 60_000, 120_000));
 let host: HTMLDivElement, root: ReturnType<typeof createRoot>, selected: RecordingSegment, loaded: RecordingSegment[], allowed: boolean, filters: RecordingFileFilters;
-let transition: jest.Mock, transport: jest.Mock;
+let transition: jest.Mock, transport: jest.Mock, selection: jest.Mock;
 let originalFetch: typeof fetch;
-const view = () => <RecordingFilePlayback segment={selected} loadedSegments={loaded} canPlayback={allowed} canReadEvents={false} locale="en" filters={filters} onSelect={() => undefined} onTransition={transition} />;
+let suspended = false;
+const view = () => <RecordingFilePlayback segment={selected} loadedSegments={loaded} canPlayback={allowed} canReadEvents={false} locale="en" filters={filters} onSelect={selection} onTransition={transition} suspended={suspended} />;
 const render = () => act(async () => root.render(view()));
 beforeEach(() => {
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
-  mockScope = 'scope-a'; selected = first; loaded = [first, next]; allowed = true; filters = {};
-  transition = jest.fn((target: RecordingSegment) => { selected = target; root.render(view()); return true; });
+  mockScope = 'scope-a'; selected = first; loaded = [first, next]; allowed = true; filters = {}; suspended = false;
+  selection = jest.fn(); transition = jest.fn((target: RecordingSegment) => { selected = target; root.render(view()); return true; });
   originalFetch = globalThis.fetch;
-  transport = jest.fn(async (url: string) => ({ ok: true, json: async () => ({ item: String(url).endsWith('/next') ? item('next', 60_000, 120_000) : item('first', 0, 60_000) }) } as Response));
+  transport = jest.fn(async (url: string) => ({ ok: true, json: async () => ({ item: String(url).endsWith('/next?includeFidelity=1') ? item('next', 60_000, 120_000) : item('first', 0, 60_000) }) } as Response));
   globalThis.fetch = transport;
   jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
   jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
@@ -67,10 +68,34 @@ it('keeps timeline browsing/deep links passive and disables cross-file seek unti
   expect(transition).not.toHaveBeenCalled(); expect(transport).not.toHaveBeenCalled(); expect(host.querySelector('video')).toBeNull();
 });
 
+it('fullscreens the player workspace with its timeline rather than video alone', async () => {
+  await render();
+  const workspace = host.querySelector<HTMLElement>('#recordings-file-workspace')!;
+  const request = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(workspace, 'requestFullscreen', { configurable: true, value: request });
+  await click('Full Screen');
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(workspace.querySelector('[aria-label="Recording timeline"]')).not.toBeNull();
+});
+
+it('shows only the selected camera files in the studio sidebar and selects without playing', async () => {
+  loaded = [first, next, catalogSegment(item('other', 0, 60_000, 'camera-2'))];
+  await render();
+  await click('4h');
+  selection.mockImplementation((target: RecordingSegment) => { selected = target; root.render(view()); });
+  const sidebar = host.querySelector('[aria-label="Loaded camera recordings"]')!;
+  expect(sidebar.querySelectorAll('li > button')).toHaveLength(2);
+  expect(sidebar.textContent).not.toContain('camera-2');
+  await act(async () => (sidebar.querySelectorAll('li > button')[1] as HTMLButtonElement).click());
+  expect(selection).toHaveBeenCalledWith(next);
+  expect([...host.querySelectorAll('button')].find(button => button.textContent === '4h')?.getAttribute('aria-pressed')).toBe('true');
+  expect(host.querySelector('video')).toBeNull(); expect(transport).not.toHaveBeenCalled();
+});
+
 it('rechecks a destination owner, detaches old media and starts only at the actual seekable offset', async () => {
   await render(); await click('Play recording'); const old = host.querySelector('video')!;
   await seek(70_000);
-  expect(transport.mock.calls[0][0]).toBe('/web-api/recording-catalog/recordings/next');
+  expect(transport.mock.calls[0][0]).toBe('/web-api/recording-catalog/recordings/next?includeFidelity=1');
   expect(transition).toHaveBeenCalledWith(next); expect(old.getAttribute('src')).toBeNull();
   const video = host.querySelector('video')!;
   expect(video.getAttribute('src')).toBe('/web-api/media/recordings/next/clip');
@@ -86,18 +111,18 @@ it('keeps same-file UTC seek on the existing media element and does not allocate
   await render(); await click('Play recording'); const video = host.querySelector('video')!; await metadata(video);
   await act(async () => video.dispatchEvent(new Event('loadeddata'))); await seek(10_000);
   expect(host.querySelector('video')).toBe(video); expect(video.currentTime).toBe(10);
-  expect(transport.mock.calls.every(call => call[0] === '/web-api/recording-catalog/recordings/first')).toBe(true);
+  expect(transport.mock.calls.every(call => call[0] === '/web-api/recording-catalog/recordings/first?includeFidelity=1')).toBe(true);
 });
 
 it('uses one bounded camera/time lookup with the current lineage and kind when the file is not loaded', async () => {
   loaded = [first]; filters = { siteId: 'site-1', floorId: 'floor-1', zoneId: 'zone-1', kind: 'unknown', from: 0, to: 180_000 };
   const filteredItem = { ...item('next', 60_000, 120_000), floorId: 'floor-1', zoneId: 'zone-1' };
-  transport.mockImplementation(async (url: string) => ({ ok: true, json: async () => String(url).includes('?')
+  transport.mockImplementation(async (url: string) => ({ ok: true, json: async () => String(url).includes('/recording-catalog?')
     ? { data: [filteredItem], meta: { ...catalogMeta, hasNextPage: false, nextCursor: null } }
     : { item: filteredItem } } as Response));
   await render(); await click('Play recording'); await seek(70_000);
   const query = new URL(transport.mock.calls[0][0], window.location.origin).searchParams;
-  expect(Object.fromEntries(query)).toEqual({ cameraId: 'camera-1', from: '70000', to: '70000', limit: '100', siteId: 'site-1', floorId: 'floor-1', zoneId: 'zone-1', kind: 'unknown' });
+  expect(Object.fromEntries(query)).toEqual({ cameraId: 'camera-1', from: '70000', to: '70000', limit: '100', includeFidelity: '1', siteId: 'site-1', floorId: 'floor-1', zoneId: 'zone-1', kind: 'unknown' });
   expect(transport).toHaveBeenCalledTimes(2); expect(transition).toHaveBeenCalledWith(catalogSegment(filteredItem));
 });
 
@@ -118,8 +143,18 @@ it('continues only at an actual ended boundary into a touching loaded file, neve
   transition.mockClear(); loaded = [next, catalogSegment(item('after-gap', 130_000, 180_000))]; await render();
   const nextVideo = host.querySelector('video')!; await metadata(nextVideo); await act(async () => nextVideo.dispatchEvent(new Event('loadeddata'))); nextVideo.currentTime = 60;
   await act(async () => nextVideo.dispatchEvent(new Event('ended')));
-  expect(transition).not.toHaveBeenCalled(); expect(host.textContent).toContain('This does not prove footage is absent');
+  expect(transition).not.toHaveBeenCalled(); expect(host.textContent).toContain('Playback finished. No next recording was found among the loaded files.');
   expect(transport).toHaveBeenCalledTimes(1);
+});
+
+it('reports a normal finish without attempting continuation when capture bounds are unknown', async () => {
+  selected = catalogSegment(catalogItem({ id: 'unknown-bounds', cameraId: 'camera-1', capture: null, sortAt: 0 }));
+  loaded = [selected];
+  await render(); await click('Play recording'); const video = host.querySelector('video')!; await metadata(video);
+  await act(async () => video.dispatchEvent(new Event('loadeddata'))); video.currentTime = 60;
+  await act(async () => video.dispatchEvent(new Event('ended')));
+  expect(host.textContent).toContain('Playback finished.');
+  expect(transition).not.toHaveBeenCalled(); expect(transport).not.toHaveBeenCalled();
 });
 
 it('holds denied or changed source metadata instead of carrying Play into another camera/source', async () => {
@@ -141,7 +176,66 @@ it('ignores a late exact response after actor/scope changes and never resumes wh
   allowed = true; await render(); expect(host.querySelector('video')).toBeNull();
 });
 
+it('stops playback and ignores a pending seek when a sidebar file is selected', async () => {
+  let release!: (response: Response) => void; transport.mockImplementation(() => new Promise<Response>(resolve => { release = resolve; }));
+  selection.mockImplementation((target: RecordingSegment) => { selected = target; root.render(view()); });
+  await render(); await click('Play recording'); const old = host.querySelector('video')!; await seek(70_000);
+  const sidebar = host.querySelector('[aria-label="Loaded camera recordings"]')!;
+  await act(async () => (sidebar.querySelectorAll('li > button')[1] as HTMLButtonElement).click());
+  expect(selection).toHaveBeenCalledWith(next); expect(host.querySelector('video')).toBeNull(); expect(old.getAttribute('src')).toBeNull();
+  await act(async () => release({ ok: true, json: async () => ({ item: item('next', 60_000, 120_000) }) } as Response));
+  expect(transition).not.toHaveBeenCalled(); expect(host.querySelector('video')).toBeNull();
+});
+
+it('cancels pending seek when Live suspends playback and does not restart after closing', async () => {
+  let release!: (response: Response) => void; transport.mockImplementation(() => new Promise<Response>(resolve => { release = resolve; }));
+  await render(); await click('4h'); await click('Play recording'); const old = host.querySelector('video')!; await seek(70_000);
+  suspended = true; await render();
+  expect(old.getAttribute('src')).toBeNull(); expect(host.querySelector('video')).toBeNull();
+  suspended = false; await render();
+  await act(async () => release({ ok: true, json: async () => ({ item: item('next', 60_000, 120_000) }) } as Response));
+  expect(transition).not.toHaveBeenCalled(); expect(host.querySelector('video')).toBeNull();
+  expect([...host.querySelectorAll('button')].find(button => button.textContent === '4h')?.getAttribute('aria-pressed')).toBe('true');
+});
+
 it('requires the latest page authority callback even after a successful exact owner read', async () => {
   transition.mockReturnValue(false); await render(); await click('Play recording'); const old = host.querySelector('video'); await seek(70_000);
   expect(host.querySelector('video')).toBeNull(); expect(old?.getAttribute('src')).toBeNull(); expect(host.textContent).toContain('Playback did not move');
+});
+
+it('opens the owner-linked continuous file at the event time even under the AI Clips filter', async () => {
+  const destination = item('continuous-1', 60_000, 120_000);
+  const continuous = { ...destination, kind: 'continuous' as const };
+  const alert = catalogItem({ id: 'alerts:a', sourceId: 'a', sourceOwner: 'alerts', kind: 'event_clip', capture: null,
+    occurrence: { eventId: 'a', incidentId: null, cameraId: 'camera-1', occurredAt: 72_000, typeKey: 'test', typeLabel: null, description: '', severity: 'high', severitySource: 'original_event' } });
+  selected = readCatalogSelection({ item: alert, continuousContext: { sourceId: continuous.sourceId, atUtc: 72_000 } });
+  loaded = [selected]; filters = { kind: 'event_clip' };
+  transport.mockResolvedValue({ ok: true, json: async () => ({ item: continuous }) });
+  await render();
+  expect(host.querySelector('video')).toBeNull();
+  await click('Open Moment in Full Continuous Stream');
+  expect(transport).toHaveBeenCalledTimes(1);
+  expect(transport.mock.calls[0][0]).toBe('/web-api/recording-catalog/recordings/continuous-1?includeFidelity=1');
+  expect(transition).toHaveBeenCalledWith(catalogSegment(continuous));
+  const video = host.querySelector('video')!;
+  expect(video.hasAttribute('autoplay')).toBe(false);
+  await metadata(video);
+  expect(video.currentTime).toBe(12);
+  await act(async () => video.dispatchEvent(new Event('seeked')));
+  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
+});
+
+it('does not start a continuous target whose camera, site or type no longer matches', async () => {
+  const alert = catalogItem({ id: 'alerts:a', sourceId: 'a', sourceOwner: 'alerts', kind: 'event_clip', capture: null,
+    occurrence: { eventId: 'a', incidentId: null, cameraId: 'camera-1', occurredAt: 72_000, typeKey: 'test', typeLabel: null, description: '', severity: 'high', severitySource: 'original_event' } });
+  selected = readCatalogSelection({ item: alert, continuousContext: { sourceId: 'x', atUtc: 72_000 } });
+  loaded = [selected];
+  await render();
+  for (const patch of [{ cameraId: 'different' }, { siteId: 'different' }, { kind: 'unknown' as const }]) {
+    transport.mockResolvedValue({ ok: true, json: async () => ({ item: catalogItem({ ...item('x', 60_000, 120_000), kind: 'continuous', ...patch }) }) });
+    await click('Open Moment in Full Continuous Stream');
+    expect(transition).not.toHaveBeenCalled();
+    expect(host.querySelector('video')).toBeNull();
+    expect(host.textContent).toContain('Playback did not move');
+  }
 });

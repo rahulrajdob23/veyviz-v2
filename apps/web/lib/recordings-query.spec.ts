@@ -5,7 +5,7 @@ describe('recordings query builder', () => {
     const link = buildRecordingDetailQueryString('siteId=s&kind=event_clip', 'alert-1', 'alerts');
     expect(readRecordingDeepLink(new URLSearchParams(link))).toMatchObject({ sourceOwner: 'alerts', recordingId: 'alert-1', kind: 'event_clip' });
     expect(buildRecordingDetailQueryString(link)).toBe('?siteId=s&kind=event_clip');
-    expect(Object.fromEntries(new URLSearchParams(buildCatalogQueryString({ from: 0, to: 100, floorId: 'f', kind: 'event_clip', cursor: 'signed cursor', limit: 200 })))).toEqual({ floorId: 'f', limit: '100', from: '0', to: '100', kind: 'event_clip', cursor: 'signed cursor' });
+    expect(Object.fromEntries(new URLSearchParams(buildCatalogQueryString({ from: 0, to: 100, floorId: 'f', kind: 'event_clip', cursor: 'signed cursor', limit: 200 })))).toEqual({ floorId: 'f', limit: '100', from: '0', to: '100', includeFidelity: '1', kind: 'event_clip', cursor: 'signed cursor' });
   });
   it('does not send the UI sentinel cameraId=all to the recordings API', () => {
     expect(buildRecordingsQueryString({ cameraId: 'all' })).toBe('?page=1&limit=50');

@@ -5,6 +5,79 @@ import { Types } from 'mongoose';
 import { compareCatalogKeys } from './catalog-cursor';
 
 const authority = { principalId: 'viewer', recordingCameraIds: [], alertCameraIds: [], exportCameraIds: [], deleteCameraIds: [] };
+const scoped = { ...authority, recordingCameraIds: ['camera-a'], alertCameraIds: ['camera-a'] };
+const capture = { tenantId: 'tenant-a', identityVersion: 1, cameraId: 'camera-a', siteId: 'site-a', captureKind: 'continuous' as const,
+  id: 'retained-capture', _id: new Types.ObjectId('000000000000000000000001'), tStart: 10, tEnd: 20, storageObjectVersion: '7', vaultKey: 'private-path' };
+const clip = { id: 'alerts:event', sourceOwner: 'alerts', sourceId: 'event', cameraId: 'camera-a', siteId: 'site-a', cameraName: null,
+  floorId: null, zoneId: null, sortAt: 10, capture: null, kind: 'event_clip', availability: 'unknown', objectIdentity: 'unknown',
+  media: { owner: 'alerts', sourceId: 'event', playback: true, thumbnail: false }, actions: { export: false, delete: false },
+  occurrence: { eventId: 'event', incidentId: null, cameraId: 'camera-a', occurredAt: 10, typeKey: 'motion', typeLabel: 'Motion',
+    description: '', severity: 'high', severitySource: 'original_event' },
+  events: { authorized: true, count: null, deferred: true },
+};
+
+function continuousFixture() {
+  const query = { select: jest.fn().mockReturnThis(), sort: jest.fn().mockReturnThis(), limit: jest.fn().mockReturnThis(),
+    maxTimeMS: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn().mockResolvedValue([capture]) };
+  const recordings = { find: jest.fn().mockReturnValue(query), countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(1) }) };
+  const alerts = { read: jest.fn().mockResolvedValue({ item: clip }), clips: jest.fn().mockResolvedValue({ data: [], total: 0 }) };
+  const media = { id: capture.id, tenantId: capture.tenantId, cameraId: capture.cameraId, captureFrom: capture.tStart,
+    captureTo: capture.tEnd, availability: 'available', storedObject: { version: '7' } };
+  const playbackOwner = { getMediaMetadata: jest.fn().mockResolvedValue(media) };
+  const service = new RecordingCatalogService(recordings as never, alerts as never, undefined, playbackOwner as never);
+  const read = (includeContinuousContext: boolean, grants = scoped) => service.read(CatalogReadRequestSchema.parse({
+    tenantId: 'tenant-a', internalToken: 'test', authority: grants, owner: 'alerts', sourceId: 'event', includeContinuousContext: includeContinuousContext ? '1' : undefined }));
+  const list = (kind: 'all' | 'unknown' | 'continuous' | 'event_clip', includeFidelity?: boolean) => service.list(CatalogRequestSchema.parse({
+    tenantId: 'tenant-a', internalToken: 'test', authority: scoped, query: { kind, includeFidelity } }));
+  return { read, list, recordings, alerts, playbackOwner, query, media };
+}
+
+describe('Continuous catalog fidelity', () => {
+  it('queries and counts continuous captures without consulting Alerts and keeps legacy reader output compatible', async () => {
+    const f = continuousFixture();
+    const page = await f.list('continuous');
+    expect(page).toMatchObject({ data: [{ kind: 'continuous' }], meta: { ownerTotals: { recordings: 1, alerts: 0 } } });
+    expect(f.recordings.find).toHaveBeenCalledWith({ $and: [expect.objectContaining({ captureKind: 'continuous' }), {}] });
+    expect(f.recordings.countDocuments).toHaveBeenCalledWith(expect.objectContaining({ captureKind: 'continuous' }));
+    expect(f.alerts.clips).not.toHaveBeenCalled();
+    expect((await f.list('all')).data[0].kind).toBe('unknown');
+    expect((await f.list('all', true)).data[0].kind).toBe('continuous');
+    expect(f.alerts.clips).toHaveBeenLastCalledWith(expect.objectContaining({ query: expect.objectContaining({ includeFidelity: true }) }));
+    f.query.exec.mockResolvedValue([{ ...capture, captureKind: undefined }]);
+    expect((await f.list('unknown', true)).data[0].kind).toBe('unknown');
+    expect(f.recordings.countDocuments).toHaveBeenLastCalledWith(expect.objectContaining({ captureKind: { $ne: 'continuous' } }));
+  });
+
+  it('includes one currently readable same-tenant, same-site and same-camera capture at the event UTC only on request', async () => {
+    const f = continuousFixture();
+    expect(await f.read(false)).not.toHaveProperty('continuousContext');
+    expect(await f.read(true, { ...scoped, recordingCameraIds: [] })).not.toHaveProperty('continuousContext');
+    expect(f.recordings.find).not.toHaveBeenCalled();
+    const result = await f.read(true);
+    expect(result).toMatchObject({ item: { capture: null }, continuousContext: { sourceId: capture.id, atUtc: 10 } });
+    expect(f.recordings.find).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-a', cameraId: 'camera-a', siteId: 'site-a', captureKind: 'continuous', tStart: { $lte: 10 }, tEnd: { $gt: 10 },
+    }));
+    expect(f.playbackOwner.getMediaMetadata).toHaveBeenCalledWith(capture.id, 'tenant-a', ['camera-a'], true);
+    expect(JSON.stringify(result)).not.toContain('private-path');
+  });
+
+  it('hides context for stale scope, expired interval, unavailable media or overlapping captures', async () => {
+    const f = continuousFixture();
+    for (const rows of [[], [capture, { ...capture, id: 'overlapping' }], [{ ...capture, tStart: 0, tEnd: 10 }],
+      [{ ...capture, siteId: 'foreign-site' }], [{ ...capture, tenantId: 'foreign-tenant' }], [{ ...capture, cameraId: 'foreign-camera' }]]) {
+      f.query.exec.mockResolvedValue(rows);
+      expect(await f.read(true)).not.toHaveProperty('continuousContext');
+    }
+    expect(f.playbackOwner.getMediaMetadata).not.toHaveBeenCalled();
+    f.query.exec.mockResolvedValue([capture]);
+    f.playbackOwner.getMediaMetadata.mockResolvedValueOnce({ ...f.media, availability: 'missing' });
+    expect(await f.read(true)).not.toHaveProperty('continuousContext');
+    f.playbackOwner.getMediaMetadata.mockResolvedValueOnce({ ...f.media, storedObject: { version: '8' } });
+    expect(await f.read(true)).not.toHaveProperty('continuousContext');
+  });
+});
+
 describe('Recordings composition source ownership', () => {
   it('does not query either source or restricted totals when neither scope is authorized', async () => {
     const recordings = { find: jest.fn(), countDocuments: jest.fn() };

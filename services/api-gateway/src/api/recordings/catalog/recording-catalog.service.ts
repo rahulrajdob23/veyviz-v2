@@ -1,9 +1,10 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { firstValueFrom, timeout } from 'rxjs';
 import { z } from 'zod';
 import {
   CatalogRequestSchema, CatalogEventsRequestSchema, RecordingCatalogPageSchema, CatalogEventsPageSchema,
   CatalogReadRequestSchema, RecordingCatalogReadResponseSchema, CatalogCoverageRequestSchema, CatalogCoverageResponseSchema, type CatalogCoverageQuery,
+  type CatalogReadQuerySchema, type CatalogEventsQuerySchema,
   CatalogWindowEventsRequestSchema, type CatalogWindowEventsQuery,
   RECORDING_CATALOG_COMMANDS, type RecordingCatalogQuery,
 } from '@veyviz/contracts/dist/recording-catalog';
@@ -12,6 +13,7 @@ import { PermissionsResolverService } from '../../../auth/permissions-resolver.s
 import { getPrincipalIds, requireTenant } from '../../../common/request-principal';
 import { requireOwnerInternalToken } from '../../../common/owner-internal-token';
 import { createInternalTcpClient } from '../../../common/internal-tcp-client';
+import { extractRpcStatusCode } from '../../../common/rpc-http-error';
 
 @Injectable()
 export class GatewayRecordingCatalogService {
@@ -34,21 +36,33 @@ export class GatewayRecordingCatalogService {
   private async send<T>(command: string, payload: unknown, response: z.ZodType<T>): Promise<T> {
     const client = createInternalTcpClient({ hostEnvKeys: ['RECORDINGS_SERVICE_HOST', 'RECORDINGS_HOST'], portEnvKeys: ['RECORDINGS_SERVICE_PORT', 'RECORDINGS_PORT'] });
     try { return response.parse(await firstValueFrom(client.send({ cmd: command }, payload).pipe(timeout(15_000)))); }
+    catch (error) {
+      if ((command === RECORDING_CATALOG_COMMANDS.read || command === RECORDING_CATALOG_COMMANDS.events) &&
+        extractRpcStatusCode(error) === 404) {
+        // Do not reveal whether this source exists outside the caller's scope.
+        throw new NotFoundException('Catalog source not found');
+      }
+      throw error;
+    }
     finally { await Promise.resolve(client.close()).catch(() => undefined); }
   }
   async list(query: RecordingCatalogQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const payload = CatalogRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), query });
     return this.send(RECORDING_CATALOG_COMMANDS.list, payload, RecordingCatalogPageSchema);
   }
-  async read(owner: 'alerts' | 'recordings', sourceId: string, tenantId: string, user?: RequestUser, sourceIp?: string) {
-    const payload = CatalogReadRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), owner, sourceId });
+  async read(owner: 'alerts' | 'recordings', sourceId: string, tenantId: string, user?: RequestUser, sourceIp?: string,
+    options?: z.infer<typeof CatalogReadQuerySchema>) {
+    const payload = CatalogReadRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), owner, sourceId,
+      ...(options?.includeFidelity === true ? { includeFidelity: true } : {}),
+      ...(options?.includeContinuousContext === true ? { includeContinuousContext: true } : {}),
+    });
     return this.send(RECORDING_CATALOG_COMMANDS.read, payload, RecordingCatalogReadResponseSchema);
   }
   async coverage(query: CatalogCoverageQuery, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const payload = CatalogCoverageRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), query });
     return this.send(RECORDING_CATALOG_COMMANDS.coverage, payload, CatalogCoverageResponseSchema);
   }
-  async events(owner: 'alerts' | 'recordings', sourceId: string, query: { limit: number; cursor?: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+  async events(owner: 'alerts' | 'recordings', sourceId: string, query: z.infer<typeof CatalogEventsQuerySchema>, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const payload = CatalogEventsRequestSchema.parse({ ...await this.context(tenantId, user, sourceIp), owner, sourceId, query });
     return this.send(RECORDING_CATALOG_COMMANDS.events, payload, CatalogEventsPageSchema);
   }

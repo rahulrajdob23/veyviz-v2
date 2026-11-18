@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
+import { Download } from 'lucide-react';
 import { RecordingExportSelectedIntervalSchema, assertRecordingExportInterval } from '@veyviz/contracts/dist/recording-export-interval';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
@@ -11,9 +12,11 @@ import { catalogMedia, catalogSource, type CatalogSegment } from './catalog';
 
 const JobSchema = z.object({
   id: z.string().uuid(), recordingId: z.string().min(1), cameraId: z.string().min(1),
-  status: z.enum(['queued', 'running', 'completed', 'failed', 'expired']), expiresAt: z.number().int().nonnegative(),
+  status: z.enum(['queued', 'running', 'completed', 'failed', 'expired']),
+  expiresAt: z.union([z.number().int().nonnegative().max(8.64e15), z.string().datetime({ offset: true }).transform(value => Date.parse(value))])
+    .refine(value => Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15),
   selectedInterval: RecordingExportSelectedIntervalSchema.optional(),
-  output: z.object({ contentType: z.string(), sizeBytes: z.number().finite().positive(), checksumSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(), actualFrameBounds: z.object({ from: z.number().int().nonnegative().max(8.64e15), to: z.number().int().nonnegative().max(8.64e15) }).optional(), durationMs: z.number().finite().positive().optional() }).strip().optional(),
+  output: z.object({ contentType: z.string(), sizeBytes: z.number().finite().positive(), checksumSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(), actualFrameBounds: z.object({ from: z.number().int().nonnegative().max(8.64e15), to: z.number().int().nonnegative().max(8.64e15) }).nullable().optional(), durationMs: z.number().finite().positive().nullable().optional() }).strip().optional(),
 }).strip();
 export type RecordingExportJob = z.infer<typeof JobSchema>;
 export function readRecordingExport(payload: unknown, segment: CatalogSegment, selected?: { from: number; to: number }) {
@@ -27,11 +30,11 @@ export function readRecordingExport(payload: unknown, segment: CatalogSegment, s
   }
   return job;
 }
-export function RecordingExport({ segment, canExport, locale }: { segment: CatalogSegment; canExport: boolean; locale: string }) {
+export function RecordingExport({ segment, canExport, locale, compact = false }: { segment: CatalogSegment; canExport: boolean; locale: string; compact?: boolean }) {
   const scope = useAuthenticatedScope();
-  return <ExportSession key={JSON.stringify([scope, segment.id, segment.catalog?.sourceOwner, segment.catalog?.sourceId, segment.cameraId, segment.start, segment.end, Boolean(segment.catalog?.capture), canExport])} segment={segment} canExport={canExport} locale={locale} scope={scope} />;
+  return <ExportSession key={JSON.stringify([scope, segment.id, segment.catalog?.sourceOwner, segment.catalog?.sourceId, segment.cameraId, segment.start, segment.end, Boolean(segment.catalog?.capture), canExport])} segment={segment} canExport={canExport} locale={locale} scope={scope} compact={compact} />;
 }
-function ExportSession({ segment, canExport, locale, scope }: { segment: CatalogSegment; canExport: boolean; locale: string; scope: string | null }) {
+function ExportSession({ segment, canExport, locale, scope, compact }: { segment: CatalogSegment; canExport: boolean; locale: string; scope: string | null; compact: boolean }) {
   const ar = locale.startsWith('ar'); const source = catalogSource(segment);
   const capture = segment.catalog ? segment.catalog.capture : { from: Date.parse(segment.start), to: Date.parse(segment.end) };
   const [mode, setMode] = useState<'whole' | 'selected'>('whole');
@@ -99,11 +102,11 @@ function ExportSession({ segment, canExport, locale, scope }: { segment: Catalog
   if (!canExport) return null;
   const complete = state.job?.status === 'completed' && state.job.output?.contentType === 'video/mp4' && state.job.expiresAt > Date.now();
   const statusCopy = { queued: ar ? 'في قائمة الانتظار' : 'Queued', running: ar ? 'قيد المعالجة' : 'Running', completed: ar ? 'مكتمل' : 'Completed', failed: ar ? 'فشل' : 'Failed', expired: ar ? 'منتهي الصلاحية' : 'Expired' };
-  return <section className="space-y-3 rounded-xl border p-3 [&_button]:min-h-11" dir={ar ? 'rtl' : 'ltr'} aria-label={ar ? 'تصدير التسجيل' : 'Recording export'}>
-    <h3 className="text-sm font-semibold">{ar ? 'تصدير التسجيل' : 'Recording export'}</h3>
+  return <section className={compact ? 'space-y-2' : 'space-y-3 rounded-xl border p-3 [&_button]:min-h-11'} dir={ar ? 'rtl' : 'ltr'} aria-label={ar ? 'تصدير التسجيل' : 'Recording export'}>
+    {!compact ? <h3 className="text-sm font-semibold">{ar ? 'تصدير التسجيل' : 'Recording export'}</h3> : null}
     {source.owner === 'alerts' ? <>
-      <Button asChild variant="outline"><a href={catalogMedia(segment).download} download>{ar ? 'تنزيل مقطع التنبيه' : 'Download Alert clip'}</a></Button>
-      <p className="text-muted-foreground text-xs">{ar ? 'تصدير فترة محددة غير متاح لمقاطع التنبيه ذات حدود التقاط غير معروفة.' : 'Selected-interval export is unavailable for Alert clips with unknown capture bounds.'}</p>
+      <Button asChild variant={compact ? 'default' : 'outline'} className={compact ? 'w-full gap-1.5' : undefined}><a href={catalogMedia(segment).download} download>{compact ? <Download aria-hidden className="h-3.5 w-3.5" /> : null}{ar ? 'تنزيل مقطع التنبيه' : compact ? 'Download Recording MP4' : 'Download Alert clip'}</a></Button>
+      {!compact ? <p className="text-muted-foreground text-xs">{ar ? 'تصدير فترة محددة غير متاح لمقاطع التنبيه ذات حدود التقاط غير معروفة.' : 'Selected-interval export is unavailable for Alert clips with unknown capture bounds.'}</p> : null}
     </> : <>
       <div role="group" aria-label={ar ? 'نطاق التصدير' : 'Export range'} className="flex flex-wrap gap-2">
         <Button variant={mode === 'whole' ? 'secondary' : 'outline'} aria-pressed={mode === 'whole'} onClick={() => setMode('whole')}>{ar ? 'الملف بالكامل' : 'Whole file'}</Button>
@@ -119,7 +122,7 @@ function ExportSession({ segment, canExport, locale, scope }: { segment: Catalog
       {state.job ? <div className="space-y-2 text-sm"><p role="status">{statusCopy[state.job.status]}</p>
         {state.job.output?.actualFrameBounds ? <p className="text-xs">{ar ? 'حدود الإطارات المفكوكة فعلياً' : 'Actual decoded-frame bounds'}: <span dir="ltr">{new Date(state.job.output.actualFrameBounds.from).toISOString()} — {new Date(state.job.output.actualFrameBounds.to).toISOString()}</span></p> : null}
         {state.job.output?.durationMs ? <p className="text-xs">{ar ? 'مدة الوسائط الفعلية' : 'Actual media duration'}: {state.job.output.durationMs / 1000} s</p> : null}
-        {complete ? <Button asChild><a download href={`/web-api/recordings/exports/${encodeURIComponent(state.job.id)}/content`} onClick={event => { if (!state.job || state.job.expiresAt <= Date.now()) { event.preventDefault(); setState(value => ({ ...value, job: value.job ? { ...value.job, status: 'expired' } : null })); } }}>{ar ? 'تنزيل التصدير الخاص' : 'Download private export'}</a></Button> : null}
+        {complete ? <Button asChild className={compact ? 'w-full gap-1.5' : undefined}><a download href={`/web-api/recordings/exports/${encodeURIComponent(state.job.id)}/content`} onClick={event => { if (!state.job || state.job.expiresAt <= Date.now()) { event.preventDefault(); setState(value => ({ ...value, job: value.job ? { ...value.job, status: 'expired' } : null })); } }}>{compact ? <Download aria-hidden className="h-3.5 w-3.5" /> : null}{ar ? 'تنزيل التصدير الخاص' : compact ? 'Download Recording MP4' : 'Download private export'}</a></Button> : null}
         {paused ? <><p className="text-xs">{ar ? 'توقف التحقق التلقائي. قد تستمر المهمة على الخادم.' : 'Automatic status checks stopped. The server job may still be running.'}</p><Button variant="outline" onClick={() => setRefresh(value => value + 1)}>{ar ? 'التحقق من الحالة' : 'Check status'}</Button></> : null}
       </div> : null}
     </>}

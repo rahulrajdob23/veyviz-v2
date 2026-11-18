@@ -537,8 +537,10 @@ export function useCameras(options?: {
   enabled?: boolean;
   siteId?: string;
   useGlobalSiteFilter?: boolean;
+  includeAlertSummary?: boolean;
 }) {
   const enabled = options?.enabled ?? true;
+  const includeAlertSummary = options?.includeAlertSummary ?? true;
   const scope = useAuthenticatedScope();
   const inventoryRevision = React.useRef(0);
   const { siteId: globalSiteId } = useGlobalSiteScope();
@@ -563,7 +565,7 @@ export function useCameras(options?: {
   const fallback = { items: [] as LiveCamera[], revision: 0 };
   const { data, updateData, ...rest } = useDataLoader(request, fallback);
   React.useEffect(() => {
-    if (!enabled || !scope || !data.revision || data.revision !== inventoryRevision.current) return;
+    if (!enabled || !includeAlertSummary || !scope || !data.revision || data.revision !== inventoryRevision.current) return;
     const controller = new AbortController();
     REQUEST_SCOPES.set(controller.signal, scope);
     const revision = data.revision;
@@ -582,7 +584,7 @@ export function useCameras(options?: {
         if (status === 401 || status === 403) updateData((previous) => ({ ...previous, items: [] }));
       });
     return () => controller.abort();
-  }, [enabled, scope, queryString, data.revision, updateData]);
+  }, [enabled, includeAlertSummary, scope, queryString, data.revision, updateData]);
 
   return { cameras: data.items, updateData, ...rest };
 }

@@ -31,6 +31,9 @@ export class RecordingEntity {
   @Prop({ required: true, index: true })
   tEnd!: number;
 
+  @Prop({ enum: ['continuous'] })
+  captureKind?: 'continuous';
+
   @Prop({ required: true })
   vaultKey!: string;
 

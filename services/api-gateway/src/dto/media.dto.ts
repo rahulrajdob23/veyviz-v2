@@ -20,6 +20,7 @@ export const RecordingIngestSchema = z.object({
     end: z.number().int(),
   }),
   media: RecordingIngestUploadMediaSchema,
+  captureKind: z.literal('continuous').optional(),
   // `unknown`, not `any`: this is caller-supplied metadata the gateway only
   // forwards. `z.any()` would let a consumer index into it with no check.
   metadata: z.record(z.unknown()).optional(),

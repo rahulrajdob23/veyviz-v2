@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { CatalogRequestSchema, CatalogEventsRequestSchema, type CatalogCandidate, type RecordingCatalogItem, RecordingCatalogPageSchema, CatalogEventsPageSchema, catalogOccurrenceIdentity, uniqueCatalogOccurrences } from '@veyviz/contracts/dist/recording-catalog';
 import { CatalogReadRequestSchema, RecordingCatalogReadResponseSchema, CatalogCoverageRequestSchema, CatalogCoverageResponseSchema, CatalogWindowEventsRequestSchema } from '@veyviz/contracts/dist/recording-catalog';
 import { RecordingEntity } from '../models/recording.model';
+import { RecordingsService } from '../services/recordings.service';
 import { StorageService } from '../services/storage.service';
 import type { StoredRecordingObject } from '../storage/object-storage';
 import { AlertsCatalogClient } from './alerts-catalog.client';
@@ -14,16 +15,17 @@ import { catalogCoverage, CATALOG_COVERAGE_SCAN_LIMIT, type CaptureBounds } from
 type Row = RecordingEntity & { _id: Types.ObjectId };
 type Authority = z.infer<typeof CatalogRequestSchema>['authority'];
 const CATALOG_ROW_FIELDS = { tenantId: 1, identityVersion: 1, id: 1, cameraId: 1, cameraName: 1, siteId: 1, floorId: 1, zoneId: 1,
-  tStart: 1, tEnd: 1, vaultKey: 1, storageProvider: 1, storageBucket: 1, storageBindingId: 1, storageBindingRevision: 1,
+  tStart: 1, tEnd: 1, captureKind: 1, vaultKey: 1, storageProvider: 1, storageBucket: 1, storageBindingId: 1, storageBindingRevision: 1,
   storageObjectVersion: 1, thumbnailBucket: 1, thumbnailKey: 1, thumbnailObjectVersion: 1, retentionHold: 1, thumbnailRetentionHold: 1 };
 
-function item(row: Row, authority: Authority, support: { export: boolean; delete: boolean }): RecordingCatalogItem {
+function item(row: Row, authority: Authority, support: { export: boolean; delete: boolean }, includeFidelity: boolean): RecordingCatalogItem {
   const sourceId = row.id || row._id.toString();
   const playback = Boolean(row.vaultKey);
   return { id: `recordings:${sourceId}`, sourceOwner: 'recordings', sourceId,
     cameraId: row.cameraId, cameraName: row.cameraName || null,
     siteId: row.siteId || null, floorId: row.floorId || null, zoneId: row.zoneId || null,
-    sortAt: row.tStart, capture: { from: row.tStart, to: row.tEnd }, kind: 'unknown',
+    sortAt: row.tStart, capture: { from: row.tStart, to: row.tEnd },
+    kind: includeFidelity && row.captureKind === 'continuous' ? 'continuous' : 'unknown',
     availability: playback ? 'unknown' : 'unavailable', objectIdentity: 'unknown',
     media: { owner: 'recordings', sourceId, playback, thumbnail: Boolean(row.thumbnailKey) },
     actions: { export: playback && authority.exportCameraIds.includes(row.cameraId) && support.export, delete: authority.deleteCameraIds.includes(row.cameraId) && support.delete },
@@ -40,12 +42,14 @@ function afterFilter(after: CatalogKey | null) {
 @Injectable()
 export class RecordingCatalogService {
   private readonly cursors = new CatalogCursor();
-  constructor(@InjectModel(RecordingEntity.name) private readonly recordings: Model<RecordingEntity>, private readonly alerts: AlertsCatalogClient, @Optional() private readonly storage?: StorageService) {}
+  constructor(@InjectModel(RecordingEntity.name) private readonly recordings: Model<RecordingEntity>, private readonly alerts: AlertsCatalogClient,
+    @Optional() private readonly storage?: StorageService, @Optional() private readonly playbackOwner?: RecordingsService) {}
 
-  private mapRow(row: Row, tenantId: string, authority: Authority) {
+  private mapRow(row: Row, tenantId: string, authority: Authority, includeFidelity = false) {
     // Query predicates are the primary fence; recheck before even allocating a provider adapter.
     if (row.tenantId !== tenantId || row.identityVersion !== 1 || !authority.recordingCameraIds.includes(row.cameraId)) throw new BadGatewayException('Recording catalog owner returned an out-of-scope source');
     let support = { export: false, delete: false };
+    const project = () => item(row, authority, support, includeFidelity);
     if (this.storage && row.vaultKey && (authority.exportCameraIds.includes(row.cameraId) || authority.deleteCameraIds.includes(row.cameraId))) {
       try {
         const reference: StoredRecordingObject = { tenantId, cameraId: row.cameraId, owner: 'recordings', objectKey: row.vaultKey,
@@ -53,8 +57,8 @@ export class RecordingCatalogService {
           ...(!row.storageBindingId ? { bucketName: row.storageBucket } : {}), version: row.storageObjectVersion };
         // This resolves immutable owner configuration only. No stat, HEAD, hold inspection,
         // source read, object list or media generation is permitted during catalog browsing.
-        if ((!reference.provider || reference.provider === 'gcs') && (!this.storage.isEnabled() || (reference.version !== undefined && !/^[1-9][0-9]*$/.test(reference.version)))) return item(row, authority, support);
-        if (reference.version === 'null') return item(row, authority, support);
+        if ((!reference.provider || reference.provider === 'gcs') && (!this.storage.isEnabled() || (reference.version !== undefined && !/^[1-9][0-9]*$/.test(reference.version)))) return project();
+        if (reference.version === 'null') return project();
         const source = this.storage.storedObjectCapabilities(reference);
         let deletable = source.manualDelete && source.immutableVersions && source.retentionHolds && !row.retentionHold && !row.thumbnailRetentionHold;
         if (deletable && row.thumbnailKey) {
@@ -78,12 +82,13 @@ export class RecordingCatalogService {
         support = { export: exportable, delete: deletable };
       } catch { /* Missing, foreign or unsupported configuration is capability unknown; never an allow. */ }
     }
-    return item(row, authority, support);
+    return project();
   }
 
   async list(message: z.infer<typeof CatalogRequestSchema>) {
     const { tenantId, authority, query } = message;
-    const { cursor, ...filter } = query;
+    const { cursor, includeFidelity, ...filters } = query;
+    const filter = { ...filters, ...(includeFidelity ? { includeFidelity } : {}) };
     const scope = catalogScope(tenantId, authority, filter);
     const after = this.cursors.decode(cursor, scope, 'list');
     const cameras = query.cameraId ? authority.recordingCameraIds.filter(id => id === query.cameraId) : authority.recordingCameraIds;
@@ -91,17 +96,20 @@ export class RecordingCatalogService {
     for (const name of ['siteId', 'floorId', 'zoneId'] as const) if (query[name]) base[name] = query[name];
     if (query.from !== undefined) base.tEnd = { $gte: query.from };
     if (query.to !== undefined) base.tStart = { $lte: query.to };
+    if (query.kind === 'continuous') base.captureKind = 'continuous';
+    else if (query.kind === 'unknown' && includeFidelity) base.captureKind = { $ne: 'continuous' };
     const own = async () => {
       if (!cameras.length || query.kind === 'event_clip') return { data: [] as CatalogCandidate[], total: 0 };
       const [rows, total] = await Promise.all([
         this.recordings.find({ $and: [base, afterFilter(after)] }).select(CATALOG_ROW_FIELDS).sort({ tStart: -1, _id: 1 }).limit(query.limit + 1).lean<Row[]>().exec(),
         this.recordings.countDocuments(base).exec(),
       ]);
-      return { data: rows.map(row => ({ key: { at: row.tStart, owner: 'recordings' as const, tie: row._id.toString() }, item: this.mapRow(row, tenantId, authority) })), total };
+      return { data: rows.map(row => ({ key: { at: row.tStart, owner: 'recordings' as const, tie: row._id.toString() },
+        item: this.mapRow(row, tenantId, authority, includeFidelity || query.kind === 'continuous') })), total };
     };
     const [recordings, alerts] = await Promise.all([
       own(),
-      authority.alertCameraIds.length && query.kind !== 'unknown'
+      authority.alertCameraIds.length && (query.kind === 'all' || query.kind === 'event_clip')
         ? this.alerts.clips({ tenantId, authority, query: { ...filter }, after, take: query.limit + 1 })
         : Promise.resolve({ data: [] as CatalogCandidate[], total: 0 }),
     ]);
@@ -128,25 +136,65 @@ export class RecordingCatalogService {
   }
 
   private async lookup(message: z.infer<typeof CatalogReadRequestSchema>): Promise<RecordingCatalogItem> {
-    const { tenantId, authority, owner, sourceId } = message;
+    const { tenantId, authority, owner, sourceId, includeFidelity } = message;
     let selected: RecordingCatalogItem | null;
     if (owner === 'alerts') {
-      selected = authority.alertCameraIds.length ? (await this.alerts.read({ tenantId, authority, sourceId })).item : null;
+      selected = authority.alertCameraIds.length
+        ? (await this.alerts.read({ tenantId, authority, sourceId, ...(includeFidelity ? { includeFidelity } : {}) })).item : null;
     } else {
       const identities = [{ id: sourceId }, ...(Types.ObjectId.isValid(sourceId) ? [{ _id: new Types.ObjectId(sourceId) }] : [])];
       const row = authority.recordingCameraIds.length ? await this.recordings.findOne({ tenantId, identityVersion: 1, cameraId: { $in: authority.recordingCameraIds }, $or: identities }).select(CATALOG_ROW_FIELDS).lean<Row>().exec() : null;
-      selected = row ? this.mapRow(row, tenantId, authority) : null;
+      selected = row ? this.mapRow(row, tenantId, authority, includeFidelity) : null;
     }
     if (!selected) throw new NotFoundException('Catalog source not found');
     const allowed = owner === 'alerts' ? authority.alertCameraIds : authority.recordingCameraIds;
-    if (selected.sourceOwner !== owner || !allowed.includes(selected.cameraId) || (owner === 'alerts' && !selected.occurrence)) {
+    if (selected.sourceOwner !== owner || !allowed.includes(selected.cameraId) ||
+      (owner === 'alerts' && selected.occurrence?.cameraId !== selected.cameraId)) {
       throw new BadGatewayException('Alert catalog owner returned an invalid source');
     }
     return selected;
   }
 
   async read(message: z.infer<typeof CatalogReadRequestSchema>) {
-    return RecordingCatalogReadResponseSchema.parse({ item: await this.lookup(message) });
+    const item = await this.lookup(message);
+    const continuousContext = message.includeContinuousContext && item.sourceOwner === 'alerts'
+      ? await this.continuousContext(item, message.tenantId, message.authority) : undefined;
+    return RecordingCatalogReadResponseSchema.parse({ item, ...(continuousContext ? { continuousContext } : {}) });
+  }
+
+  private async continuousContext(clip: RecordingCatalogItem, tenantId: string, authority: Authority) {
+    const { cameraId, siteId } = clip;
+    const atUtc = clip.occurrence?.occurredAt;
+    const playbackOwner = this.playbackOwner;
+    if (!playbackOwner || !clip.media.playback || !siteId || atUtc === undefined || atUtc > 8.64e15 ||
+      !authority.recordingCameraIds.includes(cameraId)) return undefined;
+    let expired = false;
+    const resolve = async () => {
+      const rows = await this.recordings.find({ tenantId, identityVersion: 1, cameraId, siteId, captureKind: 'continuous',
+        tStart: { $lte: atUtc }, tEnd: { $gt: atUtc }, cleanupOperationId: { $exists: false } })
+        .select({ id: 1, tenantId: 1, identityVersion: 1, cameraId: 1, siteId: 1, captureKind: 1, tStart: 1, tEnd: 1, storageObjectVersion: 1 })
+        .limit(2).maxTimeMS(500).lean<Row[]>().exec();
+      if (expired || rows.length !== 1) return undefined;
+      const row = rows[0];
+      if (row.tenantId !== tenantId || row.identityVersion !== 1 || row.cameraId !== cameraId || row.siteId !== siteId ||
+        row.captureKind !== 'continuous' || !row.storageObjectVersion || row.storageObjectVersion === 'null' ||
+        !Number.isSafeInteger(row.tStart) || !Number.isSafeInteger(row.tEnd) ||
+        row.tStart < 0 || row.tStart > atUtc || row.tEnd <= atUtc || row.tEnd > 8.64e15) return undefined;
+      const sourceId = row.id || row._id.toString();
+      const media = await playbackOwner.getMediaMetadata(sourceId, tenantId, [cameraId], true);
+      if (media.availability === 'available' && media.id === sourceId && media.cameraId === cameraId && media.tenantId === tenantId &&
+        media.captureFrom === row.tStart && media.captureTo === row.tEnd &&
+        'storedObject' in media && media.storedObject?.version === row.storageObjectVersion) return { sourceId, atUtc };
+      return undefined;
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([resolve(), new Promise<undefined>(done => {
+        timer = setTimeout(() => { expired = true; done(undefined); }, 1_500);
+      })]);
+    } catch { /* No jump without current owner confirmation of playable media. */ }
+    finally { if (timer) clearTimeout(timer); }
+    return undefined;
   }
 
   async coverage(message: z.infer<typeof CatalogCoverageRequestSchema>) {
@@ -181,6 +229,7 @@ export class RecordingCatalogService {
     const scope = catalogScope(tenantId, authority, window);
     const after = this.cursors.decode(cursor, scope, 'window-events');
     const response = await this.alerts.events({ tenantId, authority, cameraId: query.cameraId, from: query.from, to: query.to,
+      ...(query.includeFidelity ? { includeFidelity: query.includeFidelity } : {}),
       after, take: query.limit + 1 });
     if (response.data.length > query.limit + 1 || response.data.some((row, index) => row.key.owner !== 'alerts' ||
       row.key.at !== row.occurrence.occurredAt || row.occurrence.cameraId !== query.cameraId ||
@@ -200,7 +249,7 @@ export class RecordingCatalogService {
 
   async events(message: z.infer<typeof CatalogEventsRequestSchema>) {
     const { tenantId, authority, owner, sourceId, query } = message;
-    const selected = await this.lookup({ tenantId, authority, owner, sourceId, internalToken: message.internalToken });
+    const selected = await this.lookup({ tenantId, authority, owner, sourceId, internalToken: message.internalToken, includeFidelity: query.includeFidelity });
     const selectedSource = selected;
     const authorized = authority.alertCameraIds.includes(selected.cameraId);
     const empty = { data: [], meta: { authorized, total: 0, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } };
@@ -211,6 +260,7 @@ export class RecordingCatalogService {
     const scope = catalogScope(tenantId, authority, { owner, sourceId, bounds, limit: query.limit });
     const after = this.cursors.decode(query.cursor, scope, 'events');
     const response = await this.alerts.events({ tenantId, authority, cameraId: selected.cameraId, ...bounds,
+      ...(query.includeFidelity ? { includeFidelity: query.includeFidelity } : {}),
       ...(owner === 'alerts' ? { eventId: selected.occurrence!.eventId } : {}), after, take: query.limit + 1 });
     if (response.data.some(row => row.key.owner !== 'alerts' || row.occurrence.cameraId !== selectedSource.cameraId ||
       row.occurrence.occurredAt < bounds.from || row.occurrence.occurredAt > bounds.to ||
