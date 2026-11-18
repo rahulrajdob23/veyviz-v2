@@ -15,7 +15,10 @@ export class GenericCameraAuthorityClient implements GenericCameraAuthorityTrans
     const host=process.env.ALERTS_SERVICE_HOST?.trim()||process.env.ALERTS_HOST?.trim()||'alerts-service';
     const port=Number(process.env.ALERTS_SERVICE_PORT||process.env.ALERTS_PORT||7001);
     if(!Number.isSafeInteger(port)||port<1||port>65535)throw new Error('generic_camera_authority_unavailable');
-    this.client??=ClientProxyFactory.create({transport:Transport.TCP,options:{host,port,tlsOptions:resolvePolicyAuditTlsOptions(process.env,host)}});
+    const alertsTls = process.env.ALERTS_SERVICE_TLS_ENABLED ?? process.env.ALERTS_TLS_ENABLED ?? process.env.INTERNAL_SERVICE_TLS_ENABLED;
+    this.client??=ClientProxyFactory.create({transport:Transport.TCP,options:{
+      host, port, tlsOptions: resolvePolicyAuditTlsOptions({ ...process.env, INTERNAL_SERVICE_TLS_ENABLED: alertsTls }, host),
+    }});
     return this.client;
   }
   private async send(command:string,input:GenericCameraAuthorityBlockV1|GenericCameraAuthorityConfirmV1){

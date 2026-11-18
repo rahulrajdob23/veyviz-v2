@@ -1,4 +1,5 @@
 import {of} from 'rxjs';
+import { ClientProxyFactory, type ClientProxy, Transport } from '@nestjs/microservices';
 import {GenericCameraAuthorityClient} from './generic-camera-authority.client';
 
 describe('generic camera authority exact authenticated transport',()=>{
@@ -24,5 +25,30 @@ describe('generic camera authority exact authenticated transport',()=>{
       .toEqual({version:1,tenantId:'tenant',generation:2,purgedAt:1234});
     await expect(fixture({version:1,tenantId:'foreign',generation:2,purgedAt:1234}).client.purgeState('tenant')).rejects.toThrow('purge_scope_mismatch');
     await expect(fixture({version:1,tenantId:'tenant',generation:2}).client.purgeState('tenant')).rejects.toThrow();
+  });
+  it.each([
+    { ownerFlag: 'ALERTS_SERVICE_TLS_ENABLED', owner: 'false', internal: 'true', secure: false },
+    { ownerFlag: 'ALERTS_TLS_ENABLED', owner: 'false', internal: 'true', secure: false },
+    { ownerFlag: 'ALERTS_SERVICE_TLS_ENABLED', owner: 'true', internal: 'false', secure: true },
+  ])('uses $ownerFlag=$owner over the internal default $internal', async ({ ownerFlag, owner, internal, secure }) => {
+    const env = jest.replaceProperty(process, 'env', { ...process.env,
+      ALERTS_SERVICE_HOST: 'alerts-owner', ALERTS_SERVICE_PORT: '7001',
+      ALERTS_SERVICE_TLS_ENABLED: undefined, ALERTS_TLS_ENABLED: undefined,
+      [ownerFlag]: owner, INTERNAL_SERVICE_TLS_ENABLED: internal, INTERNAL_SERVICE_CA_CERT_FILE: __filename,
+    });
+    const transport = { send: jest.fn(() => of(ack)), close: jest.fn() };
+    const create = jest.spyOn(ClientProxyFactory, 'create').mockReturnValue(transport as unknown as ClientProxy);
+    const client = new GenericCameraAuthorityClient();
+    try {
+      await expect(client.block(block)).resolves.toEqual(ack);
+      expect(create).toHaveBeenCalledWith({ transport: Transport.TCP, options: {
+        host: 'alerts-owner', port: 7001,
+        tlsOptions: secure ? expect.objectContaining({ servername: 'alerts-owner', rejectUnauthorized: true, minVersion: 'TLSv1.2' }) : undefined,
+      } });
+    } finally {
+      client.onModuleDestroy();
+      create.mockRestore();
+      env.restore();
+    }
   });
 });
