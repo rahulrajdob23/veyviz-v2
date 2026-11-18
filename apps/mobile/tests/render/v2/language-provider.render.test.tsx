@@ -9,6 +9,7 @@ import { DIRECTION_RESTART_KEY, LANGUAGE_SELECTION_KEY } from '../../../src/rede
 import { getNativeApplicationLocale, setNativeApplicationLocale, restartNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY, type NativeApplicationLocale } from '../../../src/redesign-v2/i18n/nativeLocale';
 
 import { ar as arabicCopy } from '../../../src/redesign-v2/i18n/catalogs/common';
+import { ar as arabicAuth } from '../../../src/redesign-v2/i18n/catalogs/auth';
 
 const mockPreferences = new Map<string, string>();
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -118,7 +119,7 @@ it('a definite pre-admission rejection offers an explicit retry while retaining 
   expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
   expect(view.queryByText(arabicCopy.nativeLanguageTitle)).toBeNull();
   expect(view.queryByText(arabicCopy.restartTitle)).toBeNull();
-  expect(view.getByLabelText(arabicCopy.loading)).toBeTruthy();
+  expect(view.getByLabelText(arabicAuth.starting)).toBeTruthy();
 });
 
 it('a hanging saved preference read reaches an explicit device-language fallback with no late override', async () => {
@@ -317,7 +318,7 @@ it('an admitted SDK reload leaves the old provider unchanged and suppresses stal
   fireEvent.press(view.getByRole('button', { name: 'Choose Arabic' }));
   await waitFor(() => expect(restartNativeApplicationLocale).toHaveBeenCalledTimes(1));
   expect(reloadAppAsync).not.toHaveBeenCalled();
-  expect(view.getByLabelText(arabicCopy.loading)).toBeTruthy();
+  expect(view.getByLabelText(arabicAuth.starting)).toBeTruthy();
   expect(view.queryByRole('button', { name: 'Choose Arabic' })).toBeNull();
   expect(mockPreferences.get(DIRECTION_RESTART_KEY)).toBe('rtl');
   const oldFrame = view.toJSON();
@@ -335,7 +336,7 @@ it('an admitted SDK reload leaves the old provider unchanged and suppresses stal
   (AsyncStorage.removeItem as jest.Mock).mockClear();
   const recreated = mount();
   await recreated.findByText('ar/ar');
-  expect(recreated.queryByLabelText(arabicCopy.loading)).toBeNull();
+  expect(recreated.queryByLabelText(arabicAuth.starting)).toBeNull();
   expect(recreated.queryByLabelText('Loading')).toBeNull();
   expect(recreated.getByText('encrypted-session-retained')).toBeTruthy();
   expect(mockPreferences.get('encrypted-session')).toBe('opaque-session-reference');
