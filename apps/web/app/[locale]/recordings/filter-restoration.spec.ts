@@ -457,12 +457,16 @@ describe('Recordings filter and detail navigation', () => {
     mockForensicsMenu = true; mockAccess.roles = ['admin'];
     mockAccess.permissions = ['recording.files.read', 'recording.files.delete', 'recording.signed_urls.export', 'forensics.searches.execute'];
     navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=2000'); await render();
-    expect(container.querySelector('a[href^="/forensics?"]')).not.toBeNull(); expect(container.textContent).toContain('copyPrivateClipLink');
-    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'سجل المسجل')!.click());
-    expect(container.querySelector('a[href^="/forensics?"]')).toBeNull(); expect(container.textContent).not.toContain('copyPrivateClipLink');
-    expect(container.querySelector('section[aria-label="تصدير التسجيل"]')).toBeNull(); expect(container.textContent).toContain('تصدير مصدر المسجل');
+    const more = Array.from(container.querySelectorAll('details')).find(details => details.querySelector('summary')?.textContent === 'المزيد من الإجراءات');
+    expect(more?.open).toBe(false);
+    expect(more?.querySelector('a[href^="/forensics?"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('/web-api/media/');
+    expect(container.querySelector('section[aria-label="تغطية الفترة"]')).toBeNull();
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'عرض سجل الكاميرا')!.click());
+    expect(container.querySelector('a[href^="/forensics?"]')).toBeNull(); expect(container.textContent).not.toContain('نسخ رابط التنزيل');
+    expect(container.querySelector('section[aria-label="تصدير التسجيل"]')).toBeNull();
     expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
-    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'المقطع المحفوظ')!.click());
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'العودة إلى التسجيل')!.click());
     expect(container.querySelector('a[href^="/forensics?"]')).not.toBeNull(); expect(container.querySelector('video')).toBeNull();
   });
 

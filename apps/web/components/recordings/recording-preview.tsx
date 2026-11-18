@@ -26,7 +26,7 @@ type PreviewContinuation = {
   onStarted?: () => void; onStopped?: () => void; onPositionUtc?: (at: number) => void; onEnded?: (at: number | null) => void;
   workspaceLayout?: boolean; autoPlay?: boolean; onAutoPlayConsumed?: () => void;
   actions?: ReactNode; fullscreenTarget?: RefObject<HTMLDivElement>;
-  playerTitle?: string; onOpenLive?: () => void; playbackNotice?: ReactNode; siteName?: string;
+  playerTitle?: string; onOpenLive?: () => void; playbackNotice?: ReactNode; timeline?: ReactNode; siteName?: string;
   activeEventId?: string; onVerifiedEvents?: (events: CatalogOccurrence[]) => void;
 };
 
@@ -42,7 +42,7 @@ export function RecordingPreview({ segment, canPlayback, canReadEvents = false, 
   return <PreviewSession key={JSON.stringify([segment.id, catalog?.sourceOwner, catalog?.sourceId, segment.cameraId, segment.start, segment.end, segment.hasMedia, segment.vaultKey, canPlayback])} segment={segment} canPlayback={canPlayback} canReadEvents={canReadEvents} locale={locale} text={text} {...continuation} />;
 }
 
-function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, startRequest, onStarted, onStopped, onPositionUtc, onEnded, workspaceLayout = false, autoPlay = false, onAutoPlayConsumed, actions, fullscreenTarget, playerTitle, onOpenLive, playbackNotice, siteName, activeEventId, onVerifiedEvents }: {
+function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, startRequest, onStarted, onStopped, onPositionUtc, onEnded, workspaceLayout = false, autoPlay = false, onAutoPlayConsumed, actions, fullscreenTarget, playerTitle, onOpenLive, playbackNotice, timeline, siteName, activeEventId, onVerifiedEvents }: {
   segment: RecordingSegment;
   canPlayback: boolean;
   canReadEvents: boolean;
@@ -183,7 +183,7 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
 
   return (
     <div className={workspaceLayout ? 'contents' : 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)]'} dir={ar ? 'rtl' : 'ltr'}>
-      <div className={workspaceLayout ? 'min-w-0 lg:col-start-2 lg:row-start-1' : 'min-w-0 space-y-3'}>
+      <div className={workspaceLayout ? 'min-w-0 xl:col-start-2 xl:row-start-1' : 'min-w-0 space-y-3'}>
       {workspaceLayout ? <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-4 py-2.5 text-xs">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {kind === 'continuous' || kind === 'event_clip' ? <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase text-white ${kind === 'continuous' ? 'bg-blue-600' : 'bg-rose-600'}`}>{kind === 'continuous' ? (ar ? 'تسجيل مستمر' : 'Continuous Recording') : (ar ? 'مقطع حدث' : 'AI Event Clip')}</span> : null}
@@ -246,7 +246,6 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
         {ready && utcPosition ? <time dateTime={utcPosition} className="pointer-events-none absolute start-3 top-3 rounded border border-slate-700 bg-slate-950/90 px-2 py-1 font-mono text-[10px] text-slate-100" dir="ltr">{utcPosition} UTC</time> : null}
         {!workspaceLayout ? fullscreenControl : null}
       </div>
-      {workspaceLayout && catalog && !catalog.capture ? <p className="px-4 py-2 text-xs text-slate-400">{ar ? 'حدود التقاط المقطع غير معروفة' : 'Clip capture bounds unknown'}</p> : null}
       {!canPlayback ? <p role="alert" className="text-sm">{text.denied}</p> : !hasMedia ? <p role="status" className="text-sm">{text.unavailable}</p> : null}
       {started && !ready && !error ? <p role="status" className="text-muted-foreground text-sm">{text.loading}</p> : null}
       {started && error ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm"><span>{text.failed}</span><Button variant="outline" size="sm" onClick={() => { pendingSeek.current = lastTarget.current; setError(false); setReady(false); setPosition(0); setDuration(0); setAttempt(value => value + 1); onStarted?.(); }}><RefreshCw className="me-2 h-4 w-4" aria-hidden />{text.retry}</Button></div> : null}
@@ -276,8 +275,9 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
           <output className="text-muted-foreground font-mono text-xs">{Math.floor(position)} / {Math.floor(duration)} s</output>
         </div>
       ) : null}
+      {timeline ? <div className="min-w-0 bg-slate-900">{timeline}</div> : null}
       </div>
-      <aside aria-label={text.events} className={workspaceLayout ? 'min-w-0 space-y-4 border-s border-slate-800 bg-slate-900/60 p-4 lg:col-start-3 lg:row-span-2 lg:row-start-1' : 'border-border bg-card min-w-0 space-y-4 rounded-xl border p-4'}>
+      <aside aria-label={text.events} className={workspaceLayout ? 'min-w-0 space-y-3 border-t border-slate-800 bg-slate-900/60 p-3 md:border-s md:border-t-0 xl:col-start-3 xl:row-start-1' : 'border-border bg-card min-w-0 space-y-4 rounded-xl border p-4'}>
       <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-400"><ShieldAlert aria-hidden className="h-4 w-4" />{ar ? 'تفاصيل التنبيه' : 'Alert Details'}</h3>
       {markers.length ? <div className="space-y-2"><ul className="space-y-1">{markers.map(marker => {
         const seconds = (Date.parse(marker.at) - Date.parse(segment.start)) / 1000;

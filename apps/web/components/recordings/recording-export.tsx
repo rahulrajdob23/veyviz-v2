@@ -101,7 +101,7 @@ function ExportSession({ segment, canExport, locale, scope, compact }: { segment
   };
   if (!canExport) return null;
   const complete = state.job?.status === 'completed' && state.job.output?.contentType === 'video/mp4' && state.job.expiresAt > Date.now();
-  const statusCopy = { queued: ar ? 'في قائمة الانتظار' : 'Queued', running: ar ? 'قيد المعالجة' : 'Running', completed: ar ? 'مكتمل' : 'Completed', failed: ar ? 'فشل' : 'Failed', expired: ar ? 'منتهي الصلاحية' : 'Expired' };
+  const statusCopy = { queued: ar ? 'في قائمة الانتظار' : 'Queued', running: ar ? 'قيد المعالجة' : 'Preparing your download…', completed: ar ? 'مكتمل' : compact ? 'Ready to download' : 'Completed', failed: ar ? 'فشل' : 'Failed', expired: ar ? 'منتهي الصلاحية' : 'Expired' };
   return <section className={compact ? 'space-y-2' : 'space-y-3 rounded-xl border p-3 [&_button]:min-h-11'} dir={ar ? 'rtl' : 'ltr'} aria-label={ar ? 'تصدير التسجيل' : 'Recording export'}>
     {!compact ? <h3 className="text-sm font-semibold">{ar ? 'تصدير التسجيل' : 'Recording export'}</h3> : null}
     {source.owner === 'alerts' ? <>
@@ -109,19 +109,19 @@ function ExportSession({ segment, canExport, locale, scope, compact }: { segment
       {!compact ? <p className="text-muted-foreground text-xs">{ar ? 'تصدير فترة محددة غير متاح لمقاطع التنبيه ذات حدود التقاط غير معروفة.' : 'Selected-interval export is unavailable for Alert clips with unknown capture bounds.'}</p> : null}
     </> : <>
       <div role="group" aria-label={ar ? 'نطاق التصدير' : 'Export range'} className="flex flex-wrap gap-2">
-        <Button variant={mode === 'whole' ? 'secondary' : 'outline'} aria-pressed={mode === 'whole'} onClick={() => setMode('whole')}>{ar ? 'الملف بالكامل' : 'Whole file'}</Button>
-        <Button variant={mode === 'selected' ? 'secondary' : 'outline'} aria-pressed={mode === 'selected'} disabled={!capture || capture.to <= capture.from} onClick={() => setMode('selected')}>{ar ? 'فترة محددة' : 'Selected interval'}</Button>
+        <Button variant={mode === 'whole' ? 'secondary' : 'outline'} aria-pressed={mode === 'whole'} onClick={() => setMode('whole')}>{ar ? 'التسجيل الكامل' : compact ? 'Full recording' : 'Whole file'}</Button>
+        {!compact || (capture && capture.to > capture.from) ? <Button variant={mode === 'selected' ? 'secondary' : 'outline'} aria-pressed={mode === 'selected'} disabled={!capture || capture.to <= capture.from} onClick={() => setMode('selected')}>{ar ? 'فترة محددة' : compact ? 'Time range' : 'Selected interval'}</Button> : null}
       </div>
-      {!capture ? <p className="text-xs">{ar ? 'حدود الالتقاط غير معروفة؛ تصدير فترة محددة غير متاح.' : 'Capture bounds are unknown; selected-interval export is unavailable.'}</p> : mode === 'selected' ? <>
+      {!capture ? (!compact ? <p className="text-xs">{ar ? 'يمكن تنزيل التسجيل بالكامل فقط.' : 'Only the full recording is available to download.'}</p> : null) : mode === 'selected' ? <>
         <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs">{ar ? 'ثوانٍ من بداية الالتقاط' : 'Start seconds from capture start'}<Input aria-label="Export start seconds" type="number" min={0} step="0.001" value={fromSeconds} onChange={event => setFromSeconds(event.target.value)} /></label><label className="text-xs">{ar ? 'ثوانٍ حتى نهاية الاختيار' : 'End seconds from capture start'}<Input aria-label="Export end seconds" type="number" min={0} step="0.001" value={toSeconds} onChange={event => setToSeconds(event.target.value)} /></label></div>
-        <p className="text-muted-foreground text-xs">{ar ? '١٥ دقيقة كحد أقصى ضمن الالتقاط. حدود الإطارات الفعلية تحدد نتيجة التصدير.' : 'At most 15 minutes within the capture. Actual decoded-frame bounds determine the exported result.'}</p>
-        {selected ? <p className="text-xs" dir="ltr">{new Date(selected.from).toISOString()} — {new Date(selected.to).toISOString()}</p> : <p role="status" className="text-xs">{ar ? 'حدد فترة صالحة ضمن الالتقاط.' : 'Choose a valid interval within the capture.'}</p>}
+        <p className="text-muted-foreground text-xs">{ar ? 'يمكن اختيار ١٥ دقيقة كحد أقصى.' : 'Choose up to 15 minutes.'}</p>
+        {!selected ? <p role="status" className="text-xs">{ar ? 'اختر وقت البداية والنهاية.' : 'Choose a start and end time.'}</p> : !compact ? <p className="text-xs" dir="ltr">{new Date(selected.from).toISOString()} — {new Date(selected.to).toISOString()}</p> : null}
       </> : null}
-      <Button onClick={() => { void create(); }} disabled={state.busy || (mode === 'selected' && !intervalValid)}>{state.busy ? (ar ? 'جارٍ طلب التصدير…' : 'Requesting export…') : (ar ? 'طلب التصدير' : 'Request export')}</Button>
+      <Button onClick={() => { void create(); }} disabled={state.busy || (mode === 'selected' && !intervalValid)}>{state.busy ? (ar ? 'جارٍ تجهيز التنزيل…' : compact ? 'Preparing download…' : 'Requesting export…') : (ar ? 'تجهيز التنزيل' : compact ? 'Prepare download' : 'Request export')}</Button>
       {state.error ? <p role="alert" className="text-sm">{ar ? 'تعذر تأكيد التصدير أو حالته. أعد التحقق؛ لا يتم عرض نجاح افتراضي.' : 'Export or status could not be confirmed. Check again.'}</p> : null}
       {state.job ? <div className="space-y-2 text-sm"><p role="status">{statusCopy[state.job.status]}</p>
-        {state.job.output?.actualFrameBounds ? <p className="text-xs">{ar ? 'حدود الإطارات المفكوكة فعلياً' : 'Actual decoded-frame bounds'}: <span dir="ltr">{new Date(state.job.output.actualFrameBounds.from).toISOString()} — {new Date(state.job.output.actualFrameBounds.to).toISOString()}</span></p> : null}
-        {state.job.output?.durationMs ? <p className="text-xs">{ar ? 'مدة الوسائط الفعلية' : 'Actual media duration'}: {state.job.output.durationMs / 1000} s</p> : null}
+        {!compact && state.job.output?.actualFrameBounds ? <p className="text-xs">{ar ? 'حدود الإطارات المفكوكة فعلياً' : 'Actual decoded-frame bounds'}: <span dir="ltr">{new Date(state.job.output.actualFrameBounds.from).toISOString()} — {new Date(state.job.output.actualFrameBounds.to).toISOString()}</span></p> : null}
+        {!compact && state.job.output?.durationMs ? <p className="text-xs">{ar ? 'مدة الوسائط الفعلية' : 'Actual media duration'}: {state.job.output.durationMs / 1000} s</p> : null}
         {complete ? <Button asChild className={compact ? 'w-full gap-1.5' : undefined}><a download href={`/web-api/recordings/exports/${encodeURIComponent(state.job.id)}/content`} onClick={event => { if (!state.job || state.job.expiresAt <= Date.now()) { event.preventDefault(); setState(value => ({ ...value, job: value.job ? { ...value.job, status: 'expired' } : null })); } }}>{compact ? <Download aria-hidden className="h-3.5 w-3.5" /> : null}{ar ? 'تنزيل التصدير الخاص' : compact ? 'Download Recording MP4' : 'Download private export'}</a></Button> : null}
         {paused ? <><p className="text-xs">{ar ? 'توقف التحقق التلقائي. قد تستمر المهمة على الخادم.' : 'Automatic status checks stopped. The server job may still be running.'}</p><Button variant="outline" onClick={() => setRefresh(value => value + 1)}>{ar ? 'التحقق من الحالة' : 'Check status'}</Button></> : null}
       </div> : null}

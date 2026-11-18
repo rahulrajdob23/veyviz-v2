@@ -751,20 +751,20 @@ export default function RecordingsPage() {
 
   return (
     <MenuRouteGate menuId="recordings">
-      <div className="dark flex h-full flex-col bg-[#0b1220] text-slate-100 [--primary:221_83%_53%] [--primary-foreground:0_0%_100%] [&_button]:min-h-11 [&_input]:min-h-11 sm:[&_button]:min-h-0 sm:[&_input]:min-h-0">
-        <header className="sticky top-0 z-10 border-b border-slate-800 bg-[#0f172a] px-4 py-2 sm:px-5">
+      <div className="dark flex min-h-full min-w-0 flex-col bg-[#0b1220] text-slate-100 [--primary:221_83%_53%] [--primary-foreground:0_0%_100%] [&_button]:min-h-11 [&_input]:min-h-11 sm:[&_button]:min-h-0 sm:[&_input]:min-h-0">
+        <header className="z-10 border-b border-slate-800 bg-[#0f172a] px-3 py-2 sm:px-5 lg:sticky lg:top-0">
           <div className="flex w-full flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
               <span className="bg-primary text-primary-foreground rounded-lg p-2"><Video aria-hidden="true" className="h-4 w-4" /></span>
               <h1 className="text-sm font-bold uppercase tracking-tight">{locale === 'ar' ? t('title') : 'VEYVIZ RECORDINGS'}</h1>
-              <nav aria-label={locale === 'ar' ? 'مساحة التسجيلات' : 'Recordings workspace'} className="ms-3 flex flex-wrap rounded-lg border border-slate-800 bg-slate-900 p-0.5">
+              <nav aria-label={locale === 'ar' ? 'مساحة التسجيلات' : 'Recordings workspace'} className="flex min-w-0 flex-wrap rounded-lg border border-slate-800 bg-slate-900 p-0.5 sm:ms-2">
               <button type="button" aria-current={!showPlayer ? 'page' : undefined} onClick={() => { pendingCamera.current = null; if (showPlayer) closeRecording(); }} className={`rounded-md px-3 py-1 text-xs font-semibold ${!showPlayer ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-white'}`}>{locale === 'ar' ? 'دليل التسجيلات' : `1. Recordings Directory (${visibleRecordings.length})`}</button>
               <button type="button" aria-current={showPlayer ? 'page' : undefined} onClick={() => {
                 if (showPlayer) return;
                 waitingForPlayerSource.current = true;
                 setPlayerRequested(true);
-              }} className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold ${showPlayer ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-white'}`}><Play aria-hidden className="h-3 w-3" /><span>{locale === 'ar' ? '٢. مشغل الفيديو' : '2. Video Player'}{displayedSegment?.cameraName ? ` (${displayedSegment.cameraName})` : ''}</span></button>
+              }} className={`flex min-w-0 items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold ${showPlayer ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-white'}`}><Play aria-hidden className="h-3 w-3 shrink-0" /><span>{locale === 'ar' ? '٢. مشغل الفيديو' : '2. Video Player'}</span></button>
               </nav>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -777,7 +777,7 @@ export default function RecordingsPage() {
 
             <div>
               <div className="flex w-full flex-col gap-2 text-sm">
-                <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:max-w-[960px] lg:grid-cols-[minmax(13rem,1fr)_minmax(13rem,1fr)_minmax(15rem,1.5fr)]">
+                <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 lg:max-w-[960px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
                   <div className="min-w-0">
                     <Label className="sr-only">
                       {t('filters.floor')}
@@ -829,7 +829,7 @@ export default function RecordingsPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="min-w-0">
+                  <div className="col-span-2 min-w-0 sm:col-span-1">
                     <Label className="sr-only">
                       {t('filters.camera')}
                     </Label>
@@ -860,14 +860,14 @@ export default function RecordingsPage() {
                     </Select>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-start gap-2">
+                <div className="relative flex flex-wrap items-start gap-2">
                   <div role="group" aria-label={locale === 'ar' ? 'نوع التسجيل' : 'Recording kind'} className="flex gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
                     {(['all', 'continuous', 'event_clip', ...(recordingFilters.filters.kind === 'unknown' ? ['unknown' as const] : [])] as const).map(kind => <Button key={kind} type="button" size="sm" variant={recordingFilters.filters.kind === kind ? 'default' : 'ghost'} aria-pressed={recordingFilters.filters.kind === kind} onClick={() => recordingFilters.updateFilters({ kind })}>{kind === 'all' ? (locale === 'ar' ? 'كل الأنواع' : 'All Types') : kind === 'continuous' ? (locale === 'ar' ? 'مستمر' : 'Continuous') : kind === 'unknown' ? (locale === 'ar' ? 'نوع غير معروف' : 'Unknown') : (locale === 'ar' ? 'مقاطع الأحداث' : 'AI Clips')}</Button>)}
                   </div>
                   <div className="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
                     <Button type="button" size="sm" variant={!selectedRange.from && !selectedRange.to ? 'default' : 'ghost'} aria-pressed={!selectedRange.from && !selectedRange.to} onClick={() => recordingFilters.updateFilters({ range: { from: null, to: null } })}>{locale === 'ar' ? 'كل التواريخ' : 'All Dates'}</Button>
                     <Button type="button" size="sm" variant={todaySelected ? 'default' : 'ghost'} aria-pressed={todaySelected} onClick={() => { const from = new Date(); from.setHours(0, 0, 0, 0); recordingFilters.updateFilters({ range: { from, to: new Date() } }); }}>{locale === 'ar' ? 'اليوم' : 'Today'}</Button>
-                    <details className="relative"><summary className="flex min-h-11 cursor-pointer list-none items-center rounded-md px-2.5 text-xs text-slate-400 hover:text-white sm:min-h-6">{locale === 'ar' ? 'نطاق مخصص' : 'Custom Range'}{!todaySelected && (selectedRange.from || selectedRange.to) ? ` · ${selectedRange.from?.toLocaleString(locale) ?? '…'} — ${selectedRange.to?.toLocaleString(locale) ?? '…'}` : ''}</summary><div className="absolute start-0 top-full z-20 mt-2 w-[min(36rem,calc(100vw-3rem))] rounded-lg border border-slate-700 bg-slate-950 p-3 shadow-xl"><TimeRangePicker value={recordingFilters.filters.range} onChange={(range) => recordingFilters.updateFilters({ range })} variant="compact" /></div></details>
+                    <details><summary className={`flex min-h-11 cursor-pointer list-none items-center rounded-md px-2.5 text-xs hover:text-white sm:min-h-6 ${!todaySelected && (selectedRange.from || selectedRange.to) ? 'bg-primary text-primary-foreground' : 'text-slate-400'}`}>{locale === 'ar' ? 'نطاق مخصص' : 'Custom Range'}</summary><div className="absolute start-0 top-full z-20 mt-2 w-full max-w-xl rounded-lg border border-slate-700 bg-slate-950 p-3 shadow-xl"><TimeRangePicker value={recordingFilters.filters.range} onChange={(range) => recordingFilters.updateFilters({ range })} variant="compact" /></div></details>
                   </div>
                   <div className="relative w-full sm:w-52">
                     <Label className="sr-only">
@@ -876,10 +876,9 @@ export default function RecordingsPage() {
                     <Search aria-hidden="true" className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                     <Input
                       id="recordings-label"
-                      aria-label={locale === 'ar' ? 'البحث في التسجيلات المحملة أو الكاميرات' : 'Search loaded recordings or cameras'}
+                      aria-label={locale === 'ar' ? 'البحث في التسجيلات أو الكاميرات' : 'Search recordings or cameras'}
                       value={recordingFilters.filters.label}
                       placeholder={locale === 'ar' ? 'البحث في التسجيلات المحملة' : 'Search camera, zone, alert...'}
-                      title={locale === 'ar' ? 'البحث في الصفحة المحملة فقط' : 'Search applies to the loaded page'}
                       className="h-7 border-slate-700 bg-slate-900 ps-8 text-xs text-slate-100"
                       onChange={(event) =>
                         recordingFilters.updateFilters({ label: event.target.value })
@@ -1091,6 +1090,7 @@ function RecordingDrawer({
   const authScope = useAuthenticatedScope();
   const source = segment ? catalogSource(segment) : null;
   const clipUrl = segment && canExport ? catalogMedia(segment).download : null;
+  const moreActions = Boolean(clipUrl || (canSendToForensics && forensicsHref) || canDelete);
   const deleteScope = useRef('');
   const deleteContext = useRef({ key: '', generation: 0 });
   const deleteKey = JSON.stringify([authScope, segment?.id, source?.owner, source?.id, segment?.cameraId, segment?.start, segment?.end, canDelete, playbackSource]);
@@ -1209,16 +1209,16 @@ function RecordingDrawer({
               </div>
             </div>}
 
-            {segmentContextLabels.length > 0 && (
+            {playbackSource === 'historical' && segmentContextLabels.length > 0 && (
               <div className="text-muted-foreground px-4 pt-2 text-xs">
                 {segmentContextLabels.join(' · ')}
               </div>
             )}
 
-            {isUnregisteredCamera && (
+            {playbackSource === 'historical' && isUnregisteredCamera && (
               <div className="text-muted-foreground px-4 text-xs">{t('cameraNotInList')}</div>
             )}
-            {tags.length > 0 && (
+            {playbackSource === 'historical' && tags.length > 0 && (
               <div className="px-4 pt-2">
                 <div className="text-muted-foreground text-[11px] uppercase tracking-wide">
                   {t('tags')}
@@ -1233,36 +1233,22 @@ function RecordingDrawer({
               </div>
             )}
 
-            <div className="space-y-2 px-3 py-2">
+            {(canReadHistorical || playbackSource === 'historical') ? <div className="space-y-2 border-t border-slate-800 px-3 py-2 sm:px-4">
               {playbackSource === 'historical' ? <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} /> : null}
-              <div role="group" aria-label={locale === 'ar' ? 'مصدر التشغيل' : 'Playback source'} className="flex flex-wrap gap-2">
-                <Button variant={playbackSource === 'clip' ? 'secondary' : 'outline'} aria-pressed={playbackSource === 'clip'} onClick={() => setPlaybackSource('clip')}>{locale === 'ar' ? 'المقطع المحفوظ' : 'Saved recording'}</Button>
-                <Button variant={playbackSource === 'historical' ? 'secondary' : 'outline'} aria-pressed={playbackSource === 'historical'} onClick={() => setPlaybackSource('historical')}>{locale === 'ar' ? 'سجل المسجل' : 'Recorder history'}</Button>
-              </div>
+              {playbackSource === 'clip' ? <Button variant="ghost" type="button" onClick={() => setPlaybackSource('historical')}>{locale === 'ar' ? 'عرض سجل الكاميرا' : 'View camera history'}</Button> : <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" type="button" onClick={() => setPlaybackSource('clip')}>{locale === 'ar' ? 'العودة إلى التسجيل' : 'Back to recording'}</Button>
+                <Button variant="ghost" type="button" onClick={onClose}>{locale === 'ar' ? 'دليل التسجيلات' : 'Recordings directory'}</Button>
+              </div>}
               {playbackSource === 'historical' ? (!liveActive ? <HistoricalRecordingPlayer cameraResourceId={segment.cameraId}
                   from={coverageFrom ?? (segment as CatalogSegment).catalog?.capture?.from ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.start))}
                   to={coverageTo ?? (segment as CatalogSegment).catalog?.capture?.to ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.end))}
                   canPlayback={canReadHistorical} canReadEvents={canReadEvents} locale={locale} /> : <p role="status">{locale === 'ar' ? 'تم إيقاف التسجيل أثناء البث المباشر.' : 'Recorded playback stopped while Live is open.'}</p>) : null}
-              <RecordingWindowCoverage cameraId={segment.cameraId} from={coverageFrom} to={coverageTo} locale={locale} />
-              {playbackSource !== 'clip' ? <p role="status" className="text-muted-foreground text-xs">{locale === 'ar' ? 'تصدير مصدر المسجل وحذفه وإرساله إلى البحث الجنائي غير مدعومة هنا. اختر المقطع المحفوظ لاستخدام إجراءات الملف المحفوظ.' : 'Export, deletion and Forensics handoff from this recorder source are unavailable here. Choose Saved clip to use the retained file actions.'}</p> : null}
+              {playbackSource === 'historical' && canReadHistorical && coverageFrom != null && coverageTo != null ? <RecordingWindowCoverage cameraId={segment.cameraId} from={coverageFrom} to={coverageTo} locale={locale} /> : null}
+            </div> : null}
 
-              {playbackSource === 'clip' ? <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="text-muted-foreground font-medium">{t('privateClipLink')}</span>
-                <span className="text-foreground/80 min-w-0 break-all font-mono text-xs" title={clipUrl ?? undefined}>
-                  {clipUrl ? truncateUrl(clipUrl) : t('linkUnavailable')}
-                </span>
-                {canExport ? (
-                  <CopyButton
-                    text={clipUrl ?? ''}
-                    label={t('copyPrivateClipLink')}
-                    disabled={!clipUrl}
-                  />
-                ) : null}
-
-              </div> : null}
-            </div>
-
-            <div className="flex flex-col gap-3 px-4 pb-4">
+            {playbackSource === 'clip' && moreActions ? <details className="border-t border-slate-800 px-3 py-2 sm:px-4">
+              <summary className="cursor-pointer py-1 text-sm text-slate-300">{locale === 'ar' ? 'المزيد من الإجراءات' : 'More actions'}</summary>
+              <div className="space-y-2 pt-2">
               {playbackSource === 'clip' && deleteFeedback ? <div role="alert" className="space-y-2 text-sm">
                 <p>{locale === 'ar' ? (deleteFeedback === 'blocked' ? 'الحذف محظور. لم يتم تأكيد أي حذف.' : 'لم يتم تأكيد اكتمال الحذف. حدّث التفاصيل قبل المحاولة مجدداً.') : (deleteFeedback === 'blocked' ? 'Deletion is blocked. No deletion was confirmed.' : 'Deletion has not been confirmed complete. Refresh details before trying again.')}</p>
                 <Button variant="outline" onClick={onRefresh}>{locale === 'ar' ? 'تحديث التفاصيل' : 'Refresh details'}</Button>
@@ -1319,8 +1305,8 @@ function RecordingDrawer({
                   </div>
                 </div>
               ) : null}
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                  {clipUrl ? <CopyButton text={clipUrl} label={locale === 'ar' ? 'نسخ رابط التنزيل' : 'Copy download link'} /> : null}
                   {playbackSource === 'clip' && canSendToForensics && forensicsHref ? (
                     <Button asChild variant="outline" type="button">
                       <Link href={forensicsHref}>{t('sendToForensics')}</Link>
@@ -1338,25 +1324,13 @@ function RecordingDrawer({
                       {t('deleteRecording')}
                     </Button>
                   ) : null}
-                </div>
-                <Button variant="secondary" onClick={onClose} type="button">
-                  {t('close')}
-                </Button>
               </div>
-            </div>
+              </div>
+            </details> : null}
           </>
         )}
     </div>
   );
-}
-
-function truncateUrl(url: string, max = 64) {
-  if (url.length <= max) {
-    return url;
-  }
-
-  const half = Math.floor(max / 2);
-  return `${url.slice(0, half - 1)}...${url.slice(-half + 2)}`;
 }
 
 function resolveForensicsHref(segment: RecordingSegment | null, cameras: FilterCameraMeta[]) {

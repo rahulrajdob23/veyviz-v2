@@ -6,7 +6,7 @@ import { catalogItem, catalogMeta } from '../../components/recordings/catalog-te
 test.describe('recordings destructive actions', () => {
   test('requires typed confirmation before deleting a recording segment', async ({ page }) => {
     await seedLocalSession(page.context(), 'admin');
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.setViewportSize({ width: 390, height: 844 });
 
     const deleteRequests: string[] = [];
     const mediaRequests: string[] = [];
@@ -135,14 +135,13 @@ test.describe('recordings destructive actions', () => {
     await expect(page.getByText('Corridoor')).toHaveCount(0);
     await expect(page.getByText('full-screen-cinemas-ground-cam-01')).toHaveCount(0);
     await expect(page.getByText(/^recordings\.page\./)).toHaveCount(0);
-    await expect(page.locator('img[src$="/recording-1/thumbnail"]').first()).toBeVisible();
-    await expect.poll(() => thumbnailRequests.length).toBeGreaterThan(0);
+    await expect(page.locator('img[src$="/recording-1/thumbnail"]')).toHaveCount(0);
     const recordingCard = page.getByRole('button', {
-      name: /View recording details: Corridor - Camera 01/i,
+      name: /Open player: Corridor - Camera 01/i,
     });
     await expect
       .poll(async () => (await recordingCard.boundingBox())?.height ?? 0)
-      .toBeGreaterThan(110);
+      .toBeGreaterThanOrEqual(44);
     expect(mediaRequests).toEqual([]);
 
     await page.locator('#recordings-camera').click();
@@ -152,8 +151,13 @@ test.describe('recordings destructive actions', () => {
 
     await recordingCard.focus();
     await page.keyboard.press('Enter');
-    const recordingDialog = page.getByRole('dialog', { name: /Recording segment/i });
+    const recordingDialog = page.locator('#recordings-file-workspace');
     await expect(recordingDialog).toBeVisible();
+    await expect.poll(() => thumbnailRequests.length).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const more = page.locator('summary', { hasText: 'More actions' });
+    await expect(page.getByRole('link', { name: /Send to Forensics/i })).toBeHidden();
+    await more.click();
     await expect(page.getByRole('link', { name: /Send to Forensics/i })).toBeVisible();
     await expect(recordingDialog.locator('video')).toHaveCount(0);
     expect(mediaRequests).toEqual([]);
@@ -162,7 +166,7 @@ test.describe('recordings destructive actions', () => {
       'src',
       /\/web-api\/media\/recordings\/recording-1\/clip/,
     );
-    await expect(page.getByText('/web-api/media/recordings/recording-1/clip')).toBeVisible();
+    await expect(page.getByText('/web-api/media/recordings/recording-1/clip')).toHaveCount(0);
     await expect(page.getByText(/storage\.example\.test/)).toHaveCount(0);
     expect(signedUrlRequests).toEqual([]);
     await expect.poll(() => mediaRequests.length).toBeGreaterThan(0);

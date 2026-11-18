@@ -36,28 +36,28 @@ describe('recording directory', () => {
     await render();
     expect(host.querySelectorAll('section')).toHaveLength(1);
     expect(host.querySelector('table')).not.toBeNull();
-    expect(host.querySelector<HTMLDetailsElement>('section[aria-label="Entrance"] details')?.open).toBe(true);
-    expect([...host.querySelectorAll('details')].find(value => value.textContent?.includes('Cameras without loaded recordings'))?.open).toBe(false);
-    await act(async () => [...host.querySelectorAll('summary')].find(value => value.textContent?.includes('Cameras without loaded recordings'))!.click());
-    expect(host.textContent).toContain('No loaded recordings for this camera.');
+    expect(host.querySelector('section[aria-label="Entrance"] button[aria-expanded]')?.getAttribute('aria-expanded')).toBe('true');
+    expect([...host.querySelectorAll('details')].find(value => value.textContent?.includes('Cameras with no matches'))?.open).toBe(false);
+    await act(async () => [...host.querySelectorAll('summary')].find(value => value.textContent?.includes('Cameras with no matches'))!.click());
+    expect(host.textContent).toContain('No recordings match these filters.');
     expect(host.querySelector('img')).toBeNull();
-    await act(async () => { (host.querySelector('[aria-label="View recording details: Entrance · Door opened"]') as HTMLButtonElement).click(); });
+    await act(async () => { host.querySelector<HTMLButtonElement>('[aria-label="Open player: Entrance · Door opened"]')!.click(); });
     expect(onSelect).toHaveBeenCalledWith(recording);
     expect(host.querySelector('video, audio, iframe, source')).toBeNull();
     expect(host.innerHTML).not.toContain('/clip');
     expect(host.innerHTML).not.toContain('private-provider-locator');
     expect(host.innerHTML).not.toContain('private.invalid');
-    expect(host.textContent).toContain('Kind unavailable');
+    expect(host.querySelector('tbody tr td')?.textContent).toBe('Recording');
     expect(host.textContent).toContain('1:12');
   });
 
   it('keeps multiple camera groups open without starting video', async () => {
     await render([recording, { ...recording, id: 'second', cameraId: 'camera-b' }]);
-    const groups = [...host.querySelectorAll<HTMLDetailsElement>('section > details')];
-    expect(groups.map(group => group.open)).toEqual([true, false]);
+    const groups = [...host.querySelectorAll<HTMLButtonElement>('section button[aria-expanded]')];
+    expect(groups.map(group => group.getAttribute('aria-expanded'))).toEqual(['true', 'false']);
     expect(host.querySelectorAll('table')).toHaveLength(1);
-    await act(async () => groups[1].querySelector('summary')!.click());
-    expect(groups.map(group => group.open)).toEqual([true, true]);
+    await act(async () => groups[1].click());
+    expect(groups.map(group => group.getAttribute('aria-expanded'))).toEqual(['true', 'true']);
     expect(host.querySelectorAll('table')).toHaveLength(2);
     expect(host.querySelector('video')).toBeNull(); expect(onSelect).not.toHaveBeenCalled();
   });
@@ -116,6 +116,6 @@ describe('recording directory', () => {
     await act(async () => { root.render(<RecordingBrowser cameras={many} segments={[]} onSelect={onSelect} locale="en" />); });
     expect(host.querySelectorAll('section')).toHaveLength(0);
     expect(host.querySelector('img, video, audio, source, iframe')).toBeNull();
-    expect(host.textContent).toContain('Cameras without loaded recordings (5000)');
+    expect(host.textContent).toContain('Cameras with no matches (5000)');
   });
 });

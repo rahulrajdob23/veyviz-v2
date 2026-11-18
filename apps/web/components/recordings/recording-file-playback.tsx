@@ -146,38 +146,14 @@ export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlay
     </div> : null}
   </>;
 
-  return <div id="recordings-file-workspace" ref={workspace} className="fullscreen:overflow-y-auto fullscreen:bg-[#0b1220]">
-    <div dir={arabic ? 'rtl' : 'ltr'} className="grid items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
-    <aside aria-label={arabic ? 'تسجيلات الكاميرا المحملة' : 'Loaded camera recordings'} className="min-w-0 border-e border-slate-800 bg-slate-900/60 lg:row-span-2">
-      <div className="space-y-2.5 border-b border-slate-800 bg-slate-950/60 p-3.5">
-      {onBack ? <button type="button" onClick={onBack} className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold hover:bg-slate-700"><ArrowLeft aria-hidden className="h-3.5 w-3.5 text-blue-400 rtl:rotate-180" />{arabic ? 'العودة إلى قائمة التسجيلات' : 'Back to Filtered Recordings List'}{resultCount !== undefined ? ` (${resultCount})` : ''}</button> : null}
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-400">{arabic ? 'الكاميرا المحددة' : 'Selected Camera'}</p>
-        <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-1">
-          <h3 className="text-sm font-bold text-white">{segment.cameraName || segment.cameraId}</h3>
-          {segment.cameraName ? <span className="font-mono text-[11px] text-slate-400">{segment.cameraId}</span> : null}
-        </div>
-        {siteName || segment.floorName ? <p className="truncate text-[11px] text-slate-400">{[siteName, segment.floorName?.split('·')[0].trim()].filter(Boolean).join(' › ')}</p> : null}
-      </div>
-      <div role="group" aria-label={arabic ? 'نوع تسجيلات الكاميرا' : 'Camera recording type'} className="grid grid-cols-3 rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
-        {(['all', 'continuous', 'event_clip'] as const).map(kind => <button key={kind} type="button" aria-pressed={siblingKind === kind} onClick={() => setSiblingKind(kind)} className={`rounded px-2 py-1.5 ${siblingKind === kind ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
-          {kind === 'all' ? (arabic ? 'الكل' : 'All') : kind === 'event_clip' ? (arabic ? 'مقاطع أحداث' : 'AI Clips') : (arabic ? 'مستمر' : 'Continuous')}
-        </button>)}
-      </div>
-      </div>
-      <ul className="max-h-[34rem] space-y-2 overflow-y-auto p-2.5">{siblings.map(file => {
-        const catalog = (file as CatalogSegment).catalog;
-        const valid = (!catalog || catalog.capture !== null) && Number.isFinite(Date.parse(file.start)) && Number.isFinite(Date.parse(file.end));
-        return <li key={file.id}><button type="button" aria-current={file.id === segment.id ? 'true' : undefined} disabled={file.id === segment.id} onClick={() => selectFile(file)} className={`w-full rounded-xl border p-3 text-start text-xs ${file.id === segment.id ? 'border-blue-500 bg-blue-600/20 ring-1 ring-blue-400' : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'}`}>
-          <span className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${catalog?.kind === 'event_clip' ? 'border-rose-500/30 bg-rose-500/15 text-rose-300' : 'border-blue-500/30 bg-blue-500/15 text-blue-300'}`}>{catalog?.kind === 'event_clip' ? (arabic ? 'مقطع حدث' : 'AI Event Clip') : catalog?.kind === 'continuous' ? (arabic ? 'مستمر' : 'Continuous Stream') : (arabic ? 'تسجيل' : 'Recording')}</span>
-          <span className="mt-1 block font-semibold">{file.label || (arabic ? 'تسجيل' : 'Recording')}</span>
-          <span dir="auto" className="text-muted-foreground mt-1 block">{valid ? `${new Date(file.start).toLocaleString(locale)} — ${new Date(file.end).toLocaleString(locale)}` : (arabic ? 'وقت الالتقاط غير معروف' : 'Capture time unavailable')}</span>
-        </button></li>;
-      })}</ul>
-    </aside>
+  return <div id="recordings-file-workspace" ref={workspace} className="min-w-0 fullscreen:overflow-y-auto fullscreen:bg-[#0b1220]">
+    {onBack ? <div className="border-b border-slate-800 px-3 py-1.5">
+      <button type="button" onClick={onBack} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800"><ArrowLeft aria-hidden className="h-3.5 w-3.5 text-blue-400 rtl:rotate-180" />{arabic ? 'العودة إلى التسجيلات' : 'Back to recordings'}{resultCount !== undefined ? ` (${resultCount})` : ''}</button>
+    </div> : null}
+    <div dir={arabic ? 'rtl' : 'ltr'} className="grid min-w-0 items-start md:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)] xl:grid-cols-[minmax(11rem,1fr)_minmax(0,2.6fr)_minmax(15rem,1.2fr)]">
     {!suspended ? <RecordingPreview key={JSON.stringify([authorityKey, stopEpoch])} segment={segment} canPlayback={canPlayback} canReadEvents={canReadEvents} locale={locale} workspaceLayout
       autoPlay={autoPlay} onAutoPlayConsumed={onAutoPlayConsumed} actions={actions} fullscreenTarget={workspace}
-      playerTitle={playerTitle} onOpenLive={onOpenLive} playbackNotice={playbackNotice} siteName={siteName}
+      playerTitle={playerTitle} onOpenLive={onOpenLive} playbackNotice={playbackNotice} siteName={siteName} timeline={timeline}
       activeEventId={inspectedEvent?.key === eventsKey ? inspectedEvent.id : undefined} onVerifiedEvents={receiveEvents}
       startRequest={active && request?.key === sourceKey ? request : undefined}
       onStarted={() => { setStartedSource(sourceKey); setMessage(''); }}
@@ -187,8 +163,32 @@ export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlay
         const end = (segment as CatalogSegment).catalog?.capture?.to ?? (!(segment as CatalogSegment).catalog ? Date.parse(segment.end) : NaN);
         if (at !== null && Number.isFinite(end) && Math.abs(at - end) <= 250) void seekUtc(Math.round(end), true);
         else { setStartedSource(null); setMessage(arabic ? 'انتهى التشغيل.' : 'Playback finished.'); }
-      }} /> : <div className="bg-black p-6 text-sm text-slate-300 lg:col-start-2"><h2 id="recordings-player-heading" tabIndex={-1}>{playerTitle}</h2><p role="status">{arabic ? 'تم إيقاف التسجيل أثناء البث المباشر.' : 'Recorded playback stopped while Live is open.'}</p></div>}
-    <div className="min-w-0 bg-slate-900 lg:col-start-2 lg:row-start-2">{timeline}</div>
+      }} /> : <div className="min-w-0 bg-black p-5 text-sm text-slate-300 xl:col-start-2"><h2 id="recordings-player-heading" tabIndex={-1}>{playerTitle}</h2><p role="status">{arabic ? 'تم إيقاف التسجيل أثناء البث المباشر.' : 'Recording paused while Live is open.'}</p>{timeline}</div>}
+    <aside aria-label={arabic ? 'تسجيلات هذه الكاميرا' : 'Recordings on this camera'} className="min-w-0 border-y border-slate-800 bg-slate-900/60 md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1 xl:border-e xl:border-y-0">
+      <div className="space-y-2 border-b border-slate-800 bg-slate-950/60 p-3">
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-400">{arabic ? 'الكاميرا المحددة' : 'Selected Camera'}</p>
+        <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-1">
+          <h3 className="text-sm font-bold text-white [overflow-wrap:anywhere]">{segment.cameraName || segment.cameraId}</h3>
+        </div>
+        {siteName || segment.floorName ? <p className="truncate text-[11px] text-slate-400">{[siteName, segment.floorName?.split('·')[0].trim()].filter(Boolean).join(' › ')}</p> : null}
+      </div>
+      <div role="group" aria-label={arabic ? 'نوع تسجيلات الكاميرا' : 'Camera recording type'} className="grid grid-cols-3 rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-[11px]">
+        {(['all', 'continuous', 'event_clip'] as const).map(kind => <button key={kind} type="button" aria-pressed={siblingKind === kind} onClick={() => setSiblingKind(kind)} className={`rounded px-2 py-1.5 ${siblingKind === kind ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
+          {kind === 'all' ? (arabic ? 'الكل' : 'All') : kind === 'event_clip' ? (arabic ? 'مقاطع أحداث' : 'AI Clips') : (arabic ? 'مستمر' : 'Continuous')}
+        </button>)}
+      </div>
+      </div>
+      <ul className="max-h-64 space-y-2 overflow-y-auto p-2.5 xl:max-h-[30rem]">{siblings.map(file => {
+        const catalog = (file as CatalogSegment).catalog;
+        const valid = (!catalog || catalog.capture !== null) && Number.isFinite(Date.parse(file.start)) && Number.isFinite(Date.parse(file.end));
+        return <li key={file.id}><button type="button" aria-current={file.id === segment.id ? 'true' : undefined} disabled={file.id === segment.id} onClick={() => selectFile(file)} className={`w-full rounded-xl border p-3 text-start text-xs ${file.id === segment.id ? 'border-blue-500 bg-blue-600/20 ring-1 ring-blue-400' : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'}`}>
+          <span className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${catalog?.kind === 'event_clip' ? 'border-rose-500/30 bg-rose-500/15 text-rose-300' : 'border-blue-500/30 bg-blue-500/15 text-blue-300'}`}>{catalog?.kind === 'event_clip' ? (arabic ? 'مقطع حدث' : 'AI Event Clip') : catalog?.kind === 'continuous' ? (arabic ? 'مستمر' : 'Continuous Stream') : (arabic ? 'تسجيل' : 'Recording')}</span>
+          <span className="mt-1 block font-semibold">{file.label || (arabic ? 'تسجيل' : 'Recording')}</span>
+          <span dir="auto" className="text-muted-foreground mt-1 block">{valid ? `${new Date(file.start).toLocaleString(locale)} — ${new Date(file.end).toLocaleString(locale)}` : (arabic ? 'وقت الالتقاط غير معروف' : 'Capture time unavailable')}</span>
+        </button></li>;
+      })}</ul>
+    </aside>
     </div>
   </div>;
 }
