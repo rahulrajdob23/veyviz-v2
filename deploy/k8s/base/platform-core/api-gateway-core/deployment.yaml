@@ -62,6 +62,8 @@ spec:
           env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: RECORDINGS_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
             - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE

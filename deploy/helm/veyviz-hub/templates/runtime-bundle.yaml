@@ -1247,6 +1247,9 @@ data:
   SECRETS_DELIVERY_MODE: csi-file-mount
   SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/service-clients/bootstrap-cert
   SERVICE_CLIENT_CONTRACT_CHANGED: 'false'
+  TENANCY_SERVICE_HOST: tenancy-service
+  TENANCY_SERVICE_PORT: '7015'
+  TENANCY_SERVICE_TLS_ENABLED: 'true'
   TOPOLOGY_SERVICE_HOST: topology-service
   TOPOLOGY_SERVICE_PORT: '7001'
   TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-allowed-webhook-base-urls") | quote }}
@@ -7922,6 +7925,8 @@ spec:
         - env:
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
+            - name: RECORDINGS_INTERNAL_SERVICE_TOKEN_FILE
+              value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: IAM_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/IAM_INTERNAL_SERVICE_TOKEN
             - name: REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN_FILE
@@ -8340,7 +8345,7 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
-        checksum.veyviz.com/configmap-device-identity-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:db4aa3e15ee7d64cb534cc1e75d72c8e2b04ef66c3cb7088aaafaac9873c2ad4{{ else }}sha256:7653a40aa5fdf0ac065349c01e0429f33d033e08beaf6db6a7c753c9e93f5492{{ end }}'
+        checksum.veyviz.com/configmap-device-identity-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:a5ce450e7c392161ee414e1b6990cecadeafa2e7e5d1668fa669fa25082e6d7a{{ else }}sha256:6947dd18792cd3e7cd52ce81181d8e02935ff607a366654cc89885a7c596c585{{ end }}'
         checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:1ea374107256e340070424b253065b8e818ed2cd34bf26f55cbbdccf4de1df9d{{ else }}sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d{{ end }}'
       labels:
         app.kubernetes.io/component: platform-core
@@ -9774,6 +9779,7 @@ spec:
         db.veyviz.com/endpoint-refs: recordings-mongodb
         identity.veyviz.com/service-account-ref: recordings-service
         secrets.veyviz.com/delivery: csi-file-mount
+        secrets.veyviz.com/mount-layout-version: recordings-catalog-v1
         secrets.veyviz.com/mount-path: /run/secrets/veyviz
         secrets.veyviz.com/placeholder-ref: recordings-service-secret-manager-placeholder
         storage.veyviz.com/gcs-placeholder-ref: recordings-gcs

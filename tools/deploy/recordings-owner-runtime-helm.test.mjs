@@ -58,6 +58,7 @@ for (const profile of ['default', 'cost-cell']) {
 
     assert.equal(config.INTERNAL_SERVICE_CA_CERT_FILE, '/run/internal-http-pki/internal-http-ca.crt');
     const deployment = named('Deployment', 'recordings-service');
+    assert.equal(deployment.spec.template.metadata.annotations['secrets.veyviz.com/mount-layout-version'], 'recordings-catalog-v1');
     const env = new Map(deployment.spec.template.spec.containers[0].env.map(entry => [entry.name, entry]));
     for (const key of ['IAM_INTERNAL_SERVICE_TOKEN', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN', 'ALERTS_INTERNAL_SERVICE_TOKEN']) {
       assert.equal(env.get(`${key}_FILE`)?.value, `/run/secrets/veyviz/${key}`);
@@ -67,6 +68,12 @@ for (const profile of ['default', 'cost-cell']) {
       { key: 'publicKeyPem', name: 'stream-ticket-verification', optional: true });
     const objects = yaml.load(named('SecretProviderClass', 'recordings-service-secret-manager-placeholder').spec.parameters.secrets);
     const secret = key => objects.find(entry => entry.path === key).resourceName;
+    const gateway = named('Deployment', 'api-gateway-core').spec.template.spec.containers[0];
+    const gatewayEnv = new Map(gateway.env.map(entry => [entry.name, entry]));
+    assert.equal(gatewayEnv.get('RECORDINGS_INTERNAL_SERVICE_TOKEN_FILE')?.value, '/run/secrets/veyviz/INTERNAL_SERVICE_TOKEN');
+    assert.equal(gatewayEnv.has('RECORDINGS_INTERNAL_SERVICE_TOKEN'), false);
+    const gatewayProvider = yaml.load(named('SecretProviderClass', 'api-gateway-core-secret-manager-owner-v2').spec.parameters.secrets);
+    assert.equal(gatewayProvider.find(entry => entry.path === 'INTERNAL_SERVICE_TOKEN')?.resourceName, secret('INTERNAL_SERVICE_TOKEN'));
     assert.match(secret('IAM_INTERNAL_SERVICE_TOKEN'), /-iam-internal-service-token\/versions\//);
     assert.match(secret('DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN'), /-device-identity-internal-service-token\/versions\//);
     assert.equal(secret('ALERTS_INTERNAL_SERVICE_TOKEN'), secret('INTERNAL_SERVICE_TOKEN'));

@@ -326,6 +326,20 @@ test('reports owner facts have matching staging transports, scoped ingress, and 
   }
 });
 
+test('runtime validator forwards staging namespace for qualified Reports rendering', () => {
+  const parsed = parseArgs(['--release', 'veyviz-staging', '--namespace', 'veyviz-staging',
+    '-f', 'deploy/helm/veyviz-hub/values.yaml', '-f', 'deploy/helm/veyviz-hub/veyviz-staging-premium-shared-cost.yaml',
+    '--set', 'reportsPrinter.enabled=true', '--set', 'reportsSeccomp.enabled=true']);
+  assert.deepEqual(parsed.errors, []);
+  const args = buildHelmTemplateArgs(parsed);
+  assert.equal(args[args.indexOf('--namespace') + 1], 'veyviz-staging');
+  const rendered = childProcess.spawnSync('helm', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(rendered.status, 0, rendered.stderr || rendered.stdout);
+  const reports = yaml.loadAll(rendered.stdout).find(x => x?.kind === 'Deployment' && x.metadata?.name === 'reports-service');
+  assert.ok(reports.spec.template.spec.containers.some(x => x.name === 'reports-printer'));
+  assert.deepEqual(parseArgs(['--namespace']).errors, ['--namespace requires a value']);
+});
+
 test('Reports contained printer preserves the combined cost-cell budget and sibling boundary', () => {
   const settings = ['runtimeBundle.profile=cost-cell', 'reportsSeccomp.enabled=true', 'internalHttpPki.enabled=false'];
   const baseline = renderHelmChart({ staging: true, set: settings });

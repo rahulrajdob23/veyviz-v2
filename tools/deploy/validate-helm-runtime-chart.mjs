@@ -20,6 +20,7 @@ export function parseArgs(argv) {
   const args = {
     chart: DEFAULT_CHART,
     release: DEFAULT_RELEASE,
+    namespace: '',
     values: [],
     setStrings: [],
     sets: [],
@@ -39,6 +40,11 @@ export function parseArgs(argv) {
     }
     if (value === '--release') {
       args.release = argv[index + 1] ?? '';
+      index += 1;
+      continue;
+    }
+    if (value === '--namespace') {
+      args.namespace = argv[index + 1] ?? '';
       index += 1;
       continue;
     }
@@ -91,6 +97,9 @@ export function parseArgs(argv) {
   }
   if (!args.release) {
     args.errors.push('--release is required');
+  }
+  if (argv.includes('--namespace') && !args.namespace) {
+    args.errors.push('--namespace requires a value');
   }
   if (args.values.some((entry) => !entry)) {
     args.errors.push('--values requires a file path');
@@ -3436,6 +3445,7 @@ function findHelm() {
  */
 export function buildHelmTemplateArgs(args) {
   const helmArgs = ['template', args.release, args.chart];
+  if (args.namespace) helmArgs.push('--namespace', args.namespace);
   for (const valueFile of args.values) {
     helmArgs.push('-f', valueFile);
   }

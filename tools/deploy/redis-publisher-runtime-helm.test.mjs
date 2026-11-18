@@ -80,7 +80,7 @@ test('Redis publisher gateway renders private Redis plus Tailscale exposure when
   assert.match(rendered, /kind: StatefulSet[\s\S]*name: redis-publisher-gateway/);
   assert.match(
     rendered,
-    /image: "redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0"/,
+    /image: "redis@sha256:e2728231060693472a8efb488dd139a8142a01bd0612ae70429bf5b5be924be1"/,
   );
   assert.doesNotMatch(rendered, /image: "redis:7-alpine"/);
   assert.match(rendered, /REDIS_PUBLISHER_GATEWAY_ADMIN_PASSWORD_FILE/);
