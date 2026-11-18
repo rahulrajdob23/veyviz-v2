@@ -84,7 +84,7 @@ export function previewStatusLabel(
   // perfectly for five minutes sends an owner looking for a fault that is not
   // there. Watching again is one press away, so the tone is neutral.
   if (feedStatus === 'relay-time-up') {
-    return { label: liveText('timeUp'), tone: 'neutral', icon: 'timer-off' };
+    return { label: '', tone: 'neutral', icon: 'play-arrow' };
   }
   // 'idle' and 'connecting' are the states the hook occupies before its first frame.
   // They are progress, not failure, and are matched explicitly so that no future

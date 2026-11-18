@@ -57,7 +57,8 @@ export function CameraPreviewCard({
     <View style={[styles.card, { borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.color.border, backgroundColor: theme.color.surface2 }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${liveData(name)}. ${location ? liveData(location) + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
+        accessibilityLabel={[liveData(name), location ? liveData(location) : '', label, healthLabel].filter(Boolean).join('. ') + '.'}
+        accessibilityHint={decision.active && feedStatus === 'relay-time-up' ? t('watchAgain') : undefined}
         onPress={onPress}
         style={({ pressed }) => [
           {
@@ -77,7 +78,7 @@ export function CameraPreviewCard({
                 />
               )}
             </View>
-          ) : (
+          ) : label ? (
             <View style={styles.placeholder}>
               <Icon name={status.icon} size={32} color={theme.color.text2} />
               <Text
@@ -93,13 +94,13 @@ export function CameraPreviewCard({
                 {label}
               </Text>
             </View>
-          )}
+          ) : null}
         </View>
       </Pressable>
       <View testID="camera-preview-footer" style={styles.caption}>
         <Pressable accessible={false} onPress={onPress} style={styles.captionText}>
           <TileCaption name={name} location={captionLocation} />
-          {showsMedia && status.tone !== 'healthy' ? (
+          {showsMedia && label && status.tone !== 'healthy' ? (
             <Text
               accessibilityLiveRegion="polite"
               maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}

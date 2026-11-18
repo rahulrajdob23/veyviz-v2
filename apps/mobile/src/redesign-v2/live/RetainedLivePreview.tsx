@@ -55,7 +55,7 @@ export function RetainedLivePreview({ camera, session, decision, style }: {
   return <View style={[styles.surface, style]}>
     {NativePreview && permitted ? <NativePreview key={binding} {...identity} streamURL={session.streamUrl}
       onFrameState={receive} style={StyleSheet.absoluteFill} /> : null}
-    {!live ? <View pointerEvents="none" testID="retained-preview-status" style={styles.status}>
+    {!live && (loading || status.label) ? <View pointerEvents="none" testID="retained-preview-status" style={styles.status}>
       {loading ? <View style={styles.spinner}>
         <ActivityIndicator size="small" color="#ffffff" accessibilityLabel={status.label} />
       </View> : null}

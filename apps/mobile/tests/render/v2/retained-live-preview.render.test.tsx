@@ -74,6 +74,16 @@ it('keeps a last-frame overlay until the matching native surface actually presen
   expect(onPresentationState).toHaveBeenCalledWith('stream-1', true);
 });
 
+it('leaves the retained native image unobstructed after the viewing session ends', () => {
+  const view = render(wrap(<RetainedLivePreview camera={camera} session={session} decision={active} />));
+  fireEvent(view.getByTestId('native-retained-preview'), 'frameState', {
+    nativeEvent: { state: 'last-frame', streamURL: undefined },
+  });
+  view.rerender(wrap(<RetainedLivePreview camera={camera} session={{ status: 'relay-time-up' }} decision={active} />));
+  expect(view.getByTestId('native-retained-preview')).toBeTruthy();
+  expect(view.queryByTestId('retained-preview-status')).toBeNull();
+});
+
 it('keeps the picture scope for the same signed-in person across distinct sessions', () => {
   const first = render(wrap(<Text>First session</Text>));
   const [firstAuthority, firstScope] = pool.activatePreviewFrames.mock.calls[0];
