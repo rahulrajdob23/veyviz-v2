@@ -400,24 +400,29 @@ describe('MediaService', () => {
     });
   });
 
-  it('streams tenant-scoped alert preview media without issuing a signed read URL', async () => {
+  it.each([
+    ['preview', 'snapshot'],
+    ['thumbnail', 'thumbnail'],
+  ] as const)('streams tenant-scoped alert %s without issuing a signed read URL', async (kind, ownerKind) => {
     const { service, alertsSend, createReadStream, permissionsResolver } =
       createService();
+    const fileName = `alert-1-${ownerKind}.jpg`;
+    const objectKey = `tenants/kgf-studio/alerts/alert-1/${ownerKind}.jpg`;
     alertsSend.mockReturnValue(
       of({
         id: 'alert-1',
         tenantId: 'kgf-studio',
         cameraId: 'cam-1',
         bucket: 'alerts-bucket',
-        objectKey: 'tenants/kgf-studio/alerts/alert-1/snapshot.jpg',
+        objectKey,
         contentType: 'image/jpeg',
-        fileName: 'alert-1-snapshot.jpg',
+        fileName,
       }),
     );
 
     const result = await (service as any).streamAlertMedia({
       alertId: 'alert-1',
-      kind: 'preview',
+      kind,
       tenantId: 'kgf-studio',
       user: {
         sub: 'viewer-1',
@@ -432,7 +437,7 @@ describe('MediaService', () => {
 
     expect(result).toMatchObject({
       contentType: 'image/jpeg',
-      contentDisposition: 'inline; filename="alert-1-snapshot.jpg"',
+      contentDisposition: `inline; filename="${fileName}"`,
       statusCode: 200,
     });
     expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
@@ -447,17 +452,56 @@ describe('MediaService', () => {
       expect.objectContaining({
         tenantId: 'kgf-studio',
         id: 'alert-1',
-        kind: 'snapshot',
+        kind: ownerKind,
         allowedCameraIds: ['cam-1'],
         internalToken: 'test-internal-token',
       }),
     );
     expect(createReadStream).toHaveBeenCalledWith(
       'alerts-bucket',
-      'tenants/kgf-studio/alerts/alert-1/snapshot.jpg',
+      objectKey,
       { rangeHeader: undefined },
     );
     expect(JSON.stringify(result)).not.toContain('storage.googleapis.com');
+  });
+
+  it('streams the verified owner thumbnail only after tenant and camera checks', async () => {
+    const { service, alertsSend, createReadStream } = createService();
+    const jpeg = Buffer.from([0xff, 0xd8, 0x00, 0xff, 0xd9]);
+    const request = { alertId: 'alert-1', kind: 'thumbnail', tenantId: 'kgf-studio', user: authenticatedViewer } as const;
+    const storedObject = {
+      owner: 'alerts',
+      tenantId: 'kgf-studio',
+      cameraId: 'cam-1',
+      objectKey: 'tenants/kgf-studio/alerts/alert-1/grant/snapshot.png',
+      version: '123',
+    };
+    const metadata = {
+      id: request.alertId,
+      tenantId: request.tenantId,
+      cameraId: 'cam-1',
+      objectKey: storedObject.objectKey,
+      contentType: 'image/png',
+      storedObject,
+      thumbnailJpegBase64: jpeg.toString('base64'),
+    };
+    alertsSend.mockReturnValue(of(metadata));
+    const result = await service.streamAlertMedia(request);
+    const chunks = [];
+    for await (const chunk of result.stream) chunks.push(chunk);
+    expect(Buffer.concat(chunks)).toEqual(jpeg);
+    expect(result).toMatchObject({
+      contentType: 'image/jpeg',
+      contentLength: jpeg.length,
+      contentDisposition: 'inline; filename="alert-1-thumbnail.jpg"',
+      headers: { 'cache-control': 'private, no-store' },
+      statusCode: 200,
+    });
+    alertsSend.mockReturnValueOnce(of({ ...metadata, tenantId: 'different-tenant' }));
+    await expect(service.streamAlertMedia(request)).rejects.toThrow(NotFoundException);
+    alertsSend.mockReturnValueOnce(of({ ...metadata, cameraId: 'cam-2' }));
+    await expect(service.streamAlertMedia(request)).rejects.toThrow(ForbiddenException);
+    expect(createReadStream).not.toHaveBeenCalled();
   });
 
   it('fails closed before owner or storage access when media scope has no authenticated principal', async () => {

@@ -50,7 +50,11 @@ describe('MobileMediaController', () => {
     expect(streamPipe).toHaveBeenCalledWith(response.value);
   });
 
-  it('keeps alert evidence behind the mobile route and permission boundary', async () => {
+  it.each([
+    [undefined, 'preview'],
+    ['thumbnail', 'thumbnail'],
+    ['anything-else', 'preview'],
+  ])('protects mobile alert previews for variant %s', async (variant, kind) => {
     const mediaService = {
       streamRecordingClip: jest.fn(),
       streamRecordingThumbnail: jest.fn(),
@@ -65,11 +69,12 @@ describe('MobileMediaController', () => {
       'tenant-a',
       request as never,
       response.value as never,
+      variant,
     );
 
     expect(mediaService.streamAlertMedia).toHaveBeenCalledWith({
       alertId: 'alert-1',
-      kind: 'preview',
+      kind,
       tenantId: 'tenant-a',
       user: request.user,
       sourceIp: undefined,

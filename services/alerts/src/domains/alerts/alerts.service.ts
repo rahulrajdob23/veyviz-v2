@@ -216,7 +216,7 @@ type IngestMessage<TBody> = InternalMessage & {
 
 type AlertMediaMetadataMessage = InternalMessage & {
   id: string;
-  kind: 'snapshot' | 'alertRecording';
+  kind: 'snapshot' | 'alertRecording' | 'thumbnail';
   allowedCameraIds?: string[];
 };
 
@@ -734,7 +734,9 @@ export class AlertsDomainService {
       throw new BadRequestException('id is required');
     }
     const kind =
-      payload.kind === 'alertRecording' ? 'alertRecording' : 'snapshot';
+      payload.kind === 'alertRecording' || payload.kind === 'thumbnail'
+        ? payload.kind
+        : 'snapshot';
     return this.appService.getMediaMetadata(
       payload.id,
       tenantId,
@@ -1215,6 +1217,7 @@ export class AlertsDomainService {
     if (!this.mediaOwner) return { ok: false, reason: 'alerts_purge_media_owner_not_wired', retryable: true };
     await this.mediaOwner.authorizeTenantPurge(tenantId, payload.purgeId);
     const quiesced = await this.workspace.beginPurge(tenantId);
+    this.appService?.evictTenantSnapshotThumbnails?.(tenantId);
     if (!quiesced.alreadyPurged) {
       await this.workspace.assertPurgeDrained(tenantId, session => this.preparedPolicyOperation!.requireDrained(session, tenantId));
       await this.mediaOwner.prepareTenantPurge(tenantId, payload.purgeId);

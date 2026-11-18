@@ -5,8 +5,14 @@ import { errorMessage } from '../observability/alerts-log-safety';
 import { sanitizeObjectKey } from '../utils/storage';
 import { StoredObjectClient } from '@veyviz/data-authority/dist/storage/stored-object-client';
 import { RecordingStorageError, type StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
+import {
+  encodeAlertThumbnail,
+  MAX_THUMBNAIL_SOURCE_BYTES,
+  thumbnailInputFormat,
+} from './alert-thumbnail';
 
 type UploadResult = { url: string; key: string };
+type Thumbnail = { tenantId: string; jpeg: Buffer; expiry: NodeJS.Timeout };
 
 @Injectable()
 export class StorageService {
@@ -20,8 +26,105 @@ export class StorageService {
   private readonly publicRead: boolean;
   private readonly defaultSignedTtlSeconds: number;
   private readonly objects = new StoredObjectClient(() => this.storage, process.env.ALERTS_STORAGE_BINDINGS_JSON, true);
+  private readonly snapshotThumbnails = new Map<string, Thumbnail>();
+  private readonly thumbnailJobs = new Map<string, { tenantId: string; controller: AbortController }>();
+  private pendingThumbnailLookups = 0;
 
-  onModuleDestroy() { this.objects.close(); }
+  onModuleDestroy() {
+    for (const key of this.snapshotThumbnails.keys()) this.evictSnapshotThumbnail(key);
+    for (const job of this.thumbnailJobs.values()) job.controller.abort();
+    this.objects.close();
+  }
+
+  prewarmAlertSnapshotThumbnail(reference: StoredRecordingObject, contentType: string, sizeBytes: number) {
+    const format = thumbnailInputFormat(contentType);
+    if (
+      reference.owner !== 'alerts' || !reference.version || !format ||
+      !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_THUMBNAIL_SOURCE_BYTES
+    ) return;
+    const key = this.snapshotThumbnailKey(reference);
+    if (this.snapshotThumbnails.has(key) || this.thumbnailJobs.has(key) || this.thumbnailJobs.size >= 2) return;
+    const controller = new AbortController();
+    this.thumbnailJobs.set(key, { tenantId: reference.tenantId, controller });
+    const deadline = setTimeout(() => controller.abort(), 6000);
+    deadline.unref();
+    void (async () => {
+      const { stream, contentLength, statusCode } = await this.openStoredObjectRead(reference, {
+        expectedContentType: contentType, expectedSizeBytes: sizeBytes, signal: controller.signal,
+      });
+      try {
+        if (controller.signal.aborted || contentLength !== sizeBytes || statusCode !== 200) return;
+        const jpeg = await encodeAlertThumbnail(stream, format);
+        if (controller.signal.aborted || jpeg.length >= sizeBytes) return;
+        if (this.snapshotThumbnails.size >= 64) {
+          const oldest = this.snapshotThumbnails.keys().next().value;
+          if (oldest !== undefined) this.evictSnapshotThumbnail(oldest);
+        }
+        const expiry = setTimeout(() => this.evictSnapshotThumbnail(key), 60000);
+        expiry.unref();
+        this.snapshotThumbnails.set(key, { tenantId: reference.tenantId, jpeg, expiry });
+      } finally {
+        stream.destroy();
+      }
+    })().catch(() => undefined).finally(() => {
+      clearTimeout(deadline);
+      this.thumbnailJobs.delete(key);
+    });
+  }
+
+  async getAlertSnapshotThumbnail(reference: StoredRecordingObject, contentType: string, sizeBytes: number) {
+    if (reference.owner !== 'alerts' || !reference.version) return;
+    const key = this.snapshotThumbnailKey(reference);
+    const cached = this.snapshotThumbnails.get(key);
+    if (!cached) {
+      this.prewarmAlertSnapshotThumbnail(reference, contentType, sizeBytes);
+      return;
+    }
+    if (this.pendingThumbnailLookups >= 24) return;
+    this.pendingThumbnailLookups += 1;
+    const currentSource = (async () => {
+      // The preview must follow the currently present source even if an older
+      // immutable generation still exists in the storage provider.
+      const current = await this.readStoredObjectMetadata({ ...reference, version: undefined });
+      if (current.version !== reference.version || current.sizeBytes !== sizeBytes ||
+          (current.contentType && current.contentType !== contentType)) {
+        this.evictSnapshotThumbnail(key);
+        return;
+      }
+      if (this.snapshotThumbnails.get(key) === cached) return cached.jpeg.toString('base64');
+    })().catch(() => undefined).finally(() => { this.pendingThumbnailLookups -= 1; });
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([currentSource, new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), 750);
+        timer.unref();
+      })]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  evictTenantSnapshotThumbnails(tenantId: string) {
+    for (const [key, cached] of this.snapshotThumbnails) {
+      if (cached.tenantId === tenantId) this.evictSnapshotThumbnail(key);
+    }
+    for (const job of this.thumbnailJobs.values()) {
+      if (job.tenantId === tenantId) job.controller.abort();
+    }
+  }
+
+  private evictSnapshotThumbnail(key: string) {
+    clearTimeout(this.snapshotThumbnails.get(key)?.expiry);
+    this.snapshotThumbnails.delete(key);
+  }
+
+  private snapshotThumbnailKey(reference: StoredRecordingObject) {
+    return JSON.stringify([
+      reference.tenantId, reference.cameraId, reference.provider,
+      reference.bindingId, reference.bindingRevision, reference.bucketName,
+      reference.objectKey, reference.version,
+    ]);
+  }
 
   openStoredObjectRead(reference: StoredRecordingObject, options: { expectedContentType?: string; expectedSizeBytes?: number; rangeHeader?: string; signal?: AbortSignal }) {
     if (reference.owner !== 'alerts') throw new Error('Alert storage owner binding required');

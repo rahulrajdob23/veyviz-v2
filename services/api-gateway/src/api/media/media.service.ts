@@ -12,6 +12,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
+import { Readable } from 'node:stream';
 import {
   AlertIngestInput,
   AlertMediaUploadUrlInput,
@@ -43,7 +44,15 @@ type PrivateMediaHeaders = Record<string, string> & {
   'x-content-type-options': string;
 };
 
-type AlertMediaKind = 'preview' | 'clip' | 'download';
+const ALERT_MEDIA_SOURCE = {
+  preview: 'snapshot',
+  thumbnail: 'thumbnail',
+  clip: 'alertRecording',
+  download: 'alertRecording',
+} as const;
+
+type AlertMediaKind = keyof typeof ALERT_MEDIA_SOURCE;
+const MAX_THUMBNAIL_BASE64_LENGTH = 4 * Math.ceil((96 * 1024) / 3);
 type LprSnapshotKind = 'entry' | 'exit';
 
 type MediaMetadata = {
@@ -57,6 +66,7 @@ type MediaMetadata = {
   sizeBytes?: number;
   contentType?: string;
   fileName?: string;
+  thumbnailJpegBase64?: string;
 };
 
 type MediaStreamInput = {
@@ -210,7 +220,7 @@ export class MediaService {
   ) {
     const tenantId = this.requireObjectKeySegment(input.tenantId, 'tenant');
     const alertId = this.requireObjectKeySegment(input.alertId, 'alertId');
-    const mediaKind = input.kind === 'preview' ? 'snapshot' : 'alertRecording';
+    const mediaKind = ALERT_MEDIA_SOURCE[input.kind];
     const allowedCameraIds = await this.resolveAllowedCameraIds(
       tenantId,
       'alerts.alerts.read',
@@ -236,9 +246,10 @@ export class MediaService {
       allowedCameraIds,
       rangeHeader: input.rangeHeader,
       sourceOwner: 'alerts',
+      ...(input.kind === 'thumbnail' ? { thumbnailAlertId: alertId } : {}),
       dispositionType: input.kind === 'download' ? 'attachment' : 'inline',
       fallbackFileName:
-        input.kind === 'preview'
+        mediaKind !== 'alertRecording'
           ? `${alertId}-snapshot.jpg`
           : input.kind === 'download'
             ? `${alertId}-alert-recording.mp4`
@@ -483,6 +494,7 @@ export class MediaService {
       signal?: AbortSignal;
       dispositionType: 'inline' | 'attachment';
       sourceOwner?: 'alerts' | 'recordings';
+      thumbnailAlertId?: string;
       fallbackFileName: string;
     },
   ) {
@@ -502,12 +514,18 @@ export class MediaService {
     if (metadata.storedObject && (!options.sourceOwner || metadata.storedObject.owner !== options.sourceOwner ||
       metadata.storedObject.tenantId !== options.tenantId || metadata.storedObject.cameraId !== metadata.cameraId ||
       metadata.storedObject.objectKey !== objectKey)) throw new NotFoundException('Media owner binding unavailable');
-    const result = metadata.storedObject
+    const jpeg = options.thumbnailAlertId && metadata.id === options.thumbnailAlertId &&
+      metadata.tenantId === options.tenantId && metadata.storedObject?.version && !options.rangeHeader
+      ? this.decodeAlertThumbnail(metadata.thumbnailJpegBase64)
+      : undefined;
+    const result = jpeg
+      ? { stream: Readable.from([jpeg]), contentLength: jpeg.length, statusCode: 200 as const, contentType: 'image/jpeg', headers: {} }
+      : metadata.storedObject
       ? await this.createStoredMediaReadStream(metadata.storedObject, { expectedContentType: metadata.contentType,
         expectedSizeBytes: metadata.sizeBytes, rangeHeader: options.rangeHeader, signal: options.signal })
       : await this.createPrivateMediaReadStream(metadata.bucket!, objectKey, { rangeHeader: options.rangeHeader, signal: options.signal });
     const fileName = this.safeDownloadFileName(
-      metadata.fileName ?? options.fallbackFileName,
+      jpeg ? options.thumbnailAlertId + '-thumbnail.jpg' : metadata.fileName ?? options.fallbackFileName,
     );
     const headers: PrivateMediaHeaders = {
       ...result.headers,
@@ -519,11 +537,18 @@ export class MediaService {
       ...result,
       headers,
       contentType:
-        metadata.contentType ??
-        result.contentType ??
-        'application/octet-stream',
+        jpeg ? 'image/jpeg' : metadata.contentType ?? result.contentType ?? 'application/octet-stream',
       contentDisposition: `${options.dispositionType}; filename="${fileName}"`,
     };
+  }
+
+  private decodeAlertThumbnail(base64?: string) {
+    if (typeof base64 !== 'string' || base64.length > MAX_THUMBNAIL_BASE64_LENGTH) return;
+    const jpeg = Buffer.from(base64, 'base64');
+    if (
+      jpeg.length > 4 && jpeg.readUInt16BE(0) === 0xffd8 &&
+      jpeg.readUInt16BE(jpeg.length - 2) === 0xffd9 && jpeg.toString('base64') === base64
+    ) return jpeg;
   }
 
   private assertStreamActive(signal?: AbortSignal) {

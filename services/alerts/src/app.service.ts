@@ -1888,6 +1888,7 @@ export class AppService {
       }
       if (maybeMongo?.code !== 11000) throw error;
     }
+    if (verifiedMedia.snapshot) this.prewarmSnapshotThumbnail(doc as unknown as AlertEntity);
     const event = this.withIncidentSummary(
       await this.toAlertEvent(doc as unknown as AlertEntity, alertId, payload),
       incident,
@@ -4126,7 +4127,7 @@ export class AppService {
   async getMediaMetadata(
     id: string,
     tenantId: string,
-    kind: 'snapshot' | 'alertRecording',
+    kind: 'snapshot' | 'alertRecording' | 'thumbnail',
     allowedCameraIds?: string[],
   ) {
     const normalizedTenantId = tenantId?.trim();
@@ -4135,13 +4136,24 @@ export class AppService {
     }
     const alert = await this.findAlert(id, normalizedTenantId);
     this.ensureCameraAllowed(alert.cameraId, allowedCameraIds);
-    const persisted = this.persistedAlertMedia(alert, kind);
-    if (persisted) return {
-      id: alert.id ?? alert._id?.toString?.() ?? id, tenantId: normalizedTenantId, cameraId: alert.cameraId,
-      storedObject: persisted.reference, contentType: persisted.contentType, sizeBytes: persisted.sizeBytes,
-      ...(persisted.reference.bucketName ? { bucket: persisted.reference.bucketName } : {}), objectKey: persisted.reference.objectKey,
-      fileName: this.fileNameFromObjectKey(persisted.reference.objectKey, kind === 'snapshot' ? `${id}-snapshot.jpg` : `${id}-alert-recording.mp4`),
-    };
+    const mediaKind = kind === 'alertRecording' ? 'alertRecording' : 'snapshot';
+    const persisted = this.persistedAlertMedia(alert, mediaKind);
+    if (persisted) {
+      let thumbnailJpegBase64: string | undefined;
+      if (kind === 'thumbnail') {
+        await this.incidentTriageGeneration(normalizedTenantId);
+        thumbnailJpegBase64 = await this.storage.getAlertSnapshotThumbnail(
+          persisted.reference, persisted.contentType, persisted.sizeBytes,
+        );
+      }
+      return {
+        id: alert.id ?? alert._id?.toString?.() ?? id, tenantId: normalizedTenantId, cameraId: alert.cameraId,
+        storedObject: persisted.reference, contentType: persisted.contentType, sizeBytes: persisted.sizeBytes,
+        ...(persisted.reference.bucketName ? { bucket: persisted.reference.bucketName } : {}), objectKey: persisted.reference.objectKey,
+        fileName: this.fileNameFromObjectKey(persisted.reference.objectKey, mediaKind === 'snapshot' ? `${id}-snapshot.jpg` : `${id}-alert-recording.mp4`),
+        ...(thumbnailJpegBase64 ? { thumbnailJpegBase64 } : {}),
+      };
+    }
     const payloadObj = alert.payload as Record<string, unknown> | undefined;
     const media =
       kind === 'alertRecording'
@@ -4168,7 +4180,7 @@ export class AppService {
       cameraId: alert.cameraId,
       bucket: media.bucket,
       objectKey,
-      contentType: this.inferMediaContentType(objectKey, kind),
+      contentType: this.inferMediaContentType(objectKey, mediaKind),
       fileName: this.fileNameFromObjectKey(
         objectKey,
         kind === 'alertRecording'
@@ -5433,7 +5445,7 @@ export class AppService {
     recordingFrameEvidence?: AlertEntity['recordingFrameEvidence'],
   ) {
     if (Object.keys(verified).length) {
-      return this.withMongoTransaction(async session => {
+      const attached = await this.withMongoTransaction(async session => {
         if (!session || !this.mediaUploads) throw new ServiceUnavailableException('alert media owner transaction required');
         const current = await this.alertModel.findOne({ _id: existing._id, tenantId, id: existing.id }).session(session).lean().exec();
         if (!current || dto.id !== current.id || current.cameraId !== cameraId || current.siteId !== siteId || current.ts !== dto.ts || current.type !== type)
@@ -5468,6 +5480,8 @@ export class AppService {
         if (!winner) throw new ConflictException('retained alert media changed');
         return winner;
       });
+      if (verified.snapshot) this.prewarmSnapshotThumbnail(attached);
+      return attached;
     }
     // Only missing top-level references are filled; persisted episode facts stay immutable.
     const retained = existing as unknown as Record<string, unknown>;
@@ -5564,6 +5578,21 @@ export class AppService {
         'Retained alert identity changed before media arrival',
       );
     return winner as typeof existing;
+  }
+
+  evictTenantSnapshotThumbnails(tenantId: string) {
+    this.storage.evictTenantSnapshotThumbnails(tenantId);
+  }
+
+  private prewarmSnapshotThumbnail(alert: AlertEntity) {
+    void (async () => {
+      const persisted = this.persistedAlertMedia(alert, 'snapshot');
+      if (!persisted) return;
+      await this.incidentTriageGeneration(alert.tenantId);
+      this.storage.prewarmAlertSnapshotThumbnail(
+        persisted.reference, persisted.contentType, persisted.sizeBytes,
+      );
+    })().catch(() => undefined);
   }
 
   private async resolveSnapshotUrl(alert: AlertEntity) {

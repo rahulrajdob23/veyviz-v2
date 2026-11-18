@@ -78,8 +78,9 @@ export class MobileMediaController {
     @Tenant() tenantId: string,
     @Req() req: MobileMediaRequest,
     @Res() res: Response,
+    @Query('variant') variant?: string,
   ) {
-    return this.alertMedia('preview', alertId, tenantId, req, res);
+    return this.alertMedia(variant === 'thumbnail' ? 'thumbnail' : 'preview', alertId, tenantId, req, res);
   }
 
   @Get('alerts/:alertId/clip')
@@ -132,7 +133,7 @@ export class MobileMediaController {
   }
 
   private async alertMedia(
-    kind: 'preview' | 'clip' | 'download',
+    kind: 'preview' | 'thumbnail' | 'clip' | 'download',
     alertId: string,
     tenantId: string,
     req: MobileMediaRequest,

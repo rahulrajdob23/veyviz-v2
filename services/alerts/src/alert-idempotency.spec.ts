@@ -402,6 +402,50 @@ describe('Alert idempotency key', () => {
     restoreEnv('ALERT_MEDIA_READ_ALLOWED_BUCKETS', originalAllowedBuckets);
   });
 
+  it('returns owner-pinned thumbnails only for authorized tenant and camera access', async () => {
+    const snapshotStoredObject = {
+      owner: 'alerts',
+      provider: 'gcs',
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      bucketName: 'owned-alerts',
+      objectKey: 'tenants/tenant-a/alerts/event/grant-id/snapshot.png',
+      version: '123',
+    };
+    const row = {
+      id: 'event',
+      tenantId: 'tenant-a',
+      cameraId: 'cam-1',
+      snapshotStoredObject,
+      snapshotSizeBytes: 2048,
+      snapshotContentType: 'image/png',
+    };
+    const findOne = jest.fn(({ tenantId }: { tenantId: string }) => ({
+      lean: () => ({ exec: async () => (tenantId === 'tenant-a' ? row : null) }),
+    }));
+    const getAlertSnapshotThumbnail = jest.fn()
+      .mockResolvedValueOnce('/9j/2Q==')
+      .mockResolvedValueOnce(undefined);
+    const service = new AppService(
+      { findOne } as any, {} as any, {} as any, {} as any, {} as any,
+      { getAlertSnapshotThumbnail } as any, {} as any, {} as any,
+    );
+    await expect(service.getMediaMetadata('event', 'tenant-b', 'thumbnail', ['cam-1']))
+      .rejects.toThrow('Alert not found');
+    await expect(service.getMediaMetadata('event', 'tenant-a', 'thumbnail', ['cam-2']))
+      .rejects.toThrow('Alert not found');
+    expect(getAlertSnapshotThumbnail).not.toHaveBeenCalled();
+    await expect(service.getMediaMetadata('event', 'tenant-a', 'thumbnail', ['cam-1']))
+      .resolves.toMatchObject({ storedObject: snapshotStoredObject, thumbnailJpegBase64: '/9j/2Q==' });
+    expect(getAlertSnapshotThumbnail).toHaveBeenCalledWith(snapshotStoredObject, 'image/png', 2048);
+    const fallback = await service.getMediaMetadata('event', 'tenant-a', 'thumbnail', ['cam-1']);
+    expect(fallback).toMatchObject({ storedObject: snapshotStoredObject, contentType: 'image/png' });
+    expect(fallback).not.toHaveProperty('thumbnailJpegBase64');
+    const snapshot = await service.getMediaMetadata('event', 'tenant-a', 'snapshot', ['cam-1']);
+    expect(snapshot).toEqual(fallback);
+    expect(getAlertSnapshotThumbnail).toHaveBeenCalledTimes(2);
+  });
+
   it('refuses to sign snapshot media outside the alert tenant scope', async () => {
     const storage = {
       isEnabled: jest.fn().mockReturnValue(true),

@@ -36,6 +36,7 @@ RUN apk add --upgrade --no-cache zlib=1.4-r0
 RUN apk add --no-cache \
       'libcrypto3=3.5.9-r0' \
       'libssl3=3.5.9-r0'
+RUN apk add --no-cache ffmpeg
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
