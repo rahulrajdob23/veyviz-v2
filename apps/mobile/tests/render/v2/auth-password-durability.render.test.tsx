@@ -150,6 +150,47 @@ describe('password replacement biometric durability', () => {
     }
   });
 
+  it('allows password sign-in when Android never replies to either password-provider call', async () => {
+    const originalOS = Object.getOwnPropertyDescriptor(Platform, 'OS')!;
+    const originalNative = NativeModules.VeyvizSecureSession;
+    let finishLookup!: (password: string) => void;
+    const selectSavedPassword = jest.fn(() => new Promise<string>(resolve => { finishLookup = resolve; }));
+    const offerPasswordSave = jest.fn(() => new Promise(() => {}));
+    Object.defineProperty(Platform, 'OS', { ...originalOS, value: 'android' });
+    NativeModules.VeyvizSecureSession = { selectSavedPassword, offerPasswordSave };
+    try {
+      const environment = await createEnvironment({ biometricEnabled: true });
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+      let controller!: AuthController;
+      const view = render(<Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+      jest.useFakeTimers();
+      act(() => { controller.usePassword(); });
+      const lookup = controller.getSavedPassword?.('owner@example.com');
+      expect(selectSavedPassword).toHaveBeenCalledTimes(1);
+      await act(async () => { await jest.advanceTimersByTimeAsync(32_000); });
+      expect(await lookup).toBeNull();
+
+      let signIn!: ReturnType<AuthController['signIn']>;
+      await act(async () => {
+        signIn = controller.signIn('fixture-password');
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(offerPasswordSave).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        finishLookup('late-fixture-password');
+        await jest.advanceTimersByTimeAsync(32_000);
+      });
+      expect((await signIn).ok).toBe(true);
+      expect(controller.session?.sessionId).toBe(replacement.sessionId);
+      view.unmount();
+    } finally {
+      jest.useRealTimers();
+      Object.defineProperty(Platform, 'OS', originalOS);
+      NativeModules.VeyvizSecureSession = originalNative;
+    }
+  });
+
   it('commits a cold-unlock rotation before Tabs and restores that replacement after controller restart', async () => {
     const environment = await createEnvironment({ biometricEnabled: true });
     const originalUpdate = environment.biometric.update.bind(environment.biometric);

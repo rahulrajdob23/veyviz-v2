@@ -192,10 +192,15 @@ export function FingerprintUnlockScreen({
     Keyboard.dismiss();
     setBusy(true);
     setError(undefined);
-    const result = fromPasswordManager ? await onSubmitPassword(password, username, true) : await onSubmitPassword(password, username);
-    setBusy(false);
-    setPassword('');
-    if (!result.ok) setError(result.messageKey ?? 'signInFailure');
+    try {
+      const result = fromPasswordManager ? await onSubmitPassword(password, username, true) : await onSubmitPassword(password, username);
+      if (!result.ok) setError(result.messageKey ?? 'signInFailure');
+    } catch {
+      setError('signInFailure');
+    } finally {
+      setBusy(false);
+      setPassword('');
+    }
   }
 
   return (

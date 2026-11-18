@@ -781,8 +781,13 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     const dialog = { backgroundTransitions: 0 };
     const generation = unlockGeneration.current;
     passwordDialog.current = dialog;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
-      const value = await open();
+      const value = await Promise.race([
+        open(),
+        // The native picker cancels itself first. Also recover if the bridge fails to respond.
+        new Promise<undefined>((resolve) => { deadline = setTimeout(resolve, 32_000); }),
+      ]);
       if (AppState.currentState === 'background' || AppState.currentState === 'inactive') {
         await new Promise<void>((resolve) => {
           let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -799,7 +804,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         && AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
       return { value, stillCurrent };
     } finally {
-      passwordDialog.current = null;
+      clearTimeout(deadline);
+      if (passwordDialog.current === dialog) passwordDialog.current = null;
     }
   }, [subscribeToAppState]);
 

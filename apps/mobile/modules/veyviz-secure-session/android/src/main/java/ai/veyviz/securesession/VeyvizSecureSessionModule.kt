@@ -1,7 +1,12 @@
 package ai.veyviz.securesession
 
-import android.os.Build
+import android.app.Activity
 import android.content.res.Configuration
+import android.os.Build
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
@@ -83,39 +88,70 @@ class VeyvizSecureSessionModule(private val context: ReactApplicationContext) : 
   @ReactMethod
   fun offerPasswordSave(id: String, password: String, promise: Promise) {
     val activity = context.currentActivity ?: return promise.resolve(false)
-    activity.runOnUiThread {
-      try {
-        CredentialManager.create(activity).createCredentialAsync(
-          activity, CreatePasswordRequest(id, password), null, ContextCompat.getMainExecutor(activity),
-          object : CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException> {
-            override fun onResult(result: CreateCredentialResponse) { promise.resolve(true) }
-            override fun onError(e: CreateCredentialException) { promise.resolve(false) }
-          }
-        )
-      } catch (_: Exception) { promise.resolve(false) }
+    runPasswordProvider(activity, promise, false) { cancellation, finish ->
+      CredentialManager.create(activity).createCredentialAsync(
+        activity, CreatePasswordRequest(id, password), cancellation, ContextCompat.getMainExecutor(activity),
+        object : CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException> {
+          override fun onResult(result: CreateCredentialResponse) { finish(true) }
+          override fun onError(e: CreateCredentialException) { finish(false) }
+        }
+      )
     }
   }
 
   @ReactMethod
   fun selectSavedPassword(id: String, promise: Promise) {
     val activity = context.currentActivity ?: return promise.resolve(null)
-    activity.runOnUiThread {
-      try {
-        val request = GetCredentialRequest(
-          listOf(GetPasswordOption(allowedUserIds = setOf(id), isAutoSelectAllowed = false)),
-          preferImmediatelyAvailableCredentials = true
-        )
-        CredentialManager.create(activity).getCredentialAsync(
-          activity, request, null, ContextCompat.getMainExecutor(activity),
-          object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
-            override fun onResult(result: GetCredentialResponse) {
-              val credential = result.credential as? PasswordCredential
-              promise.resolve(credential?.takeIf { it.id == id }?.password)
-            }
-            override fun onError(e: GetCredentialException) { promise.resolve(null) }
+    runPasswordProvider(activity, promise, null) { cancellation, finish ->
+      val request = GetCredentialRequest(
+        listOf(GetPasswordOption(allowedUserIds = setOf(id), isAutoSelectAllowed = false)),
+        preferImmediatelyAvailableCredentials = true
+      )
+      CredentialManager.create(activity).getCredentialAsync(
+        activity, request, cancellation, ContextCompat.getMainExecutor(activity),
+        object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+          override fun onResult(result: GetCredentialResponse) {
+            val credential = result.credential as? PasswordCredential
+            finish(credential?.takeIf { it.id == id }?.password)
           }
-        )
-      } catch (_: Exception) { promise.resolve(null) }
+          override fun onError(e: GetCredentialException) { finish(null) }
+        }
+      )
+    }
+  }
+
+  private fun runPasswordProvider(
+    activity: Activity,
+    promise: Promise,
+    fallback: Any?,
+    start: (CancellationSignal, (Any?) -> Unit) -> Unit
+  ) {
+    activity.runOnUiThread {
+      val handler = Handler(Looper.getMainLooper())
+      val cancellation = CancellationSignal()
+      val deadline = SystemClock.uptimeMillis() + 30_000
+      var completed = false
+      lateinit var watchdog: Runnable
+      fun finish(value: Any?) {
+        if (completed) return
+        completed = true
+        handler.removeCallbacks(watchdog)
+        promise.resolve(value)
+      }
+      watchdog = object : Runnable {
+        override fun run() {
+          // Give the user time to respond while the system picker owns focus.
+          if (!activity.hasWindowFocus() && SystemClock.uptimeMillis() < deadline) {
+            handler.postDelayed(this, 500)
+            return
+          }
+          finish(fallback)
+          runCatching { cancellation.cancel() }
+        }
+      }
+      handler.postDelayed(watchdog, 5_000)
+      try { start(cancellation, ::finish) }
+      catch (_: Exception) { finish(fallback) }
     }
   }
 

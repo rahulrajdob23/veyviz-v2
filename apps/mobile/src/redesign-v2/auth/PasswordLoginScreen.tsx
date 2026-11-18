@@ -42,13 +42,15 @@ export function PasswordLoginScreen({
     Keyboard.dismiss();
     setBusy(true);
     setError(undefined);
-    const result = fromPasswordManager ? await onSubmit(password, username, true) : await onSubmit(password, username);
-    setBusy(false);
-    // The password is cleared from state whatever the outcome; it is never
-    // retained in app state after the sign-in request.
-    setPassword('');
-    // The controller maps status codes to semantic keys; unknown server prose stays private.
-    if (!result.ok) setError(result.messageKey ?? 'signInFailure');
+    try {
+      const result = fromPasswordManager ? await onSubmit(password, username, true) : await onSubmit(password, username);
+      if (!result.ok) setError(result.messageKey ?? 'signInFailure');
+    } catch {
+      setError('signInFailure');
+    } finally {
+      setBusy(false);
+      setPassword('');
+    }
   }
 
   return (
