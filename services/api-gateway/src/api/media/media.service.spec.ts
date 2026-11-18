@@ -500,7 +500,7 @@ describe('MediaService', () => {
     alertsSend.mockReturnValueOnce(of({ ...metadata, tenantId: 'different-tenant' }));
     await expect(service.streamAlertMedia(request)).rejects.toThrow(NotFoundException);
     alertsSend.mockReturnValueOnce(of({ ...metadata, cameraId: 'cam-2' }));
-    await expect(service.streamAlertMedia(request)).rejects.toThrow(ForbiddenException);
+    await expect(service.streamAlertMedia(request)).rejects.toThrow(NotFoundException);
     expect(createReadStream).not.toHaveBeenCalled();
   });
 
