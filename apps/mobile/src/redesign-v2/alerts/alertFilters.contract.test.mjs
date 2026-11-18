@@ -5,6 +5,17 @@ import { loadServiceModule } from '../../services/mobileMediaTestLoader.mjs';
 
 const m = loadServiceModule('../redesign-v2/alerts/alertFilters.ts');
 
+test('a recent time filter narrows a site day without entering its future hours', () => {
+  const hour = 3_600_000;
+  const appliedAt = 10 * hour;
+  const siteDay = { from: 8 * hour, to: 32 * hour };
+  assert.deepEqual({ ...m.alertTimeWindow({ hours: 1, appliedAt }, siteDay) }, {
+    from: 9 * hour, to: appliedAt,
+  });
+  const past = { from: hour, to: 2 * hour };
+  assert.deepEqual({ ...m.alertTimeWindow({ hours: 6, appliedAt }, past) }, past);
+});
+
 // The real bySeverity aggregate for tenant kgf-studio: 77 high, 1 medium, 0
 // critical, 0 low. This is the exact shape that used to render as 77
 // identically-red chips under a header that only counts the 0.

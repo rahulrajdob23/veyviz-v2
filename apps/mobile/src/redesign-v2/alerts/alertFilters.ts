@@ -99,9 +99,10 @@ export function alertTimeWindow(
   range: AlertFilterState['timeRange'],
   bounds: { from?: number; to?: number },
 ) {
-  if (!range) return bounds;
-  const to = bounds.to ?? range.appliedAt;
-  return { from: Math.max(bounds.from ?? -Infinity, to - range.hours * 3_600_000), to };
+  if (!range || (bounds.from !== undefined && bounds.from >= range.appliedAt)) return bounds;
+  // Today's site window may end at a future midnight. Anchor a recent range at now.
+  const to = Math.min(bounds.to ?? range.appliedAt, range.appliedAt);
+  return { from: Math.max(bounds.from ?? 0, to - range.hours * 3_600_000), to };
 }
 
 export function hasAlertFilters(filters: AlertFilterState) {
