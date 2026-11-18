@@ -97,6 +97,9 @@ describe('Recordings filter and detail navigation', () => {
   const render = async () => { await act(async () => { root.render(React.createElement(RecordingsPage)); }); };
   const selectPlayerCamera = async (value: string) => {
     const filter = Array.from(container.querySelectorAll('button')).find(button => button.textContent?.startsWith('عوامل التصفية'))!;
+    const toolbar = filter.closest('header')!;
+    expect(toolbar.classList.contains('sticky')).toBe(true);
+    expect(toolbar.textContent).toContain('العودة إلى التسجيلات');
     await act(async () => filter.click());
     const panel = container.querySelector('[role="dialog"]')!;
     const camera = Array.from(panel.querySelectorAll('select')).find(select => [...select.options].some(option => option.value === value))!;

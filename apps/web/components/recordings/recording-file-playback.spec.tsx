@@ -128,8 +128,8 @@ it('browses saved clips newest first using event time, real stills and playable 
 
 it('keeps the timeline and export accessible with Alert Details collapsed by default', async () => {
   await act(async () => root.render(<RecordingFilePlayback segment={first} loadedSegments={loaded} canPlayback canReadEvents={false}
-    locale="en" filters={{}} onSelect={selection} onTransition={transition} onBack={jest.fn()}
-    filterAction={<button type="button">Filters</button>} actions={<a href="/test-export">Download Recording MP4</a>} />));
+    locale="en" filters={{}} onSelect={selection} onTransition={transition}
+    actions={<a href="/test-export">Download Recording MP4</a>} />));
   const details = host.querySelector('details')!;
   const summary = details.querySelector('summary')!;
   const side = host.querySelector('aside')!;
@@ -137,7 +137,6 @@ it('keeps the timeline and export accessible with Alert Details collapsed by def
   expect(details.open).toBe(false);
   expect(side.firstElementChild?.getAttribute('aria-label')).toBe('Loaded camera recordings');
   expect(side.querySelector('a[href="/test-export"]')?.closest('details')).toBeNull();
-  expect(host.querySelector('#recordings-file-workspace > div:first-child')?.textContent).toContain('Filters');
   await act(async () => summary.click());
   expect(details.open).toBe(true);
   await act(async () => summary.click());
