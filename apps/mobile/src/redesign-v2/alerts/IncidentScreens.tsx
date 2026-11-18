@@ -72,7 +72,7 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const renderIncident = useCallback(({ item }: ListRenderItemInfo<CanonicalIncident>) => {
     const projected = projectIncident(item, services.names, t, locale);
     const thumbnailAlertId = visibleKeys.has(item.incidentId)
-      ? item.latestImageEventId ?? (projected?.alert.hasPreview ? item.latestEventId : undefined)
+      ? readString(item.latestImage, 'sourceEventId') ?? item.latestImageEventId ?? (projected?.alert.hasPreview ? item.latestEventId : undefined)
       : undefined;
     return projected ? <AlertCard alert={projected.alert} incident={projected} thumbnailAlertId={thumbnailAlertId} onPress={() => onOpen(item.incidentId)} /> : null;
   }, [locale, onOpen, services.names, t, visibleKeys]);

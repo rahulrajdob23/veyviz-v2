@@ -1,16 +1,17 @@
 import React from 'react';
 import { FlatList } from 'react-native';
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, addEventListener: () => () => undefined, fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }) }));
 import AlertsNavigator, { type AlertsStackParamList } from '../../../src/redesign-v2/alerts/AlertsNavigator';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityContext';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
+import type { CanonicalIncident } from '../../../src/services/canonicalModels';
 
 // services/alerts listIncidents owner fields, not the raw mobile event projection.
-const incident = { id: 'group-1', incidentId: 'group-1', latestEventId: 'event-99', summary: 'Gate motion', type: 'ai_rule_restricted_presence', severity: 'high', status: 'closed', cameraId: 'camera-1', firstSeenAt: 1791943332000, lastSeenAt: 1791943932000, ts: 1791943932000, detectionCount: 93, latestImage: null };
+const incident = { id: 'group-1', incidentId: 'group-1', latestEventId: 'event-99', summary: 'Gate motion', type: 'ai_rule_restricted_presence', severity: 'high', status: 'closed', cameraId: 'camera-1', firstSeenAt: 1791943332000, lastSeenAt: 1791943932000, ts: 1791943932000, detectionCount: 93, latestImage: null as CanonicalIncident['latestImage'] };
 const result = <T,>(data: T, meta: Record<string, unknown> = {}) => Promise.resolve({ ok: true as const, data, meta });
 function buildServices() {
   return {
@@ -21,6 +22,7 @@ function buildServices() {
       getAlertAggregate: jest.fn(() => result({ bySeverity: [{ severity: 'high', count: 999 }], byCategory: [] })),
       getAlertDetail: jest.fn(() => result({ alert: { id: 'event-99', title: 'Restricted zone presence', severity: 'high', status: 'new', hasPreview: true, hasClip: false }, evidence: {} })),
     },
+    evidenceRuntime: { loadPreview: jest.fn(async ({ alertId }: { alertId: string }) => ({ ok: true, data: { alertId, kind: 'preview', uri: 'file:///private/authorized-preview.jpg', expiresAt: new Date(Date.now() + 60_000).toISOString() } })) },
     session: { tenantId: 'tenant-1', principalId: 'actor-1' }, activeWorkspaceId: 'tenant-1',
     names: { camera: new Map([['camera-1', 'Gate camera']]), site: new Map([['site-1', 'HQ'], ['site-2', 'Reception']]), zone: new Map() },
     sites: [{ id: 'site-1', name: 'HQ' }, { id: 'site-2', name: 'Reception' }], onOpenAccount: jest.fn(), onRequestReauth: jest.fn(),
@@ -35,6 +37,23 @@ function wrap(services: ReturnType<typeof buildServices>, params?: AlertsStackPa
 }
 
 describe('Alerts follows the grouped web default', () => {
+  it('uses the grouped incident image event when the latest detection has no still', async () => {
+    const services = buildServices();
+    const imageEvent = { ...incident, latestImage: { sourceEventId: 'event-77', url: '/preview' } };
+    services.api.listIncidents.mockImplementation(() => result([imageEvent], { total: 1, hasMore: false }));
+    const { view } = wrap(services);
+    await view.findByText('Restricted zone presence');
+    act(() => view.UNSAFE_getByType(FlatList).props.onViewableItemsChanged({
+      viewableItems: [{ key: imageEvent.incidentId, item: imageEvent, index: 0, isViewable: true }],
+      changed: [],
+    }));
+    await waitFor(() => expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledWith({
+      session: services.session, alertId: 'event-77',
+    }));
+    expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledTimes(1);
+    await view.findByTestId('alert-thumbnail');
+  });
+
   it('applies day and hour filters to both grouped incidents and raw events', async () => {
     const services = buildServices();
     const { view } = wrap(services);
