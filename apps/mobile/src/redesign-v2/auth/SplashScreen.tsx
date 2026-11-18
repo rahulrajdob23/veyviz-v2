@@ -2,15 +2,17 @@ import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
+import type { AppLanguage } from '../i18n/language';
 import { logoMark } from '../design-system/brand';
 import { useTheme } from '../design-system/theme';
 
-export function SplashScreen({ overlay = false, topAction }: { overlay?: boolean; topAction?: React.ReactNode } = {}) {
+export function SplashScreen({ overlay = false, topAction, language }: { overlay?: boolean; topAction?: React.ReactNode; language?: AppLanguage } = {}) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
+  const label = t('starting', { lng: language });
   return (
     <View
-      testID={overlay ? 'auth-progress' : undefined}
+      testID={overlay ? 'auth-progress' : 'startup-progress'}
       accessibilityViewIsModal={overlay}
       accessibilityLiveRegion="polite"
       style={[{
@@ -37,11 +39,12 @@ export function SplashScreen({ overlay = false, topAction }: { overlay?: boolean
           fontSize: theme.fontSize.section,
           fontWeight: theme.fontWeight.bold,
           fontFamily: theme.fontFamily.bold,
+          textAlign: 'center',
         }}
       >
-        {t('starting')}
+        {label}
       </Text>
-      <ActivityIndicator accessibilityLabel={t('starting')} color={theme.color.primary} />
+      <ActivityIndicator accessibilityLabel={label} color={theme.color.primary} />
     </View>
   );
 }

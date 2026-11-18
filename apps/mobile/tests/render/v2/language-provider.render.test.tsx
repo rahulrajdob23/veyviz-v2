@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, I18nManager, Platform, Pressable, Text, View } from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { AppState, I18nManager, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { getLocales } from 'expo-localization';
 import { reloadAppAsync } from 'expo';
 import { LanguageProvider, useAppLanguage } from '../../../src/redesign-v2/i18n/LanguageProvider';
@@ -44,6 +44,24 @@ function SessionContent() {
   </View>;
 }
 const mount = () => render(<LanguageProvider><SessionContent /></LanguageProvider>);
+
+it('uses the centered Veyviz loader while waiting for the initial locale', async () => {
+  let finishRead!: (value: string | null) => void;
+  (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => { finishRead = resolve; }));
+  const view = mount();
+  await act(async () => { await Promise.resolve(); });
+  const loader = view.getByTestId('startup-progress');
+  expect(StyleSheet.flatten(loader.props.style)).toMatchObject({ alignItems: 'center', justifyContent: 'center' });
+  expect(within(loader).getByLabelText('Veyviz')).toBeTruthy();
+  expect(within(loader).getByText('Starting Veyviz')).toBeTruthy();
+  expect(view.queryByText('Loading')).toBeNull();
+  expect(view.queryByTestId('session-content')).toBeNull();
+
+  await act(async () => { finishRead(null); });
+
+  expect(await view.findByText('en/system')).toBeTruthy();
+  expect(view.queryByTestId('startup-progress')).toBeNull();
+});
 
 beforeEach(() => {
   mockPreferences.clear();
