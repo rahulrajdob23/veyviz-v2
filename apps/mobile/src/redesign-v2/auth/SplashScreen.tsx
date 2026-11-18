@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { logoMark } from '../design-system/brand';
 import { useTheme } from '../design-system/theme';
 
-export function SplashScreen({ overlay = false }: { overlay?: boolean } = {}) {
+export function SplashScreen({ overlay = false, topAction }: { overlay?: boolean; topAction?: React.ReactNode } = {}) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
   return (
@@ -21,6 +21,11 @@ export function SplashScreen({ overlay = false }: { overlay?: boolean } = {}) {
         backgroundColor: theme.color.bg,
       }, overlay ? { ...StyleSheet.absoluteFillObject, zIndex: 1 } : undefined]}
     >
+      {topAction ? (
+        <View style={{ position: 'absolute', top: theme.spacing.md, width: '100%', maxWidth: 480, paddingHorizontal: theme.spacing.md }}>
+          {topAction}
+        </View>
+      ) : null}
       <Image
         accessibilityLabel={'Veyviz'}
         source={logoMark(theme.scheme)}

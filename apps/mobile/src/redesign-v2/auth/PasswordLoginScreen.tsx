@@ -36,6 +36,19 @@ export function PasswordLoginScreen({
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const backButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('back')}
+      hitSlop={12}
+      onPress={onBack ?? onSwitchAccount}
+      style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+    >
+      <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular }}>
+        {t('back')}
+      </Text>
+    </Pressable>
+  );
 
   async function submit() {
     if (busy) return;
@@ -63,23 +76,7 @@ export function PasswordLoginScreen({
         contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('back')}
-          hitSlop={12}
-          onPress={onBack ?? onSwitchAccount}
-          style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
-        >
-          <Text
-            style={{
-              color: theme.color.text2,
-              fontSize: theme.fontSize.body,
-              fontFamily: theme.fontFamily.regular,
-            }}
-          >
-            {t('back')}
-          </Text>
-        </Pressable>
+        {backButton}
 
         <Avatar name={tenantLabel} />
 
@@ -180,7 +177,7 @@ export function PasswordLoginScreen({
           {t(getSavedPassword ? 'securePasswordManager' : 'securePassword')}
         </Text>
       </ScrollView>
-      {busy || lookingUpPassword ? <SplashScreen overlay /> : null}
+      {busy || lookingUpPassword ? <SplashScreen overlay topAction={backButton} /> : null}
     </KeyboardAvoidingView>
   );
 }
