@@ -66,8 +66,11 @@ test('thumbnail work shares only an overlapping request in the same authority', 
   assert.notEqual(a.data.uri, d.data.uri);
   assert.equal(e.ok, false);
   assert.equal(calls.length, 3);
+  const previewUrl = 'https://hub.veyviz.com/api/mobile/v1/alerts/alert-1/preview';
+  for (const call of calls) assert.equal(call.url, `${previewUrl}?variant=thumbnail`);
   await runtime.loadPreview({ session, alertId: 'alert-1' });
   assert.equal(calls.length, 4);
+  assert.equal(calls[3].url, previewUrl);
 });
 
 test('visit snapshots use the fixed protected plate route for each available capture', async () => {

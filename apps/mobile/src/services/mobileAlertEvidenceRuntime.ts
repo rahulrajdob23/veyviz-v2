@@ -129,7 +129,7 @@ export class ExpoAlertEvidenceRuntime {
       if (generation !== this.generation || Array.from(viewers).every(viewer => viewer.aborted)) {
         return cancelled();
       }
-      return this.loadPreview(input);
+      return this.loadSnapshot(input, true);
     });
     jobs.set(key, { viewers, result });
     const removeJob = () => { jobs?.delete(key); };
@@ -137,11 +137,16 @@ export class ExpoAlertEvidenceRuntime {
     return result;
   }
 
-  async loadPreview(
+  loadPreview(input: AlertEvidenceInput): Promise<MobileApiResult<LocalAlertEvidencePreview>> {
+    return this.loadSnapshot(input, false);
+  }
+
+  private async loadSnapshot(
     input: AlertEvidenceInput,
+    thumbnail: boolean,
   ): Promise<MobileApiResult<LocalAlertEvidencePreview>> {
     // Every viewer entry re-authorizes. A cached still proves only past authority.
-    const transferred = await this.transfer(input, 'preview');
+    const transferred = await this.transfer(input, 'preview', undefined, thumbnail);
     if (!transferred.ok) return transferred;
     return {
       ok: true,
@@ -272,6 +277,7 @@ export class ExpoAlertEvidenceRuntime {
     input: AlertEvidenceInput,
     purpose: EvidencePurpose,
     plateKind?: 'entry' | 'exit',
+    thumbnail = false,
   ): Promise<MobileApiResult<EvidenceFile>> {
     input.onProgress?.('authorizing');
     const validation = validate(input, Boolean(plateKind));
@@ -298,7 +304,7 @@ export class ExpoAlertEvidenceRuntime {
     const alertId = input.alertId.trim();
     const endpoint = plateKind
       ? plateSnapshotEndpoint(this.options.apiBaseUrl, alertId, plateKind)
-      : evidenceEndpoint(this.options.apiBaseUrl, alertId, purpose);
+      : evidenceEndpoint(this.options.apiBaseUrl, alertId, purpose, thumbnail);
     if (!root || !endpoint) {
       return failure('MOBILE_VALIDATION_FAILED', 'Evidence requires an HTTPS mobile API.');
     }
@@ -469,12 +475,14 @@ function evidenceEndpoint(
   apiBaseUrl: string,
   alertId: string,
   action: 'download' | 'preview' | 'clip',
+  thumbnail = false,
 ) {
   if (!safeId(alertId)) return undefined;
   try {
     const parsed = new URL(apiBaseUrl.trim());
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return undefined;
-    return `${parsed.origin}/api/mobile/v1/alerts/${encodeURIComponent(alertId.trim())}/${action}`;
+    const endpoint = `${parsed.origin}/api/mobile/v1/alerts/${encodeURIComponent(alertId.trim())}/${action}`;
+    return thumbnail ? `${endpoint}?variant=thumbnail` : endpoint;
   } catch {
     return undefined;
   }
