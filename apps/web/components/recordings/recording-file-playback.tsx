@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowUpRight, Layers } from 'lucide-react';
+import { ArrowUpRight, Layers } from 'lucide-react';
 import type { CatalogOccurrence } from '@veyviz/contracts/dist/recording-catalog';
 import type { RecordingSegment } from '@veyviz/shared';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
@@ -36,12 +36,12 @@ function matchesCameraLocation(file: CatalogSegment, selected: CatalogSegment, f
 }
 
 /** Continuation exists only in this mounted, explicitly started saved-file session. */
-export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlayback, canReadEvents, filters, onSelect, onTransition, autoPlay = false, onAutoPlayConsumed, onBack, filterAction, resultCount, siteName, playerTitle, onOpenLive, actions, suspended = false }: {
+export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlayback, canReadEvents, filters, onSelect, onTransition, autoPlay = false, onAutoPlayConsumed, siteName, playerTitle, onOpenLive, actions, suspended = false }: {
   segment: RecordingSegment; loadedSegments: RecordingSegment[]; locale: string; canPlayback: boolean; canReadEvents: boolean;
   filters: RecordingFileFilters; onSelect: (segment: RecordingSegment, intent?: 'play') => void; onTransition: (segment: RecordingSegment) => boolean;
   autoPlay?: boolean; onAutoPlayConsumed?: () => void;
-  onBack?: () => void; actions?: ReactNode; filterAction?: ReactNode;
-  resultCount?: number; siteName?: string; playerTitle?: string; onOpenLive?: () => void;
+  actions?: ReactNode;
+  siteName?: string; playerTitle?: string; onOpenLive?: () => void;
   suspended?: boolean;
 }) {
   const scope = useAuthenticatedScope();
@@ -164,10 +164,6 @@ export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlay
 
   const rail = <RecordingClipRail segment={segment} loadedSegments={cameraSegments} siteName={siteName} locale={locale} siblingKind={siblingKind} onKindChange={setSiblingKind} onSelect={selectFile} />;
   return <div id="recordings-file-workspace" ref={workspace} className="min-w-0 fullscreen:overflow-y-auto fullscreen:bg-[#0b1220]">
-    {onBack || filterAction ? <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-1.5">
-      {onBack ? <button type="button" onClick={onBack} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-800"><ArrowLeft aria-hidden className="h-3.5 w-3.5 shrink-0 text-blue-400 rtl:rotate-180" />{arabic ? 'العودة إلى التسجيلات' : 'Back to recordings'}{resultCount !== undefined ? ` (${resultCount})` : ''}</button> : null}
-      {filterAction ? <div className="ms-auto shrink-0">{filterAction}</div> : null}
-    </div> : null}
     <div dir={arabic ? 'rtl' : 'ltr'} className="grid min-w-0 items-start md:grid-cols-[minmax(0,1fr)_clamp(16rem,30%,24rem)]">
     {!suspended ? <RecordingPreview key={JSON.stringify([authorityKey, stopEpoch])} segment={segment} canPlayback={canPlayback} canReadEvents={canReadEvents} locale={locale} workspaceLayout
       autoPlay={autoPlay} onAutoPlayConsumed={onAutoPlayConsumed} actions={actions} fullscreenTarget={workspace}

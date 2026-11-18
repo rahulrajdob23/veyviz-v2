@@ -2,8 +2,8 @@
 
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Camera, Loader2, Play, Radio, Search, Trash2, Video } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Camera, Loader2, Play, Radio, Search, Trash2, Video } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
@@ -798,7 +798,7 @@ export default function RecordingsPage() {
   return (
     <MenuRouteGate menuId="recordings">
       <div className="dark flex min-h-full min-w-0 flex-col bg-[#0b1220] text-slate-100 [--primary:221_83%_53%] [--primary-foreground:0_0%_100%] [&_button]:min-h-11 [&_input]:min-h-11 sm:[&_button]:min-h-0 sm:[&_input]:min-h-0">
-        <header className="z-10 border-b border-slate-800 bg-[#0f172a] px-3 py-2 sm:px-5 lg:sticky lg:top-0">
+        <header className="sticky top-0 z-20 border-b border-slate-800 bg-[#0f172a] px-3 py-2 sm:px-5">
           <div className="flex w-full flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -821,7 +821,13 @@ export default function RecordingsPage() {
               </div>
             </div>
 
-            {!showPlayer ? <div className="flex min-w-0 items-center gap-2">
+            {showPlayer ? <div className="flex min-w-0 items-center justify-between gap-2">
+              <button type="button" onClick={closeRecording} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-start text-xs font-semibold text-slate-200 hover:bg-slate-800">
+                <ArrowLeft aria-hidden className="h-3.5 w-3.5 shrink-0 text-blue-400 rtl:rotate-180" />
+                {ar ? 'العودة إلى التسجيلات' : 'Back to recordings'} ({visibleRecordings.length})
+              </button>
+              {filterAction}
+            </div> : <div className="flex min-w-0 items-center gap-2">
               <div className="hidden min-w-0 sm:block sm:w-48">
                 <Select value={currentFilters.cameraKey} onValueChange={cameraKey => {
                   const camera = recordingFilters.filteredCameras.find(item => item.id === cameraKey);
@@ -846,7 +852,7 @@ export default function RecordingsPage() {
                   className="h-8 border-slate-700 bg-slate-900 ps-8 text-xs text-slate-100"
                   onChange={event => recordingFilters.updateFilters({ label: event.target.value })} />
               </div>
-            </div> : null}
+            </div>}
           </div>
         </header>
 
@@ -926,17 +932,11 @@ export default function RecordingsPage() {
                 ? t('states.loading')
                 : locale === 'ar' ? 'اختر تسجيلاً من الدليل.' : 'Choose a recording from the directory.'}
             </p>
-            {filterAction}
-            <Button type="button" size="sm" variant="outline" onClick={closeRecording}>
-              {locale === 'ar' ? 'العودة إلى دليل التسجيلات' : 'Back to Recordings Directory'}
-            </Button>
           </section>
         ) : null}
 
         <RecordingDrawer
           segment={displayedSegment}
-          resultCount={visibleRecordings.length}
-          filterAction={filterAction}
           siteName={playerSiteName}
           autoPlay={Boolean(activeSegment && pendingPlay.current && pendingPlay.current.scope === authScope && pendingPlay.current.site === siteId && pendingPlay.current.owner === catalogSource(activeSegment).owner && pendingPlay.current.id === catalogSource(activeSegment).id)}
           onAutoPlayConsumed={() => { pendingPlay.current = null; }}
@@ -979,8 +979,6 @@ export default function RecordingsPage() {
 
 function RecordingDrawer({
   segment,
-  resultCount,
-  filterAction,
   siteName,
   relatedSegments,
   onSelectSegment,
@@ -1006,8 +1004,6 @@ function RecordingDrawer({
   onAutoPlayConsumed,
 }: {
   segment: RecordingSegment | null;
-  resultCount: number;
-  filterAction: ReactNode;
   siteName?: string;
   relatedSegments: RecordingSegment[];
   onSelectSegment: (segment: RecordingSegment, intent?: 'play') => void;
@@ -1142,8 +1138,8 @@ function RecordingDrawer({
               key={JSON.stringify([authScope, segment.cameraId, canPlayback])}
               segment={segment} loadedSegments={relatedSegments} canPlayback={canPlayback} canReadEvents={canReadEvents}
               locale={locale} filters={fileFilters} autoPlay={autoPlay} onAutoPlayConsumed={onAutoPlayConsumed}
-              onSelect={onSelectSegment} onTransition={onTransitionSegment} onBack={onClose} filterAction={filterAction} suspended={liveActive}
-              resultCount={resultCount} siteName={siteName} playerTitle={segment.label ?? t('defaultClipName')}
+              onSelect={onSelectSegment} onTransition={onTransitionSegment} suspended={liveActive}
+              siteName={siteName} playerTitle={segment.label ?? t('defaultClipName')}
               onOpenLive={liveCamera && !liveActive ? onOpenLive : undefined}
               actions={<RecordingExport segment={segment} canExport={canExport} locale={locale} compact />}
             /> : <div className="border-b border-slate-800 bg-[#020617] px-4 py-1.5">
@@ -1191,7 +1187,6 @@ function RecordingDrawer({
                 <Button variant={playbackSource === 'clip' ? 'ghost' : 'secondary'} type="button" onClick={() => setPlaybackSource(playbackSource === 'clip' ? 'historical' : 'clip')}>
                   {playbackSource === 'clip' ? (locale === 'ar' ? 'عرض سجل الكاميرا' : 'View camera history') : (locale === 'ar' ? 'العودة إلى التسجيل' : 'Back to recording')}
                 </Button>
-                {playbackSource === 'historical' ? <><Button variant="ghost" type="button" onClick={onClose}>{locale === 'ar' ? 'دليل التسجيلات' : 'Recordings directory'}</Button>{filterAction}</> : null}
               </div>
               {playbackSource === 'historical' ? (!liveActive ? <HistoricalRecordingPlayer cameraResourceId={segment.cameraId}
                   from={coverageFrom ?? (segment as CatalogSegment).catalog?.capture?.from ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.start))}
