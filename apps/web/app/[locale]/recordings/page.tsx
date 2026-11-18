@@ -861,13 +861,13 @@ export default function RecordingsPage() {
                   </div>
                 </div>
                 <div className="relative flex flex-wrap items-start gap-2">
-                  <div role="group" aria-label={locale === 'ar' ? 'نوع التسجيل' : 'Recording kind'} className="flex gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
+                  <div role="group" aria-label={locale === 'ar' ? 'نوع التسجيل' : 'Recording kind'} className="flex min-w-0 flex-wrap gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
                     {(['all', 'continuous', 'event_clip', ...(recordingFilters.filters.kind === 'unknown' ? ['unknown' as const] : [])] as const).map(kind => <Button key={kind} type="button" size="sm" variant={recordingFilters.filters.kind === kind ? 'default' : 'ghost'} aria-pressed={recordingFilters.filters.kind === kind} onClick={() => recordingFilters.updateFilters({ kind })}>{kind === 'all' ? (locale === 'ar' ? 'كل الأنواع' : 'All Types') : kind === 'continuous' ? (locale === 'ar' ? 'مستمر' : 'Continuous') : kind === 'unknown' ? (locale === 'ar' ? 'نوع غير معروف' : 'Unknown') : (locale === 'ar' ? 'مقاطع الأحداث' : 'AI Clips')}</Button>)}
                   </div>
                   <div className="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900 p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs">
                     <Button type="button" size="sm" variant={!selectedRange.from && !selectedRange.to ? 'default' : 'ghost'} aria-pressed={!selectedRange.from && !selectedRange.to} onClick={() => recordingFilters.updateFilters({ range: { from: null, to: null } })}>{locale === 'ar' ? 'كل التواريخ' : 'All Dates'}</Button>
                     <Button type="button" size="sm" variant={todaySelected ? 'default' : 'ghost'} aria-pressed={todaySelected} onClick={() => { const from = new Date(); from.setHours(0, 0, 0, 0); recordingFilters.updateFilters({ range: { from, to: new Date() } }); }}>{locale === 'ar' ? 'اليوم' : 'Today'}</Button>
-                    <details><summary className={`flex min-h-11 cursor-pointer list-none items-center rounded-md px-2.5 text-xs hover:text-white sm:min-h-6 ${!todaySelected && (selectedRange.from || selectedRange.to) ? 'bg-primary text-primary-foreground' : 'text-slate-400'}`}>{locale === 'ar' ? 'نطاق مخصص' : 'Custom Range'}</summary><div className="absolute start-0 top-full z-20 mt-2 w-full max-w-xl rounded-lg border border-slate-700 bg-slate-950 p-3 shadow-xl"><TimeRangePicker value={recordingFilters.filters.range} onChange={(range) => recordingFilters.updateFilters({ range })} variant="compact" /></div></details>
+                    <details><summary className={`flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md px-2.5 text-xs hover:text-white sm:min-h-6 ${!todaySelected && (selectedRange.from || selectedRange.to) ? 'bg-primary text-primary-foreground' : 'text-slate-400'}`} aria-describedby={!todaySelected && (selectedRange.from || selectedRange.to) ? 'recordings-custom-range' : undefined}>{locale === 'ar' ? 'نطاق مخصص' : 'Custom Range'}</summary><div className="absolute start-0 top-full z-20 mt-2 w-full max-w-xl rounded-lg border border-slate-700 bg-slate-950 p-3 shadow-xl"><TimeRangePicker value={recordingFilters.filters.range} onChange={(range) => recordingFilters.updateFilters({ range })} variant="compact" /></div></details>
                   </div>
                   <div className="relative w-full sm:w-52">
                     <Label className="sr-only">
@@ -876,15 +876,16 @@ export default function RecordingsPage() {
                     <Search aria-hidden="true" className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                     <Input
                       id="recordings-label"
-                      aria-label={locale === 'ar' ? 'البحث في التسجيلات أو الكاميرات' : 'Search recordings or cameras'}
+                      aria-label={locale === 'ar' ? 'البحث في هذه الصفحة' : 'Search this page'}
                       value={recordingFilters.filters.label}
-                      placeholder={locale === 'ar' ? 'البحث في التسجيلات المحملة' : 'Search camera, zone, alert...'}
+                      placeholder={locale === 'ar' ? 'البحث في هذه الصفحة' : 'Search this page'}
                       className="h-7 border-slate-700 bg-slate-900 ps-8 text-xs text-slate-100"
                       onChange={(event) =>
                         recordingFilters.updateFilters({ label: event.target.value })
                       }
                     />
                   </div>
+                  {!todaySelected && (selectedRange.from || selectedRange.to) ? <span id="recordings-custom-range" className="self-center break-words px-0.5 text-xs text-slate-400">{selectedRange.from?.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) ?? '…'} – {selectedRange.to?.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) ?? '…'}</span> : null}
                   {recordingFilters.filters.floorId !== 'all' || recordingFilters.filters.zoneId !== 'all' || recordingFilters.filters.cameraKey !== 'all' ? <div className="flex items-end">
                     <Button
                       type="button"
@@ -1235,10 +1236,12 @@ function RecordingDrawer({
 
             {(canReadHistorical || playbackSource === 'historical') ? <div className="space-y-2 border-t border-slate-800 px-3 py-2 sm:px-4">
               {playbackSource === 'historical' ? <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} /> : null}
-              {playbackSource === 'clip' ? <Button variant="ghost" type="button" onClick={() => setPlaybackSource('historical')}>{locale === 'ar' ? 'عرض سجل الكاميرا' : 'View camera history'}</Button> : <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" type="button" onClick={() => setPlaybackSource('clip')}>{locale === 'ar' ? 'العودة إلى التسجيل' : 'Back to recording'}</Button>
-                <Button variant="ghost" type="button" onClick={onClose}>{locale === 'ar' ? 'دليل التسجيلات' : 'Recordings directory'}</Button>
-              </div>}
+              <div className="flex flex-wrap gap-2">
+                <Button variant={playbackSource === 'clip' ? 'ghost' : 'secondary'} type="button" onClick={() => setPlaybackSource(playbackSource === 'clip' ? 'historical' : 'clip')}>
+                  {playbackSource === 'clip' ? (locale === 'ar' ? 'عرض سجل الكاميرا' : 'View camera history') : (locale === 'ar' ? 'العودة إلى التسجيل' : 'Back to recording')}
+                </Button>
+                {playbackSource === 'historical' ? <Button variant="ghost" type="button" onClick={onClose}>{locale === 'ar' ? 'دليل التسجيلات' : 'Recordings directory'}</Button> : null}
+              </div>
               {playbackSource === 'historical' ? (!liveActive ? <HistoricalRecordingPlayer cameraResourceId={segment.cameraId}
                   from={coverageFrom ?? (segment as CatalogSegment).catalog?.capture?.from ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.start))}
                   to={coverageTo ?? (segment as CatalogSegment).catalog?.capture?.to ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.end))}

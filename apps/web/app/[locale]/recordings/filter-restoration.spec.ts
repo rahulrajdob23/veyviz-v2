@@ -437,7 +437,7 @@ describe('Recordings filter and detail navigation', () => {
     mockLiveMenu = true; mockAccess.permissions = ['recording.files.read', 'camera.streams.read'];
     mockLiveCameras = [{ id: 'camera-01', site: 'site-a', status: 'online', streamCapabilities: { sd: { browserPlayable: true, ready: true, preferredPlayback: 'whep' } } }];
     navigate('/ar/recordings?siteId=site-a&recordingId=recording-1'); await render();
-    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'مباشر (camera-01)')!.click());
+    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'مباشر')!.click());
     expect(container.querySelector('[data-testid="live-surface"]')).not.toBeNull();
     mockAccess = { ...mockAccess, permissions: ['recording.files.read'] }; await render();
     expect(container.querySelector('[data-testid="live-surface"]')).toBeNull(); expect(container.querySelector('video')).toBeNull();

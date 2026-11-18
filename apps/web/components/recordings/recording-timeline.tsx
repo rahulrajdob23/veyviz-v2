@@ -157,7 +157,7 @@ export function RecordingTimeline({ segment, loadedSegments, locale, onSelect, s
         <time dateTime={new Date(axisFrom).toISOString()}>{format.format(axisFrom)}</time>
         <time dateTime={new Date(axisTo).toISOString()}>{format.format(axisTo)}</time>
       </div>
-      {!coverage.files.length ? <p className="text-muted-foreground text-xs">{arabic ? 'لا توجد تسجيلات تظهر في هذا النطاق.' : 'No recordings are shown in this time range.'}</p> : null}
+      {!coverage.files.length ? <p className="text-muted-foreground text-xs">{arabic ? 'المخطط الزمني غير متاح لهذا التسجيل.' : 'Timeline unavailable for this recording.'}</p> : null}
       {onSeekUtc && lower !== undefined && upper !== undefined && upper > lower ? <div className={compact ? 'sr-only focus-within:not-sr-only' : 'space-y-2'}>
         <label className="block text-xs">{arabic ? 'وقت الانتقال المحدد' : 'Selected timeline UTC'}
           <input type="range" dir="ltr" className="mt-2 min-h-11 w-full" aria-label={arabic ? 'وقت الانتقال المحدد' : 'Selected timeline UTC'}

@@ -16,7 +16,7 @@ jest.mock('@/components/live/sd-playback-surface', () => {
   } };
 });
 
-const camera = (id: string): LiveCamera => ({ id, name: `Camera ${id}`, site: 'site-a', agentId: 'agent-a', status: 'online', fps: 15, alertCount: 0, streams: { sd: '', hd: '' }, rtspUrl: '' });
+const camera = (id: string): LiveCamera => ({ id, name: `Camera ${id}`, site: 'site-a', agentId: 'agent-a', status: 'online', fps: 15, alertCount: 0, streams: { sd: '', hd: '' } });
 const cameras = [camera('one'), camera('two')];
 
 beforeEach(() => { mockMounted.length = 0; mockReleased.length = 0; (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true; });

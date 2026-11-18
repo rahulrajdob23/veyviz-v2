@@ -164,7 +164,7 @@ export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlay
         if (at !== null && Number.isFinite(end) && Math.abs(at - end) <= 250) void seekUtc(Math.round(end), true);
         else { setStartedSource(null); setMessage(arabic ? 'انتهى التشغيل.' : 'Playback finished.'); }
       }} /> : <div className="min-w-0 bg-black p-5 text-sm text-slate-300 xl:col-start-2"><h2 id="recordings-player-heading" tabIndex={-1}>{playerTitle}</h2><p role="status">{arabic ? 'تم إيقاف التسجيل أثناء البث المباشر.' : 'Recording paused while Live is open.'}</p>{timeline}</div>}
-    <aside aria-label={arabic ? 'تسجيلات هذه الكاميرا' : 'Recordings on this camera'} className="min-w-0 border-y border-slate-800 bg-slate-900/60 md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1 xl:border-e xl:border-y-0">
+    <aside aria-label={arabic ? 'تسجيلات الكاميرا المحملة' : 'Loaded camera recordings'} className="min-w-0 border-y border-slate-800 bg-slate-900/60 md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1 xl:border-e xl:border-y-0">
       <div className="space-y-2 border-b border-slate-800 bg-slate-950/60 p-3">
       <div>
         <p className="text-[11px] font-bold uppercase tracking-wider text-blue-400">{arabic ? 'الكاميرا المحددة' : 'Selected Camera'}</p>

@@ -119,9 +119,9 @@ export function RecordingBrowser({ cameras, segments, onSelect, locale, showSear
       </> : copy.time}</td>
       <td role="cell" className={`col-span-2 lg:px-3 lg:py-2.5 ${occurrence ? '' : 'hidden lg:table-cell'}`}>{occurrence ? <button type="button"
         onClick={event => { event.stopPropagation(); onSelect(segment); }}
-        className={`inline-flex flex-wrap items-center gap-1 rounded border px-2 py-0.5 text-start text-[10px] font-medium hover:opacity-90 ${eventColor}`}>
+        className={`inline-flex min-w-0 max-w-full flex-wrap items-center gap-1 rounded border px-2 py-0.5 text-start text-[10px] font-medium hover:opacity-90 ${eventColor}`}>
         <time dateTime={new Date(occurrence.occurredAt).toISOString()} className="font-mono">{timeFormat.format(occurrence.occurredAt)}</time>
-        <span>{occurrence.typeLabel || occurrence.typeKey}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{occurrence.typeLabel || occurrence.typeKey}</span>
       </button> : <span className="text-slate-400">—</span>}</td>
       {!flat ? <td role="cell" className="text-slate-400 lg:px-3 lg:py-2.5" dir="ltr">{duration}</td> : null}
       <td role="cell" className="col-start-2 row-start-1 text-end lg:px-3 lg:py-2.5">

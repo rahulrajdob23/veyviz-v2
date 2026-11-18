@@ -187,10 +187,10 @@ function PreviewSession({ segment, canPlayback, canReadEvents, locale, text, sta
       {workspaceLayout ? <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-4 py-2.5 text-xs">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {kind === 'continuous' || kind === 'event_clip' ? <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase text-white ${kind === 'continuous' ? 'bg-blue-600' : 'bg-rose-600'}`}>{kind === 'continuous' ? (ar ? 'تسجيل مستمر' : 'Continuous Recording') : (ar ? 'مقطع حدث' : 'AI Event Clip')}</span> : null}
-          <h2 id="recordings-player-heading" tabIndex={-1} className="break-words text-xs font-bold text-white">{playerTitle ?? segment.label ?? (ar ? 'تسجيل' : 'Recording')}</h2>
+          <h2 id="recordings-player-heading" tabIndex={-1} className="min-w-0 text-xs font-bold text-white [overflow-wrap:anywhere]">{playerTitle ?? segment.label ?? (ar ? 'تسجيل' : 'Recording')}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {onOpenLive ? <Button type="button" size="sm" variant="outline" className="h-6 gap-1.5 border-rose-500/40 bg-rose-600/20 px-2.5 text-rose-300 hover:bg-rose-600 hover:text-white" onClick={onOpenLive}><Radio aria-hidden className="h-3.5 w-3.5" />{ar ? 'مباشر' : 'Live'} ({segment.cameraId})</Button> : null}
+          {onOpenLive ? <Button type="button" size="sm" variant="outline" aria-label={`${ar ? 'مباشر' : 'Live'} (${segment.cameraName || segment.cameraId})`} className="h-6 gap-1.5 border-rose-500/40 bg-rose-600/20 px-2.5 text-rose-300 hover:bg-rose-600 hover:text-white" onClick={onOpenLive}><Radio aria-hidden className="h-3.5 w-3.5" />{ar ? 'مباشر' : 'Live'}</Button> : null}
           {fullscreenControl}
         </div>
       </header> : null}
