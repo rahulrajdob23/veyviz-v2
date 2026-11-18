@@ -6,6 +6,8 @@ import type { AuthSession } from '../../../services/veyvizPorts';
 import { useTheme } from '../../design-system/theme';
 import { useOptionalServices } from '../../state/ServicesContext';
 
+export const alertThumbnailSize = { width: 64, height: 44 };
+
 export const alertThumbnailViewability = { minimumViewTime: 180, itemVisiblePercentThreshold: 55 };
 
 export function useVisibleAlertThumbnailRows() {
@@ -48,7 +50,7 @@ export function AlertThumbnail({ alertId, fallback = null }: { alertId: string; 
       source={{ uri: image.preview.uri }}
       resizeMode="cover"
       onError={() => setImage(undefined)}
-      style={{ width: 64, height: 44, borderRadius: theme.radius.sm }}
+      style={{ ...alertThumbnailSize, borderRadius: theme.radius.sm }}
     />
   );
 }

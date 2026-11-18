@@ -9,7 +9,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { StatusPill, type StatusTone } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
-import { AlertThumbnail } from './AlertThumbnail';
+import { AlertThumbnail, alertThumbnailSize } from './AlertThumbnail';
 import {
   formatAlertAge,
   formatAlertStatusLine,
@@ -100,10 +100,9 @@ export function AlertCard({
       style={{
         alignItems: 'center',
         backgroundColor: theme.color.surface2,
-        borderRadius: theme.radius.md,
-        height: 36,
+        ...alertThumbnailSize,
+        borderRadius: theme.radius.sm,
         justifyContent: 'center',
-        width: 36,
       }}
     >
       <MaterialIcons name={evidence.icon as never} size={18} color={theme.color.text3} />
@@ -116,9 +115,6 @@ export function AlertCard({
       accessibilityLabel={[
         t(incident ? 'incidentA11y' : 'alertA11y', { severity: severity.label }),
         withTestReplay(alert.titleKey ? alertText(alert.titleKey, t) : alert.title, replay),
-        // Spoken order matches the visual order: the matched name sits above
-        // the camera name on screen (line 151), so it is read out before it
-        // too. The match score is never in this string - only the name.
         alert.isWatchlistMatch && alert.watchlistPersonName
           ? t('matched', { name: alert.watchlistPersonName })
           : null,
@@ -133,34 +129,33 @@ export function AlertCard({
       style={({ pressed }) => ({
         flexDirection: 'row',
         gap: theme.spacing.sm,
-        padding: theme.spacing.sm,
+        paddingVertical: theme.spacing.xs,
         minHeight: theme.touch.minimum,
-        borderRadius: theme.radius.lg,
-        borderWidth: 1,
-        borderColor: theme.color.border,
-        backgroundColor: theme.color.surface,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
+        borderBottomWidth: 1,
+        borderBottomColor: theme.color.border,
+        backgroundColor: pressed ? theme.color.surface2 : theme.color.bg,
       })}
     >
       {thumbnailAlertId ? <AlertThumbnail alertId={thumbnailAlertId} fallback={evidenceIcon} /> : evidenceIcon}
 
       <View style={{ flex: 1, gap: theme.spacing.xxs }}>
-        {/* The design's pill row (markup 405-406): urgency on the left, age hard
-            right in tabular figures so a column of cards reads as a column of
-            ages. Both are announced in the row's own label above, so neither is
-            marked accessible again here. */}
-        <View
-          style={{
-            alignItems: 'center',
-            flexDirection: 'row',
-            gap: theme.spacing.xxs,
-            justifyContent: 'space-between',
-          }}
-        >
-          <StatusPill tone={severity.tone} icon={severity.icon} label={severity.label} />
+        {replay ? <Text accessibilityLabel="TEST REPLAY" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.caption }}>TEST REPLAY</Text> : null}
+        <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: theme.spacing.xs }}>
+          <Text
+            numberOfLines={2}
+            style={{
+              color: theme.color.text,
+              flex: 1,
+              fontFamily: theme.fontFamily.bold,
+              fontSize: theme.fontSize.body,
+              fontWeight: theme.fontWeight.bold,
+            }}
+          >
+            {alert.titleKey ? alertText(alert.titleKey, t) : alert.title}
+          </Text>
           <Text
             style={{
-              color: theme.color.text3,
+              color: theme.color.text2,
               fontFamily: theme.fontFamily.medium,
               fontSize: theme.fontSize.caption,
               fontVariant: ['tabular-nums'],
@@ -170,18 +165,6 @@ export function AlertCard({
             {age}
           </Text>
         </View>
-        {replay ? <Text accessibilityLabel="TEST REPLAY" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.caption }}>TEST REPLAY</Text> : null}
-        <Text
-          numberOfLines={1}
-          style={{
-            color: theme.color.text,
-            fontFamily: theme.fontFamily.bold,
-            fontSize: theme.fontSize.body,
-            fontWeight: theme.fontWeight.bold,
-          }}
-        >
-          {alert.titleKey ? alertText(alert.titleKey, t) : alert.title}
-        </Text>
         {alert.isWatchlistMatch && alert.watchlistPersonName ? (
           <Text
             style={{
@@ -207,19 +190,19 @@ export function AlertCard({
             {[cameraName, alert.location].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
-        {/* The workflow state and what there is to look at (markup 410). Without
-            it the queue cannot say whether anyone has touched this alert, and a
-            tap into an alert whose video has not landed is a wasted trip. */}
-        <Text
-          numberOfLines={1}
-          style={{
-            color: theme.color.text3,
-            fontFamily: theme.fontFamily.regular,
-            fontSize: theme.fontSize.caption,
-          }}
-        >
-          {statusLine}
-        </Text>
+        <View style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xs, rowGap: theme.spacing.xxs }}>
+          <StatusPill tone={severity.tone} icon={severity.icon} label={severity.label} />
+          <Text
+            numberOfLines={1}
+            style={{
+              color: theme.color.text2,
+              fontFamily: theme.fontFamily.regular,
+              fontSize: theme.fontSize.caption,
+            }}
+          >
+            {statusLine}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );

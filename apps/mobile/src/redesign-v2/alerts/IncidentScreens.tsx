@@ -76,7 +76,6 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
       : undefined;
     return projected ? <AlertCard alert={projected.alert} incident={projected} thumbnailAlertId={thumbnailAlertId} onPress={() => onOpen(item.incidentId)} /> : null;
   }, [locale, onOpen, services.names, t, visibleKeys]);
-  const separator = useCallback(() => <View style={{ height: theme.spacing.sm }} />, [theme.spacing.sm]);
   const incidents = state.status === 'ready' || state.status === 'partial' || state.status === 'stale' ? state.data : null;
 
   const header = (
@@ -108,7 +107,6 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
       keyExtractor={item => item.incidentId}
       initialNumToRender={4}
       maxToRenderPerBatch={4}
-      ItemSeparatorComponent={separator}
       ListHeaderComponent={header}
       ListFooterComponent={footer}
     />

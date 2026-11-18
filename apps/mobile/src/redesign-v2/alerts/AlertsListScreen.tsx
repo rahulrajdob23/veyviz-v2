@@ -190,7 +190,7 @@ export function AlertsListScreen({
         </View>
       ) : null}
       <FlatList
-        contentContainerStyle={{ gap: theme.spacing.xs, paddingTop: theme.spacing.sm, paddingBottom: theme.touch.minimum + theme.spacing.xl }}
+        contentContainerStyle={{ paddingTop: theme.spacing.sm, paddingBottom: theme.touch.minimum + theme.spacing.xl }}
         data={filtered}
         extraData={visibleKeys}
         viewabilityConfig={alertThumbnailViewability}
