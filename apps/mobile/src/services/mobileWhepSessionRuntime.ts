@@ -751,8 +751,9 @@ export class NativeMobileWhepSessionRuntime {
         }
         if (path === 'connector') connectorDone = true;
         else cloudDone = true;
-        if (cancelled) {
+        if (cancelled || (path === 'cloud' && this.displayedCandidate?.routeOnly === 'connector')) {
           await candidate.dispose();
+          this.candidates.delete(candidate);
           return;
         }
         if (result.ok && stream) {
