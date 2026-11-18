@@ -271,7 +271,8 @@ describe('Recordings filter and detail navigation', () => {
     expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('alert-1');
     expect(globalThis.fetch).toHaveBeenCalledWith('/web-api/recording-catalog/alerts/alert-1?includeFidelity=1&includeContinuousContext=1', expect.objectContaining({ cache: 'no-store' }));
     expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
-    expect(container.textContent).toContain('حدود التقاط المقطع غير معروفة');
+    expect(container.textContent).toContain('وقت الالتقاط غير معروف');
+    expect(container.textContent).not.toContain('حدود التقاط المقطع غير معروفة');
     expect(container.querySelector('video')).toBeNull();
     await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'تشغيل التسجيل')!.click());
     expect(container.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/alerts/alert-1/clip');
@@ -286,7 +287,7 @@ describe('Recordings filter and detail navigation', () => {
     navigate('/ar/recordings?siteId=all'); await render();
     await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label^="فتح المشغل:"]')!.click()); await render();
     expect(new URLSearchParams(mockSearch).get('sourceOwner')).toBe('alerts');
-    expect(container.textContent).toContain('حدود التقاط المقطع غير معروفة');
+    expect(container.textContent).toContain('وقت الالتقاط غير معروف');
     expect(container.querySelector('video')).toBeNull();
     await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'تشغيل التسجيل')!.click());
     expect(container.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/alerts/alert-all/clip');
