@@ -32,7 +32,9 @@ export function loadedRecordingCoverage(segments: RecordingSegment[], cameraId: 
   return { files, gaps, from: files[0]?.from, to: files.length ? through : undefined };
 }
 
-export function RecordingTimeline({ segment, loadedSegments, locale, onSelect, seekFrom, seekTo, positionUtc, canSeekUtc = false, canReadEvents = false, onSeekUtc, compact = false, verifiedEvents, onSelectEvent }: {
+type TimelineZoomPreference = { scope: string; value: number };
+
+export function RecordingTimeline({ segment, loadedSegments, locale, onSelect, seekFrom, seekTo, positionUtc, canSeekUtc = false, canReadEvents = false, onSeekUtc, compact = false, verifiedEvents, onSelectEvent, zoomPreference, onZoomChange }: {
   segment: RecordingSegment;
   loadedSegments: RecordingSegment[];
   locale: string;
@@ -46,6 +48,8 @@ export function RecordingTimeline({ segment, loadedSegments, locale, onSelect, s
   compact?: boolean;
   verifiedEvents?: { eventId: string; cameraId: string; occurredAt: number; typeLabel: string | null; typeKey: string; severity: string }[];
   onSelectEvent?: (id: string) => void;
+  zoomPreference?: TimelineZoomPreference;
+  onZoomChange?: (preference: TimelineZoomPreference) => void;
 }) {
   const arabic = locale.startsWith('ar');
   const coverage = useMemo(() => loadedRecordingCoverage([
@@ -57,11 +61,17 @@ export function RecordingTimeline({ segment, loadedSegments, locale, onSelect, s
   const lower = seekFrom ?? coverage.from;
   const upper = seekTo ?? coverage.to;
   const [selectedUtc, setSelectedUtc] = useState(lower);
-  const [zoom, setZoom] = useState(1);
+  const [localZoom, setLocalZoom] = useState(1);
+  const zoomScope = JSON.stringify([segment.cameraId, lower, upper]);
+  const zoom = onZoomChange ? (zoomPreference?.scope === zoomScope ? zoomPreference.value : 1) : localZoom;
+  const setZoom = (value: number) => {
+    if (onZoomChange) onZoomChange({ scope: zoomScope, value });
+    else setLocalZoom(value);
+  };
   const dragging = useRef<number | null>(null);
   useEffect(() => { dragging.current = null; }, [segment.id, segment.cameraId, lower, upper, canSeekUtc]);
   useEffect(() => setSelectedUtc(lower), [lower, upper, segment.cameraId]);
-  useEffect(() => setZoom(1), [segment.cameraId, lower, upper]);
+  useEffect(() => setLocalZoom(1), [segment.cameraId, lower, upper]);
   const axisFrom = lower ?? coverage.from, axisTo = upper ?? coverage.to;
   const tickFormat = useMemo(() => {
     const multipleDays = axisFrom !== undefined && axisTo !== undefined

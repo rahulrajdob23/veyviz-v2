@@ -107,7 +107,7 @@ describe('recording directory', () => {
     await render([{ ...recording, start: 'invalid', end: 'invalid' }], 'ar');
     expect(host.firstElementChild?.getAttribute('dir')).toBe('rtl');
     expect(host.textContent).toContain('الوقت غير متاح');
-    expect(host.textContent).toContain('المدة غير متاحة');
+    expect([...host.querySelectorAll('tbody td[dir="ltr"]')].at(-1)?.textContent).toBe('—');
     expect(host.innerHTML).not.toContain('Invalid Date');
   });
 

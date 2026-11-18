@@ -42,6 +42,7 @@ export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlay
   const [busy, setBusy] = useState(false);
   const [stopEpoch, setStopEpoch] = useState(0);
   const [siblingKind, setSiblingKind] = useState<'all' | 'continuous' | 'event_clip'>('all');
+  const [timelineZoom, setTimelineZoom] = useState<{ scope: string; value: number }>();
   const [inspectedEvent, setInspectedEvent] = useState<{ key: string; id: string }>();
   const [verifiedEvents, setVerifiedEvents] = useState<{ key: string; events: CatalogOccurrence[] }>();
   const { catalog: clip, continuousContext } = segment as CatalogSegment;
@@ -131,6 +132,7 @@ export function RecordingFilePlayback({ segment, loadedSegments, locale, canPlay
     .filter(file => siblingKind === 'all' || ((file as CatalogSegment).catalog?.kind ?? 'unknown') === siblingKind)
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const timeline = <RecordingTimeline segment={segment} loadedSegments={loadedSegments} locale={locale} canReadEvents={canReadEvents} onSelect={selectFile} compact
+    zoomPreference={timelineZoom} onZoomChange={setTimelineZoom}
     verifiedEvents={verifiedEvents?.key === eventsKey ? verifiedEvents.events : undefined}
     onSelectEvent={id => setInspectedEvent({ key: eventsKey, id })}
     seekFrom={filters.from} seekTo={filters.to} positionUtc={position} canSeekUtc={active && !busy} onSeekUtc={at => { void seekUtc(at); }} />;
