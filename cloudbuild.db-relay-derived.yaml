@@ -1,0 +1,68 @@
+{
+  "substitutions": {
+    "_REGISTRY": "asia-south1-docker.pkg.dev/veyviz-staging/veyviz",
+    "_TAG": "REQUIRED_IMMUTABLE_TAG",
+    "_SOURCE_REVISION": "REQUIRED_SOURCE_REVISION",
+    "_RELEASE_CONFIG_DIGEST": "REQUIRED_RELEASE_CONFIG_DIGEST",
+    "_RELEASE_SERVICE_ACCOUNT": "projects/veyviz-staging/serviceAccounts/veyviz-staging-release-build@veyviz-staging.iam.gserviceaccount.com"
+  },
+  "serviceAccount": "${_RELEASE_SERVICE_ACCOUNT}",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "requestedVerifyOption": "VERIFIED"
+  },
+  "queueTtl": "21600s",
+  "steps": [
+    {
+      "id": "verify-release-provenance",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "test \"${_SOURCE_REVISION}\" != \"REQUIRED_SOURCE_REVISION\"\ntest \"${_RELEASE_CONFIG_DIGEST}\" != \"REQUIRED_RELEASE_CONFIG_DIGEST\"\ntest \"${_TAG}\" != \"REQUIRED_IMMUTABLE_TAG\"\ncase \"${_RELEASE_SERVICE_ACCOUNT}\" in\n  projects/${PROJECT_ID}/serviceAccounts/*@${PROJECT_ID}.iam.gserviceaccount.com) ;;\n  *) exit 2 ;;\nesac\n"
+      ]
+    },
+    {
+      "id": "mongo-fetch",
+      "name": "docker.io/library/golang:1.27.2-bookworm@sha256:55395706e9703db746cc507abfc4eb2aea75918f8a8024e4848e2cb81004f5ad",
+      "entrypoint": "bash",
+      "args": [
+        "-euo",
+        "pipefail",
+        "-c",
+        "git init /tmp/gosu && git -C /tmp/gosu fetch --depth=1 https://github.com/tianon/gosu.git 29b939aa5bd4dc588af765b8248f6e39150d2565 && git -C /tmp/gosu checkout --detach FETCH_HEAD && test \"$$(git -C /tmp/gosu rev-parse HEAD)\" = \"29b939aa5bd4dc588af765b8248f6e39150d2565\" && cd /tmp/gosu && GOTOOLCHAIN=local CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -mod=readonly -o /workspace/gosu-amd64 . && go version -m /workspace/gosu-amd64 > /workspace/gosu-version.txt && grep -m1 -q 'go1\\.27\\.2' /workspace/gosu-version.txt"
+      ],
+      "waitFor": [
+        "verify-release-provenance"
+      ]
+    },
+    {
+      "id": "mongo-build",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "entrypoint": "bash",
+      "args": [
+        "-ceu",
+        "set -euo pipefail\n\nBASE_IMAGE=\"docker.io/library/mongo@sha256:bd7798db3c260b1f88bc4a577e1abd538aef7ae30af0b1c6f3f8e2c00285b446\"\nCANDIDATE_TAG=\"mongo-gosu-120-proof:local\"\n\nmkdir -p /workspace/db-relay-mongo-context\ncp /workspace/gosu-amd64 /workspace/db-relay-mongo-context/\ndocker build -f docker/mongodb/Dockerfile -t \"$$CANDIDATE_TAG\" /workspace/db-relay-mongo-context\n\nbase_mongod_ver=\"$$(docker run --rm --entrypoint mongod \"$$BASE_IMAGE\" --version)\"\ncand_mongod_ver=\"$$(docker run --rm --entrypoint mongod \"$$CANDIDATE_TAG\" --version)\"\ntest \"$$base_mongod_ver\" = \"$$cand_mongod_ver\"\ncase \"$$base_mongod_ver\" in \"db version v7.0.48\"*) ;; *) exit 2 ;; esac\n\nbase_gosu_id=\"$$(docker run --rm --entrypoint gosu \"$$BASE_IMAGE\" mongodb id)\"\ncand_gosu_id=\"$$(docker run --rm --entrypoint gosu \"$$CANDIDATE_TAG\" mongodb id)\"\ntest \"$$base_gosu_id\" = \"$$cand_gosu_id\"\n\ncand_uid=\"$$(docker run --rm --entrypoint gosu \"$$CANDIDATE_TAG\" mongodb id -u)\"\ntest \"$$cand_uid\" != \"0\"\n\necho \"Verified mongod --version and gosu mongodb id (uid=$$cand_uid)\"\n\ndocker tag \"$$CANDIDATE_TAG\" \"${_REGISTRY}/mongodb:${_TAG}\""
+      ],
+      "waitFor": [
+        "mongo-fetch"
+      ]
+    },
+    {
+      "id": "coturn-build",
+      "name": "gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee",
+      "entrypoint": "bash",
+      "args": [
+        "-c",
+        "set -euo pipefail\nBASE_IMAGE=\"docker.io/coturn/coturn@sha256:99fe8365aa12dcb4f90346c29f07a05d35b781f8c117f31165700064e70337d9\"\nTAG=\"recordings-r3-coturn-patch-proof\"\n\ndocker pull \"$$BASE_IMAGE\"\n\nBASE_USER=\"$$(docker inspect -f '{{.Config.User}}' \"$$BASE_IMAGE\")\"\nBASE_CMD=\"$$(docker inspect -f '{{json .Config.Cmd}}' \"$$BASE_IMAGE\")\"\nBASE_ENTRYPOINT=\"$$(docker inspect -f '{{json .Config.Entrypoint}}' \"$$BASE_IMAGE\")\"\nBASE_HASH=\"$$(docker run --rm --entrypoint sh \"$$BASE_IMAGE\" -c 'sha256sum \"$$(command -v turnserver)\"')\"\n\ndocker build --no-cache -f docker/coturn/Dockerfile -t \"$$TAG\" .\n\nNEW_USER=\"$$(docker inspect -f '{{.Config.User}}' \"$$TAG\")\"\nNEW_CMD=\"$$(docker inspect -f '{{json .Config.Cmd}}' \"$$TAG\")\"\nNEW_ENTRYPOINT=\"$$(docker inspect -f '{{json .Config.Entrypoint}}' \"$$TAG\")\"\nNEW_HASH=\"$$(docker run --rm --entrypoint sh \"$$TAG\" -c 'sha256sum \"$$(command -v turnserver)\"')\"\n\n[ \"$$NEW_USER\" = \"$$BASE_USER\" ]\n[ \"$$NEW_CMD\" = \"$$BASE_CMD\" ]\n[ \"$$NEW_ENTRYPOINT\" = \"$$BASE_ENTRYPOINT\" ]\n[ \"$$NEW_HASH\" = \"$$BASE_HASH\" ]\n\ndocker tag \"$$TAG\" \"${_REGISTRY}/coturn:${_TAG}\""
+      ],
+      "waitFor": [
+        "mongo-build"
+      ]
+    }
+  ],
+  "images": [
+    "${_REGISTRY}/mongodb:${_TAG}",
+    "${_REGISTRY}/coturn:${_TAG}"
+  ]
+}

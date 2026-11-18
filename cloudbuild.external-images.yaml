@@ -17,14 +17,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de',
+        'docker.io/bluenviron/mediamtx@sha256:a620222875948ed1a9c7706d8089a82a09bb33726e3b2cfbfddbc8959aee95dd',
       ]
   - id: tag-mediamtx
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de',
+        'docker.io/bluenviron/mediamtx@sha256:a620222875948ed1a9c7706d8089a82a09bb33726e3b2cfbfddbc8959aee95dd',
         '${_REGISTRY}/mediamtx:${_MIRROR_TAG}',
       ]
   - id: pull-coturn
@@ -33,14 +33,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d',
+        'docker.io/coturn/coturn@sha256:a1ae85d41b201fcb7c93119e0b7c73a638e4a4464fe0f352f02d011d78f76cf7',
       ]
   - id: tag-coturn
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d',
+        'docker.io/coturn/coturn@sha256:a1ae85d41b201fcb7c93119e0b7c73a638e4a4464fe0f352f02d011d78f76cf7',
         '${_REGISTRY}/coturn:${_MIRROR_TAG}',
       ]
   - id: pull-haproxy
@@ -49,14 +49,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4',
+        'docker.io/library/haproxy@sha256:f6d2ee87b47192d9cc8c22e88fef405122ff339859644883edc2a7d1827f87b3',
       ]
   - id: tag-haproxy
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4',
+        'docker.io/library/haproxy@sha256:f6d2ee87b47192d9cc8c22e88fef405122ff339859644883edc2a7d1827f87b3',
         '${_REGISTRY}/haproxy:${_MIRROR_TAG}',
       ]
   - id: pull-cloud-sdk
@@ -65,14 +65,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138',
+        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:bcf0e21d6d66c692c78bff2ca92a459eefbf822c5a98a4de4e3287540005fe04',
       ]
   - id: tag-cloud-sdk
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138',
+        'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:bcf0e21d6d66c692c78bff2ca92a459eefbf822c5a98a4de4e3287540005fe04',
         '${_REGISTRY}/cloud-sdk:${_MIRROR_TAG}',
       ]
   - id: pull-kubectl
@@ -81,14 +81,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6',
+        'registry.k8s.io/kubectl@sha256:af38f59962db14549b259a7c99ba9d8c8cfc04580b1c27a61bc0ed5e7ef3145e',
       ]
   - id: tag-kubectl
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6',
+        'registry.k8s.io/kubectl@sha256:af38f59962db14549b259a7c99ba9d8c8cfc04580b1c27a61bc0ed5e7ef3145e',
         '${_REGISTRY}/kubectl:${_MIRROR_TAG}',
       ]
   - id: pull-clamav
@@ -97,14 +97,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422',
+        'docker.io/clamav/clamav@sha256:de500498505d22cc6f2b31916e2ba43c180f83812e7a50bc525a9d15fbb60b97',
       ]
   - id: tag-clamav
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422',
+        'docker.io/clamav/clamav@sha256:de500498505d22cc6f2b31916e2ba43c180f83812e7a50bc525a9d15fbb60b97',
         '${_REGISTRY}/clamav:${_MIRROR_TAG}',
       ]
   - id: pull-cloud-sql-proxy
@@ -113,14 +113,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd',
+        'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:d3e789e2d9fab9a3fdcb7c177dec9d42f76ccab97dd488e252290f3f3010a116',
       ]
   - id: tag-cloud-sql-proxy
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd',
+        'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:d3e789e2d9fab9a3fdcb7c177dec9d42f76ccab97dd488e252290f3f3010a116',
         '${_REGISTRY}/cloud-sql-proxy:${_MIRROR_TAG}',
       ]
   - id: pull-mongodb
@@ -145,14 +145,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0',
+        'docker.io/library/redis@sha256:e2728231060693472a8efb488dd139a8142a01bd0612ae70429bf5b5be924be1',
       ]
   - id: tag-redis-publisher-gateway
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0',
+        'docker.io/library/redis@sha256:e2728231060693472a8efb488dd139a8142a01bd0612ae70429bf5b5be924be1',
         '${_REGISTRY}/redis-publisher-gateway:${_MIRROR_TAG}',
       ]
   - id: pull-tailscale-operator
@@ -161,14 +161,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/tailscale/k8s-operator:v1.102.4@sha256:3c8958c42fb3c46068e8553e11b944f2133b4671d4f36c86adc11f206746bf34',
+        'docker.io/tailscale/k8s-operator:v1.104.7@sha256:fde2ed94fd15dbe70b0e6df47ddd7da4e62286c0aca3bc83f5eb47bf4eacb118',
       ]
   - id: tag-tailscale-operator
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/tailscale/k8s-operator:v1.102.4@sha256:3c8958c42fb3c46068e8553e11b944f2133b4671d4f36c86adc11f206746bf34',
+        'docker.io/tailscale/k8s-operator:v1.104.7@sha256:fde2ed94fd15dbe70b0e6df47ddd7da4e62286c0aca3bc83f5eb47bf4eacb118',
         '${_REGISTRY}/tailscale-operator:${_MIRROR_TAG}',
       ]
   - id: pull-tailscale-proxy
@@ -177,14 +177,14 @@ steps:
       [
         'pull',
         '--platform=linux/amd64',
-        'docker.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3',
+        'docker.io/tailscale/tailscale:v1.104.7@sha256:91b7c58cbce2f1273f1d76046892fcd45b8cdd5efe70a45c8ede53d041e89688',
       ]
   - id: tag-tailscale-proxy
     name: gcr.io/cloud-builders/docker@sha256:6c9b879570fe1c63a78af0b575ca5ac52f6c2c7e25f76f91ae1f2d6cb2a872ee
     args:
       [
         'tag',
-        'docker.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3',
+        'docker.io/tailscale/tailscale:v1.104.7@sha256:91b7c58cbce2f1273f1d76046892fcd45b8cdd5efe70a45c8ede53d041e89688',
         '${_REGISTRY}/tailscale-proxy:${_MIRROR_TAG}',
       ]
 images:

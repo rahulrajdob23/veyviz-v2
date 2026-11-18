@@ -8,7 +8,7 @@ WORKDIR /app
 USER root
 
 RUN apk upgrade --no-cache \
-    && apk add --no-cache ffmpeg-8.1
+    && apk add --no-cache ffmpeg-8.1 && apk add --no-cache --upgrade ca-certificates-bundle python-3.14 python-3.14-base python-3.14-base-dev python-3.14-dev libbrotlicommon1 libbrotlidec1
 
 COPY main.py ./main.py
 

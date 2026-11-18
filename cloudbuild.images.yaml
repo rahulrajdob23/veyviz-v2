@@ -14,7 +14,7 @@ substitutions:
   # is the proof - grep $firstPartySubstitutions in
   # tools/deploy/invoke-veyviz-product-greenfield-deploy.ps1: it never sets
   # _KEYCLOAK_BASE_IMAGE, so there is no override to pass.
-  _KEYCLOAK_BASE_IMAGE: quay.io/keycloak/keycloak@sha256:3d911baa186f352563854039b95f21a7e2c01c76b527fdc64f24a0885b927bdf
+  _KEYCLOAK_BASE_IMAGE: quay.io/keycloak/keycloak@sha256:4da21f9a53bcbac1026a0d654b740a81e98e5de4c45457076acc74b4d94b1551
   # Layer cache for the image builds below. mode=max keeps intermediate build
   # stages, not just the final layer - 22 of these 25 Dockerfiles are multi-stage
   # and do their expensive work (dependency install, compile) in a stage that an

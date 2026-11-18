@@ -26,31 +26,31 @@ export const EXTERNAL_IMAGES = [
 export const EXPECTED_EXTERNAL_SOURCES = new Map([
   [
     'clamav',
-    'docker.io/clamav/clamav@sha256:1fdfd24c6f0a0fb60788481487459a6d4eda8a9b448641594e04db8410d34422',
+    'docker.io/clamav/clamav@sha256:de500498505d22cc6f2b31916e2ba43c180f83812e7a50bc525a9d15fbb60b97',
   ],
   [
     'cloud-sdk',
-    'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:ba47c55f528e44cda6c6d8c3a6e37e7e81d0724fd6c628009951c3313c515138',
+    'gcr.io/google.com/cloudsdktool/google-cloud-cli@sha256:bcf0e21d6d66c692c78bff2ca92a459eefbf822c5a98a4de4e3287540005fe04',
   ],
   [
     'cloud-sql-proxy',
-    'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:48db501efb291f48f26f1d2cdb341e847a6264da9c29fa4187eb2e50e4ef43bd',
+    'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:d3e789e2d9fab9a3fdcb7c177dec9d42f76ccab97dd488e252290f3f3010a116',
   ],
   [
     'coturn',
-    'docker.io/coturn/coturn@sha256:1db5d53b12e65098879946913813c075f0cf0f8f3ae9daebcbcd70ce518aaf7d',
+    'docker.io/coturn/coturn@sha256:a1ae85d41b201fcb7c93119e0b7c73a638e4a4464fe0f352f02d011d78f76cf7',
   ],
   [
     'haproxy',
-    'docker.io/library/haproxy@sha256:560d1d5cc8edfff2536ac4c8d4ae6807371c07213b3cc7372bcba3cf61b506a4',
+    'docker.io/library/haproxy@sha256:f6d2ee87b47192d9cc8c22e88fef405122ff339859644883edc2a7d1827f87b3',
   ],
   [
     'kubectl',
-    'registry.k8s.io/kubectl@sha256:3aa73a9c4cf5a830a02ee108238011b7f8d9084b9b88432b7851e489420bacc6',
+    'registry.k8s.io/kubectl@sha256:af38f59962db14549b259a7c99ba9d8c8cfc04580b1c27a61bc0ed5e7ef3145e',
   ],
   [
     'mediamtx',
-    'docker.io/bluenviron/mediamtx@sha256:54657b8fa8f4db2494ec09fa436a52c3f33e72faa66486a98466f37b208be2de',
+    'docker.io/bluenviron/mediamtx@sha256:a620222875948ed1a9c7706d8089a82a09bb33726e3b2cfbfddbc8959aee95dd',
   ],
   [
     'mongodb',
@@ -58,7 +58,7 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   ],
   [
     'redis-publisher-gateway',
-    'docker.io/library/redis@sha256:bd999b5cfee25fb24b8320a31fddbd69f462df44c8138c66e369582937beebc0',
+    'docker.io/library/redis@sha256:e2728231060693472a8efb488dd139a8142a01bd0612ae70429bf5b5be924be1',
   ],
   // The two tailscale refs carry `:v<version>` as well as the digest because the
   // operator image and the vendored Helm chart under deploy/helm/tailscale-operator
@@ -76,22 +76,25 @@ export const EXPECTED_EXTERNAL_SOURCES = new Map([
   // other, and the gate stays green.
   [
     'tailscale-operator',
-    'docker.io/tailscale/k8s-operator:v1.102.4@sha256:3c8958c42fb3c46068e8553e11b944f2133b4671d4f36c86adc11f206746bf34',
+    'docker.io/tailscale/k8s-operator:v1.104.7@sha256:fde2ed94fd15dbe70b0e6df47ddd7da4e62286c0aca3bc83f5eb47bf4eacb118',
   ],
   [
     'tailscale-proxy',
-    'docker.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3',
+    'docker.io/tailscale/tailscale:v1.104.7@sha256:91b7c58cbce2f1273f1d76046892fcd45b8cdd5efe70a45c8ede53d041e89688',
   ],
 ]);
 const SHA256_DIGEST = /^sha256:[a-f0-9]{64}$/;
 export const DERIVED_SUPPORT_BASES = new Map([
-  ['tailscale-operator', 'docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87'],
-  ['tailscale-proxy', 'docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2'],
+  ['tailscale-operator', 'docker.io/tailscale/k8s-operator@sha256:fde2ed94fd15dbe70b0e6df47ddd7da4e62286c0aca3bc83f5eb47bf4eacb118'],
+  ['tailscale-proxy', 'docker.io/tailscale/tailscale@sha256:91b7c58cbce2f1273f1d76046892fcd45b8cdd5efe70a45c8ede53d041e89688'],
 ]);
+
+export const MONGODB_GOSU_BASE = 'docker.io/library/mongo@sha256:bd7798db3c260b1f88bc4a577e1abd538aef7ae30af0b1c6f3f8e2c00285b446';
 
 export function derivedSupportIssues(key, entry) {
   const issues = [];
-  if (!DERIVED_SUPPORT_BASES.has(key) || entry?.baseImageRef !== DERIVED_SUPPORT_BASES.get(key)) issues.push(`unapproved derived support base for ${key}`);
+  const expectedBase = key === 'mongodb' ? MONGODB_GOSU_BASE : DERIVED_SUPPORT_BASES.get(key);
+  if (!expectedBase || entry?.baseImageRef !== expectedBase) issues.push(`unapproved derived support base for ${key}`);
   if (entry?.classification !== 'derived-support' || entry?.mirroredSource !== 'NONE' || entry?.source !== 'NONE') issues.push(`invalid derived support classification for ${key}`);
   if (!/^[a-f0-9]{40}$/.test(entry?.sourceRevision ?? '') || !SHA256_DIGEST.test(entry?.releaseConfigDigest ?? '') || !/^[a-f0-9-]{36}$/.test(entry?.originBuildId ?? '')) issues.push(`missing derived support source/config/origin for ${key}`);
   return issues;

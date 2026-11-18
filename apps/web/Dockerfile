@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1.7
-FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS base
+FROM node@sha256:2cfe8c19bd3df0192ad5dfd2e13e86567743ffa1eb614e750a706891f19606af AS base
+RUN apk add --upgrade --no-cache zlib=1.4-r0
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
 ENV NODE_OPTIONS=--max-old-space-size=768
-RUN apk add --no-cache 'zlib=1.4-r0' && corepack enable pnpm
+RUN corepack enable pnpm
 
 FROM base AS deps
 # No native toolchain here. The cairo/pango/librsvg set existed for `canvas`, which this app has
@@ -145,8 +146,8 @@ RUN NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/contracts build
   && NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/shared build \
   && NODE_OPTIONS=--max-old-space-size=2048 pnpm --filter @veyviz/web build
 
-FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS runtime-prep
-RUN apk add --no-cache 'zlib=1.4-r0'
+FROM node@sha256:2cfe8c19bd3df0192ad5dfd2e13e86567743ffa1eb614e750a706891f19606af AS runtime-prep
+RUN apk add --upgrade --no-cache zlib=1.4-r0
 WORKDIR /out
 COPY docker/prune-node-runtime.sh /usr/local/bin/prune-node-runtime
 RUN chmod +x /usr/local/bin/prune-node-runtime
@@ -162,11 +163,11 @@ RUN find /out -name '*.js.map' -delete
 # `.next/server` tree copied above.
 RUN find /out -name '*.nft.json' -delete
 
-FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS runner
+FROM node@sha256:2cfe8c19bd3df0192ad5dfd2e13e86567743ffa1eb614e750a706891f19606af AS runner
+RUN apk add --upgrade --no-cache zlib=1.4-r0
 RUN apk add --no-cache \
       'libcrypto3=3.5.9-r0' \
-      'libssl3=3.5.9-r0' \
-      'zlib=1.4-r0'
+      'libssl3=3.5.9-r0'
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

@@ -6,5 +6,5 @@ FROM ${VERNEMQ_BASE_IMAGE}
 # signed, and admitted to the release. Keep the runtime identity aligned with the
 # chart's runAsUser/runAsGroup contract after the build-only privileged step.
 USER root
-RUN apk upgrade --no-cache libcrypto3 libssl3 erlang
+RUN apk upgrade --no-cache libcrypto3 libssl3 erlang zlib curl libcurl
 USER 10000:10000

@@ -4,12 +4,13 @@ WORKDIR /clock
 COPY services/analytics/src/native/capture-clock-sample.c ./
 RUN cc -std=c11 -O2 -Wall -Wextra -Werror -static capture-clock-sample.c -o capture-clock-sample
 
-FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS builder
+FROM node@sha256:2cfe8c19bd3df0192ad5dfd2e13e86567743ffa1eb614e750a706891f19606af AS builder
+RUN apk add --upgrade --no-cache zlib=1.4-r0
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
 ENV NODE_OPTIONS=--max-old-space-size=768
-RUN apk add --no-cache 'zlib=1.4-r0' && corepack enable pnpm
+RUN corepack enable pnpm
 WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
@@ -33,11 +34,11 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
   pnpm --filter @veyviz/operations-ledger deploy --prod /out \
   && sh /prune-node-runtime.sh /out
 
-FROM node@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS runner
+FROM node@sha256:2cfe8c19bd3df0192ad5dfd2e13e86567743ffa1eb614e750a706891f19606af AS runner
+RUN apk add --upgrade --no-cache zlib=1.4-r0
 RUN apk add --no-cache \
       'libcrypto3=3.5.9-r0' \
-      'libssl3=3.5.9-r0' \
-      'zlib=1.4-r0'
+      'libssl3=3.5.9-r0'
 WORKDIR /app
 ARG LEDGER_FACT_RESERVATIONS_ENABLED=false
 RUN case "$LEDGER_FACT_RESERVATIONS_ENABLED" in true|false) ;; *) echo "LEDGER_FACT_RESERVATIONS_ENABLED must be true or false" >&2; exit 1 ;; esac

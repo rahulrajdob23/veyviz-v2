@@ -36,9 +36,9 @@ steps:
     args:
       - -ceu
       - |
-        docker image inspect --format '{{json .Config}}' 'docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87' > /workspace/operator-base.json
+        docker image inspect --format '{{json .Config}}' 'docker.io/tailscale/k8s-operator@sha256:fde2ed94fd15dbe70b0e6df47ddd7da4e62286c0aca3bc83f5eb47bf4eacb118' > /workspace/operator-base.json
         docker image inspect --format '{{json .Config}}' '${_REGISTRY}/tailscale-operator:${_TAG}' > /workspace/operator-derived.json
-        docker image inspect --format '{{json .Config}}' 'docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2' > /workspace/proxy-base.json
+        docker image inspect --format '{{json .Config}}' 'docker.io/tailscale/tailscale@sha256:91b7c58cbce2f1273f1d76046892fcd45b8cdd5efe70a45c8ede53d041e89688' > /workspace/proxy-base.json
         docker image inspect --format '{{json .Config}}' '${_REGISTRY}/tailscale-proxy:${_TAG}' > /workspace/proxy-derived.json
   - id: verify-runtime-config
     name: docker.io/library/node@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32

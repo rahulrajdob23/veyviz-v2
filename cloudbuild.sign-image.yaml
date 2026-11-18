@@ -67,6 +67,9 @@ steps:
             case "${_IMAGE_REF}|${_BASE_IMAGE_REF}" in
               */tailscale-operator@sha256:*\|docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87) ;;
               */tailscale-proxy@sha256:*\|docker.io/tailscale/tailscale:v1.102.4@sha256:9482efa70e5e37180a74ad17e01fb0a43ec4b629cdde1a28a9fb79597bca63e2) ;;
+              */tailscale-operator@sha256:*\|docker.io/tailscale/k8s-operator@sha256:fde2ed94fd15dbe70b0e6df47ddd7da4e62286c0aca3bc83f5eb47bf4eacb118) ;;
+              */tailscale-proxy@sha256:*\|docker.io/tailscale/tailscale@sha256:91b7c58cbce2f1273f1d76046892fcd45b8cdd5efe70a45c8ede53d041e89688) ;;
+              */mongodb@sha256:*\|docker.io/library/mongo@sha256:bd7798db3c260b1f88bc4a577e1abd538aef7ae30af0b1c6f3f8e2c00285b446) ;;
               *) echo "unapproved derived support base" >&2; exit 2 ;;
             esac
             test "${_ORIGIN_RELEASE_CONFIG_DIGEST}" != NONE

@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1.7
-FROM node@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS printer-native-builder
+FROM node@sha256:7702d8aa4d5910871692af4480eb3ba86f23047a6417a44d857d06c95d060d3f AS printer-native-builder
 COPY services/reports/printer/launcher.c /printer-launcher.c
 COPY services/reports/printer/chromium-gate.c /chromium-gate.c
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
   && cc -std=c11 -O2 -Wall -Wextra -Werror -o /printer-launcher /printer-launcher.c \
   && cc -std=c11 -O2 -Wall -Wextra -Werror -o /chromium-gate /chromium-gate.c
-FROM node@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS builder
+FROM node@sha256:7702d8aa4d5910871692af4480eb3ba86f23047a6417a44d857d06c95d060d3f AS builder
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV HUSKY=0
@@ -37,7 +37,7 @@ RUN pnpm --filter @veyviz/contracts build \
   && pnpm --filter @veyviz/shared build \
   && pnpm --filter @veyviz/reports build
 RUN pnpm --filter @veyviz/reports deploy --prod /out
-FROM node@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS runner
+FROM node@sha256:7702d8aa4d5910871692af4480eb3ba86f23047a6417a44d857d06c95d060d3f AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1

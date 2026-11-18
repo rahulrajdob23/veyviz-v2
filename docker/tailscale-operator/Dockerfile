@@ -1,13 +1,11 @@
-FROM docker.io/tailscale/k8s-operator:v1.102.4@sha256:66e938061c396ec161bd378d6bd105a5df303265eeb666f38a8d63818122be87
-
-# Inherit the vendor runtime config and binaries; change only the two TLS packages.
+# Derived tailscale-operator image (synced from tailscale-full-recipe-proof.request.json)
+FROM docker.io/tailscale/k8s-operator@sha256:fde2ed94fd15dbe70b0e6df47ddd7da4e62286c0aca3bc83f5eb47bf4eacb118
 RUN set -eu; \
-    apk info -v | grep -Ev '^lib(crypto|ssl)3-' | sort > /tmp/packages.before; \
+    apk info -v | grep -Ev '^zlib-' | sort > /tmp/packages.before; \
     sha256sum /usr/local/bin/* > /tmp/binaries.before; \
-    apk add --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0; \
-    apk info -v | grep -Ev '^lib(crypto|ssl)3-' | sort > /tmp/packages.after; \
+    apk add --no-cache zlib=1.4-r0; \
+    apk info -v | grep -Ev '^zlib-' | sort > /tmp/packages.after; \
     cmp /tmp/packages.before /tmp/packages.after; \
     sha256sum -c /tmp/binaries.before; \
-    apk info -v | grep -Fx 'libcrypto3-3.5.9-r0'; \
-    apk info -v | grep -Fx 'libssl3-3.5.9-r0'; \
+    apk info -v | grep -Fx 'zlib-1.4-r0'; \
     rm /tmp/packages.before /tmp/packages.after /tmp/binaries.before
