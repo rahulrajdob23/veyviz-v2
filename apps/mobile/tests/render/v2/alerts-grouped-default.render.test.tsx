@@ -177,16 +177,17 @@ describe('Alerts follows the grouped web default', () => {
 
   it('keeps Home Open Today bounds, detection basis and active status on every older page', async () => {
     const services = buildServices();
+    services.names.camera.set('camera-2', 'Second camera');
     services.api.listIncidents.mockImplementation((_session, query) => query.page === 1
       ? result([incident], { total: 2, hasMore: true })
-      : result([{ ...incident, id: 'group-2', incidentId: 'group-2', summary: 'Second incident' }], { total: 2, hasMore: false }));
+      : result([{ ...incident, id: 'group-2', incidentId: 'group-2', cameraId: 'camera-2' }], { total: 2, hasMore: false }));
     const window = { view: 'incidents' as const, from: 1791849000000, to: 1791935400000, timeBasis: 'detection_event_time' as const, status: 'active' as const, siteId: 'site-1' };
     const { view } = wrap(services, window);
     await view.findByText('Restricted zone presence');
     expect(view.getByText('Restricted zone presence')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Show older incidents' }));
-    await waitFor(() => expect(view.getAllByText('Restricted zone presence')).toHaveLength(2));
-    expect(view.getAllByText('Restricted zone presence')).toHaveLength(2);
+    await view.findByRole('button', { name: /Second camera/ });
+    expect(view.getByRole('button', { name: /Gate camera/ })).toBeTruthy();
     expect(services.api.listIncidents).toHaveBeenCalledWith(services.session, expect.objectContaining({ from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', siteId: 'site-1', page: 2 }));
     for (const [, query] of services.api.listIncidents.mock.calls) {
       expect(query).toEqual(expect.objectContaining({ from: window.from, to: window.to, timeBasis: window.timeBasis, status: 'active', siteId: 'site-1' }));

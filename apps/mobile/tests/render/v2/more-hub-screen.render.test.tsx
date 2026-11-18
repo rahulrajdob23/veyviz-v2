@@ -89,7 +89,7 @@ describe('MoreHubScreen sign-out', () => {
     fireEvent.press(view.getByLabelText('تسجيل الخروج'));
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith(
       'تسجيل الخروج؟',
-      'يؤدي تسجيل الخروج إلى إزالة هذا الحساب من الهاتف وتعطيل الفتح بالبصمة. ستحتاج إلى كلمة المرور للدخول وإعداد البصمة مجددًا في المرة القادمة.',
+      'يؤدي تسجيل الخروج إلى إزالة هذا الحساب من الهاتف وتعطيل فتح التطبيق. ستحتاج إلى كلمة المرور للدخول وإعداد فتح التطبيق مجددًا.',
       expect.anything(),
     ));
     expect(services.onSignOut).not.toHaveBeenCalled();

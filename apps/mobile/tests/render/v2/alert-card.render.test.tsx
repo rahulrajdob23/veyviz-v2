@@ -158,6 +158,6 @@ it('configured replay alert keeps an independent visible marker beside a truncat
   const title = view.getByText(`TEST REPLAY — ${typeLabel}`);
   expect(marker).not.toBe(title);
   expect(marker.props.numberOfLines).toBeUndefined();
-  expect(title.props.numberOfLines).toBe(2);
+  expect(title.props.numberOfLines).toBe(1);
   expect(view.getByRole('button').props.accessibilityLabel).toContain(`TEST REPLAY — ${typeLabel}`);
 });

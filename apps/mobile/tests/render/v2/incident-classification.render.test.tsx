@@ -279,7 +279,7 @@ it.each([true, false])('localizes the actual active grouped footer with represen
   await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
   expect(view.getByText(arabic)).toBeTruthy();
   expect(view.queryByText(/Active ·/)).toBeNull();
-  expect(view.getByText(`النص الأصلي: ${row.summary}`, { normalizer: text => text })).toBeTruthy();
+  expect(view.queryByText(`النص الأصلي: ${row.summary}`, { normalizer: text => text })).toBeNull();
   const card = view.getByRole('button', { name: /نشط/ });
   fireEvent.press(card);
   expect(onPress.mock.calls[0][0].id).toBe(row.incidentId);

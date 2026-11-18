@@ -212,7 +212,7 @@ export function AlertCard({
             fontSize: theme.fontSize.caption,
           }}
         >
-          {incident ? [incident.timeRange, alert.status && humanizeKey(alert.status, t)].filter(Boolean).join(' · ') : statusLine}
+          {statusLine}
         </Text>
       </View>
     </Pressable>
