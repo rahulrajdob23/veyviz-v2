@@ -679,6 +679,7 @@ export default function RecordingsPage() {
   const [linkedRecordingError, setLinkedRecordingError] = useState<string | null>(null);
   const [linkedRecordingLoading, setLinkedRecordingLoading] = useState(false);
   const [linkedRecordingAttempt, setLinkedRecordingAttempt] = useState(0);
+  const previousLinkedId = useRef<string>();
   const linkedInventoryRef = useRef(inventoryCameras);
   linkedInventoryRef.current = inventoryCameras;
   useEffect(() => {
@@ -687,7 +688,13 @@ export default function RecordingsPage() {
     if (!isContinuation) { continuedFile.current = null; setActiveSelection(null); }
     setLinkedRecordingError(null);
     setLinkedRecordingLoading(false);
-    if (!linkedRecordingId || !authScope) { pendingPlay.current = null; return; }
+    const wasLinked = previousLinkedId.current;
+    previousLinkedId.current = linkedRecordingId;
+    if (!linkedRecordingId || !authScope) {
+      pendingPlay.current = null;
+      if (wasLinked && !pendingCamera.current && !waitingForPlayerSource.current) setPlayerRequested(false);
+      return;
+    }
     if (pendingPlay.current && (pendingPlay.current.scope !== authScope || pendingPlay.current.site !== siteId || pendingPlay.current.owner !== linkedOwner || pendingPlay.current.id !== linkedRecordingId)) pendingPlay.current = null;
     const controller = new AbortController();
     setLinkedRecordingLoading(true);
