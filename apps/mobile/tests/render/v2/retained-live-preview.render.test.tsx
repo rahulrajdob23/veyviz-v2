@@ -58,8 +58,10 @@ it('keeps a last-frame overlay until the matching native surface actually presen
   fireEvent(view.getByTestId('native-retained-preview'), 'frameState', {
     nativeEvent: { state: 'last-frame', capturedAt: 1_790_000_000_000, streamURL: undefined },
   });
-  expect(view.getByTestId('retained-preview-time')).toBeTruthy();
-  expect(view.getByText('Reconnecting')).toBeTruthy();
+  expect(view.queryByText(/Last frame/)).toBeNull();
+  expect(view.queryByText('Connecting')).toBeNull();
+  expect(view.queryByText('Reconnecting')).toBeNull();
+  expect(view.getByLabelText('Connecting')).toBeTruthy();
   fireEvent(view.getByTestId('native-retained-preview'), 'frameState', {
     nativeEvent: { state: 'live', capturedAt: 1_790_000_000_001, streamURL: 'old-stream' },
   });
@@ -70,6 +72,28 @@ it('keeps a last-frame overlay until the matching native surface actually presen
   });
   expect(view.queryByTestId('retained-preview-status')).toBeNull();
   expect(onPresentationState).toHaveBeenCalledWith('stream-1', true);
+});
+
+it('keeps the picture scope for the same signed-in person across distinct sessions', () => {
+  const first = render(wrap(<Text>First session</Text>));
+  const [firstAuthority, firstScope] = pool.activatePreviewFrames.mock.calls[0];
+  first.unmount();
+  const next = render(
+    <ServicesProvider value={{ ...services, session: { ...services.session, sessionId: 'fresh-session' } } as never}>
+      <RetainedFrameAuthority><Text>Second session</Text></RetainedFrameAuthority>
+    </ServicesProvider>,
+  );
+  const [secondAuthority, secondScope] = pool.activatePreviewFrames.mock.calls[1];
+  expect(pool.clearPreviewFrames).toHaveBeenCalledWith(firstAuthority);
+  expect(firstScope).toBeTruthy();
+  expect(secondScope).toBe(firstScope);
+  expect(secondAuthority).not.toBe(firstAuthority);
+  next.rerender(
+    <ServicesProvider value={{ ...services, session: { ...services.session, principalId: 'another-person' } } as never}>
+      <RetainedFrameAuthority><Text>Another account</Text></RetainedFrameAuthority>
+    </ServicesProvider>,
+  );
+  expect(pool.activatePreviewFrames.mock.calls[2][1]).not.toBe(firstScope);
 });
 
 it('removes cached media immediately when permission disappears', () => {

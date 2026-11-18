@@ -26,7 +26,7 @@ declare const require: (name: string) => {
     details?: { ipAddress?: string; cellularGeneration?: string };
   }>;
   NativeModules?: { VeyvizPreviewCache?: {
-    setOwner(owner: string): void;
+    setOwner(owner: string, pictureScope: string | null): void;
     clearOwner(owner: string): void;
     evict(owner: string, key: string): void;
     authorize(owner: string, key: string): void;
@@ -79,9 +79,9 @@ export class NativeLiveGridPlaybackPool {
 
   previewNamespace(scope: string) { return `${this.previewLifetime}:${scope}`; }
 
-  activatePreviewFrames(scope: string) {
+  activatePreviewFrames(scope: string, pictureScope: string | null) {
     this.previewOwner = this.previewNamespace(scope);
-    previewCache()?.setOwner(this.previewOwner);
+    previewCache()?.setOwner(this.previewOwner, pictureScope);
   }
 
   clearPreviewFrames(scope: string) { previewCache()?.clearOwner(this.previewNamespace(scope)); }
@@ -170,8 +170,11 @@ export class NativeLiveGridPlaybackPool {
   ): Promise<MobileApiResult<{ cameraId: string; status: 'connected' }>> {
     const requestStartedAt = Date.now();
     const cameraId = camera.cameraId?.trim();
+    const resourceId = camera.resourceId?.trim();
+    const agentId = camera.agentId?.trim();
     const key = gridKey(camera);
-    if (!cameraId || !key) return gridError('Select an authorized camera first.');
+    if (!cameraId || !resourceId || !agentId || !key) return gridError('Select an authorized camera first.');
+    const target = { cameraId, resourceId, agentId };
 
     if (signal?.aborted) return gridError('The live preview was superseded.');
     await this.stop(camera);
@@ -191,7 +194,7 @@ export class NativeLiveGridPlaybackPool {
       return gridError('Sign in is required before starting a live preview.');
     }
     // Never persist network identifiers or route hints. Unknown networking clears hints.
-    const networkPreparation = (async () => {
+    await (async () => {
       let networkTimeout: ReturnType<typeof setTimeout> | undefined;
       try {
         const network = await Promise.race([
@@ -215,44 +218,23 @@ export class NativeLiveGridPlaybackPool {
       }
     })();
 
-    let descriptor = await this.options.api.requestStreamToken(
-      session,
-      { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
-      {
-        quality: 'sd',
-        prepareOnly: true,
-      },
-    );
-    if (!descriptor.ok && descriptor.error.retryable) {
-      descriptor = await this.options.api.requestStreamToken(
-        session,
-        { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
-        { quality: 'sd', prepareOnly: true },
-      );
-    }
-    await networkPreparation;
-    console.info('Veyviz live startup', { stage: 'descriptor', elapsedMs: Date.now() - requestStartedAt,
-      variant: descriptor.ok ? descriptor.data.variant : undefined });
-    if (!descriptor.ok) {
-      if (this.active.get(key) === slot && !signal?.aborted && frameOwner === this.previewOwner &&
-          (descriptor.error.status === 401 || descriptor.error.status === 403)) this.evictFrame(camera);
+    const isCurrent = () => this.active.get(key) === slot && !signal?.aborted && frameOwner === this.previewOwner;
+    if (!isCurrent()) {
       this.deleteIfCurrent(key, slot);
-      return descriptor;
+      return gridError('The live preview was superseded.');
     }
 
     let accessCheck: Promise<void> | undefined;
     const revalidateAccess = (): Promise<void> => {
-      if (this.active.get(key) !== slot || signal?.aborted || frameOwner !== this.previewOwner) return Promise.resolve();
+      if (!isCurrent()) return Promise.resolve();
       if (accessCheck) return accessCheck;
       accessCheck = (async () => {
         // A losing transport's denial is not proof that camera access was revoked.
         const current = this.options.session();
         if (!current || current.tenantId !== session.tenantId || current.principalId !== session.principalId ||
             current.sessionId !== session.sessionId) return;
-        const verified = await this.options.api.requestStreamToken(current,
-          { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
-          { quality: 'sd', prepareOnly: true });
-        if (this.active.get(key) !== slot || signal?.aborted || frameOwner !== this.previewOwner || verified.ok ||
+        const verified = await this.options.api.requestStreamToken(current, target, { quality: 'sd', prepareOnly: true });
+        if (!isCurrent() || verified.ok ||
             (verified.error.status !== 401 && verified.error.status !== 403)) return;
         this.evictFrame(camera);
         onAccessDenied?.();
@@ -260,17 +242,21 @@ export class NativeLiveGridPlaybackPool {
       })().catch(() => undefined).finally(() => { accessCheck = undefined; });
       return accessCheck;
     };
-    const runtime = createNativeWhepSessionRuntimeFromEnv({
+    const runtime: NativeMobileWhepSessionRuntime = createNativeWhepSessionRuntimeFromEnv({
       requestStartedAt,
       onAccessDenied: revalidateAccess,
+      onViewerDemandAuthorized: () => {
+        if (isCurrent()) previewCache()?.authorize(frameOwner, key);
+      },
       preparedIce: () => this.prepareNetwork(),
       acquireCloudDescriptor: async () => {
-        const result = await this.options.api.requestStreamToken(
-          this.options.session() ?? session,
-          { resourceId: camera.resourceId, agentId: camera.agentId ?? '', cameraId },
-          { quality: 'sd' },
-        );
+        if (!isCurrent()) return gridError('The live preview was superseded.');
+        const result = await this.options.api.requestStreamToken(this.options.session() ?? session, target, { quality: 'sd' });
         if (!result.ok && (result.error.status === 401 || result.error.status === 403)) await revalidateAccess();
+        if (result.ok && !validDescriptor(result.data, target)) {
+          await runtime.releaseUnusedCompatibilityLease({ session, cameraId, stream: result.data });
+          return gridError('This camera sent back a live preview we could not read.');
+        }
         return result;
       },
       routeHistory: this.routeHistory,
@@ -290,7 +276,8 @@ export class NativeLiveGridPlaybackPool {
       // that separates "your time is up" from "the camera failed".
       onViewerLeaseExpired: () => {
         if (this.active.get(key) !== slot) return;
-        this.active.delete(key);
+        // Keep the closing lease in the disposal queue before this card can request another one.
+        void this.stopKey(key);
         onRelayTimeUp?.();
       },
       mediaAdapter: createReactNativeWebRtcVideoAdapter({
@@ -299,35 +286,9 @@ export class NativeLiveGridPlaybackPool {
         },
       }),
     });
-    if (this.active.get(key) !== slot) {
-      await runtime.releaseUnusedCompatibilityLease({
-        session,
-        cameraId,
-        stream: descriptor.data,
-      });
-      return gridError('The live preview was superseded.');
-    }
-    if (!validDescriptor(descriptor.data, cameraId)) {
-      this.deleteIfCurrent(key, slot);
-      await runtime.releaseUnusedCompatibilityLease({
-        session,
-        cameraId,
-        stream: descriptor.data,
-      });
-      // Reaches an owner verbatim on the older Live screen (native/components/
-      // LivePreviewCard.tsx:205,236), so it says what happened rather than naming the
-      // transport: "WHEP" is our word, not theirs.
-      return gridError('This camera sent back a live preview we could not read.');
-    }
-    if (frameOwner === this.previewOwner) previewCache()?.authorize(frameOwner, key);
     slot.runtime = runtime;
-    const started = await runtime.startLiveSession({
-      session,
-      cameraId,
-      streamToken: descriptor.data.streamToken,
-      stream: descriptor.data,
-    });
-    if (!started.ok || this.active.get(key) !== slot) {
+    const started = await runtime.startGridSession(session, target);
+    if (!started.ok || !isCurrent()) {
       await runtime.dispose();
       if (this.active.get(key) === slot) this.active.delete(key);
       onRemoteStreamUrl(undefined);
@@ -376,13 +337,15 @@ export class NativeLiveGridPlaybackPool {
 
 function validDescriptor(
   descriptor: MobileWhepSessionDescriptor,
-  cameraId: string,
+  target: { cameraId: string; agentId: string; resourceId: string },
 ): descriptor is MobileWhepSessionDescriptor {
   return (
-    descriptor.cameraId === cameraId &&
+    descriptor.cameraId === target.cameraId &&
+    descriptor.agentId === target.agentId &&
+    descriptor.resourceId === target.resourceId &&
     descriptor.transport === 'whep' &&
     (descriptor.variant === 'sd' || descriptor.variant === 'sd_h264') &&
-    descriptor.whepEndpoint.startsWith('/api/mobile/v1/live/whep/') &&
+    descriptor.whepEndpoint?.startsWith('/api/mobile/v1/live/whep/') &&
     Boolean(descriptor.streamToken?.trim())
   );
 }
@@ -392,7 +355,7 @@ function gridKey(camera: GridCameraIdentity) {
   const cameraId = camera.cameraId?.trim();
   const agentId = camera.agentId?.trim();
   if (!resourceId || !cameraId || !agentId) return undefined;
-  return `${agentId}:${resourceId}:${cameraId}`;
+  return JSON.stringify([agentId, resourceId, cameraId]);
 }
 
 function gridError(message: string): MobileApiResult<never> {

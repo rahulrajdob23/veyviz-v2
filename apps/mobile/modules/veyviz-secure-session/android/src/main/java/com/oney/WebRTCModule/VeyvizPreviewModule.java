@@ -22,6 +22,7 @@ import com.facebook.react.uimanager.annotations.ReactProp;
 import com.facebook.react.uimanager.events.RCTEventEmitter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -41,20 +42,20 @@ import org.webrtc.VideoTrack;
 public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
   private static final String TAG = "VeyvizPreview";
   private final LinkedHashMap<String, Picture> pictures = new LinkedHashMap<>(16, 0.75f, true);
+  private final Set<String> authorizedCameras = new HashSet<>();
   private final Set<PreviewView> views = Collections.newSetFromMap(new WeakHashMap<>());
   private final ExecutorService lookups = Executors.newFixedThreadPool(2);
   private volatile String owner;
+  private String pictureScope;
   private volatile boolean invalidated;
   private int pictureBytes;
 
   private static final class Picture {
     final Bitmap bitmap;
-    final long capturedAt;
-    final long presentedAt;
-    Picture(Bitmap bitmap, long capturedAt, long presentedAt) {
+    final long capturedAtNanos;
+    Picture(Bitmap bitmap, long capturedAtNanos) {
       this.bitmap = bitmap;
-      this.capturedAt = capturedAt;
-      this.presentedAt = presentedAt;
+      this.capturedAtNanos = capturedAtNanos;
     }
   }
 
@@ -63,11 +64,11 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
 
   boolean owns(String value) { return !invalidated && value != null && value.equals(owner); }
 
-  @ReactMethod public void setOwner(String value) {
+  @ReactMethod public void setOwner(String value, String scope) {
     UiThreadUtil.runOnUiThread(() -> {
-      if (invalidated || Objects.equals(owner, value)) return;
-      pictures.clear();
-      pictureBytes = 0;
+      if (invalidated || (Objects.equals(owner, value) && Objects.equals(pictureScope, scope))) return;
+      authorizedCameras.clear();
+      pictureScope = scope;
       owner = value;
       for (PreviewView view : new ArrayList<>(views)) view.authorityChanged();
     });
@@ -76,21 +77,23 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
   @ReactMethod public void clearOwner(String value) {
     UiThreadUtil.runOnUiThread(() -> {
       if (!owns(value)) return;
+      // Hide all previews and discard grants. The bounded, account-keyed images stay in RAM.
       owner = null;
-      pictures.clear();
-      pictureBytes = 0;
+      authorizedCameras.clear();
+      pictureScope = null;
       for (PreviewView view : new ArrayList<>(views)) view.authorityChanged();
-      Log.i(TAG, "retained frames cleared");
+      Log.i(TAG, "retained frame access cleared");
     });
   }
 
   @ReactMethod public void evict(String value, String key) {
     UiThreadUtil.runOnUiThread(() -> {
       if (!owns(value)) return;
-      Picture removed = pictures.remove(key);
+      authorizedCameras.remove(key);
+      Picture removed = pictureScope == null ? null : pictures.remove(cacheKey(key));
       if (removed != null) pictureBytes -= removed.bitmap.getAllocationByteCount();
       for (PreviewView view : new ArrayList<>(views)) {
-        if (Objects.equals(view.cameraKey, key)) view.revoke();
+        if (Objects.equals(view.boundOwner, value) && Objects.equals(view.cameraKey, key)) view.revoke();
       }
     });
   }
@@ -98,23 +101,33 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
   @ReactMethod public void authorize(String value, String key) {
     UiThreadUtil.runOnUiThread(() -> {
       if (!owns(value)) return;
+      if (!authorizedCameras.add(key)) return;
       for (PreviewView view : new ArrayList<>(views)) {
-        if (Objects.equals(view.cameraKey, key) && view.revoked) {
-          view.revoked = false;
-          view.authorityChanged();
+        if (Objects.equals(view.boundOwner, value) && Objects.equals(view.cameraKey, key)) {
+          if (view.revoked) {
+            view.revoked = false;
+            view.authorityChanged();
+          } else if (!view.live) view.restore();
         }
       }
     });
   }
 
-  void remember(String value, String key, Bitmap bitmap, long at, long presentedAt) {
-    if (!owns(value) || key == null || at <= 0) return;
-    Picture previous = pictures.get(key);
+  private String cacheKey(String cameraKey) { return pictureScope + "\u0000" + cameraKey; }
+
+  private Picture picture(String value, String key) {
+    return owns(value) && pictureScope != null && authorizedCameras.contains(key)
+      ? pictures.get(cacheKey(key)) : null;
+  }
+
+  void remember(String value, String key, Bitmap bitmap, long capturedAtNanos) {
+    if (!owns(value) || pictureScope == null || !authorizedCameras.contains(key)) return;
+    String entryKey = cacheKey(key);
+    Picture previous = pictures.get(entryKey);
     // A late grid disposal cannot replace a newer fullscreen picture.
-    if (previous != null && previous.presentedAt >= presentedAt) return;
-    pictures.put(key, new Picture(bitmap, at, presentedAt));
-    Log.i(TAG, "retained frame stored width=" + bitmap.getWidth() + " height=" + bitmap.getHeight()
-      + " ageMs=" + Math.max(0, (SystemClock.elapsedRealtimeNanos() - presentedAt) / 1000000));
+    if (previous != null && previous.capturedAtNanos >= capturedAtNanos) return;
+    pictures.put(entryKey, new Picture(bitmap, capturedAtNanos));
+    if (previous == null) Log.i(TAG, "retained video image captured");
     if (previous != null) pictureBytes -= previous.bitmap.getAllocationByteCount();
     pictureBytes += bitmap.getAllocationByteCount();
     while (pictures.size() > 12 || pictureBytes > 12 * 1024 * 1024) {
@@ -132,6 +145,8 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
     lookups.shutdownNow();
     UiThreadUtil.runOnUiThread(() -> {
       owner = null;
+      authorizedCameras.clear();
+      pictureScope = null;
       pictures.clear();
       pictureBytes = 0;
       for (PreviewView view : new ArrayList<>(views)) view.authorityChanged();
@@ -163,6 +178,7 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
     private VideoTrack track;
     private VideoSink sink;
     private EglRenderer.FrameListener firstRendered;
+    private EglRenderer.FrameListener snapshotListener;
     private String requestedOwner, requestedKey, requestedStream;
     private String boundOwner, cameraKey, stream;
     private volatile int generation;
@@ -172,7 +188,7 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
     private volatile int frameWidth, frameHeight;
     private volatile boolean disposed, revoked;
     private boolean live;
-    private long frameAt, presentedAt, bindingStarted;
+    private long nextSnapshotAt, bindingStarted;
 
     PreviewView(ThemedReactContext context) {
       super(context);
@@ -196,7 +212,6 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
       if (disposed) return;
       boolean identityChanged = !Objects.equals(boundOwner, requestedOwner) || !Objects.equals(cameraKey, requestedKey);
       if (identityChanged) {
-        capture();
         generation++;
         detachTrack();
         texture.setSurfaceTextureListener(null);
@@ -204,8 +219,6 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
         removeView(texture);
         still.setImageDrawable(null);
         live = false;
-        frameAt = 0;
-        presentedAt = 0;
         frameWidth = frameHeight = 0;
         boundOwner = requestedOwner;
         cameraKey = requestedKey;
@@ -215,7 +228,6 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
         restore();
       }
       if (identityChanged || !Objects.equals(stream, requestedStream)) {
-        capture();
         generation++;
         detachTrack();
         live = false;
@@ -233,8 +245,6 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
       detachTrack();
       live = false;
       still.setImageDrawable(null);
-      frameAt = 0;
-      presentedAt = 0;
       texture.setSurfaceTextureListener(null);
       texture.setVisibility(View.INVISIBLE);
       releaseRenderer();
@@ -252,12 +262,9 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
     }
 
     private void restore() {
-      Picture picture = cache.owns(boundOwner) && !revoked ? cache.pictures.get(cameraKey) : null;
+      Picture picture = revoked ? null : cache.picture(boundOwner, cameraKey);
       still.setImageBitmap(picture == null ? null : picture.bitmap);
-      frameAt = picture == null ? 0 : picture.capturedAt;
-      presentedAt = picture == null ? 0 : picture.presentedAt;
-      if (picture != null) Log.i(TAG, "retained frame restored ageMs="
-        + Math.max(0, (SystemClock.elapsedRealtimeNanos() - picture.presentedAt) / 1000000));
+      if (picture != null) Log.i(TAG, "retained video image restored");
       emit(picture == null ? "empty" : "last-frame");
     }
 
@@ -336,6 +343,9 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
       pendingGeneration = -1;
       if (renderer != null && firstRendered != null) renderer.removeFrameListener(firstRendered);
       firstRendered = null;
+      if (renderer != null && snapshotListener != null) renderer.removeFrameListener(snapshotListener);
+      snapshotListener = null;
+      nextSnapshotAt = 0;
       submittedGeneration = -1;
       renderedGeneration = -1;
       if (previous != null && previousSink != null) {
@@ -345,20 +355,41 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
       }
     }
 
-    private void capture() {
-      if (!live || revoked || !cache.owns(boundOwner) || !texture.isAvailable() || texture.getWidth() < 1 || texture.getHeight() < 1) return;
-      float scale = Math.min(1f, Math.min(640f / texture.getWidth(), 360f / texture.getHeight()));
-      try {
-        Bitmap bitmap = texture.getBitmap(Math.max(1, Math.round(texture.getWidth() * scale)), Math.max(1, Math.round(texture.getHeight() * scale)));
-        if (bitmap != null) cache.remember(boundOwner, cameraKey, bitmap, frameAt, presentedAt);
-      } catch (RuntimeException ignored) { }
+    private void requestSnapshot() {
+      long now = SystemClock.elapsedRealtime();
+      if (renderer == null || frameWidth < 1 || frameHeight < 1 || snapshotListener != null || now < nextSnapshotAt) return;
+      nextSnapshotAt = now + 500;
+      final int binding = generation;
+      final String scopeOwner = boundOwner, key = cameraKey;
+      float scale = Math.min(1f, Math.min(480f / frameWidth, 270f / frameHeight));
+      // Snapshot decoded pixels through WebRTC's GL framebuffer. TextureView readback can be blank.
+      snapshotListener = bitmap -> {
+        long capturedAt = SystemClock.elapsedRealtimeNanos();
+        boolean usable = hasPicturePixels(bitmap);
+        post(() -> {
+          if (disposed || binding != generation || revoked) return;
+          snapshotListener = null;
+          if (usable) cache.remember(scopeOwner, key, bitmap, capturedAt);
+        });
+      };
+      renderer.addFrameListener(snapshotListener, scale, null, true);
+    }
+
+    private static boolean hasPicturePixels(Bitmap bitmap) {
+      if (bitmap == null) return false;
+      for (int row = 1; row <= 5; row++) {
+        for (int column = 1; column <= 5; column++) {
+          int pixel = bitmap.getPixel(bitmap.getWidth() * column / 6, bitmap.getHeight() * row / 6);
+          if ((pixel >>> 24) != 0 && (pixel & 0x00ffffff) != 0) return true;
+        }
+      }
+      return false;
     }
 
     private void emit(String state) {
       if (disposed || getId() == View.NO_ID || !context.hasActiveReactInstance()) return;
       WritableMap event = Arguments.createMap();
       event.putString("state", state);
-      event.putDouble("capturedAt", frameAt);
       event.putString("streamURL", stream);
       event.putDouble("elapsedMs", Math.max(0, SystemClock.elapsedRealtime() - bindingStarted));
       context.getJSModule(RCTEventEmitter.class).receiveEvent(getId(), "topFrameState", event);
@@ -368,20 +399,17 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) { }
     @Override public void onSurfaceTextureUpdated(SurfaceTexture surface) {
       if (submittedGeneration != generation || renderedGeneration != generation || !cache.owns(boundOwner) || revoked) return;
-      frameAt = System.currentTimeMillis();
-      presentedAt = SystemClock.elapsedRealtimeNanos();
       if (!live) {
         live = true;
         if (renderer != null && firstRendered != null) renderer.removeFrameListener(firstRendered);
         firstRendered = null;
         still.setImageDrawable(null);
-        capture();
         emit("live");
         Log.i(TAG, "first displayed frame elapsedMs=" + (SystemClock.elapsedRealtime() - bindingStarted));
       }
+      requestSnapshot();
     }
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
-      capture();
       generation++;
       detachTrack();
       live = false;
@@ -396,7 +424,6 @@ public final class VeyvizPreviewModule extends ReactContextBaseJavaModule {
 
     void dispose() {
       if (disposed) return;
-      capture();
       disposed = true;
       generation++;
       detachTrack();

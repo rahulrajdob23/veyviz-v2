@@ -58,6 +58,7 @@ export type WhepSessionState = {
 export type NativeMobileWhepSessionRuntimeOptions = {
   requestStartedAt?: number;
   preparedIce?: () => Promise<MobileIceServer[] | undefined>;
+  onViewerDemandAuthorized?: () => void;
   acquireCloudDescriptor?: () => Promise<MobileApiResult<MobileWhepSessionDescriptor>>;
   routeHistory?: RecentMediaRoutes;
   routeHistoryKey?: string;
@@ -90,6 +91,9 @@ export type StartLiveWhepSessionInput = {
   streamToken?: string;
   stream?: MobileWhepSessionDescriptor;
 };
+
+type GridLiveTarget = { cameraId: string; resourceId: string; agentId: string };
+type LiveRouteTarget = Pick<MobileWhepSessionDescriptor, 'cameraId' | 'agentId' | 'resourceId'>;
 
 export type PatchLiveWhepSessionInput = StartLiveWhepSessionInput & {
   sessionId: string;
@@ -139,6 +143,7 @@ export class NativeMobileWhepSessionRuntime {
   private routeTimer?: ReturnType<typeof setTimeout>;
   private lastConnectionMode?: ConnectionMode;
   private pending?: PendingSession;
+  private closing?: Promise<MobileApiResult<{ closed: true }>>;
   private operationGeneration = 0;
   private requestStartedAt = 0;
   private candidates = new Set<NativeMobileWhepSessionRuntime>();
@@ -168,6 +173,16 @@ export class NativeMobileWhepSessionRuntime {
     this.createSignalingSocket = options.createSignalingSocket ?? defaultSignalingSocketFactory();
   }
 
+  async startGridSession(session: AuthSession, target: GridLiveTarget): Promise<MobileApiResult<WhepSessionState>> {
+    if (this.routeOnly || !this.options.acquireCloudDescriptor ||
+        !target.cameraId.trim() || !target.agentId.trim() || !target.resourceId.trim()) {
+      return validationFailure('Mobile camera identity is invalid.');
+    }
+    this.requestStartedAt = this.options.requestStartedAt ?? Date.now();
+    await this.stopLiveSession();
+    return this.startRoutedSession({ session, cameraId: target.cameraId }, target);
+  }
+
   async startLiveSession(
     input: StartLiveWhepSessionInput,
   ): Promise<MobileApiResult<WhepSessionState>> {
@@ -175,39 +190,7 @@ export class NativeMobileWhepSessionRuntime {
     const descriptor = validateDescriptor(input.cameraId, input.stream);
     if (!descriptor.ok) return descriptor;
     await this.stopLiveSession();
-    if (!this.routeOnly) {
-      if (
-        descriptor.data.agentId &&
-        descriptor.data.resourceId &&
-        ['sd', 'sd_h264'].includes(descriptor.data.variant)
-      ) {
-        const generation = this.operationGeneration;
-        try {
-          const id = require('expo-crypto').randomUUID();
-          const lease = await this.demandRequest(input.session.accessToken, '', 'POST', {
-            cameraId: descriptor.data.cameraId,
-            agentId: descriptor.data.agentId,
-            resourceId: descriptor.data.resourceId,
-            surfaceId: 'mobile_live',
-            idempotencyKey: id,
-          });
-          const leaseId = lease.data?.leaseId ?? lease.leaseId;
-          if (!leaseId) return unavailable('Viewer demand could not be registered.');
-          if (generation !== this.operationGeneration) {
-            void this.demandRequest(input.session.accessToken, leaseId, 'DELETE', {
-              reason: 'route_changed',
-            }).catch(() => undefined);
-            return unavailable('Mobile live video startup was cancelled.');
-          }
-          this.demandLease = { id: leaseId, accessToken: input.session.accessToken };
-          console.info('Veyviz live startup', { stage: 'demand', elapsedMs: Date.now() - this.requestStartedAt });
-          this.scheduleDemandRenewal();
-        } catch {
-          return unavailable('Viewer demand could not be registered.');
-        }
-      }
-      return this.startCandidates(input, descriptor.data);
-    }
+    if (!this.routeOnly) return this.startRoutedSession(input, descriptor.data, descriptor.data);
 
     // Tried first, and invisibly: nothing is attached to the screen until a
     // direct session has produced a decodable frame, so a connector that is
@@ -463,7 +446,15 @@ export class NativeMobileWhepSessionRuntime {
     return this.stopLiveSession();
   }
 
-  async stopLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+  stopLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+    if (!this.closing) {
+      this.closing = this.closeLiveSession().finally(() => { this.closing = undefined; });
+    }
+    return this.closing;
+  }
+
+  private async closeLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+    this.operationGeneration += 1;
     const demandLease = this.demandLease;
     this.demandLease = undefined;
     if (demandLease?.timer) clearTimeout(demandLease.timer);
@@ -471,14 +462,14 @@ export class NativeMobileWhepSessionRuntime {
     this.cancelCandidates = undefined;
     const candidates = Array.from(this.candidates);
     this.candidates.clear();
-    if (candidates.length)
-      await Promise.allSettled(candidates.map((candidate) => candidate.dispose()));
-    this.displayedCandidate = undefined;
-    if (demandLease)
-      void this.demandRequest(demandLease.accessToken, demandLease.id, 'DELETE', {
+    const closingCandidates = candidates.map((candidate) => candidate.dispose());
+    const releasingDemand = demandLease
+      ? this.demandRequest(demandLease.accessToken, demandLease.id, 'DELETE', {
         reason: 'route_changed',
-      }).catch(() => undefined);
-    this.operationGeneration += 1;
+      }).catch(() => undefined)
+      : undefined;
+    if (closingCandidates.length) await Promise.allSettled(closingCandidates);
+    this.displayedCandidate = undefined;
     const pending = this.pending;
     this.pending = undefined;
     pending?.controller.abort();
@@ -520,6 +511,7 @@ export class NativeMobileWhepSessionRuntime {
         ),
       ]);
     }
+    await releasingDemand;
     return closed();
   }
   async releaseUnusedCompatibilityLease(
@@ -551,16 +543,54 @@ export class NativeMobileWhepSessionRuntime {
     return Boolean(this.active || this.displayedCandidate?.hasActiveSession());
   }
 
+  private async startRoutedSession(
+    input: StartLiveWhepSessionInput,
+    target: LiveRouteTarget,
+    descriptor?: MobileWhepSessionDescriptor,
+  ): Promise<MobileApiResult<WhepSessionState>> {
+    if (target.agentId && target.resourceId) {
+      const generation = this.operationGeneration;
+      try {
+        const id = require('expo-crypto').randomUUID();
+        const lease = await this.demandRequest(input.session.accessToken, '', 'POST', {
+          cameraId: target.cameraId,
+          agentId: target.agentId,
+          resourceId: target.resourceId,
+          surfaceId: 'mobile_live',
+          idempotencyKey: id,
+        });
+        const leaseId = lease.data?.leaseId ?? lease.leaseId;
+        if (typeof leaseId !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(leaseId)) {
+          return unavailable('Viewer demand could not be registered.');
+        }
+        if (generation !== this.operationGeneration) {
+          void this.demandRequest(input.session.accessToken, leaseId, 'DELETE', {
+            reason: 'route_changed',
+          }).catch(() => undefined);
+          return unavailable('Mobile live video startup was cancelled.');
+        }
+        this.demandLease = { id: leaseId, accessToken: input.session.accessToken };
+        console.info('Veyviz live startup', { stage: 'demand', elapsedMs: Date.now() - this.requestStartedAt });
+        this.scheduleDemandRenewal();
+        this.options.onViewerDemandAuthorized?.();
+      } catch {
+        return unavailable('Viewer demand could not be registered.');
+      }
+    }
+    return this.startCandidates(input, target, descriptor);
+  }
+
   private startCandidates(
     input: StartLiveWhepSessionInput,
-    descriptor: MobileWhepSessionDescriptor,
+    target: LiveRouteTarget,
+    descriptor?: MobileWhepSessionDescriptor,
   ): Promise<MobileApiResult<WhepSessionState>> {
     return new Promise((resolve) => {
       let cancelled = false;
       let finished = false;
       let cloudStarted = false;
       const connectorAvailable = Boolean(
-        this.createSignalingSocket || (descriptor.agentId && descriptor.resourceId),
+        this.createSignalingSocket || (target.agentId && target.resourceId),
       );
       let connectorDone = !connectorAvailable;
       let cloudDone = false;
@@ -600,6 +630,7 @@ export class NativeMobileWhepSessionRuntime {
               cloudActive: true,
             });
           } catch {
+            await this.releaseUnusedCompatibilityLease({ ...input, stream: cloudDescriptor });
             cloudDone = true;
             if (connectorDone) finish(unavailable('Cloud demand could not be authorized.'));
             return;
@@ -646,12 +677,16 @@ export class NativeMobileWhepSessionRuntime {
           path,
         );
         this.candidates.add(candidate);
-        // Only cloud owns this cloud compatibility lease while routes overlap.
-        const candidateInput =
-          path === 'connector'
-            ? { ...input, stream: { ...descriptor, compatibilityLease: undefined } }
-            : { ...input, stream: cloudDescriptor };
-        const result = await candidate.startLiveSession(candidateInput);
+        let result: MobileApiResult<WhepSessionState>;
+        if (path === 'connector' && target.agentId && target.resourceId) {
+          candidate.requestStartedAt = this.requestStartedAt;
+          result = (await candidate.startHttpConnectorSession(input, target)) ??
+            unavailable('Connector video is unavailable.');
+        } else {
+          result = await candidate.startLiveSession({
+            ...input, stream: path === 'cloud' ? cloudDescriptor : descriptor,
+          });
+        }
         if (path === 'connector') connectorDone = true;
         else cloudDone = true;
         if (cancelled) {
@@ -720,7 +755,7 @@ export class NativeMobileWhepSessionRuntime {
             if (!cloudStarted)
               await this.releaseCompatibilityLease(
                 input.session.accessToken,
-                descriptor.compatibilityLease?.leaseId,
+                descriptor?.compatibilityLease?.leaseId,
                 'route_changed',
               );
           }
@@ -945,7 +980,7 @@ export class NativeMobileWhepSessionRuntime {
 
   private async startHttpConnectorSession(
     input: StartLiveWhepSessionInput,
-    descriptor: MobileWhepSessionDescriptor,
+    descriptor: LiveRouteTarget,
   ): Promise<MobileApiResult<WhepSessionState> | undefined> {
     const generation = ++this.operationGeneration;
     const controller = new AbortController();
@@ -1056,7 +1091,7 @@ export class NativeMobileWhepSessionRuntime {
         cameraId: descriptor.cameraId,
         sessionId: DIRECT_SESSION_ID,
         endpoint: '',
-        streamToken: descriptor.streamToken,
+        streamToken: '',
         accessToken: input.session.accessToken,
         peer,
         unsubscribe: pending.unsubscribe,

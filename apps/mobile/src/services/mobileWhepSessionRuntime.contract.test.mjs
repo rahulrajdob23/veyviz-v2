@@ -49,15 +49,20 @@ test('an initial demand denial awaits current authorization proof before startup
   let release;
   let checking = false;
   let proved = false;
+  let restored = false;
+  let requestedCloud = false;
   const proof = new Promise(resolve => { release = resolve; });
   const runtime = new loaded.NativeMobileWhepSessionRuntime({
     baseUrl: 'https://hub.veyviz.com',
+    onViewerDemandAuthorized: () => { restored = true; },
+    acquireCloudDescriptor: async () => { requestedCloud = true; return { ok: true, data: stream }; },
     onAccessDenied: async () => { checking = true; await proof; proved = true; },
     fetchImpl: async () => new Response(null, { status: 403 }),
   });
   let finished = false;
-  const startup = runtime.startLiveSession({ session, cameraId: stream.cameraId,
-    stream: { ...stream, agentId: 'agent-1', resourceId: 'resource-1' } }).then(result => { finished = true; return result; });
+  const startup = runtime.startGridSession(session, {
+    cameraId: stream.cameraId, agentId: 'agent-1', resourceId: 'resource-1',
+  }).then(result => { finished = true; return result; });
   try {
     await new Promise(resolve => setTimeout(resolve, 10));
     assert.equal(checking, true);
@@ -66,10 +71,12 @@ test('an initial demand denial awaits current authorization proof before startup
     const result = await startup;
     assert.equal(result.ok, false);
     assert.equal(proved, true);
+    assert.equal(restored, false);
+    assert.equal(requestedCloud, false);
   } finally { release(); await runtime.dispose(); }
 });
 
-test('canonical connector HTTP session acquires one local demand lease and closes its scoped session', async () => {
+test('canonical grid grants the exact camera before connecting P2P, without waiting on a cloud descriptor', async () => {
   const loaded = loadServiceModule('mobileWhepSessionRuntime.ts', {
     requireOverrides: {
       'expo-crypto': { randomUUID: () => '7a9f43db-39e5-4ad8-958a-4f059661d88a' },
@@ -77,6 +84,8 @@ test('canonical connector HTTP session acquires one local demand lease and close
   });
   const calls = [];
   const attached = [];
+  let grantCount = 0;
+  let requestedCloud = false;
   let remote;
   const peer = {
     createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
@@ -94,6 +103,8 @@ test('canonical connector HTTP session acquires one local demand lease and close
   };
   const runtime = new loaded.NativeMobileWhepSessionRuntime({
     baseUrl: 'https://hub.veyviz.com',
+    onViewerDemandAuthorized: () => { grantCount += 1; },
+    acquireCloudDescriptor: async () => { requestedCloud = true; return { ok: true, data: stream }; },
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async (value) => attached.push(value),
@@ -111,6 +122,7 @@ test('canonical connector HTTP session acquires one local demand lease and close
       if (path.endsWith('/connector-access'))
         return Response.json({ data: { ticket: 'scoped-admission-ticket' } });
       if (path.endsWith('/offer')) {
+        assert.equal(grantCount, 1);
         assert.equal(body.resourceId, 'canonical-camera');
         assert.equal(body.ticket, 'scoped-admission-ticket');
         assert.match(body.sdp, /candidate:complete/);
@@ -121,14 +133,16 @@ test('canonical connector HTTP session acquires one local demand lease and close
     },
   });
   try {
-    const result = await runtime.startLiveSession({
-      session,
+    const result = await runtime.startGridSession(session, {
       cameraId: 'camera-1',
-      stream: { ...stream, agentId: 'agent-1', resourceId: 'canonical-camera' },
+      agentId: 'agent-1',
+      resourceId: 'canonical-camera',
     });
     assert.equal(result.ok, true);
     assert.equal(result.data.transport, 'direct');
     assert.equal(calls[0].path, '/api/mobile/v1/live/sd-demand-leases');
+    assert.equal(calls[0].body.resourceId, 'canonical-camera');
+    assert.equal(requestedCloud, false);
     assert.deepEqual(
       attached.map((value) => value.id),
       ['connector-stream'],

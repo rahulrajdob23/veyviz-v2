@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, NativeModules, Platform, requireNativeComponent, StyleSheet, Text, View, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useAppLanguage } from '../i18n';
 import { useServices } from '../state/ServicesContext';
 import { useTheme } from '../design-system/theme';
 import type { LiveCamera } from './liveProjection';
@@ -10,7 +8,7 @@ import { previewStatusLabel, type PreviewDecision } from './previewPolicy';
 import { useRetainedFrameAuthority } from './RetainedFrameAuthority';
 
 export const supportsRetainedPreview = Platform.OS === 'android' && Boolean(NativeModules.VeyvizPreviewCache);
-type FrameState = { state: 'empty' | 'last-frame' | 'live' | 'error'; capturedAt: number; streamURL?: string };
+type FrameState = { state: 'empty' | 'last-frame' | 'live' | 'error'; streamURL?: string };
 type NativePreviewProps = {
   owner: string;
   cameraKey: string;
@@ -26,8 +24,6 @@ export function RetainedLivePreview({ camera, session, decision, style }: {
   decision: PreviewDecision;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { t } = useTranslation('live');
-  const { locale } = useAppLanguage();
   const theme = useTheme();
   const { livePool } = useServices();
   const authority = useRetainedFrameAuthority();
@@ -46,24 +42,24 @@ export function RetainedLivePreview({ camera, session, decision, style }: {
       session.onPresentationState?.(nativeEvent.streamURL, nativeEvent.state === 'live');
     }
     setHeld((previous) => previous?.binding === binding && previous.state === nativeEvent.state &&
-      previous.capturedAt === nativeEvent.capturedAt && previous.streamURL === nativeEvent.streamURL
+      previous.streamURL === nativeEvent.streamURL
       ? previous : { ...nativeEvent, binding });
   }, [binding, permitted, session.onPresentationState, session.streamUrl]);
   const live = frame?.state === 'live' && frame.streamURL === session.streamUrl &&
     Boolean(session.streamUrl) && session.status === 'live' && decision.active;
-  const hasFrame = permitted && Boolean(frame && frame.state !== 'empty' && frame.capturedAt > 0);
-  const status = previewStatusLabel(decision, session.status === 'live' && !live ? (hasFrame ? 'stale' : 'connecting') : session.status, camera.health === 'offline');
+  const hasFrame = permitted && (frame?.state === 'last-frame' || frame?.state === 'live');
+  const status = previewStatusLabel(decision, session.status === 'live' && !live ? 'connecting' : session.status, camera.health === 'offline');
   const loading = decision.active && camera.health !== 'offline' && !live &&
     ['idle', 'connecting', 'stale', 'live'].includes(session.status);
-  const time = hasFrame ? new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(frame!.capturedAt) : '';
 
   return <View style={[styles.surface, style]}>
     {NativePreview && permitted ? <NativePreview key={binding} {...identity} streamURL={session.streamUrl}
       onFrameState={receive} style={StyleSheet.absoluteFill} /> : null}
-    {!live ? <View pointerEvents="none" testID="retained-preview-status" style={[styles.status, hasFrame ? styles.overImage : undefined]}>
-      {loading ? <ActivityIndicator color="#ffffff" accessibilityLabel={status.label} /> : null}
-      <Text style={[styles.label, { fontFamily: theme.fontFamily.medium, fontSize: theme.fontSize.caption }]}>{status.label}</Text>
-      {hasFrame ? <Text testID="retained-preview-time" style={[styles.label, { fontFamily: theme.fontFamily.medium, fontSize: theme.fontSize.caption }]}>{t('lastFrameAt', { time })}</Text> : null}
+    {!live ? <View pointerEvents="none" testID="retained-preview-status" style={styles.status}>
+      {loading ? <View style={styles.spinner}>
+        <ActivityIndicator size="small" color="#ffffff" accessibilityLabel={status.label} />
+      </View> : null}
+      {!hasFrame || !loading ? <Text style={[styles.label, { fontFamily: theme.fontFamily.medium, fontSize: theme.fontSize.caption }]}>{status.label}</Text> : null}
     </View> : null}
   </View>;
 }
@@ -71,6 +67,6 @@ export function RetainedLivePreview({ camera, session, decision, style }: {
 const styles = StyleSheet.create({
   surface: { flex: 1, width: '100%', height: '100%', backgroundColor: '#10151c' },
   status: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 8 },
-  overImage: { backgroundColor: '#00000055' },
+  spinner: { backgroundColor: '#00000099', borderRadius: 18, padding: 7 },
   label: { color: '#ffffff', textAlign: 'center', backgroundColor: '#000000aa', padding: 4 },
 });

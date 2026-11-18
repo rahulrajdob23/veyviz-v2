@@ -1,5 +1,4 @@
 export const en = {
-  lastFrameAt: 'Last frame · {{time}}',
   title: 'Live', camera: 'Camera', unnamedCamera: 'Unnamed camera', otherCameras: 'Other cameras',
   unavailable: 'Unavailable', notReported: 'Not reported', online: 'Online', offline: 'Offline', degraded: 'Degraded',
   streaming: 'Streaming', idle: 'Idle', starting: 'Starting', streamFault: 'Stream fault', onlineIdle: 'Online · Idle', streamingUnavailable: 'Streaming status unavailable',
@@ -23,7 +22,6 @@ export const en = {
 };
 
 export const ar = {
-  lastFrameAt: 'آخر صورة · {{time}}',
   title: 'البث المباشر', camera: 'الكاميرا', unnamedCamera: 'كاميرا بلا اسم', otherCameras: 'كاميرات أخرى',
   unavailable: 'غير متاح', notReported: 'لم يتم الإبلاغ', online: 'متصلة', offline: 'غير متصلة', degraded: 'أداء متراجع',
   streaming: 'البث جارٍ', idle: 'في وضع الخمول', starting: 'جارٍ البدء', streamFault: 'عطل في البث', onlineIdle: 'متصلة · في وضع الخمول', streamingUnavailable: 'حالة البث غير متاحة',

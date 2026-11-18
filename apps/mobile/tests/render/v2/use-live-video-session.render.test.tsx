@@ -45,7 +45,7 @@ function runtime() {
   const startup = deferred<typeof connected>();
   return {
     startup,
-    startLiveSession: jest.fn(() => startup.promise),
+    startGridSession: jest.fn(() => startup.promise),
     dispose: jest.fn().mockResolvedValue(undefined),
     releaseUnusedCompatibilityLease: jest.fn().mockResolvedValue(undefined),
   };
@@ -116,7 +116,7 @@ describe('Live session attempt ownership', () => {
       const options = mockRuntimeFactory.mock.calls[0][0];
       options.onAccessDenied();
       await settle();
-      expect(requestStreamToken).toHaveBeenCalledTimes(2);
+      expect(requestStreamToken).toHaveBeenCalledTimes(1);
       expect(pool.size()).toBe(1);
       expect(cache.evict).not.toHaveBeenCalled();
       expect(denied).not.toHaveBeenCalled();
@@ -124,28 +124,34 @@ describe('Live session attempt ownership', () => {
       requestStreamToken.mockResolvedValue({ ok: false, error: { status: 403, retryable: false }, meta: {} });
       options.onAccessDenied();
       await settle();
-      expect(cache.evict).toHaveBeenCalledWith(expect.any(String), 'agent-1:resource-1:camera-1');
+      expect(cache.evict).toHaveBeenCalledWith(expect.any(String), JSON.stringify(['agent-1', 'resource-1', 'camera-1']));
       expect(denied).toHaveBeenCalledTimes(1);
       expect(media.dispose).toHaveBeenCalledTimes(1);
       expect(pool.size()).toBe(0);
     } finally { NativeModules.VeyvizPreviewCache = original; }
   });
 
-  it('does not revoke replacement frames for a stale descriptor denial', async () => {
+  it('waits for a current camera grant before restoring a frame and ignores retired grants', async () => {
     const original = NativeModules.VeyvizPreviewCache;
     const cache = { evict: jest.fn(), authorize: jest.fn(), setOwner: jest.fn(), clearOwner: jest.fn() };
     NativeModules.VeyvizPreviewCache = cache;
     try {
+      const media = runtime();
+      mockRuntimeFactory.mockReturnValue(media);
       const { pool, requestStreamToken } = makePool();
-      const descriptor = deferred<unknown>();
-      requestStreamToken.mockReturnValueOnce(descriptor.promise);
       const starting = pool.start(camera, () => undefined);
       await settle();
+      const options = mockRuntimeFactory.mock.calls[0][0];
+      expect(requestStreamToken).not.toHaveBeenCalled();
+      expect(cache.authorize).not.toHaveBeenCalled();
+      options.onViewerDemandAuthorized();
+      expect(cache.authorize).toHaveBeenCalledTimes(1);
       await pool.stop(camera);
-      descriptor.resolve({ ok: false, error: { status: 403 }, meta: {} });
+      options.onViewerDemandAuthorized();
+      expect(cache.authorize).toHaveBeenCalledTimes(1);
+      media.startup.resolve(connected);
       await starting;
       expect(cache.evict).not.toHaveBeenCalled();
-      expect(mockRuntimeFactory).not.toHaveBeenCalled();
     } finally { NativeModules.VeyvizPreviewCache = original; }
   });
 
@@ -156,12 +162,12 @@ describe('Live session attempt ownership', () => {
     const { pool } = makePool();
     const view = render(<Tile pool={pool} />);
     await settle();
-    expect(a.startLiveSession).toHaveBeenCalledTimes(1);
+    expect(a.startGridSession).toHaveBeenCalledTimes(1);
 
     view.rerender(<Tile pool={pool} attempt={1} />);
     await settle();
     expect(a.dispose).toHaveBeenCalledTimes(1);
-    expect(b.startLiveSession).toHaveBeenCalledTimes(1);
+    expect(b.startGridSession).toHaveBeenCalledTimes(1);
     await act(async () => {
       mockRuntimeFactory.mock.calls[1][0].mediaAdapter.onRemoteStreamUrl('stream-b');
       b.startup.resolve(connected);
@@ -189,6 +195,32 @@ describe('Live session attempt ownership', () => {
     expect(mockRuntimeFactory).not.toHaveBeenCalled();
   });
 
+  it('waits for an expired lease to close before starting the camera on scroll return', async () => {
+    const previous = runtime();
+    const fresh = runtime();
+    mockRuntimeFactory.mockReturnValueOnce(previous).mockReturnValueOnce(fresh);
+    const { pool } = makePool();
+    const timeUp = jest.fn();
+    const start = pool.start(camera, () => undefined, timeUp);
+    await settle();
+    previous.startup.resolve(connected);
+    await start;
+
+    const disposal = deferred<void>();
+    previous.dispose.mockReturnValueOnce(disposal.promise);
+    mockRuntimeFactory.mock.calls[0][0].onViewerLeaseExpired();
+    expect(timeUp).toHaveBeenCalledTimes(1);
+    const reopen = pool.start(camera, () => undefined);
+    await settle();
+    expect(fresh.startGridSession).not.toHaveBeenCalled();
+    disposal.resolve();
+    await settle();
+    expect(fresh.startGridSession).toHaveBeenCalledTimes(1);
+    fresh.startup.resolve(connected);
+    expect((await reopen).ok).toBe(true);
+    await pool.stopAll();
+  });
+
   it('does not recreate a disposed attempt after waiting for an older peer to close', async () => {
     const previous = runtime();
     const b = runtime();
@@ -212,7 +244,7 @@ describe('Live session attempt ownership', () => {
       b.startup.resolve(connected);
     });
 
-    expect(requestStreamToken).toHaveBeenCalledTimes(2);
+    expect(requestStreamToken).not.toHaveBeenCalled();
     expect(mockRuntimeFactory).toHaveBeenCalledTimes(2);
     expect(pool.size()).toBe(1);
     expect(b.dispose).not.toHaveBeenCalled();
