@@ -8,7 +8,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "nest build",
+    "build": "pnpm --filter @veyviz/data-authority build && nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
