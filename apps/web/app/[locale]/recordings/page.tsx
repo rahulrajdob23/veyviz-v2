@@ -24,13 +24,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { CopyButton } from '@/components/CopyButton';
 import { MenuRouteGate } from '@/components/layout/menu-route-gate';
 import { Link } from '@/i18n/navigation';
 import { toast } from '@/hooks/use-toast';
 import { normalizeId } from '@/lib/normalize-id';
-import { catalogMedia, readCatalogSelection, catalogSource, type CatalogSegment } from '@/components/recordings/catalog';
+import { readCatalogSelection, catalogSource, type CatalogSegment } from '@/components/recordings/catalog';
 import { type RecordingSegment, type CameraStatus } from '@veyviz/shared';
 import { AccessDeniedState } from '@/components/access-denied-state';
 import {
@@ -52,9 +50,6 @@ import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { RecordingFilterPanel, type DraftRecordingFilters } from '@/components/recordings/recording-filter-panel';
 import { RecordingBrowser } from '@/components/recordings/recording-browser';
 import { RecordingFilePlayback, type RecordingFileFilters } from '@/components/recordings/recording-file-playback';
-import { RecordingTimeline } from '@/components/recordings/recording-timeline';
-import { RecordingWindowCoverage } from '@/components/recordings/recording-window-coverage';
-import { HistoricalRecordingPlayer } from '@/components/recordings/historical-recording-player';
 import { RecordingExport } from '@/components/recordings/recording-export';
 import { useRecordingWorkspaceData } from '@/components/recordings/use-recording-workspace-data';
 import { buildAlertsCameraMetadataMap } from '@/lib/alerts-camera-scope';
@@ -951,19 +946,11 @@ export default function RecordingsPage() {
           canExport={hasAccess(access, RECORDING_EXPORT_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.actions.export === true)}
           canPlayback={hasAccess(access, (activeSegment as CatalogSegment | null)?.catalog?.sourceOwner === 'alerts' ? ALERTS_NAV_ACCESS : RECORDINGS_NAV_ACCESS) && (!(activeSegment as CatalogSegment | null)?.catalog || (activeSegment as CatalogSegment).catalog?.media.playback === true)}
           canSendToForensics={canSendToForensics}
-          canReadHistorical={hasAccess(access, RECORDINGS_NAV_ACCESS)}
           canReadEvents={hasAccess(access, { any: ['alerts.alerts.read'] })}
           liveCamera={liveCamera}
           liveActive={liveActive}
           onOpenLive={() => { if (liveCamera) openLive(liveCamera.id); }}
-          isUnregisteredCamera={
-            activeSegment
-              ? !(cameraLookup.has(activeSegment.cameraId) || cameraLookup.has(normalizeId(activeSegment.cameraId)))
-              : false
-          }
           forensicsHref={activeForensicsHref}
-          coverageFrom={recordingFilters.filters.range.from?.getTime()}
-          coverageTo={recordingFilters.filters.range.to?.getTime()}
           onClose={closeRecording}
           onDeleted={() => {
             closeRecording();
@@ -988,14 +975,10 @@ function RecordingDrawer({
   canExport,
   canPlayback,
   canSendToForensics,
-  isUnregisteredCamera,
   forensicsHref,
   onClose,
   onDeleted,
-  coverageFrom,
-  coverageTo,
   onRefresh,
-  canReadHistorical,
   liveCamera,
   liveActive,
   onOpenLive,
@@ -1013,14 +996,10 @@ function RecordingDrawer({
   canExport: boolean;
   canPlayback: boolean;
   canSendToForensics: boolean;
-  isUnregisteredCamera: boolean;
   forensicsHref?: string | null;
   onClose: () => void;
   onDeleted: () => void;
-  coverageFrom?: number;
-  coverageTo?: number;
   onRefresh: () => void;
-  canReadHistorical: boolean;
   liveCamera: LiveCamera | null;
   liveActive: boolean;
   onOpenLive: () => void;
@@ -1034,14 +1013,12 @@ function RecordingDrawer({
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmValue, setDeleteConfirmValue] = useState('');
   const [deleteFeedback, setDeleteFeedback] = useState<'blocked' | 'pending' | 'unconfirmed' | null>(null);
-  const [playbackSource, setPlaybackSource] = useState<'clip' | 'historical'>('clip');
   const authScope = useAuthenticatedScope();
   const source = segment ? catalogSource(segment) : null;
-  const clipUrl = segment && canExport ? catalogMedia(segment).download : null;
-  const moreActions = Boolean(clipUrl || (canSendToForensics && forensicsHref) || canDelete);
+  const moreActions = Boolean((canSendToForensics && forensicsHref) || canDelete);
   const deleteScope = useRef('');
   const deleteContext = useRef({ key: '', generation: 0 });
-  const deleteKey = JSON.stringify([authScope, segment?.id, source?.owner, source?.id, segment?.cameraId, segment?.start, segment?.end, canDelete, playbackSource]);
+  const deleteKey = JSON.stringify([authScope, segment?.id, source?.owner, source?.id, segment?.cameraId, segment?.start, segment?.end, canDelete]);
   if (deleteContext.current.key !== deleteKey) deleteContext.current = { key: deleteKey, generation: deleteContext.current.generation + 1 };
   deleteScope.current = JSON.stringify([deleteKey, deleteContext.current.generation]);
   useEffect(() => {
@@ -1049,18 +1026,14 @@ function RecordingDrawer({
     setDeleteConfirmValue('');
     setDeleteLoading(false);
     setDeleteFeedback(null);
-    setPlaybackSource('clip');
   }, [segment?.id, authScope, canDelete]);
-  useEffect(() => {
-    if (playbackSource !== 'clip') { setDeleteConfirmOpen(false); setDeleteConfirmValue(''); setDeleteLoading(false); setDeleteFeedback(null); }
-  }, [playbackSource]);
 
   const deleteConfirmationToken = source?.id ?? segment?.label ?? '';
   const deleteConfirmationMatches =
     deleteConfirmationToken.length > 0 && deleteConfirmValue.trim() === deleteConfirmationToken;
 
   const handleDelete = useCallback(async () => {
-    if (!segment || playbackSource !== 'clip' || catalogSource(segment).owner !== 'recordings' || !canDelete || deleteFeedback || !deleteConfirmationMatches) {
+    if (!segment || catalogSource(segment).owner !== 'recordings' || !canDelete || deleteFeedback || !deleteConfirmationMatches) {
       return;
     }
     const requestScope = deleteScope.current;
@@ -1099,42 +1072,13 @@ function RecordingDrawer({
     } finally {
       if (deleteScope.current === requestScope) setDeleteLoading(false);
     }
-  }, [canDelete, authScope, playbackSource, deleteFeedback, deleteConfirmationMatches, segment, onClose, onDeleted, t]);
-
-  const tags = useMemo(() => {
-    if (!segment?.meta) return [] as string[];
-    const raw = segment.meta['tags'];
-    if (Array.isArray(raw)) {
-      return raw
-        .map((tag) => (typeof tag === 'string' ? tag.trim() : ''))
-        .filter(Boolean)
-        .slice(0, 12);
-    }
-    if (typeof raw === 'string') {
-      return raw
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean)
-        .slice(0, 12);
-    }
-    return [] as string[];
-  }, [segment, locale]);
-
-  const segmentContextLabels = useMemo(() => {
-    if (!segment) {
-      return [] as string[];
-    }
-    const floorName = displayResourceName(segment.floorName, 'floor', locale);
-    const zoneName = displayResourceName(segment.zoneName, 'zone', locale);
-    const cameraName = displayResourceName(segment.cameraName, 'camera', locale);
-    return [cameraName, floorName, zoneName].filter(Boolean);
-  }, [segment, locale]);
+  }, [canDelete, authScope, deleteFeedback, deleteConfirmationMatches, segment, onClose, onDeleted, t]);
 
   return (
     <div className="w-full overflow-y-auto p-0">
         {segment && (
           <>
-            {playbackSource === 'clip' ? <RecordingFilePlayback
+            <RecordingFilePlayback
               key={JSON.stringify([authScope, segment.cameraId, canPlayback])}
               segment={segment} loadedSegments={relatedSegments} canPlayback={canPlayback} canReadEvents={canReadEvents}
               locale={locale} filters={fileFilters} autoPlay={autoPlay} onAutoPlayConsumed={onAutoPlayConsumed}
@@ -1142,67 +1086,16 @@ function RecordingDrawer({
               siteName={siteName} playerTitle={segment.label ?? t('defaultClipName')}
               onOpenLive={liveCamera && !liveActive ? onOpenLive : undefined}
               actions={<RecordingExport segment={segment} canExport={canExport} locale={locale} compact />}
-            /> : <div className="border-b border-slate-800 bg-[#020617] px-4 py-1.5">
-              <div className="flex flex-wrap items-center gap-3">
-                {(segment as CatalogSegment).catalog?.kind === 'continuous' ? <span className="rounded bg-blue-600 px-2 py-1 text-[10px] font-bold uppercase text-white">{locale === 'ar' ? 'تسجيل مستمر' : 'Continuous Recording'}</span>
-                  : (segment as CatalogSegment).catalog?.kind === 'event_clip' ? <span className="rounded bg-rose-700 px-2 py-1 text-[10px] font-bold uppercase text-white">{locale === 'ar' ? 'مقطع حدث' : 'AI Event Clip'}</span> : null}
-                <div className="min-w-0 space-y-0.5">
-                  <h2 id="recordings-player-heading" tabIndex={-1} className="text-sm font-semibold">{segment.label ?? t('defaultClipName')}</h2>
-                  <p className="text-muted-foreground text-xs">
-                    {(segment as CatalogSegment).catalog && !(segment as CatalogSegment).catalog?.capture
-                      ? (locale === 'ar' ? 'حدود التقاط المقطع غير معروفة' : 'Clip capture bounds unknown')
-                      : `${new Date(segment.start).toLocaleString(locale)} — ${new Date(segment.end).toLocaleString(locale)}`}
-                  </p>
-                </div>
-              </div>
-            </div>}
+            />
 
-            {playbackSource === 'historical' && segmentContextLabels.length > 0 && (
-              <div className="text-muted-foreground px-4 pt-2 text-xs">
-                {segmentContextLabels.join(' · ')}
-              </div>
-            )}
-
-            {playbackSource === 'historical' && isUnregisteredCamera && (
-              <div className="text-muted-foreground px-4 text-xs">{t('cameraNotInList')}</div>
-            )}
-            {playbackSource === 'historical' && tags.length > 0 && (
-              <div className="px-4 pt-2">
-                <div className="text-muted-foreground text-[11px] uppercase tracking-wide">
-                  {t('tags')}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {tags.map((tag) => (
-                    <Badge key={tag} variant="secondary">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(canReadHistorical || playbackSource === 'historical') ? <div className="space-y-2 border-t border-slate-800 px-3 py-2 sm:px-4">
-              {playbackSource === 'historical' ? <RecordingTimeline segment={segment} loadedSegments={relatedSegments} locale={locale} onSelect={onSelectSegment} /> : null}
-              <div className="flex flex-wrap gap-2">
-                <Button variant={playbackSource === 'clip' ? 'ghost' : 'secondary'} type="button" onClick={() => setPlaybackSource(playbackSource === 'clip' ? 'historical' : 'clip')}>
-                  {playbackSource === 'clip' ? (locale === 'ar' ? 'عرض سجل الكاميرا' : 'View camera history') : (locale === 'ar' ? 'العودة إلى التسجيل' : 'Back to recording')}
-                </Button>
-              </div>
-              {playbackSource === 'historical' ? (!liveActive ? <HistoricalRecordingPlayer cameraResourceId={segment.cameraId}
-                  from={coverageFrom ?? (segment as CatalogSegment).catalog?.capture?.from ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.start))}
-                  to={coverageTo ?? (segment as CatalogSegment).catalog?.capture?.to ?? ((segment as CatalogSegment).catalog ? undefined : Date.parse(segment.end))}
-                  canPlayback={canReadHistorical} canReadEvents={canReadEvents} locale={locale} /> : <p role="status">{locale === 'ar' ? 'تم إيقاف التسجيل أثناء البث المباشر.' : 'Recorded playback stopped while Live is open.'}</p>) : null}
-              {playbackSource === 'historical' && canReadHistorical && coverageFrom != null && coverageTo != null ? <RecordingWindowCoverage cameraId={segment.cameraId} from={coverageFrom} to={coverageTo} locale={locale} /> : null}
-            </div> : null}
-
-            {playbackSource === 'clip' && moreActions ? <details className="border-t border-slate-800 px-3 py-2 sm:px-4">
+            {moreActions ? <details className="border-t border-slate-800 px-3 py-2 sm:px-4">
               <summary className="cursor-pointer py-1 text-sm text-slate-300">{locale === 'ar' ? 'المزيد من الإجراءات' : 'More actions'}</summary>
               <div className="space-y-2 pt-2">
-              {playbackSource === 'clip' && deleteFeedback ? <div role="alert" className="space-y-2 text-sm">
+              {deleteFeedback ? <div role="alert" className="space-y-2 text-sm">
                 <p>{locale === 'ar' ? (deleteFeedback === 'blocked' ? 'الحذف محظور. لم يتم تأكيد أي حذف.' : 'لم يتم تأكيد اكتمال الحذف. حدّث التفاصيل قبل المحاولة مجدداً.') : (deleteFeedback === 'blocked' ? 'Deletion is blocked. No deletion was confirmed.' : 'Deletion has not been confirmed complete. Refresh details before trying again.')}</p>
                 <Button variant="outline" onClick={onRefresh}>{locale === 'ar' ? 'تحديث التفاصيل' : 'Refresh details'}</Button>
               </div> : null}
-              {playbackSource === 'clip' && canDelete && deleteConfirmOpen ? (
+              {canDelete && deleteConfirmOpen ? (
                 <div className="border-destructive/30 bg-destructive/5 space-y-3 rounded-lg border p-3">
                   <div className="space-y-1">
                     <div className="text-destructive text-sm font-semibold">{t('deleteTitle')}</div>
@@ -1255,13 +1148,12 @@ function RecordingDrawer({
                 </div>
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
-                  {clipUrl ? <CopyButton text={clipUrl} label={locale === 'ar' ? 'نسخ رابط التنزيل' : 'Copy download link'} /> : null}
-                  {playbackSource === 'clip' && canSendToForensics && forensicsHref ? (
+                  {canSendToForensics && forensicsHref ? (
                     <Button asChild variant="outline" type="button">
                       <Link href={forensicsHref}>{t('sendToForensics')}</Link>
                     </Button>
                   ) : null}
-                  {playbackSource === 'clip' && canDelete ? (
+                  {canDelete ? (
                     <Button
                       variant="destructive"
                       type="button"

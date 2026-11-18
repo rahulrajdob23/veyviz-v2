@@ -325,6 +325,9 @@ describe('Recordings filter and detail navigation', () => {
     expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
     expect(container.textContent).toContain('وقت الالتقاط غير معروف');
     expect(container.textContent).not.toContain('حدود التقاط المقطع غير معروفة');
+    expect(container.querySelector('a[download][href="/web-api/media/alerts/alert-1/download"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('المزيد من الإجراءات');
+    expect(container.textContent).not.toContain('عرض سجل الكاميرا');
     expect(container.querySelector('video')).toBeNull();
     await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'تشغيل التسجيل')!.click());
     expect(container.querySelector('video')?.getAttribute('src')).toBe('/web-api/media/alerts/alert-1/clip');
@@ -508,21 +511,17 @@ describe('Recordings filter and detail navigation', () => {
     expect(container.querySelector('button[aria-label^="مباشر ("]')).toBeNull();
   });
 
-  it('keeps recorder-source export and Forensics separate from retained-file actions without starting either media path', async () => {
+  it('keeps export and authorized Forensics actions available without a history view or copy-link action', async () => {
     mockForensicsMenu = true; mockAccess.roles = ['admin'];
     mockAccess.permissions = ['recording.files.read', 'recording.files.delete', 'recording.signed_urls.export', 'forensics.searches.execute'];
     navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=2000'); await render();
     const more = Array.from(container.querySelectorAll('details')).find(details => details.querySelector('summary')?.textContent === 'المزيد من الإجراءات');
     expect(more?.open).toBe(false);
     expect(more?.querySelector('a[href^="/forensics?"]')).not.toBeNull();
-    expect(container.textContent).not.toContain('/web-api/media/');
-    expect(container.querySelector('section[aria-label="تغطية الفترة"]')).toBeNull();
-    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'عرض سجل الكاميرا')!.click());
-    expect(container.querySelector('a[href^="/forensics?"]')).toBeNull(); expect(container.textContent).not.toContain('نسخ رابط التنزيل');
-    expect(container.querySelector('section[aria-label="تصدير التسجيل"]')).toBeNull();
-    expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
-    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'العودة إلى التسجيل')!.click());
-    expect(container.querySelector('a[href^="/forensics?"]')).not.toBeNull(); expect(container.querySelector('video')).toBeNull();
+    expect(container.querySelector('section[aria-label="تصدير التسجيل"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('عرض سجل الكاميرا');
+    expect(container.textContent).not.toContain('نسخ رابط التنزيل');
+    expect(container.querySelector('video')).toBeNull();
   });
 
   it('hides destructive controls for a non-admin human even when an explicit camera delete permission is present', async () => {
@@ -531,7 +530,7 @@ describe('Recordings filter and detail navigation', () => {
     expect(Array.from(container.querySelectorAll('button')).some(button => button.textContent === 'deleteRecording')).toBe(false);
   });
 
-  it('does not let an old deletion receipt close a fresh media context after a source-mode round trip', async () => {
+  it('does not let an old deletion receipt close a fresh media context after returning to the same recording', async () => {
     mockAccess.roles = ['admin']; mockAccess.permissions = ['recording.files.read', 'recording.files.delete'];
     let finish: (response: Response) => void = () => undefined;
     globalThis.fetch = jest.fn(async (_url, init) => init?.method === 'DELETE' ? new Promise<Response>(resolve => { finish = resolve; }) : { ok: true, json: async () => ({ item: mockItem() }) } as Response);
@@ -540,8 +539,8 @@ describe('Recordings filter and detail navigation', () => {
     const input = container.querySelector<HTMLInputElement>('#recording-delete-confirm')!;
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'recording-1'); input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'deletePermanently')!.click());
-    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'عرض سجل الكاميرا')!.click());
-    await act(async () => Array.from(container.querySelectorAll('button')).find(button => button.textContent === 'العودة إلى التسجيل')!.click());
+    navigate('/ar/recordings?siteId=site-a&from=0&to=2000'); await render();
+    navigate('/ar/recordings?siteId=site-a&recordingId=recording-1&from=0&to=2000'); await render();
     mockRouter.replace.mockClear();
     await act(async () => finish({ ok: true, json: async () => ({ deleted: true, status: 'completed', operationId: 'operation-1' }) } as Response));
     expect(mockRouter.replace).not.toHaveBeenCalled(); expect(new URLSearchParams(mockSearch).get('recordingId')).toBe('recording-1');
