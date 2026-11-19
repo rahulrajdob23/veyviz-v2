@@ -50,6 +50,11 @@ export type LocalVisitSnapshot = {
   expiresAt: string;
 };
 
+type ThumbnailJob = {
+  viewers: Set<AbortSignal>;
+  result: Promise<MobileApiResult<LocalAlertEvidencePreview>>;
+};
+
 type EvidencePurpose = 'preview' | 'clip' | 'download';
 type EvidenceFile = {
   uri: string;
@@ -65,6 +70,9 @@ const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
 
 export class ExpoAlertEvidenceRuntime {
   private readonly files = new Map<string, EvidenceFile>();
+  private readonly thumbnailJobs = new WeakMap<AuthSession, Map<string, ThumbnailJob>>();
+  private readonly thumbnailSlots = Array.from({ length: 4 }, () => Promise.resolve());
+  private nextThumbnailSlot = 0;
   private readonly clock: () => Date;
   private readonly ttlMs: number;
   private readonly operationTimeoutMs: number;
@@ -94,6 +102,39 @@ export class ExpoAlertEvidenceRuntime {
     const transferred = await this.transfer(input, 'download');
     if (!transferred.ok) return transferred;
     return this.safeState(input.alertId.trim(), 'downloaded', transferred.data);
+  }
+
+  loadThumbnail(
+    input: Pick<AlertEvidenceInput, 'session' | 'alertId'>,
+    accessRevision: string | undefined,
+    signal: AbortSignal,
+  ): Promise<MobileApiResult<LocalAlertEvidencePreview>> {
+    const { session, alertId } = input;
+    const generation = this.generation;
+    const key = JSON.stringify([generation, accessRevision, alertId.trim()]);
+    let jobs = this.thumbnailJobs.get(session);
+    if (!jobs) {
+      jobs = new Map();
+      this.thumbnailJobs.set(session, jobs);
+    }
+    const pending = jobs.get(key);
+    if (pending) {
+      pending.viewers.add(signal);
+      return pending.result;
+    }
+    const viewers = new Set([signal]);
+    const slot = this.nextThumbnailSlot;
+    this.nextThumbnailSlot = (slot + 1) % this.thumbnailSlots.length;
+    const result = this.thumbnailSlots[slot].then(() => {
+      if (generation !== this.generation || Array.from(viewers).every(viewer => viewer.aborted)) {
+        return cancelled();
+      }
+      return this.loadPreview(input);
+    });
+    jobs.set(key, { viewers, result });
+    const removeJob = () => { jobs?.delete(key); };
+    this.thumbnailSlots[slot] = result.then(removeJob, removeJob);
+    return result;
   }
 
   async loadPreview(

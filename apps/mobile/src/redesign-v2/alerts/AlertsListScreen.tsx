@@ -42,12 +42,11 @@ import { InsightsButton } from '../insights/InsightsOverlay';
 import { type ResourceState } from '../state/resourceState';
 import { useRefreshControl } from '../state/useRefreshControl';
 import { AlertCard } from './components/AlertCard';
-import { AlertChipRail, AlertFilterButton } from './components/AlertChipRail';
+import { alertThumbnailViewability, useVisibleAlertThumbnailRows } from './components/AlertThumbnail';
+import { AlertFilterButton } from './components/AlertChipRail';
 import {
   formatAlertsSubtitle,
   type AlertChip,
-  type AlertSeverityFilterKey,
-  type AlertSeverityKey,
 } from './alertFilters';
 import { matchesAlertSearch, type ProjectedAlert } from './alertProjection';
 
@@ -66,14 +65,16 @@ import { matchesAlertSearch, type ProjectedAlert } from './alertProjection';
 const AlertRow = React.memo(function AlertRow({
   alert,
   onPress,
+  showThumbnail,
 }: {
   alert: ProjectedAlert;
+  showThumbnail: boolean;
   onPress: (alert: ProjectedAlert) => void;
 }) {
   const theme = useTheme();
   return (
     <View style={{ paddingHorizontal: theme.spacing.md }}>
-      <AlertCard alert={alert} onPress={onPress} />
+      <AlertCard alert={alert} onPress={onPress} thumbnailAlertId={showThumbnail && alert.hasPreview ? alert.id : undefined} />
     </View>
   );
 });
@@ -85,13 +86,10 @@ function alertKey(alert: ProjectedAlert): string {
 export function AlertsListScreen({
   state,
   categoryChips,
-  severityChips,
   criticalCount,
   cameraScope,
   filterActive,
   hasMore = false,
-  onSelectCategory,
-  onSelectSeverity,
   onOpenAlert,
   onOpenFilter,
   onRefresh,
@@ -111,7 +109,6 @@ export function AlertsListScreen({
   // not the "may be out of date" banner and must not be worded as one.
   state: ResourceState<ProjectedAlert[]> & { refreshing?: boolean; moreFailed?: boolean };
   categoryChips: readonly AlertChip[];
-  severityChips: readonly AlertChip<AlertSeverityFilterKey>[];
   // The headline number, read over the whole estate the owner can see - not over
   // the loaded page and not over the chosen category, because it is the number
   // that decides whether this is a scroll or an emergency.
@@ -126,8 +123,6 @@ export function AlertsListScreen({
   // Whether the server still has alerts this screen has not loaded. Optional so
   // the screen renders unchanged for a caller that has no paging to offer.
   hasMore?: boolean;
-  onSelectCategory: (category: string | null) => void;
-  onSelectSeverity: (severity: AlertSeverityKey) => void;
   onOpenAlert: (alert: ProjectedAlert) => void;
   onOpenFilter: () => void;
   // The pull-down gesture, which deliberately goes back to the newest page.
@@ -148,6 +143,7 @@ export function AlertsListScreen({
   const theme = useTheme();
   const refreshControl = useRefreshControl(state.refreshing, onRefresh ?? onRetry);
   const [localSearch, setLocalSearch] = useState('');
+  const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
   const search = searchValue ?? localSearch;
   const setSearch = onSearchChange ?? setLocalSearch;
 
@@ -167,8 +163,8 @@ export function AlertsListScreen({
   // inline arrow here makes a brand new type on every keystroke, which remounts
   // every visible card - the opposite of what AlertRow's memo is for.
   const renderItem = useCallback(
-    ({ item }: { item: ProjectedAlert }) => <AlertRow alert={item} onPress={onOpenAlert} />,
-    [onOpenAlert],
+    ({ item }: { item: ProjectedAlert }) => <AlertRow alert={item} onPress={onOpenAlert} showThumbnail={visibleKeys.has(item.id)} />,
+    [onOpenAlert, visibleKeys],
   );
 
   const typed = search.trim();
@@ -194,8 +190,11 @@ export function AlertsListScreen({
         </View>
       ) : null}
       <FlatList
-        contentContainerStyle={{ gap: theme.spacing.xs, paddingVertical: theme.spacing.md }}
+        contentContainerStyle={{ paddingTop: theme.spacing.sm, paddingBottom: theme.touch.minimum + theme.spacing.xl }}
         data={filtered}
+        extraData={visibleKeys}
+        viewabilityConfig={alertThumbnailViewability}
+        onViewableItemsChanged={onViewableItemsChanged}
         // Eight cards is a little more than one screenful on the F22, which is
         // all the tab needs to draw before it can be read. The default window of
         // twenty-one screenfuls would keep most of a 78-alert queue alive at
@@ -276,20 +275,7 @@ export function AlertsListScreen({
                 <TextField label={t('searchAlerts')} onChangeText={setSearch} value={search} />
               </View>
               <InsightsButton />
-              <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
             </View>
-
-            <AlertChipRail
-              accessibilityLabel={t('filterKind')}
-              chips={categoryChips}
-              onSelect={onSelectCategory}
-            />
-            <AlertChipRail
-              accessibilityLabel={t('filterUrgency')}
-              chips={severityChips}
-              onSelect={(key) => onSelectSeverity(key ?? 'all')}
-              showCounts
-            />
 
             {/* The boundary sits above the cards, exactly where it did before: it
                 is what draws the loading skeleton, the honest empty state, the
@@ -347,6 +333,7 @@ export function AlertsListScreen({
           </LoadMoreFooter>
         }
       />
+      <AlertFilterButton active={filterActive} onPress={onOpenFilter} />
     </AppShell>
   );
 }

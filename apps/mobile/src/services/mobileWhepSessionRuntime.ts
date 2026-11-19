@@ -58,10 +58,12 @@ export type WhepSessionState = {
 export type NativeMobileWhepSessionRuntimeOptions = {
   requestStartedAt?: number;
   preparedIce?: () => Promise<MobileIceServer[] | undefined>;
+  onViewerDemandAuthorized?: () => void;
   acquireCloudDescriptor?: () => Promise<MobileApiResult<MobileWhepSessionDescriptor>>;
   routeHistory?: RecentMediaRoutes;
   routeHistoryKey?: string;
   onConnectionMode?: (mode: ConnectionMode) => void;
+  onAccessDenied?: () => void | Promise<void>;
   baseUrl: string;
   fetchImpl?: typeof fetch;
   mediaAdapter?: NativeWebRtcVideoAdapter;
@@ -89,6 +91,9 @@ export type StartLiveWhepSessionInput = {
   streamToken?: string;
   stream?: MobileWhepSessionDescriptor;
 };
+
+type GridLiveTarget = { cameraId: string; resourceId: string; agentId: string };
+type LiveRouteTarget = Pick<MobileWhepSessionDescriptor, 'cameraId' | 'agentId' | 'resourceId'>;
 
 export type PatchLiveWhepSessionInput = StartLiveWhepSessionInput & {
   sessionId: string;
@@ -138,6 +143,7 @@ export class NativeMobileWhepSessionRuntime {
   private routeTimer?: ReturnType<typeof setTimeout>;
   private lastConnectionMode?: ConnectionMode;
   private pending?: PendingSession;
+  private closing?: Promise<MobileApiResult<{ closed: true }>>;
   private operationGeneration = 0;
   private requestStartedAt = 0;
   private candidates = new Set<NativeMobileWhepSessionRuntime>();
@@ -149,13 +155,37 @@ export class NativeMobileWhepSessionRuntime {
     private readonly options: NativeMobileWhepSessionRuntimeOptions,
     private readonly routeOnly?: LivePath,
   ) {
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    const fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = async (input, init) => {
+      const generation = this.operationGeneration;
+      const response = await fetchImpl(input, init);
+      const method = init?.method?.toUpperCase() ?? 'GET';
+      // Cleanup and shared ICE credentials cannot revoke a playing camera.
+      if ((response.status === 401 || response.status === 403) && generation === this.operationGeneration &&
+          (method === 'POST' || method === 'PATCH')) await options.onAccessDenied?.();
+      return response;
+    };
     this.createPeerConnection =
       options.createPeerConnection ??
       ((iceServers) => options.mediaAdapter?.createPeerConnection(iceServers) ?? null);
     this.videoPlayback =
       options.videoPlayback ?? options.mediaAdapter?.videoPlayback ?? missingPlayback();
     this.createSignalingSocket = options.createSignalingSocket ?? defaultSignalingSocketFactory();
+  }
+
+  async startGridSession(
+    session: AuthSession,
+    target: GridLiveTarget,
+    isCurrent: () => boolean = () => true,
+  ): Promise<MobileApiResult<WhepSessionState>> {
+    if (this.routeOnly || !this.options.acquireCloudDescriptor ||
+        !target.cameraId.trim() || !target.agentId.trim() || !target.resourceId.trim()) {
+      return validationFailure('Mobile camera identity is invalid.');
+    }
+    this.requestStartedAt = this.options.requestStartedAt ?? Date.now();
+    await this.stopLiveSession();
+    if (!isCurrent()) return unavailable('Mobile live video startup was cancelled.');
+    return this.startRoutedSession({ session, cameraId: target.cameraId }, target);
   }
 
   async startLiveSession(
@@ -165,38 +195,7 @@ export class NativeMobileWhepSessionRuntime {
     const descriptor = validateDescriptor(input.cameraId, input.stream);
     if (!descriptor.ok) return descriptor;
     await this.stopLiveSession();
-    if (!this.routeOnly) {
-      if (
-        descriptor.data.agentId &&
-        descriptor.data.resourceId &&
-        ['sd', 'sd_h264'].includes(descriptor.data.variant)
-      ) {
-        const generation = this.operationGeneration;
-        try {
-          const id = require('expo-crypto').randomUUID();
-          const lease = await this.demandRequest(input.session.accessToken, '', 'POST', {
-            cameraId: descriptor.data.cameraId,
-            agentId: descriptor.data.agentId,
-            resourceId: descriptor.data.resourceId,
-            surfaceId: 'mobile_live',
-            idempotencyKey: id,
-          });
-          const leaseId = lease.data?.leaseId ?? lease.leaseId;
-          if (!leaseId) return unavailable('Viewer demand could not be registered.');
-          if (generation !== this.operationGeneration) {
-            void this.demandRequest(input.session.accessToken, leaseId, 'DELETE', {
-              reason: 'route_changed',
-            }).catch(() => undefined);
-            return unavailable('Mobile live video startup was cancelled.');
-          }
-          this.demandLease = { id: leaseId, accessToken: input.session.accessToken };
-          this.scheduleDemandRenewal();
-        } catch {
-          return unavailable('Viewer demand could not be registered.');
-        }
-      }
-      return this.startCandidates(input, descriptor.data);
-    }
+    if (!this.routeOnly) return this.startRoutedSession(input, descriptor.data, descriptor.data);
 
     // Tried first, and invisibly: nothing is attached to the screen until a
     // direct session has produced a decodable frame, so a connector that is
@@ -208,14 +207,18 @@ export class NativeMobileWhepSessionRuntime {
         unavailable('Connector video is unavailable.')
       );
     }
+    return this.startCloudSession(input, descriptor.data);
+  }
 
+  private async startCloudSession(
+    input: StartLiveWhepSessionInput,
+    admission: MobileWhepSessionDescriptor | (() => Promise<MobileApiResult<MobileWhepSessionDescriptor>>),
+  ): Promise<MobileApiResult<WhepSessionState>> {
     const generation = ++this.operationGeneration;
     const controller = new AbortController();
     const pending: PendingSession = { generation, controller };
     this.pending = pending;
     const timeoutMs = Math.max(1_000, Math.min(this.options.startupTimeoutMs ?? 15_000, 15_000));
-    const startedAt = Date.now();
-    const startupDeadline = startedAt + timeoutMs;
     let rejectStartup: ((error: Error) => void) | undefined;
     const startupFailed = new Promise<never>((_resolve, reject) => {
       rejectStartup = reject;
@@ -224,10 +227,7 @@ export class NativeMobileWhepSessionRuntime {
     pending.cancel = (reason = 'mobile WHEP startup was cancelled') => {
       rejectStartup?.(new Error(reason));
     };
-    const timeout = setTimeout(() => {
-      controller.abort();
-      pending.cancel?.('mobile WHEP startup timed out');
-    }, timeoutMs);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     const ensureCurrent = () => {
       if (
         controller.signal.aborted ||
@@ -238,26 +238,19 @@ export class NativeMobileWhepSessionRuntime {
       }
     };
 
-    const endpoint = this.resolveEndpoint(descriptor.data.whepEndpoint);
-    if (!endpoint) {
-      if (this.pending === pending) this.pending = undefined;
-      clearTimeout(timeout);
-      await this.releaseCompatibilityLease(
-        input.session.accessToken,
-        descriptor.data.compatibilityLease?.leaseId,
-        'playback_failed',
-      );
-      return validationFailure('Mobile WHEP session endpoint is invalid.');
-    }
-
+    let descriptor: MobileWhepSessionDescriptor | undefined;
+    let admissionFailure: MobileApiResult<never> | undefined;
+    let sessionEndpoint: string | undefined;
+    let sessionHeaders: Record<string, string> | undefined;
     let peer: NativeWhepPeerAdapter | undefined;
     let unsubscribe: (() => void) | undefined;
     let connectionFailureUnsubscribe: (() => void) | undefined;
     let stage = 'network credentials';
-    try {
+    const prepareOffer = async () => {
       const iceServers = await this.fetchIceServers(input.session.accessToken, controller.signal);
       ensureCurrent();
       if (!iceServers.ok) throw new Error('network credentials unavailable');
+      this.startupStage('cloud', 'network ready');
 
       peer = this.createPeerConnection(iceServers.data) ?? undefined;
       if (!peer) throw new Error('native WebRTC unavailable');
@@ -296,25 +289,72 @@ export class NativeMobileWhepSessionRuntime {
       ensureCurrent();
       await peer.waitForIceGatheringComplete?.(Math.min(8_000, timeoutMs));
       ensureCurrent();
-      const gatheredOffer = peer.getLocalDescription?.() ?? offer;
+      this.startupStage('cloud', 'offer ready');
+      return { peer, offer, remoteTrackAttached };
+    };
+
+    try {
+      let offer: ReturnType<typeof prepareOffer> | undefined;
+      if (typeof admission === 'function') {
+        const admitted = admission().then(async (result) => {
+          if (!result.ok) return result;
+          if (controller.signal.aborted || this.pending !== pending) {
+            await this.releaseUnusedCompatibilityLease({ ...input, stream: result.data });
+            return unavailable('Mobile live video startup was cancelled.');
+          }
+          descriptor = result.data;
+          return result;
+        });
+        // Prepare locally alongside authorization. Only the admitted camera can be negotiated.
+        offer = prepareOffer();
+        void offer.catch(() => undefined);
+        const result = await Promise.race([admitted, startupFailed]);
+        if (!result.ok) {
+          admissionFailure = result;
+          throw new Error('cloud admission failed');
+        }
+      } else {
+        descriptor = admission;
+      }
+      ensureCurrent();
+      const authorized = descriptor;
+      const endpoint = authorized && this.resolveEndpoint(authorized.whepEndpoint);
+      if (!authorized || !endpoint) {
+        admissionFailure = validationFailure('Mobile WHEP session endpoint is invalid.');
+        throw new Error('cloud endpoint unavailable');
+      }
+      const startedAt = Date.now();
+      const startupDeadline = startedAt + timeoutMs;
+      timeout = setTimeout(() => {
+        controller.abort();
+        pending.cancel?.('mobile WHEP startup timed out');
+      }, timeoutMs);
+      const prepared = await Promise.race([offer ?? prepareOffer(), startupFailed]);
+      ensureCurrent();
+      const currentDescriptor = validateDescriptor(input.cameraId, authorized);
+      if (!currentDescriptor.ok) {
+        admissionFailure = currentDescriptor;
+        throw new Error('cloud admission expired');
+      }
 
       stage = 'gateway negotiation';
+      sessionHeaders = this.headers(input.session.accessToken, authorized.streamToken);
       const response = await this.fetchImpl(endpoint, {
         method: 'POST',
-        headers: this.headers(input.session.accessToken, descriptor.data.streamToken, {
+        headers: {
+          ...sessionHeaders,
           accept: 'application/sdp',
           'content-type': 'application/sdp',
-        }),
-        body: gatheredOffer.sdp,
+        },
+        body: (prepared.peer.getLocalDescription?.() ?? prepared.offer).sdp,
         signal: controller.signal,
       });
+      sessionEndpoint = this.resolveSessionEndpoint(response.headers.get('location'), endpoint);
+      if (!response.ok) sessionEndpoint = undefined;
       ensureCurrent();
       const answer = await response.text();
       ensureCurrent();
-      const sessionEndpoint = this.resolveSessionEndpoint(
-        response.headers.get('location'),
-        endpoint,
-      );
+      this.startupStage('cloud', 'answer received');
       const hasSdpAnswer = answer.trimStart().startsWith('v=');
       if (!response.ok || !sessionEndpoint || !hasSdpAnswer) {
         throw new Error(
@@ -325,17 +365,17 @@ export class NativeMobileWhepSessionRuntime {
         console.warn(`Veyviz WHEP answer candidates: ${summarizeIceCandidates(answer)}`);
       }
       stage = 'remote description';
-      await peer.setRemoteDescription({ type: 'answer', sdp: answer });
+      await prepared.peer.setRemoteDescription({ type: 'answer', sdp: answer });
       ensureCurrent();
       stage = 'remote video track';
-      await Promise.race([remoteTrackAttached, startupFailed]);
+      await Promise.race([prepared.remoteTrackAttached, startupFailed]);
       ensureCurrent();
       stage = 'renderable video';
-      if (!peer.waitForRenderableMedia) {
+      if (!prepared.peer.waitForRenderableMedia) {
         throw new Error('native WebRTC renderability evidence unavailable');
       }
       await Promise.race([
-        peer.waitForRenderableMedia(Math.max(1, startupDeadline - Date.now())),
+        prepared.peer.waitForRenderableMedia(Math.max(1, startupDeadline - Date.now())),
         startupFailed,
       ]);
       ensureCurrent();
@@ -343,35 +383,35 @@ export class NativeMobileWhepSessionRuntime {
       const sessionId = sessionEndpoint.split('/').filter(Boolean).at(-1) || 'whep';
       this.pending = undefined;
       this.active = {
-        cameraId: descriptor.data.cameraId,
+        cameraId: authorized.cameraId,
         sessionId,
         endpoint: sessionEndpoint,
-        streamToken: descriptor.data.streamToken,
+        streamToken: authorized.streamToken,
         accessToken: input.session.accessToken,
-        peer,
+        peer: prepared.peer,
         unsubscribe,
         connectionFailureUnsubscribe,
-        compatibilityLeaseId: descriptor.data.compatibilityLease?.leaseId,
-        compatibilityRenewAfterMs: descriptor.data.compatibilityLease?.renewAfterMs,
+        compatibilityLeaseId: authorized.compatibilityLease?.leaseId,
+        compatibilityRenewAfterMs: authorized.compatibilityLease?.renewAfterMs,
       };
       this.scheduleCompatibilityRenewal(this.active);
       this.scheduleViewerLeaseCutoff(
         this.active,
-        resolveViewerLeaseMs(descriptor.data),
+        resolveViewerLeaseMs(authorized),
         Date.now() - startedAt,
       );
       // Deliberately not awaited: the picture is already up, and a statistics
       // read must never delay or fail playback.
       void this.reportRoute(
-        peer,
-        descriptor.data.cameraId,
+        prepared.peer,
+        authorized.cameraId,
         Date.now() - this.requestStartedAt,
         'cloud',
       );
       return {
         ok: true,
         data: {
-          cameraId: descriptor.data.cameraId,
+          cameraId: authorized.cameraId,
           sessionId,
           status: 'connected',
           transport: 'whep',
@@ -380,27 +420,36 @@ export class NativeMobileWhepSessionRuntime {
       };
     } catch (caught) {
       const cancelled = controller.signal.aborted || this.operationGeneration !== generation;
+      controller.abort();
       if (typeof __DEV__ !== 'undefined' && __DEV__) {
         const message = caught instanceof Error ? caught.message.slice(0, 160) : 'unknown error';
         console.warn(`Veyviz WHEP negotiation failed: ${message}`);
       }
-      if (this.pending === pending) this.pending = undefined;
-      unsubscribe?.();
-      connectionFailureUnsubscribe?.();
-      if (peer) await closePeer(peer);
+      if (this.pending === pending) {
+        this.pending = undefined;
+        unsubscribe?.();
+        connectionFailureUnsubscribe?.();
+        if (peer) await closePeer(peer);
+      }
       if (!cancelled) await this.videoPlayback.detachRemoteStream();
+      if (sessionEndpoint && sessionHeaders) {
+        await this.runBoundedCleanup(this.fetchImpl(sessionEndpoint, {
+          method: 'DELETE',
+          headers: sessionHeaders,
+        }));
+      }
       await this.releaseCompatibilityLease(
         input.session.accessToken,
-        descriptor.data.compatibilityLease?.leaseId,
+        descriptor?.compatibilityLease?.leaseId,
         'playback_failed',
       );
-      return cancelled
+      return admissionFailure ?? (cancelled
         ? unavailable('Mobile live video startup was cancelled or timed out.')
         : unavailable(
             typeof __DEV__ !== 'undefined' && __DEV__
               ? `Mobile live video failed during ${stage}: ${safeDiagnosticMessage(caught)}`
               : 'Mobile live video could not be started.',
-          );
+          ));
     } finally {
       clearTimeout(timeout);
     }
@@ -449,7 +498,15 @@ export class NativeMobileWhepSessionRuntime {
     return this.stopLiveSession();
   }
 
-  async stopLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+  stopLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+    if (!this.closing) {
+      this.closing = this.disposeLiveSession().finally(() => { this.closing = undefined; });
+    }
+    return this.closing;
+  }
+
+  private async disposeLiveSession(): Promise<MobileApiResult<{ closed: true }>> {
+    this.operationGeneration += 1;
     const demandLease = this.demandLease;
     this.demandLease = undefined;
     if (demandLease?.timer) clearTimeout(demandLease.timer);
@@ -457,14 +514,14 @@ export class NativeMobileWhepSessionRuntime {
     this.cancelCandidates = undefined;
     const candidates = Array.from(this.candidates);
     this.candidates.clear();
-    if (candidates.length)
-      await Promise.allSettled(candidates.map((candidate) => candidate.dispose()));
-    this.displayedCandidate = undefined;
-    if (demandLease)
-      void this.demandRequest(demandLease.accessToken, demandLease.id, 'DELETE', {
+    const closingCandidates = candidates.map((candidate) => candidate.dispose());
+    const releasingDemand = demandLease
+      ? this.demandRequest(demandLease.accessToken, demandLease.id, 'DELETE', {
         reason: 'route_changed',
-      }).catch(() => undefined);
-    this.operationGeneration += 1;
+      }).catch(() => undefined)
+      : undefined;
+    if (closingCandidates.length) await Promise.allSettled(closingCandidates);
+    this.displayedCandidate = undefined;
     const pending = this.pending;
     this.pending = undefined;
     pending?.controller.abort();
@@ -506,6 +563,7 @@ export class NativeMobileWhepSessionRuntime {
         ),
       ]);
     }
+    await releasingDemand;
     return closed();
   }
   async releaseUnusedCompatibilityLease(
@@ -537,16 +595,54 @@ export class NativeMobileWhepSessionRuntime {
     return Boolean(this.active || this.displayedCandidate?.hasActiveSession());
   }
 
+  private async startRoutedSession(
+    input: StartLiveWhepSessionInput,
+    target: LiveRouteTarget,
+    descriptor?: MobileWhepSessionDescriptor,
+  ): Promise<MobileApiResult<WhepSessionState>> {
+    if (target.agentId && target.resourceId) {
+      const generation = this.operationGeneration;
+      try {
+        const id = require('expo-crypto').randomUUID();
+        const lease = await this.demandRequest(input.session.accessToken, '', 'POST', {
+          cameraId: target.cameraId,
+          agentId: target.agentId,
+          resourceId: target.resourceId,
+          surfaceId: 'mobile_live',
+          idempotencyKey: id,
+        });
+        const leaseId = lease.data?.leaseId ?? lease.leaseId;
+        if (typeof leaseId !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(leaseId)) {
+          return unavailable('Viewer demand could not be registered.');
+        }
+        if (generation !== this.operationGeneration) {
+          void this.demandRequest(input.session.accessToken, leaseId, 'DELETE', {
+            reason: 'route_changed',
+          }).catch(() => undefined);
+          return unavailable('Mobile live video startup was cancelled.');
+        }
+        this.demandLease = { id: leaseId, accessToken: input.session.accessToken };
+        console.info('Veyviz live startup', { stage: 'demand', elapsedMs: Date.now() - this.requestStartedAt });
+        this.scheduleDemandRenewal();
+        this.options.onViewerDemandAuthorized?.();
+      } catch {
+        return unavailable('Viewer demand could not be registered.');
+      }
+    }
+    return this.startCandidates(input, target, descriptor);
+  }
+
   private startCandidates(
     input: StartLiveWhepSessionInput,
-    descriptor: MobileWhepSessionDescriptor,
+    target: LiveRouteTarget,
+    descriptor?: MobileWhepSessionDescriptor,
   ): Promise<MobileApiResult<WhepSessionState>> {
     return new Promise((resolve) => {
       let cancelled = false;
       let finished = false;
       let cloudStarted = false;
       const connectorAvailable = Boolean(
-        this.createSignalingSocket || (descriptor.agentId && descriptor.resourceId),
+        this.createSignalingSocket || (target.agentId && target.resourceId),
       );
       let connectorDone = !connectorAvailable;
       let cloudDone = false;
@@ -564,38 +660,59 @@ export class NativeMobileWhepSessionRuntime {
       const start = async (path: LivePath) => {
         if (cancelled || (path === 'cloud' && cloudStarted)) return;
         if (path === 'cloud') cloudStarted = true;
-        let cloudDescriptor = descriptor;
-        if (path === 'cloud' && this.options.acquireCloudDescriptor) {
-          const acquired = await this.options.acquireCloudDescriptor();
-          if (!acquired.ok) {
-            cloudDone = true;
-            if (connectorDone) finish(acquired);
-            return;
-          }
-          cloudDescriptor = acquired.data;
-          if (cancelled || this.displayedCandidate?.routeOnly === 'connector') {
-            await this.releaseUnusedCompatibilityLease({ ...input, stream: cloudDescriptor });
-            return;
-          }
-        }
-        if (path === 'cloud' && this.demandLease) {
+        const demand = this.demandLease;
+        const admitCloud = async (): Promise<MobileApiResult<MobileWhepSessionDescriptor>> => {
+          const acquire = this.options.acquireCloudDescriptor;
+          const lost = () => cancelled || this.displayedCandidate?.routeOnly === 'connector';
+          const activateDemand = async () => {
+            if (!demand) return true;
+            try {
+              await this.demandRequest(demand.accessToken, demand.id, 'PATCH', { cloudActive: true });
+              return true;
+            } catch {
+              return false;
+            }
+          };
+          // Start the authorized cloud publisher while the descriptor waits for compatible video.
+          const preparing = acquire ? activateDemand() : undefined;
+          let cloud: MobileWhepSessionDescriptor | undefined;
+          let activated = false;
+          let admitted = false;
           try {
-            await this.demandRequest(this.demandLease.accessToken, this.demandLease.id, 'PATCH', {
-              cloudActive: true,
+            const acquired = acquire ? await acquire() : validateDescriptor(input.cameraId, descriptor);
+            if (!acquired.ok) return acquired;
+            cloud = acquired.data;
+            if (acquire) console.info('Veyviz live startup', {
+              stage: 'fallback descriptor', elapsedMs: Date.now() - this.requestStartedAt, variant: cloud.variant,
             });
-          } catch {
-            cloudDone = true;
-            if (connectorDone) finish(unavailable('Cloud demand could not be authorized.'));
-            return;
+            if (lost()) return unavailable('Mobile live video startup was cancelled.');
+            activated = await (preparing ?? activateDemand());
+            if (!activated) return unavailable('Cloud demand could not be authorized.');
+            if (lost()) return unavailable('Mobile live video startup was cancelled.');
+            admitted = true;
+            return acquired;
+          } finally {
+            if (!admitted) {
+              if (cloud) await this.releaseUnusedCompatibilityLease({ ...input, stream: cloud });
+              if (demand && (preparing || activated)) {
+                await preparing;
+                if (this.demandLease === demand)
+                  await this.demandRequest(demand.accessToken, demand.id, 'PATCH', {
+                    cloudActive: false,
+                  }).catch(() => undefined);
+              }
+            }
           }
-          if (cancelled || this.displayedCandidate?.routeOnly === 'connector') {
-            if (this.demandLease)
-              await this.demandRequest(this.demandLease.accessToken, this.demandLease.id, 'PATCH', {
-                cloudActive: false,
-              }).catch(() => undefined);
-            await this.releaseUnusedCompatibilityLease({ ...input, stream: cloudDescriptor });
-            return;
-          }
+        };
+        const admitted = path === 'cloud' && !this.options.acquireCloudDescriptor ? await admitCloud() : undefined;
+        if (admitted && !admitted.ok) {
+          cloudDone = true;
+          if (connectorDone) finish(admitted);
+          return;
+        }
+        if (admitted && (cancelled || this.displayedCandidate?.routeOnly === 'connector')) {
+          await this.releaseUnusedCompatibilityLease({ ...input, stream: admitted.data });
+          return;
         }
         let stream: NativeRemoteMediaStream | undefined;
         let mode: ConnectionMode = 'Connection mode unknown';
@@ -630,16 +747,24 @@ export class NativeMobileWhepSessionRuntime {
           path,
         );
         this.candidates.add(candidate);
-        // Only cloud owns this cloud compatibility lease while routes overlap.
-        const candidateInput =
-          path === 'connector'
-            ? { ...input, stream: { ...descriptor, compatibilityLease: undefined } }
-            : { ...input, stream: cloudDescriptor };
-        const result = await candidate.startLiveSession(candidateInput);
+        let result: MobileApiResult<WhepSessionState>;
+        if (path === 'connector' && target.agentId && target.resourceId) {
+          candidate.requestStartedAt = this.requestStartedAt;
+          result = (await candidate.startHttpConnectorSession(input, target)) ??
+            unavailable('Connector video is unavailable.');
+        } else if (path === 'cloud' && this.options.acquireCloudDescriptor) {
+          candidate.requestStartedAt = this.requestStartedAt;
+          result = await candidate.startCloudSession(input, admitCloud);
+        } else {
+          result = await candidate.startLiveSession({
+            ...input, stream: admitted?.data ?? descriptor,
+          });
+        }
         if (path === 'connector') connectorDone = true;
         else cloudDone = true;
-        if (cancelled) {
+        if (cancelled || (path === 'cloud' && this.displayedCandidate?.routeOnly === 'connector')) {
           await candidate.dispose();
+          this.candidates.delete(candidate);
           return;
         }
         if (result.ok && stream) {
@@ -704,7 +829,7 @@ export class NativeMobileWhepSessionRuntime {
             if (!cloudStarted)
               await this.releaseCompatibilityLease(
                 input.session.accessToken,
-                descriptor.compatibilityLease?.leaseId,
+                descriptor?.compatibilityLease?.leaseId,
                 'route_changed',
               );
           }
@@ -929,7 +1054,7 @@ export class NativeMobileWhepSessionRuntime {
 
   private async startHttpConnectorSession(
     input: StartLiveWhepSessionInput,
-    descriptor: MobileWhepSessionDescriptor,
+    descriptor: LiveRouteTarget,
   ): Promise<MobileApiResult<WhepSessionState> | undefined> {
     const generation = ++this.operationGeneration;
     const controller = new AbortController();
@@ -957,7 +1082,11 @@ export class NativeMobileWhepSessionRuntime {
       const requestController = new AbortController();
       const abort = () => requestController.abort();
       controller.signal.addEventListener('abort', abort, { once: true });
-      const timer = setTimeout(abort, 3000);
+      let requestTimedOut = false;
+      const timer = setTimeout(() => {
+        requestTimedOut = true;
+        abort();
+      }, 3000);
       try {
         if (controller.signal.aborted) throw new Error('Cancelled');
         const response = await this.fetchImpl(new URL(path, this.options.baseUrl).toString(), {
@@ -969,12 +1098,21 @@ export class NativeMobileWhepSessionRuntime {
           body: JSON.stringify(body),
           signal: requestController.signal,
         });
-        if (!response.ok) throw new Error('Connector request refused');
+        if (!response.ok) {
+          if (path === '/signaling/offer') this.startupStage('connector', `offer HTTP ${response.status}`);
+          throw new Error('Connector request refused');
+        }
         return (await response.json()) as {
           data?: { ticket?: string };
           ticket?: string;
           answer?: { sdp?: string };
         };
+      } catch (error) {
+        if (path === '/signaling/offer' && !controller.signal.aborted) {
+          if (requestTimedOut) this.startupStage('connector', 'offer response timed out');
+          else if (error instanceof TypeError) this.startupStage('connector', 'offer network error');
+        }
+        throw error;
       } finally {
         clearTimeout(timer);
         controller.signal.removeEventListener('abort', abort);
@@ -1004,6 +1142,7 @@ export class NativeMobileWhepSessionRuntime {
         controller.signal,
       );
       if (!ice.ok || controller.signal.aborted) return undefined;
+      this.startupStage('connector', 'network ready');
       peer = this.createPeerConnection(ice.data) ?? undefined;
       if (!peer?.waitForRenderableMedia) return undefined;
       pending.peer = peer;
@@ -1018,14 +1157,18 @@ export class NativeMobileWhepSessionRuntime {
       if (!offer) return undefined;
       await peer.setLocalDescription(offer);
       await peer.waitForIceGatheringComplete?.(1500);
+      this.startupStage('connector', 'offer ready');
       const signedTicket = await ticket();
+      this.startupStage('connector', 'ticket ready');
       opened = true;
+      this.startupStage('connector', 'offer submitted');
       const answer = await post('/signaling/offer', {
         ...target(),
         ticket: signedTicket,
         sdp: peer.getLocalDescription?.()?.sdp ?? offer.sdp,
         meta: { iceServers: ice.data },
       });
+      this.startupStage('connector', 'answer received');
       if (!answer.answer?.sdp?.trimStart().startsWith('v=')) return undefined;
       await peer.setRemoteDescription({ type: 'answer', sdp: answer.answer.sdp });
       await peer.waitForRenderableMedia(Math.max(1, this.requestStartedAt + 10_000 - Date.now()));
@@ -1037,7 +1180,7 @@ export class NativeMobileWhepSessionRuntime {
         cameraId: descriptor.cameraId,
         sessionId: DIRECT_SESSION_ID,
         endpoint: '',
-        streamToken: descriptor.streamToken,
+        streamToken: '',
         accessToken: input.session.accessToken,
         peer,
         unsubscribe: pending.unsubscribe,
@@ -1118,6 +1261,10 @@ export class NativeMobileWhepSessionRuntime {
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  private startupStage(path: LivePath, stage: string) {
+    console.info('Veyviz live startup', { path, stage, elapsedMs: Date.now() - this.requestStartedAt });
   }
 
   private scheduleDemandRenewal() {

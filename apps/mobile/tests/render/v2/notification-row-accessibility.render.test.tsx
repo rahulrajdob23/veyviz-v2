@@ -6,9 +6,10 @@
 // carries unread state, Critical, the headline, where it happened, and the
 // exact time, not just the headline.
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { NotificationRow } from '../../../src/redesign-v2/more/components/NotificationRow';
 import { projectNotification, type NotificationListItem } from '../../../src/redesign-v2/more/notificationProjection';
 
@@ -69,4 +70,25 @@ it('configured replay inbox keeps an independent visible marker beside a truncat
   expect(marker.props.numberOfLines).toBeUndefined();
   expect(title.props.numberOfLines).toBe(1);
   expect(view.getByRole('button').props.accessibilityLabel).toContain(`TEST REPLAY — ${typeLabel}`);
+});
+
+it.each([true, false])('uses only an authorized alert preview (available=%s)', async (allowed) => {
+  const session = { tenantId: 'tenant-1', principalId: 'user-1', sessionId: 'session-1' };
+  const uri = 'file:///private/authorized-preview.jpg';
+  const loadThumbnail = jest.fn(async () => allowed
+    ? { ok: true, data: { alertId: 'alert-1', kind: 'preview', uri, expiresAt: new Date(Date.now() + 60_000).toISOString() } }
+    : { ok: false, error: { status: 403 } });
+  const services = { session, evidenceRuntime: { loadThumbnail } };
+  const view = wrap(
+    <ServicesProvider value={services as never}>
+      <NotificationRow notification={base} thumbnailAlertId="alert-1" onPress={jest.fn()} />
+    </ServicesProvider>,
+  );
+  await waitFor(() => expect(loadThumbnail).toHaveBeenCalledWith({ session, alertId: 'alert-1' }, undefined, expect.anything()));
+  if (allowed) {
+    await waitFor(() => expect(view.getByTestId('alert-thumbnail').props.source).toEqual({ uri }));
+  } else {
+    expect(view.queryByTestId('alert-thumbnail')).toBeNull();
+  }
+  expect(view.getByRole('button').props.accessibilityLabel).toContain('Motion detected');
 });

@@ -3,7 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { CommonActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { CommonActions, getFocusedRouteNameFromRoute, TabActions } from '@react-navigation/native';
 
 import { Icon } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
@@ -17,6 +17,7 @@ import MoreTab from './tabs/MoreTab';
 import PlatesTab from './tabs/PlatesTab';
 
 const Tab = createBottomTabNavigator<TabParamList>();
+const TAB_LANDINGS = { Home: 'PortfolioHome', Live: 'LiveGrid', Alerts: 'AlertsList', Plates: 'PlatesList', More: 'MoreHub' } as const;
 
 // This is the tab registry (R6). Each entry is a file its own feature plan
 // alone writes - see navigation/tabs/*.tsx. AppTabs.tsx is written once, here,
@@ -52,13 +53,15 @@ export function AppTabs() {
       <Tab.Navigator
         backBehavior="firstRoute"
         screenOptions={({ route }: { route: { name: keyof TabParamList } }) => {
-          // The landscape recording uses the existing screen as its player
-          // window. Its Close action provides an exit while the tabs return
-          // when the phone is upright or another screen is selected.
-          const landscapeRecording = width > height && route.name === 'More' &&
-            getFocusedRouteNameFromRoute(route) === 'RecordingPlayer';
+          const child = getFocusedRouteNameFromRoute(route);
+          // Both media viewers provide their own exit in landscape.
+          const landscapeMedia = width > height && (
+            (route.name === 'More' && child === 'RecordingPlayer') ||
+            (route.name === 'Alerts' && child === 'EvidenceViewer')
+          );
           return ({
           headerShown: false,
+          freezeOnBlur: route.name === 'Home' && (!child || child === TAB_LANDINGS.Home),
           tabBarLabel: t(`tabs.${route.name}`),
           tabBarAccessibilityLabel: t(`tabs.${route.name}`),
           tabBarActiveTintColor: theme.color.primary,
@@ -68,9 +71,9 @@ export function AppTabs() {
             borderTopColor: theme.color.border,
             // Navigation reserves space from height; minHeight alone is ignored.
             // Its own bottom padding consumes the inset, leaving the content above it.
-            height: landscapeRecording ? 0 : tabBarHeight,
-            minHeight: landscapeRecording ? 0 : tabBarHeight,
-            display: landscapeRecording ? 'none' : 'flex',
+            height: landscapeMedia ? 0 : tabBarHeight,
+            minHeight: landscapeMedia ? 0 : tabBarHeight,
+            display: landscapeMedia ? 'none' : 'flex',
           },
           // The tab labels were the one strip of text on every screen still
           // set in the phone's system font at a size the type scale doesn't
@@ -99,19 +102,32 @@ export function AppTabs() {
           <Tab.Screen component={TAB_SCREENS[name]} key={name} name={name}
             listeners={({ navigation, route }) => ({
               tabPress: (event) => {
-                const landing = { Home: 'PortfolioHome', Live: 'LiveGrid', Alerts: 'AlertsList', Plates: 'PlatesList', More: 'MoreHub' }[name];
-                event.preventDefault();
+                const landing = TAB_LANDINGS[name];
                 const state = navigation.getState();
                 const index = state.routes.findIndex((tab) => tab.key === route.key);
                 const selectedTab = state.routes[index];
                 const child = selectedTab.state;
+                // Let the tab router mount a clean first visit in one navigation action.
+                if (!child && !Object.keys(selectedTab.params ?? {}).length) return;
+                event.preventDefault();
                 const landingRoute = child?.routes.find((screen) => screen.name === landing);
                 const heldParams = landingRoute?.params;
                 const params = name === 'Alerts'
                   ? { view: 'incidents', siteId: undefined, cameraId: undefined, from: undefined, to: undefined, timeBasis: undefined, status: undefined, returnTab: undefined }
                   : heldParams;
                 const tabParams: Record<string, unknown> = { ...(selectedTab.params as Record<string, unknown> | undefined) };
-                for (const key of ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path']) delete tabParams[key];
+                const routeCommandKeys = ['state', 'screen', 'params', 'initial', 'pop', 'merge', 'path'];
+                if (child?.index === 0 && child.routes[0]?.name === landing &&
+                    !routeCommandKeys.some((key) => key in tabParams)) {
+                  const alertParams = heldParams as Record<string, unknown> | undefined;
+                  const defaultAlerts = Object.entries(alertParams ?? {}).every(([key, value]) =>
+                    value === undefined || (key === 'view' && value === 'incidents'));
+                  if (name !== 'Alerts' || defaultAlerts) {
+                    if (state.index !== index) navigation.dispatch({ ...TabActions.jumpTo(name), target: state.key });
+                    return;
+                  }
+                }
+                for (const key of routeCommandKeys) delete tabParams[key];
                 // Reset actual state; a command stored in params would replay after session restoration.
                 navigation.dispatch({
                   ...CommonActions.reset({

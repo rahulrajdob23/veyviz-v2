@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/live-grid.render.test.tsx
 import React from 'react';
-import { FlatList } from 'react-native';
+import { Dimensions, FlatList } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { buildTheme, ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -75,7 +75,7 @@ beforeEach(() => {
   mockVideoSession.streamUrl = undefined;
 });
 
-type TileRow = { kind: string; key: string; cameras: Array<{ name: string }> };
+type TileRow = { kind: string; key: string; cameras: Array<{ name: string }>; columns: number };
 
 // How many tiles ride in one row depends on the screen width the test environment
 // reports, so nothing below counts cameras by hand - it reads them off the rows the
@@ -96,15 +96,54 @@ function reportOnScreen(
   peeking: TileRow[] = watching,
 ) {
   const pairs = list.props.viewabilityConfigCallbackPairs as Array<{
-    onViewableItemsChanged: (report: { viewableItems: TileRow[] }) => void;
+    onViewableItemsChanged: (report: { viewableItems: Array<{ key: string; item: TileRow }> }) => void;
   }>;
   act(() => {
-    pairs[0].onViewableItemsChanged({ viewableItems: watching });
-    pairs[1].onViewableItemsChanged({ viewableItems: peeking });
+    pairs[0].onViewableItemsChanged({ viewableItems: watching.map((item) => ({ key: item.key, item })) });
+    pairs[1].onViewableItemsChanged({ viewableItems: peeking.map((item) => ({ key: item.key, item })) });
   });
 }
 
 describe('v2 LiveGridScreen', () => {
+  let restoreFixtureWindow: (() => void) | undefined;
+
+  afterEach(() => {
+    restoreFixtureWindow?.();
+    restoreFixtureWindow = undefined;
+  });
+
+  function mountAllFixtureRows() {
+    const window = Dimensions.get('window');
+    const screen = Dimensions.get('screen');
+    const size = { width: 1200, height: 900, scale: 2, fontScale: 1 };
+    // These stream-budget tests report every fixture row as on-screen.
+    act(() => Dimensions.set({ window: size, screen: size }));
+    restoreFixtureWindow = () => act(() => Dimensions.set({ window, screen }));
+  }
+
+  it('scrolls controls with the cameras and uses larger cards in a short wide window', () => {
+    const window = Dimensions.get('window');
+    const screen = Dimensions.get('screen');
+    const landscape = { width: 840, height: 380, scale: 2, fontScale: 1 };
+    const cameras = Array.from({ length: 6 }, (_, index) =>
+      camera({ id: `wide-${index}`, cameraId: `wide-${index}`, name: `Camera ${index + 1}`, zone: index === 0 ? 'Entrance' : 'Kitchen' }));
+    act(() => Dimensions.set({ window: landscape, screen: landscape }));
+    try {
+      const view = wrap(<LiveGridScreen {...baseProps} state={{ status: 'ready', data: cameras, error: null, truncated: null }} />);
+      const list = view.UNSAFE_getByType(FlatList);
+      expect(list.props.ListHeaderComponent).toBeTruthy();
+      expect(view.getByRole('button', { name: 'Filter cameras' })).toBeTruthy();
+      expect(tileRowsOf(list).map(row => [row.cameras.length, row.columns])).toEqual([[1, 1], [2, 2], [2, 2], [1, 2]]);
+      fireEvent(list, 'layout', { nativeEvent: { layout: { width: 840, height: 230 } } });
+      expect(view.getAllByTestId('camera-preview-media-frame')[0]).toHaveStyle({ maxHeight: 230 });
+      const portrait = { ...landscape, width: 380, height: 840 };
+      act(() => Dimensions.set({ window: portrait, screen: portrait }));
+      expect(tileRowsOf(view.UNSAFE_getByType(FlatList)).map(row => [row.cameras.length, row.columns])).toEqual(Array.from({ length: 6 }, () => [1, 1]));
+      view.unmount();
+    } finally {
+      act(() => Dimensions.set({ window, screen }));
+    }
+  });
   it('keeps collapsed tree state when existing data changes language', async () => {
     const onRetry = jest.fn();
     const view = wrap(<LiveGridScreen {...baseProps} onRetry={onRetry}
@@ -115,6 +154,7 @@ describe('v2 LiveGridScreen', () => {
       await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
       expect(view.getByText('البث المباشر')).toBeTruthy();
       expect(tileRowsOf(view.UNSAFE_getByType(FlatList))).toHaveLength(0);
+      fireEvent.press(view.getByRole('button', { name: 'البحث عن كاميرات أو مواقع' }));
       expect(view.getByLabelText('البحث عن كاميرات أو مواقع').props.value).toBe('');
       expect(onRetry).not.toHaveBeenCalled();
     } finally {
@@ -201,15 +241,25 @@ describe('v2 LiveGridScreen', () => {
     expect(view.UNSAFE_queryAllByType(RawLiveVideoView)).toHaveLength(0);
   });
 
-  it('shows the header search field and the design copy exactly', () => {
+  it('shows cameras before opening search and keeps search reachable from the toolbar', () => {
+    const onSearchChange = jest.fn();
     const view = wrap(
       <LiveGridScreen
         {...baseProps}
+        onSearchChange={onSearchChange}
         state={{ status: 'ready', data: [camera({})], error: null, truncated: null }}
       />,
     );
-    expect(view.getAllByText('Live').length).toBeGreaterThan(0);
-    expect(view.getByText('Search cameras or sites')).toBeTruthy();
+    const search = view.getByRole('button', { name: 'Search cameras or sites' });
+    expect(search.props.accessibilityState.expanded).toBe(false);
+    expect(view.getByTestId('live-camera-toolbar')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Filter cameras' })).toBeTruthy();
+    fireEvent.press(search);
+    fireEvent.changeText(view.getByLabelText('Search cameras or sites'), 'entrance');
+    expect(onSearchChange).toHaveBeenCalledWith('entrance');
+    fireEvent.press(view.getByRole('button', { name: 'Clear search' }));
+    expect(onSearchChange).toHaveBeenLastCalledWith('');
+    expect(view.getByRole('button', { name: 'Search cameras or sites' }).props.accessibilityState.expanded).toBe(false);
   });
 
   it('leads the subtitle with the business name, never the tenant id', () => {
@@ -494,6 +544,7 @@ describe('v2 LiveGridScreen', () => {
   // to say "Unable to connect right now", which blamed a failure that never happened -
   // nothing was even attempted for them.
   it('never tells the owner a connection failed when the phone simply ran out of streams', () => {
+    mountAllFixtureRows();
     const data = Array.from({ length: 8 }, (_, index) =>
       camera({ id: `c${index + 1}`, cameraId: `c${index + 1}`, name: `Camera ${index + 1}` }),
     );
@@ -525,6 +576,7 @@ describe('v2 LiveGridScreen', () => {
   // Counting it against the six anyway was how a working camera further down the screen
   // sat paused behind a dead one, for a slot that was never in use.
   it('a camera that is offline or has no agent does not use up one of the six streams', () => {
+    mountAllFixtureRows();
     const data = Array.from({ length: 8 }, (_, index) =>
       camera({
         id: `c${index + 1}`,
@@ -584,6 +636,7 @@ describe('v2 LiveGridScreen', () => {
   // still runs six, so the cards the owner is actually looking at are served first and the
   // edge card queues - which it says, rather than claiming a failure or a pause.
   it('serves the cards the owner is looking at before the one hanging off the top', () => {
+    mountAllFixtureRows();
     const data = Array.from({ length: 12 }, (_, index) =>
       camera({ id: `c${index + 1}`, cameraId: `c${index + 1}`, name: `Camera ${index + 1}` }),
     );

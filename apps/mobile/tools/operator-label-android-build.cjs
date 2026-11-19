@@ -85,10 +85,20 @@ const sourceBinding = verifySourceBinding({ workspace: root, manifestPath: path.
 
 const appFile = path.join(mobile, 'app.json');
 const app = read(appFile);
-const profile = read(path.join(mobile, 'eas.json')).build['release-apk'];
-if (app.expo.android.package !== 'ai.veyviz.mobile.v1' || profile.env.EXPO_PUBLIC_API_BASE_URL !== 'https://staging.veyviz.com' || profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED !== 'true') throw new Error('Approved staging mobile identity/profile required');
+const profileName = process.env.MOBILE_BUILD_PROFILE ?? 'release-apk';
+const customerBuild = profileName === 'customer-apk';
+const origin = customerBuild ? 'https://app.veyviz.com' : 'https://staging.veyviz.com';
+const profile = read(path.join(mobile, 'eas.json')).build[profileName];
+if ((!customerBuild && profileName !== 'release-apk') ||
+    app.expo.android.package !== 'ai.veyviz.mobile.v1' ||
+    profile?.env?.EXPO_PUBLIC_API_BASE_URL !== origin ||
+    profile.env.EXPO_PUBLIC_MOBILE_OIDC_ALLOWED_ISSUER_REALM_BASE_URLS !== `${origin}/keycloak/realms` ||
+    profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED !== 'true') {
+  throw new Error('Approved mobile identity and profile required');
+}
 if (read(path.join(mobile, 'package.json')).expo.autolinking.android.buildFromSource.join(',') !== 'expo-video') throw new Error('Only patched Expo Video may build from source');
 const firebase = path.join(privateRoot, 'google-services' + '.json');
+// Both profiles use the Firebase identity assigned to this Android package in Expo.
 const sender = read(firebase);
 if (sender.type || sender.project_info?.project_id !== 'veyviz-staging' || !sender.client?.some(client => client.client_info?.android_client_info?.package_name === app.expo.android.package)) throw new Error('Approved Android Firebase config required');
 const signing = read(path.join(privateRoot, 'signing-backup.json'));
@@ -162,13 +172,14 @@ const dex = spawnSync(path.join(process.env.ANDROID_HOME, 'cmdline-tools/latest/
 if (dex.status !== 0 || !/onCreate/.test(dex.stdout) || !/setFlags/.test(dex.stdout) || !/(?:0x2000|8192)/i.test(dex.stdout)) throw new Error('Actual packaged MainActivity FLAG_SECURE proof required');
 fs.writeFileSync(path.join(output, 'MainActivity.packaged-dex.txt'), dex.stdout);
 const files = [apk, aab].map(file => {
-  const name = `Veyviz-Mobile-operator-label-v${versionCode}${path.extname(file)}`;
+  const name = `Veyviz-Mobile-${customerBuild ? 'customer' : 'operator-label'}-v${versionCode}${path.extname(file)}`;
   fs.copyFileSync(file, path.join(output, name));
   return { name, sha256: sha(file), bytes: fs.statSync(file).size };
 });
 fs.writeFileSync(path.join(output, 'native-build-receipt.json'), JSON.stringify({
   sourceRevision: process.env.MOBILE_SOURCE_REVISION, cloudBuildId: process.env.MOBILE_CLOUD_BUILD_ID,
   versionCode, package: app.expo.android.package, certificateSHA256: certificate,
+  profile: profileName, apiOrigin: origin, pushEnabled: true,
   activitySHA256: activityHash, protectedActivityUnchanged: true, packagedFlagSecureVerified: true, packagedABIs, sourceBinding, files,
   installed: false, nativeDeviceProof: false, fcmSendPerformed: false,
 }, null, 2) + '\n');

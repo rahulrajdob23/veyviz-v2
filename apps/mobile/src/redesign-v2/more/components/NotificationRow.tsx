@@ -9,12 +9,15 @@ import { age, whenExact } from '../../state/freshness';
 import { Icon } from '../../design-system/components';
 import { useTheme } from '../../design-system/theme';
 import type { NotificationListItem } from '../notificationProjection';
+import { AlertThumbnail } from '../../alerts/components/AlertThumbnail';
 
 export function NotificationRow({
   notification,
+  thumbnailAlertId,
   onPress,
 }: {
   notification: NotificationListItem;
+  thumbnailAlertId?: string;
   onPress?: () => void;
 }) {
   const { t } = useTranslation('notifications');
@@ -124,6 +127,7 @@ export function NotificationRow({
           />
         )}
       </View>
+      {thumbnailAlertId ? <AlertThumbnail alertId={thumbnailAlertId} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
         {replay ? <Text accessibilityLabel="TEST REPLAY" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.caption }}>TEST REPLAY</Text> : null}
         <Text

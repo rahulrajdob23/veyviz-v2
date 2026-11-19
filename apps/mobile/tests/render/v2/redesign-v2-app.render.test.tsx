@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
-import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Alert, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { ScreenStackItem } from 'react-native-screens';
 
@@ -51,6 +51,21 @@ async function openAccountSheet({ fingerprintEnrolled = false, bottomInset = 0 }
 }
 
 describe('RedesignV2App', () => {
+  it('uses workspace inventory at startup and asks again when Home refreshes', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    await view.findByRole('header', { name: HOME_HEADER_NAME });
+    await waitFor(() => expect(environment.api.getAlertAggregate).toHaveBeenCalled());
+    expect(environment.api.listSites).toHaveBeenCalledTimes(1);
+    expect(environment.api.listZones).toHaveBeenCalledTimes(1);
+    expect(environment.api.getCameras).toHaveBeenCalledTimes(1);
+    await act(async () => { view.UNSAFE_getByType(RefreshControl).props.onRefresh(); });
+    await waitFor(() => expect(environment.api.getCameras).toHaveBeenCalledTimes(2));
+    expect(environment.api.listSites).toHaveBeenCalledTimes(2);
+    expect(environment.api.listZones).toHaveBeenCalledTimes(2);
+    view.unmount();
+  });
+
   it.each([true, false])('English shell preserves scoped camera naming and registry availability %s', async (available) => {
     const environment = await createEnvironment({ storedSession: true });
     environment.api.getCameras.mockResolvedValue(available ? { ok: true, data: [
@@ -324,7 +339,7 @@ describe('RedesignV2App account sheet', () => {
 
     fireEvent.press(view.getByText('Sign out'));
 
-    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+    expect(await view.findByText(/Veyviz unlock will be turned off/)).toBeTruthy();
   });
 
   it('promises nothing about a fingerprint the owner never set up', async () => {
@@ -381,7 +396,7 @@ describe('RedesignV2App account sheet', () => {
     const { view } = await openAccountSheet({ fingerprintEnrolled: true });
 
     fireEvent.press(view.getByText('Sign out'));
-    expect(await view.findByText(/fingerprint unlock will be turned off/)).toBeTruthy();
+    expect(await view.findByText(/Veyviz unlock will be turned off/)).toBeTruthy();
 
     const actions = view.getByTestId('account-sheet-actions');
     // A ScrollView, so a block taller than the space left can still be dragged.
@@ -411,10 +426,10 @@ describe('RedesignV2App account sheet', () => {
     const { view } = await openAccountSheet({ fingerprintEnrolled: true });
 
     fireEvent.press(view.getByText('Sign out'));
-    await view.findByText(/fingerprint unlock will be turned off/);
+    await view.findByText(/Veyviz unlock will be turned off/);
 
     expect(announce).toHaveBeenCalledWith(
-      expect.stringContaining('fingerprint unlock will be turned off'),
+      expect.stringContaining('Veyviz unlock will be turned off'),
     );
     announce.mockRestore();
   });

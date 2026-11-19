@@ -161,35 +161,40 @@ function IncidentCard({ onPress }: { onPress: jest.Mock }) {
   const model = projectIncident(incident, names, t)!;
   return <AlertCard alert={model.alert} incident={model} onPress={onPress} />;
 }
-it('switches the mounted grouped card classification and labels while retaining exact original strings and group identity', async () => {
+it('switches the mounted grouped card classification while keeping original descriptions in the details', async () => {
   const onPress = jest.fn();
   const view = wrap(<IncidentCard onPress={onPress} />);
   expect(view.getByText('Cameras offline')).toBeTruthy();
-  expect(view.getByText(`Original text: ${incident.summary}`, { normalizer: text => text })).toBeTruthy();
+  expect(view.queryByText(`Original text: ${incident.summary}`, { normalizer: text => text })).toBeNull();
   await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
   expect(view.getByText('الكاميرات غير متصلة')).toBeTruthy();
-  expect(view.getByText(`النص الأصلي: ${incident.summary}`, { normalizer: text => text })).toBeTruthy();
-  expect(view.getByText(`النص الأصلي: ${incident.ruleName}`)).toBeTruthy();
+  expect(view.queryByText(`النص الأصلي: ${incident.summary}`, { normalizer: text => text })).toBeNull();
+  expect(view.queryByText(`النص الأصلي: ${incident.ruleName}`)).toBeNull();
   const card = view.getByRole('button', { name: /الكاميرات غير متصلة/ });
-  expect(card.props.accessibilityLabel).toContain(incident.summary);
+  expect(card.props.accessibilityLabel).not.toContain(incident.summary);
   expect(card.props.accessibilityLabel).toContain('North Gate');
   fireEvent.press(card);
   expect(onPress.mock.calls[0][0].id).toBe('group-7');
   expect(incident.detectionCount).toBe(93);
   await act(async () => { await changeAppLanguage('en', 'en-US'); });
   expect(view.getByText('Cameras offline')).toBeTruthy();
-  expect(view.getByText(`Original text: ${incident.summary}`, { normalizer: text => text })).toBeTruthy();
+  expect(view.queryByText(`Original text: ${incident.summary}`, { normalizer: text => text })).toBeNull();
 });
 it('renders real incident detail counts through EN/AR switches and opens the original constituent event', async () => {
   const onOpen = jest.fn();
   const view = wrap(<IncidentDetailScreen incidentId="group-7" onBack={jest.fn()} onOpenEvent={onOpen} />);
-  await view.findByText('Cameras offline');
+  await view.findByText('Cameras offline', {}, { timeout: 8000 });
   expect(view.getByText('93 detections')).toBeTruthy();
   await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
   expect(view.getByText('الكاميرات غير متصلة')).toBeTruthy();
   expect(view.getByText(i18n.getFixedT('ar', 'alerts')('detections', { count: 93 }))).toBeTruthy();
   expect(view.getByText(`النص الأصلي: ${incident.summary}`, { normalizer: text => text })).toBeTruthy();
-  fireEvent.press(view.getByText(i18n.getFixedT('ar', 'alerts')('openDetection')));
+  fireEvent.press(view.getByRole('button', {
+    name: [
+      i18n.getFixedT('ar', 'alerts')('detectionNumber', { number: new Intl.NumberFormat('ar-SA').format(1) }),
+      i18n.getFixedT('ar', 'alerts')('timeUnknown'),
+    ].join('. '),
+  }));
   expect(onOpen).toHaveBeenCalledWith('event-7');
   expect(services.api.getIncident.mock.calls[0][1]).toBe('group-7');
   expect(incident.detectionCount).toBe(93);
@@ -251,7 +256,7 @@ it('keeps an incident usable while hiding a response with unknown timing assuran
 });
 it('matches the current localized standard title in the local search path, and keeps human title/name matches without matching raw codes', async () => {
   const alert = projectAlert({ id: 'event-7', title: 'cameras_offline', typeKey: 'cameras_offline', cameraId: 'camera-7', siteId: 'site-2', severity: 'high', status: 'open' }, names)!;
-  const view = wrap(<AlertsListScreen state={{ status: 'ready', data: [alert], error: null, truncated: null }} categoryChips={[]} severityChips={[]} criticalCount={null} filterActive={false} onSelectCategory={jest.fn()} onSelectSeverity={jest.fn()} onOpenAlert={jest.fn()} onOpenFilter={jest.fn()} onRetry={jest.fn()} />);
+  const view = wrap(<AlertsListScreen state={{ status: 'ready', data: [alert], error: null, truncated: null }} categoryChips={[]} criticalCount={null} filterActive={false} onOpenAlert={jest.fn()} onOpenFilter={jest.fn()} onRetry={jest.fn()} />);
   fireEvent.changeText(view.getByLabelText('Search alerts'), 'Cameras offline');
   await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
   expect(view.getByText('الكاميرات غير متصلة')).toBeTruthy();
@@ -279,7 +284,7 @@ it.each([true, false])('localizes the actual active grouped footer with represen
   await act(async () => { await changeAppLanguage('ar', 'ar-SA'); });
   expect(view.getByText(arabic)).toBeTruthy();
   expect(view.queryByText(/Active ·/)).toBeNull();
-  expect(view.getByText(`النص الأصلي: ${row.summary}`, { normalizer: text => text })).toBeTruthy();
+  expect(view.queryByText(`النص الأصلي: ${row.summary}`, { normalizer: text => text })).toBeNull();
   const card = view.getByRole('button', { name: /نشط/ });
   fireEvent.press(card);
   expect(onPress.mock.calls[0][0].id).toBe(row.incidentId);

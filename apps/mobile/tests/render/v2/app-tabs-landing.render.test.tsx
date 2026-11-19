@@ -45,6 +45,23 @@ jest.mock('../../../src/redesign-v2/navigation/tabs/MoreTab', () => {
 
 afterEach(() => { jest.restoreAllMocks(); });
 
+test('opening and revisiting the default Alerts screen preserves its route without resetting the tabs', async () => {
+  const navigation = createNavigationContainerRef<TabParamList>();
+  const view = render(<ThemeProvider scheme="light"><NavigationContainer ref={navigation}><AppTabs /></NavigationContainer></ThemeProvider>);
+  await view.findByText('Home root');
+  const reset = jest.spyOn(CommonActions, 'reset');
+  fireEvent.press(view.getByText('Alerts'));
+  await view.findByText('Alerts root');
+  const initial = navigation.getRootState().routes.find(route => route.name === 'Alerts')?.state?.routes[0];
+  expect(initial?.name).toBe('AlertsList');
+  fireEvent.press(view.getByText('More'));
+  await view.findByText('More hub root');
+  fireEvent.press(view.getByText('Alerts'));
+  await view.findByText('Alerts root');
+  expect(navigation.getRootState().routes.find(route => route.name === 'Alerts')?.state?.routes[0]).toEqual(initial);
+  expect(reset).not.toHaveBeenCalled();
+});
+
 test('user tab presses atomically select existing landing routes, preserve manual filters and clear Alerts crosslink intent', async () => {
   const navigation = createNavigationContainerRef<TabParamList>();
   const view = render(<ThemeProvider scheme="light"><NavigationContainer ref={navigation}><AppTabs /></NavigationContainer></ThemeProvider>);

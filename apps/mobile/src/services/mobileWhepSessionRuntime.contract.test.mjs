@@ -13,7 +13,169 @@ const stream = {
   expiresInSec: 60,
 };
 
-test('canonical connector HTTP session acquires one local demand lease and closes its scoped session', async () => {
+test('a refused WHEP cleanup never revokes camera access', async () => {
+  let remote;
+  let denials = 0;
+  let deleted = false;
+  const runtime = new module.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://hub.veyviz.com',
+    onAccessDenied: () => { denials += 1; },
+    createPeerConnection: () => ({
+      createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+      setLocalDescription: async () => {},
+      setRemoteDescription: async () => remote?.({ id: 'video' }),
+      subscribeToRemoteStream: listener => { remote = listener; return () => {}; },
+      waitForRenderableMedia: async () => {}, close: async () => {},
+    }),
+    videoPlayback: { attachRemoteStream: async () => {}, detachRemoteStream: async () => {} },
+    fetchImpl: async (_url, init) => {
+      if (init.method === 'GET') return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+      if (init.method === 'DELETE') { deleted = true; return new Response(null, { status: 403 }); }
+      return new Response('v=0\r\n', { status: 201, headers: { location: stream.whepEndpoint + '/session-one' } });
+    },
+  });
+  try {
+    const started = await runtime.startLiveSession({ session, cameraId: stream.cameraId, stream });
+    assert.equal(started.ok, true);
+  } finally { await runtime.dispose(); }
+  assert.equal(deleted, true);
+  assert.equal(denials, 0);
+});
+
+test('an initial demand denial awaits current authorization proof before startup ends', async () => {
+  const loaded = loadServiceModule('mobileWhepSessionRuntime.ts', {
+    requireOverrides: { 'expo-crypto': { randomUUID: () => 'demand-one' } },
+  });
+  let release;
+  let checking = false;
+  let proved = false;
+  let restored = false;
+  let requestedCloud = false;
+  const proof = new Promise(resolve => { release = resolve; });
+  const runtime = new loaded.NativeMobileWhepSessionRuntime({
+    baseUrl: 'https://hub.veyviz.com',
+    onViewerDemandAuthorized: () => { restored = true; },
+    acquireCloudDescriptor: async () => { requestedCloud = true; return { ok: true, data: stream }; },
+    onAccessDenied: async () => { checking = true; await proof; proved = true; },
+    fetchImpl: async () => new Response(null, { status: 403 }),
+  });
+  let finished = false;
+  const startup = runtime.startGridSession(session, {
+    cameraId: stream.cameraId, agentId: 'agent-1', resourceId: 'resource-1',
+  }).then(result => { finished = true; return result; });
+  try {
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(checking, true);
+    assert.equal(finished, false);
+    release();
+    const result = await startup;
+    assert.equal(result.ok, false);
+    assert.equal(proved, true);
+    assert.equal(restored, false);
+    assert.equal(requestedCloud, false);
+  } finally { release(); await runtime.dispose(); }
+});
+
+for (const cancelBeforeGrant of [false, true]) {
+  test(`cloud offer preparation overlaps descriptor readiness (${cancelBeforeGrant ? 'cancelled' : 'admitted'})`, { timeout: 4_000 }, async () => {
+    const loaded = loadServiceModule('mobileWhepSessionRuntime.ts', {
+      requireOverrides: { 'expo-crypto': { randomUUID: () => 'parallel-start' } },
+    });
+    const compatibleStream = {
+      ...stream,
+      variant: 'sd_h264',
+      compatibilityLease: {
+        leaseId: 'parallel-compat',
+        expiresAt: new Date(Date.now() + 90_000).toISOString(),
+        renewAfterMs: 45_000,
+      },
+    };
+    let provideDescriptor, offerReady, patchRequested, allowPatch, leaseReleased;
+    const descriptor = new Promise(resolve => { provideDescriptor = resolve; });
+    const gathered = new Promise(resolve => { offerReady = resolve; });
+    const patchStarted = new Promise(resolve => { patchRequested = resolve; });
+    const patch = new Promise(resolve => { allowPatch = resolve; });
+    const released = new Promise(resolve => { leaseReleased = resolve; });
+    let preparingCloud = false;
+    let cloudCloses = 0;
+    let whepPosts = 0;
+    const runtime = new loaded.NativeMobileWhepSessionRuntime({
+      baseUrl: 'https://hub.veyviz.com',
+      acquireCloudDescriptor: () => {
+        preparingCloud = true;
+        return descriptor;
+      },
+      createPeerConnection: () => {
+        const cloud = preparingCloud;
+        let remote;
+        return {
+          createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
+          setLocalDescription: async () => {},
+          waitForIceGatheringComplete: async () => { if (cloud) offerReady(); },
+          getLocalDescription: () => ({ type: 'offer', sdp: 'v=0\r\na=candidate:gathered\r\n' }),
+          setRemoteDescription: async () => remote?.({ id: 'relay-stream' }),
+          subscribeToRemoteStream: listener => { remote = listener; return () => {}; },
+          waitForRenderableMedia: async () => {},
+          close: async () => { if (cloud) cloudCloses += 1; },
+        };
+      },
+      videoPlayback: { attachRemoteStream: async () => {}, detachRemoteStream: async () => {} },
+      fetchImpl: async (url, init) => {
+        const path = new URL(url).pathname;
+        if (path.endsWith('/ice')) return Response.json({ iceServers: [{ urls: 'stun:turn.veyviz.com:3478' }] });
+        if (path.endsWith('/connector-access')) return new Response(null, { status: 404 });
+        if (path.endsWith('/sd-demand-leases')) return Response.json({ data: { leaseId: 'parallel-demand' } });
+        if (path.endsWith('/parallel-demand')) {
+          if (init.method === 'PATCH' && JSON.parse(init.body).cloudActive === true) {
+            patchRequested();
+            await patch;
+          }
+          return Response.json({ data: {} });
+        }
+        if (path.endsWith('/parallel-compat')) {
+          leaseReleased();
+          return new Response(null, { status: 204 });
+        }
+        if (init.method === 'DELETE') return new Response(null, { status: 204 });
+        assert.equal(path, stream.whepEndpoint);
+        assert.match(init.body, /candidate:gathered/);
+        whepPosts += 1;
+        return new Response('v=0\r\n', { status: 201, headers: { location: stream.whepEndpoint + '/session-one' } });
+      },
+    });
+    const startup = runtime.startGridSession(session, {
+      cameraId: stream.cameraId, agentId: 'agent-1', resourceId: 'resource-1',
+    });
+    const grant = () => provideDescriptor({ ok: true, data: compatibleStream, meta: {} });
+    try {
+      await gathered;
+      assert.equal(whepPosts, 0);
+      await patchStarted;
+      assert.equal(whepPosts, 0);
+      if (cancelBeforeGrant) {
+        await runtime.dispose();
+        allowPatch();
+        assert.equal(cloudCloses, 1);
+        grant();
+        await released;
+        assert.equal((await startup).ok, false);
+        assert.equal(whepPosts, 0);
+      } else {
+        grant();
+        assert.equal(whepPosts, 0);
+        allowPatch();
+        assert.equal((await startup).ok, true);
+        assert.equal(whepPosts, 1);
+      }
+    } finally {
+      grant();
+      allowPatch();
+      await runtime.dispose();
+    }
+  });
+}
+
+test('canonical grid grants the exact camera before connecting P2P, without waiting on a cloud descriptor', async () => {
   const loaded = loadServiceModule('mobileWhepSessionRuntime.ts', {
     requireOverrides: {
       'expo-crypto': { randomUUID: () => '7a9f43db-39e5-4ad8-958a-4f059661d88a' },
@@ -21,6 +183,8 @@ test('canonical connector HTTP session acquires one local demand lease and close
   });
   const calls = [];
   const attached = [];
+  let grantCount = 0;
+  let requestedCloud = false;
   let remote;
   const peer = {
     createOffer: async () => ({ type: 'offer', sdp: 'v=0\r\n' }),
@@ -38,6 +202,8 @@ test('canonical connector HTTP session acquires one local demand lease and close
   };
   const runtime = new loaded.NativeMobileWhepSessionRuntime({
     baseUrl: 'https://hub.veyviz.com',
+    onViewerDemandAuthorized: () => { grantCount += 1; },
+    acquireCloudDescriptor: async () => { requestedCloud = true; return { ok: true, data: stream }; },
     createPeerConnection: () => peer,
     videoPlayback: {
       attachRemoteStream: async (value) => attached.push(value),
@@ -55,6 +221,7 @@ test('canonical connector HTTP session acquires one local demand lease and close
       if (path.endsWith('/connector-access'))
         return Response.json({ data: { ticket: 'scoped-admission-ticket' } });
       if (path.endsWith('/offer')) {
+        assert.equal(grantCount, 1);
         assert.equal(body.resourceId, 'canonical-camera');
         assert.equal(body.ticket, 'scoped-admission-ticket');
         assert.match(body.sdp, /candidate:complete/);
@@ -65,14 +232,16 @@ test('canonical connector HTTP session acquires one local demand lease and close
     },
   });
   try {
-    const result = await runtime.startLiveSession({
-      session,
+    const result = await runtime.startGridSession(session, {
       cameraId: 'camera-1',
-      stream: { ...stream, agentId: 'agent-1', resourceId: 'canonical-camera' },
+      agentId: 'agent-1',
+      resourceId: 'canonical-camera',
     });
     assert.equal(result.ok, true);
     assert.equal(result.data.transport, 'direct');
     assert.equal(calls[0].path, '/api/mobile/v1/live/sd-demand-leases');
+    assert.equal(calls[0].body.resourceId, 'canonical-camera');
+    assert.equal(requestedCloud, false);
     assert.deepEqual(
       attached.map((value) => value.id),
       ['connector-stream'],

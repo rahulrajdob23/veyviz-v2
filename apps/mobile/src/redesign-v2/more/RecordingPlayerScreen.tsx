@@ -82,6 +82,7 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
   const [metadataState, setMetadataState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [metadataAttempt, setMetadataAttempt] = useState(0);
   const [stillMissing, setStillMissing] = useState(false);
+  const [previewViewportHeight, setPreviewViewportHeight] = useState(0);
   const [opening, setOpening] = useState(false);
   const [deleteState, setDeleteState] = useState<'idle' | 'checking' | 'confirm' | 'deleting' | 'failed' | 'denied'>('idle');
   const [playbackSource, setPlaybackSource] = useState<'clip' | 'historical'>('clip');
@@ -213,6 +214,14 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
     return () => { cancelled = true; };
   }, [canRead, services.api, services.session, recordingId, metadataAttempt]);
 
+  const widePreview = width > height && playbackSource === 'clip';
+  const previewHeight = widePreview && previewViewportHeight > 0
+    ? Math.max(theme.touch.minimum, previewViewportHeight - theme.spacing.md * 2)
+    : height * 0.45;
+  const preview = thumbnailUrl && !stillMissing ? <Image accessibilityLabel={t('recordingPreview')}
+    source={{ uri: thumbnailUrl, headers: { authorization: `Bearer ${services.session.accessToken}`, 'cache-control': 'no-store' }, cache: 'reload' }}
+    style={{ width: '100%', aspectRatio: 16 / 9, maxHeight: previewHeight, borderRadius: theme.radius.md }} resizeMode="contain" onError={() => setStillMissing(true)} />
+    : <Text style={{ color: theme.color.text2 }}>{t('previewUnavailable')}</Text>;
   const goBack = () => { cancelDelete(); stopPlayback(); navigation.goBack(); };
   const handlePlaybackError = useCallback(() => { stopPlayback(); setErrorMessage('alerts:protectedRecordingFailed'); }, [stopPlayback]);
 
@@ -234,7 +243,10 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
         >
           <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.bold }}>{t('close')}</Text>
         </Pressable> : null}
-        <View style={{ flex: 1, justifyContent: 'center' }}>
+        <View
+          onLayout={event => setPreviewViewportHeight(event.nativeEvent.layout.height)}
+          style={{ flex: 1, justifyContent: 'center' }}
+        >
           {!canRead ? <Text accessibilityRole="alert" style={{ color: theme.color.text, padding: theme.spacing.md }}>{t('playbackNotAllowed')}</Text>
             : metadataState === 'loading' ? <LoadingSkeleton />
             : metadataState === 'unavailable' ? <ErrorState body={t('detailsUnavailable')} title={t('openFailed')}
@@ -247,25 +259,33 @@ function RecordingPlayerSession({ navigation, recordingId, canRead, canDelete }:
             />{historicalCamera && Number.isFinite(historicalFrom) && Number.isFinite(historicalTo) && historicalTo > historicalFrom
               ? <SecondaryButton label={t('recorderHistory')} onPress={() => changePlaybackSource('historical')} /> : null}</>
           ) : opening ? <LoadingSkeleton /> : (
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
-              {recordingContext?.cameraName ? <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold, fontSize: theme.fontSize.body }}>{recordingContext.cameraName}</Text> : null}
-              {recordingContext?.momentLabel ? <Text style={{ color: theme.color.text2 }}>{recordingContext.momentLabel}</Text> : null}
-              {thumbnailUrl && !stillMissing ? <Image accessibilityLabel={t('recordingPreview')}
-                source={{ uri: thumbnailUrl, headers: { authorization: `Bearer ${services.session.accessToken}`, 'cache-control': 'no-store' }, cache: 'reload' }}
-                style={{ width: '100%', aspectRatio: 16 / 9, maxHeight: height * 0.45, borderRadius: theme.radius.md }} resizeMode="contain" onError={() => setStillMissing(true)} />
-                : <Text style={{ color: theme.color.text2 }}>{t('previewUnavailable')}</Text>}
-              <View style={{ gap: theme.spacing.sm }}>
-                <SecondaryButton label={t('savedClip')} onPress={() => changePlaybackSource('clip')} disabled={playbackSource === 'clip'} />
-                <SecondaryButton label={t('recorderHistory')} onPress={() => changePlaybackSource('historical')} disabled={playbackSource === 'historical'} />
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                padding: theme.spacing.md,
+                gap: theme.spacing.md,
+                flexDirection: widePreview ? 'row' : 'column',
+                alignItems: widePreview ? 'flex-start' : 'stretch',
+              }}
+            >
+              {widePreview ? <View style={{ flex: 2, minWidth: 0 }}>{preview}</View> : null}
+              <View style={{ flex: widePreview ? 1 : undefined, minWidth: 0, gap: theme.spacing.md }}>
+                {recordingContext?.cameraName ? <Text style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold, fontSize: theme.fontSize.body }}>{recordingContext.cameraName}</Text> : null}
+                {recordingContext?.momentLabel ? <Text style={{ color: theme.color.text2 }}>{recordingContext.momentLabel}</Text> : null}
+                {!widePreview ? preview : null}
+                <View style={{ gap: theme.spacing.sm }}>
+                  <SecondaryButton label={t('savedClip')} onPress={() => changePlaybackSource('clip')} disabled={playbackSource === 'clip'} />
+                  <SecondaryButton label={t('recorderHistory')} onPress={() => changePlaybackSource('historical')} disabled={playbackSource === 'historical'} />
+                </View>
+                {playbackSource === 'clip' ? <>
+                  <Text style={{ color: theme.color.text2 }}>{t('pressPlay')}</Text>
+                  <SecondaryButton label={t('playRecording')} onPress={startPlayback} disabled={!hasClip} disabledHint={t('notReady')} />
+                  {!hasClip ? <Text style={{ color: theme.color.text2 }}>{t('notReady')}</Text> : null}
+                </> : historicalCamera && Number.isFinite(historicalFrom) && Number.isFinite(historicalTo) && historicalTo > historicalFrom
+                  ? <HistoricalRecordingPlayer cameraResourceId={historicalCamera} from={historicalFrom} to={historicalTo} canPlayback={canRead} subscribeBlur={subscribeHistoricalBlur} />
+                  : <Text style={{ color: theme.color.text2 }}>{t('historyRangeUnavailable')}</Text>}
+                {deletion}
               </View>
-              {playbackSource === 'clip' ? <>
-                <Text style={{ color: theme.color.text2 }}>{t('pressPlay')}</Text>
-                <SecondaryButton label={t('playRecording')} onPress={startPlayback} disabled={!hasClip} disabledHint={t('notReady')} />
-                {!hasClip ? <Text style={{ color: theme.color.text2 }}>{t('notReady')}</Text> : null}
-              </> : historicalCamera && Number.isFinite(historicalFrom) && Number.isFinite(historicalTo) && historicalTo > historicalFrom
-                ? <HistoricalRecordingPlayer cameraResourceId={historicalCamera} from={historicalFrom} to={historicalTo} canPlayback={canRead} subscribeBlur={subscribeHistoricalBlur} />
-                : <Text style={{ color: theme.color.text2 }}>{t('historyRangeUnavailable')}</Text>}
-              {deletion}
             </ScrollView>
           )}
         </View>

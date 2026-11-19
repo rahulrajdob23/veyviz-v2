@@ -46,6 +46,30 @@ const session = {
   sessionId: 'session-a',
 };
 
+test('thumbnail work shares only an overlapping request in the same authority', async () => {
+  const { runtime, calls } = harness();
+  const load = (authority, revision = 'r1', signal = new AbortController().signal) =>
+    runtime.loadThumbnail({ session: authority, alertId: 'alert-1' }, revision, signal);
+  const first = load(session);
+  const duplicate = load(session);
+  const otherTenant = load({ ...session, tenantId: 'tenant-b' });
+  const otherAccess = load(session, 'r2');
+  const canceled = new AbortController();
+  const abandoned = load(session, 'r3', canceled.signal);
+  canceled.abort();
+  assert.equal(first, duplicate);
+  assert.notEqual(first, otherTenant);
+  assert.notEqual(first, otherAccess);
+  const [a, b, c, d, e] = await Promise.all([first, duplicate, otherTenant, otherAccess, abandoned]);
+  assert.equal(a.data.uri, b.data.uri);
+  assert.notEqual(a.data.uri, c.data.uri);
+  assert.notEqual(a.data.uri, d.data.uri);
+  assert.equal(e.ok, false);
+  assert.equal(calls.length, 3);
+  await runtime.loadPreview({ session, alertId: 'alert-1' });
+  assert.equal(calls.length, 4);
+});
+
 test('visit snapshots use the fixed protected plate route for each available capture', async () => {
   const { runtime, calls } = harness();
   const entry = await runtime.loadVisitSnapshot({ session, visitId: 'visit-1', kind: 'entry' });

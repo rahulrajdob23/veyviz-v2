@@ -58,12 +58,14 @@ function distinct(values: ReadonlyArray<string | null>, locale: string): string[
 export function LiveFilterSheet({
   cameras,
   filter,
+  favourites,
   onChange,
   onClose,
   visible,
 }: {
   cameras: readonly LiveCamera[];
   filter: LiveFilter;
+  favourites?: { checked: boolean; disabled: boolean; onChange: (checked: boolean) => void };
   onChange: (next: LiveFilter) => void;
   onClose: () => void;
   visible: boolean;
@@ -75,6 +77,10 @@ export function LiveFilterSheet({
   useEffect(() => {
     if (!visible) setSearch('');
   }, [visible]);
+  function clearFilters() {
+    onChange(NO_LIVE_FILTER);
+    favourites?.onChange(false);
+  }
   function close() {
     Keyboard.dismiss();
     setSearch('');
@@ -156,7 +162,7 @@ export function LiveFilterSheet({
               <Pressable
                 accessibilityLabel={t('clearFilters')}
                 accessibilityRole="button"
-                onPress={() => onChange(NO_LIVE_FILTER)}
+                onPress={clearFilters}
                 style={{ justifyContent: 'center', minHeight: theme.touch.minimum }}
               >
                 <Text
@@ -179,6 +185,25 @@ export function LiveFilterSheet({
             >
               {t('filterHelp')}
             </Text>
+
+            {favourites ? (
+              <View>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={t('favouritesOnly')}
+                  accessibilityHint={t('favouritesOnDevice')}
+                  accessibilityState={{ checked: favourites.checked, disabled: favourites.disabled }}
+                  disabled={favourites.disabled}
+                  onPress={() => favourites.onChange(!favourites.checked)}
+                  style={{ minHeight: 48, justifyContent: 'center' }}
+                >
+                  <Text style={{ color: favourites.checked ? theme.color.primary : theme.color.text2, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.medium }}>
+                    {favourites.checked ? t('favouritesOnlySelected') : t('showFavourites')}
+                  </Text>
+                </Pressable>
+                {favourites.checked ? <Text style={{ color: theme.color.text3 }}>{t('favouritesScope')}</Text> : null}
+              </View>
+            ) : null}
 
             <TextField
               label={t('searchScopes')}
@@ -268,7 +293,7 @@ export function LiveFilterSheet({
             <Pressable
               accessibilityLabel={t('clear')}
               accessibilityRole="button"
-              onPress={() => onChange(NO_LIVE_FILTER)}
+              onPress={clearFilters}
               style={{
                 alignItems: 'center',
                 borderColor: theme.color.border,

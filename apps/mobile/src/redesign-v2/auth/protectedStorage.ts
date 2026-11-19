@@ -27,21 +27,28 @@ export type SecureStoreModule = {
 export type ProtectedStorage = {
   getItemAsync(key: string): Promise<string | null>;
   /** Public-key encrypted commit; this does not authenticate a private read. */
-  setItemAsync(key: string, value: string): Promise<void>;
+  setItemAsync(key: string, value: string, method?: UnlockMethod): Promise<void>;
   deleteItemAsync(key: string): Promise<void>;
   canUseBiometrics(): Promise<boolean>;
+  canUseScreenLock(): Promise<boolean>;
+  usesScreenLock(key: string): Promise<boolean>;
   cancel(): Promise<void>;
   hasSession(key: string): Promise<boolean>;
 };
+
+export type UnlockMethod = 'fingerprint' | 'screen-lock';
 
 type NativeResult = { status: string; reason?: string; value?: string; hardwareVerified?: boolean };
 export type HardwareSessionModule = {
   configureLanguage?(language: 'en' | 'ar'): Promise<void>;
   read(id: string, key: string): Promise<NativeResult>;
   write(id: string, key: string, value: string): Promise<NativeResult>;
+  enroll?(id: string, key: string, value: string, screenLock: boolean): Promise<NativeResult>;
   delete(key: string): Promise<void>;
   cancel(id: string): Promise<void>;
   canUseBiometrics(): Promise<boolean>;
+  canUseScreenLock?(): Promise<boolean>;
+  usesScreenLock?(key: string): Promise<boolean>;
   hasSession?(key: string): Promise<boolean>;
 };
 
@@ -101,6 +108,8 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
       setItemAsync: unavailable,
       deleteItemAsync: platform === 'ios' ? async () => undefined : unavailable,
       canUseBiometrics: async () => false,
+      canUseScreenLock: async () => false,
+      usesScreenLock: async () => false,
       cancel: async () => undefined,
       hasSession: platform === 'ios' ? async () => false : unavailable,
     };
@@ -108,7 +117,7 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   const module = native;
   let serial = 0;
   let active: string | null = null;
-  const transact = async (key: string, value?: string): Promise<string | null> => {
+  const transact = async (key: string, value?: string, method?: UnlockMethod): Promise<string | null> => {
     if (active) throw { code: 'busy', message: 'A secure session operation is already in progress.' };
     const id = `session-${Date.now()}-${++serial}`;
     active = id;
@@ -118,7 +127,10 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
         // A cancelled setup must never reopen the biometric prompt after its await.
         if (active !== id) throw { code: 'cancelled', message: 'Biometric authentication cancelled.' };
       }
-      const result = value === undefined ? await module.read(id, key) : await module.write(id, key, value);
+      if (method === 'screen-lock' && !module.enroll) throw new Error('Screen lock is unavailable.');
+      const result = value === undefined ? await module.read(id, key)
+        : method && module.enroll ? await module.enroll(id, key, value, method === 'screen-lock')
+        : await module.write(id, key, value);
       if (active !== id) throw { code: 'cancelled', message: 'Biometric authentication cancelled.' };
       if (result.status === 'absent' && value === undefined) return null;
       if (result.status !== 'ok' || result.hardwareVerified !== true) {
@@ -129,7 +141,7 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
   };
   return {
     getItemAsync: (key) => transact(key),
-    setItemAsync: async (key, value) => { await transact(key, value); },
+    setItemAsync: async (key, value, method) => { await transact(key, value, method); },
     deleteItemAsync: async (key) => {
       const id = active;
       active = null;
@@ -138,6 +150,8 @@ export function createProtectedStorage(injected?: unknown): ProtectedStorage {
     },
     hasSession: (key) => module.hasSession ? module.hasSession(key) : unavailable(),
     canUseBiometrics: async () => { try { return await module.canUseBiometrics(); } catch { return false; } },
+    canUseScreenLock: async () => { try { return await module.canUseScreenLock?.() === true; } catch { return false; } },
+    usesScreenLock: async (key) => { try { return await module.usesScreenLock?.(key) === true; } catch { return false; } },
     cancel: async () => {
       const id = active;
       active = null;

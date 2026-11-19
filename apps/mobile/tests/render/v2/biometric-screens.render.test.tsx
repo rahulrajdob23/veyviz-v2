@@ -38,6 +38,17 @@ const mockAuthenticate = jest.mocked(LocalAuthentication.authenticateAsync);
 const wrap = (node: React.ReactElement) =>
   render(<ThemeProvider scheme="dark">{node}</ThemeProvider>);
 
+it('offers Android screen lock even when there is no fingerprint sensor', () => {
+  const onSkip = jest.fn();
+  const onEnable = jest.fn();
+  const view = wrap(<BiometricEnrollmentScreen availability="no-hardware" screenLockAvailable
+    onEnable={jest.fn()} onEnableScreenLock={onEnable} onSkip={onSkip} />);
+  expect(view.queryByRole('button', { name: 'Enable fingerprint' })).toBeNull();
+  fireEvent.press(view.getByRole('button', { name: 'Enable screen lock' }));
+  expect(onEnable).toHaveBeenCalledTimes(1);
+  expect(onSkip).not.toHaveBeenCalled();
+});
+
 // The gesture moved. It used to be LocalAuthentication.authenticateAsync, and this file
 // mocked that call to drive the five outcomes. The controller no longer calls it: the
 // protected session's key is created with setUserAuthenticationRequired(true) and no

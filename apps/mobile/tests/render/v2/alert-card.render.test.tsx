@@ -34,8 +34,7 @@ describe('v2 AlertCard', () => {
     const onPress = jest.fn();
     const view = wrap(<AlertCard alert={baseAlert} onPress={onPress} />);
     expect(view.getByText('Perimeter breach')).toBeTruthy();
-    expect(view.getByText('Main Gate')).toBeTruthy();
-    expect(view.getByText('HQ \u00B7 Entrance')).toBeTruthy();
+    expect(view.getByText('Main Gate · HQ · Entrance')).toBeTruthy();
     fireEvent.press(view.getByRole('button'));
     expect(onPress).toHaveBeenCalledWith(baseAlert);
   });

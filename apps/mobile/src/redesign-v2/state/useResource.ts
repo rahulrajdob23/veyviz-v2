@@ -89,9 +89,8 @@ export function useResource<T>(
     extending?: boolean;
   } = {},
 ): ResourceState<T> & { reload: () => void; refreshing: boolean; moreFailed: boolean } {
-  const [held, setHeld] = useState<HeldResult<T> | null>(null);
+  const [{ held, refreshing }, setLoadState] = useState<{ held: HeldResult<T> | null; refreshing: boolean }>({ held: null, refreshing: false });
   const [attempt, setAttempt] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
   const isOffline = useConnectivity();
   // The business these rows belong to is part of the question they answer.
   // Switching workspace leaves this whole screen tree mounted - RedesignV2App
@@ -135,24 +134,25 @@ export function useResource<T>(
     const controller = new AbortController();
     let cancelled = false;
     // The same question keeps its previous rows during a refresh or older-page request.
-    setRefreshing(true);
+    setLoadState((previous) => previous.refreshing ? previous : { held: previous.held, refreshing: true });
 
     const settle = (next: LoaderResult<T>) => {
       if (cancelled) return;
-      setHeld((previous) => {
+      setLoadState(({ held: previous }) => {
         const sameQuestion =
           previous !== null &&
           (key === undefined ? previous.loader === loader : previous.key === key);
         const kept = sameQuestion ? previous : null;
         const value = keepLastGood(kept?.value ?? null, next, !extending.current, offline.current);
         return {
-          key,
-          loader,
-          value,
-          // Set only where rows survived a failure that was going to add to
-          // them: the owner asked for older ones and did not get them, and
-          // nothing else on screen would otherwise say so.
-          moreFailed: !next.ok && value.ok && extending.current,
+          refreshing: false,
+          held: {
+            key,
+            loader,
+            value,
+            // Mark failed next pages only when the previous rows are still visible.
+            moreFailed: !next.ok && value.ok && extending.current,
+          },
         };
       });
     };
@@ -171,16 +171,12 @@ export function useResource<T>(
     const deadline = setTimeout(() => {
       if (cancelled) return;
       settle(requestFailed(new Error('The request took too long to answer')));
-      setRefreshing(false);
     }, RESOURCE_TIMEOUT_MS);
 
     loader(controller.signal)
       .then(settle)
       .catch((cause: unknown) => settle(requestFailed(cause)))
-      .finally(() => {
-        clearTimeout(deadline);
-        if (!cancelled) setRefreshing(false);
-      });
+      .finally(() => clearTimeout(deadline));
 
     return () => {
       cancelled = true;

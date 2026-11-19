@@ -76,17 +76,11 @@ describe('v2 FullscreenLiveScreen', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  // A viewing that used up its allowed time must never look like a fault. The
-  // owner is told what happened, in words that do not accuse the camera or the
-  // connection, and the way back is one press.
-  it('says a viewing reached its time limit, and offers to watch again', () => {
+  it('offers Watch again without a time-limit banner or a live badge', () => {
     const view = render(screen(streaming, 'relay-time-up'));
-    expect(view.getByText('Viewing time is up')).toBeTruthy();
-    // Matched loosely on purpose: the sentence is one JSX text node that
-    // prettier is free to re-wrap, and this test is about what it tells the
-    // owner, not about where the line breaks fall in the source.
-    expect(view.getByText(/reached its time limit/)).toBeTruthy();
-    expect(view.getByText(/Nothing went wrong/)).toBeTruthy();
+    expect(view.queryByText('Viewing time is up')).toBeNull();
+    expect(view.queryByText(/reached its time limit/)).toBeNull();
+    expect(view.queryByText('LIVE')).toBeNull();
     expect(view.getByText('Watch again')).toBeTruthy();
     // Never the failure wording, and never the retry word: nothing failed.
     expect(view.queryByText('Try again')).toBeNull();

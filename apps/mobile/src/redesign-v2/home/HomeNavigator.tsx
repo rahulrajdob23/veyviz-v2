@@ -173,6 +173,7 @@ function useHomeModel() {
   const services = useServices();
   const incidentDay = useIncidentDay();
   const [cameraLoadEpoch, setCameraLoadEpoch] = useState(0);
+  const usedInitialInventory = useRef<typeof services.initialWorkspaceInventory>(undefined);
 
   // Home answers for the whole business, always - it is the one screen a multi-site
   // owner can trust to add everything up. Live, Plates and Recordings read the site
@@ -184,26 +185,22 @@ function useHomeModel() {
   // had quietly answered a smaller question. Picking "Reception" on Live and coming
   // back to Home used to turn a six-site business into a one-site one everywhere Home
   // speaks. Home therefore never asks any of the calls below for a siteId.
-  const askAbout = useCallback(
-    (window: { from: number; to: number }) =>
-      Promise.all([
-        services.api.getCameras(services.session, undefined),
-        loadActiveIncidentPages(page => services.api.listIncidents(services.session, { status: 'active', page, limit: HOME_INCIDENT_PAGE_SIZE })),
-        services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...window }),
-      ]),
-    [services.api, services.session, services.activeWorkspaceId, incidentDay],
-  );
-
   const loader = useCallback(async (): Promise<LoaderResult<HomeModel>> => {
     // Scoped facts belong to this load, including refreshes that later fail.
     setCameraLoadEpoch((epoch) => epoch + 1);
     const incidentWindow = todayIncidentWindow();
-    const [sitesResult, zonesResult, [camerasResult, activeIncidentsResult, incidentsResult]] =
-      await Promise.all([
-        services.api.listSites(services.session),
-        services.api.listZones(services.session),
-        askAbout(incidentWindow),
-      ]);
+    // The first Home load can use the inventory fetched during sign-in. Pull to refresh asks again.
+    const snapshot = services.initialWorkspaceInventory;
+    const initial = snapshot && usedInitialInventory.current !== snapshot && Date.now() - snapshot.receivedAt < 5000
+      ? snapshot : undefined;
+    usedInitialInventory.current = snapshot;
+    const [sitesResult, zonesResult, camerasResult, activeIncidentsResult, incidentsResult] = await Promise.all([
+      initial?.sites.ok ? initial.sites : services.api.listSites(services.session),
+      initial?.zones.ok ? initial.zones : services.api.listZones(services.session),
+      initial?.cameras.ok && !initial.cameras.meta?.liveStatusUnavailable ? initial.cameras : services.api.getCameras(services.session, undefined),
+      loadActiveIncidentPages(page => services.api.listIncidents(services.session, { status: 'active', page, limit: HOME_INCIDENT_PAGE_SIZE })),
+      services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...incidentWindow }),
+    ]);
 
     // Sites are the backbone of Home - without them there is nothing to
     // project, so a failed sites fetch is the whole screen's failure.
@@ -284,7 +281,7 @@ function useHomeModel() {
           ? { shown: capped.cameras ? cameras.length : sitesResult.data.length, capped: true }
           : undefined,
     };
-  }, [askAbout, services.api, services.session]);
+  }, [incidentDay, services.activeWorkspaceId, services.api, services.initialWorkspaceInventory, services.session]);
 
   const resource = useResource<HomeModel>(loader, { isEmpty: (data) => !hasSomethingToShow(data) });
   return { ...resource, cameraLoadEpoch };

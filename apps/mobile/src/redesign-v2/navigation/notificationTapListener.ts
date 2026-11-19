@@ -69,6 +69,7 @@ export type NotificationTapListenerHandle = (() => void) & { markConsumed(notifi
 export function startNotificationTapListener(options: {
   notifications: NotificationResponseSource;
   runtime: NotificationTapRuntimePort;
+  authority?: () => object;
   onResult: (result: NativeNotificationTapResult) => void | 'pending-navigation' | Promise<void | 'pending-navigation'>;
 }): NotificationTapListenerHandle {
   let active = true;
@@ -79,13 +80,14 @@ export function startNotificationTapListener(options: {
     const notificationId = notificationIdFromResponse(response);
     if (!notificationId || !active) return;
     if (handledNotificationIds.has(notificationId) || inFlight.has(notificationId)) return;
+    const authority = options.authority?.();
     inFlight.add(notificationId);
     let keepInFlight = false;
     try {
       const result = await (source === 'cold'
         ? options.runtime.handleColdStartTap({ notificationId })
         : options.runtime.handleWarmTap({ notificationId }));
-      if (!active) return;
+      if (!active || authority !== options.authority?.()) return;
       if (result.status === 'resolved' || result.status === 'deferred' || result.status === 'informational') {
         handledNotificationIds.add(notificationId);
         if (handledNotificationIds.size > 32) handledNotificationIds.delete(handledNotificationIds.values().next().value as string);
@@ -101,10 +103,7 @@ export function startNotificationTapListener(options: {
   void options.notifications
     .getLastNotificationResponseAsync()
     .then((response) => handle(response, 'cold'))
-    .catch(() => undefined)
-    .finally(() =>
-      options.notifications.clearLastNotificationResponseAsync?.().catch(() => undefined),
-    );
+    .catch(() => undefined);
 
   const stop = () => {
     active = false;

@@ -30,16 +30,12 @@ import { AlertsListScreen } from '../../../src/redesign-v2/alerts/AlertsListScre
 import { useAlerts, useAlertFacets } from '../../../src/redesign-v2/alerts/useAlerts';
 import { toAlertQuery, toSeverityFacetQuery, toCategoryFacetQuery } from '../../../src/redesign-v2/alerts/alertFilters';
 import type { MobileAlertFilters } from '../../../src/services/veyvizPorts';
-import type {
-  AlertChip,
-  AlertSeverityFilterKey,
-} from '../../../src/redesign-v2/alerts/alertFilters';
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
-const CHIPS: AlertChip<AlertSeverityFilterKey>[] = [
-  { key: null, label: 'All', count: null, selected: true, tone: 'neutral' },
+const CHIPS = [
+  { key: null, label: 'All', count: null, selected: true, tone: 'neutral' as const },
 ];
 
 const names = { camera: new Map(), site: new Map(), zone: new Map() };
@@ -98,9 +94,6 @@ function Harness() {
         onOpenAlert={noop}
         onOpenFilter={noop}
         onRetry={state.reload}
-        onSelectCategory={noop}
-        onSelectSeverity={noop}
-        severityChips={CHIPS}
         state={state}
       />
       {/* Not a real screen control - stands in for what AlertsNavigator's focus

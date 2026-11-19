@@ -16,6 +16,13 @@ import type { NameMaps } from './records';
 // separate declaration is how the two would eventually be allowed to disagree.
 export type ServiceNameMaps = NameMaps;
 
+export type InitialWorkspaceInventory = {
+  receivedAt: number;
+  sites: Awaited<ReturnType<VeyvizApiPorts['listSites']>>;
+  cameras: Awaited<ReturnType<VeyvizApiPorts['getCameras']>>;
+  zones: Awaited<ReturnType<VeyvizApiPorts['listZones']>>;
+};
+
 export type Services = {
   api: VeyvizApiPorts;
   session: AuthSession;
@@ -32,6 +39,7 @@ export type Services = {
   access: ResolvedAccess;
   names: ServiceNameMaps;
   sites: Array<{ id: string; name: string; timezone?: string }>;
+  initialWorkspaceInventory?: InitialWorkspaceInventory;
   cameraInventory?: {
     status: 'complete' | 'partial' | 'unavailable';
     total?: number;

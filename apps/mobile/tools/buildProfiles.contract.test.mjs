@@ -42,6 +42,7 @@ const EXPECTED_ORIGIN = {
   'development-simulator': STAGING_ORIGIN,
   preview: STAGING_ORIGIN,
   'release-apk': STAGING_ORIGIN,
+  'customer-apk': 'https://app.veyviz.com',
   'native-proof': STAGING_ORIGIN,
   'play-internal-test': STAGING_ORIGIN,
   production: PRODUCTION_ORIGIN,
@@ -76,7 +77,7 @@ test('push registration is explicit and enabled only in the approved Android rel
   for (const [name, profile] of profiles) {
     assert.equal(
       profile.env.EXPO_PUBLIC_MOBILE_PUSH_ENABLED,
-      ['release-apk', 'play-internal-test'].includes(name) ? 'true' : 'false',
+      ['release-apk', 'customer-apk', 'play-internal-test'].includes(name) ? 'true' : 'false',
     );
     assert.equal(profile.env.EXPO_PUBLIC_EAS_PROJECT_ID, app.expo.extra.eas.projectId);
   }

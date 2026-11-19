@@ -3,4 +3,5 @@
     <string name="veyviz_unlock_title">Unlock Veyviz</string>
     <string name="veyviz_unlock_subtitle">Protect your saved session</string>
     <string name="veyviz_use_password">Use password</string>
+    <string name="veyviz_screen_lock_subtitle">Use this device’s PIN, pattern, or password</string>
 </resources>

@@ -38,6 +38,7 @@ import { LiveGridScreen } from './LiveGridScreen';
 import { projectLiveCameras, UNNAMED_CAMERA_LABEL, type LiveCamera } from './liveProjection';
 import { decidePreview } from './previewPolicy';
 import { useLiveVideoSession } from './useLiveVideoSession';
+import { RetainedLivePreview, supportsRetainedPreview } from './RetainedLivePreview';
 import { navigateToTabScreen } from '../navigation/crossTabNavigation';
 
 // Camera detail is reached from a notification tap and from a deep link, both
@@ -192,7 +193,7 @@ function FullscreenLiveOverlay({
       // for a real connection attempt or a stream; otherwise the screen's own
       // failure and policy copy remains the only status shown.
       videoSurface={
-        decision.active && !offline && (session.status === 'connecting' || Boolean(session.streamUrl)) ? (
+        supportsRetainedPreview ? <RetainedLivePreview camera={camera} session={session} decision={decision} style={StyleSheet.absoluteFill} /> : decision.active && !offline && (session.status === 'connecting' || Boolean(session.streamUrl)) ? (
           <RawLiveVideoView
             objectFit="contain"
             showConnectionBadge={false}
@@ -266,6 +267,18 @@ function CameraDetailRoute({ navigation, returnTab, ...props }: Omit<React.Compo
   return <CameraDetailScreen {...props} onBack={onBack} />;
 }
 
+function LiveNetworkPreparation({ appActive }: { appActive: boolean }) {
+  const { livePool, session: { accessToken } } = useServices();
+  useFocusEffect(useCallback(() => {
+    if (!appActive) {
+      livePool.invalidateNetwork?.();
+      return;
+    }
+    return livePool.beginNetworkPreparation?.();
+  }, [livePool, accessToken, appActive]));
+  return null;
+}
+
 // A DEFAULT export taking no props: everything comes from useServices(), so
 // nothing can be threaded in wrong. navigation/tabs/LiveTab.tsx re-exports this
 // default, and a named-only export would make that re-export undefined - the
@@ -282,7 +295,6 @@ export default function LiveNavigator() {
   ]);
   const authorityRef = useRef(authorityKey);
   authorityRef.current = authorityKey;
-  const liveFocused = useIsFocused();
   const recordingsEnabled = useCapability('recordings');
   const state = useLiveCameras();
   const [search, setSearch] = useState('');
@@ -305,13 +317,6 @@ export default function LiveNavigator() {
   // behind it. AppState is read here rather than in the screen so the screen stays
   // pure props and testable without a platform module.
   const [appActive, setAppActive] = useState(() => isForeground(AppState.currentState));
-  useEffect(() => {
-    if (!liveFocused || !appActive) {
-      services.livePool.invalidateNetwork?.();
-      return;
-    }
-    return services.livePool.beginNetworkPreparation?.();
-  }, [services.livePool, services.session.accessToken, liveFocused, appActive, state.data]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) =>
       setAppActive(isForeground(next)),
@@ -426,6 +431,7 @@ export default function LiveNavigator() {
 
   return (
     <>
+      <LiveNetworkPreparation appActive={appActive} />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="LiveGrid">
           {({ navigation, route }: NativeStackScreenProps<LiveStackParamList, 'LiveGrid'>) => {

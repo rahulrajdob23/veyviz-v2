@@ -2,9 +2,11 @@ import { useAppLanguage } from '../i18n';
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import { AppState, ScrollView, Text, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { AppState, FlatList, Pressable, Text, View, type ListRenderItemInfo } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import type { MobileIncidentQuery, MobileStaffResponse } from '../../services/veyvizPorts';
+import type { CanonicalIncident, CanonicalRecord } from '../../services/canonicalModels';
 import { AppShell, LoadMoreFooter, ResourceBoundary, SecondaryButton, TextField } from '../design-system/components';
 import { useServices } from '../state/ServicesContext';
 import { useResource } from '../state/useResource';
@@ -13,18 +15,19 @@ import { useScope } from '../state/ScopeContext';
 import { readString } from '../state/records';
 import { usePagedVisits } from '../insights/usePagedVisits';
 import { useTheme } from '../design-system/theme';
-import { INCIDENT_EVIDENCE_HINT, projectIncident } from './incidentProjection';
+import { INCIDENT_EVIDENCE_HINT, ownerTimestamp, projectIncident } from './incidentProjection';
 import { AlertCard } from './components/AlertCard';
-import { AlertChipRail } from './components/AlertChipRail';
+import { AlertThumbnail, alertThumbnailViewability, useVisibleAlertThumbnailRows } from './components/AlertThumbnail';
+import { AlertFilterButton } from './components/AlertChipRail';
 import { AlertFilterSheet } from './components/AlertFilterSheet';
 import type { Dispatch, SetStateAction } from 'react';
-import { buildSeverityChips, NO_ALERT_FACETS, NO_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
-import { humanizeKey, resolveAlertSearchTypeAliases } from './alertProjection';
+import { alertTimeWindow, buildSeverityChips, hasAlertFilters, NO_ALERT_FACETS, NO_ALERT_FILTERS, type AlertFilterState } from './alertFilters';
+import { alertRowTitle, formatOccurredAt, humanizeKey, resolveAlertSearchTypeAliases, resolveDisplayCameraName } from './alertProjection';
 import { projectPolicyResults } from './policyResultProjection';
 
 export type IncidentListParams = { view: 'incidents'; windowIntent?: 'today' | 'absolute'; entryRevision?: number; from?: number; to?: number; timeBasis?: 'detection_event_time' | 'last_seen'; status?: 'active'; siteId?: string; cameraId?: string; returnTab?: 'Home' };
 
-export type SharedIncidentFilters = { filters: AlertFilterState; setFilters: Dispatch<SetStateAction<AlertFilterState>>; search: string; setSearch: (value: string) => void; querySearch: string; siteId?: string; applyPlaceFilters?: (next: Pick<AlertFilterState, 'siteId' | 'zoneId'>, siteIntent: 'default' | 'explicit') => void };
+export type SharedIncidentFilters = { filters: AlertFilterState; setFilters: Dispatch<SetStateAction<AlertFilterState>>; search: string; setSearch: (value: string) => void; querySearch: string; siteId?: string; applyPlaceFilters?: (next: AlertFilterState, siteIntent: 'default' | 'explicit') => void };
 
 export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearCamera, shared }: { params: IncidentListParams; onOpen: (incidentId: string) => void; onBack?: () => void; onOpenRaw?: () => void; onClearCamera?: () => void; shared?: SharedIncidentFilters }) {
   const { t } = useTranslation('alerts');
@@ -36,13 +39,19 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const filters = shared?.filters ?? localFilters;
   const setFilters = shared?.setFilters ?? setLocalFilters;
   const [filterOpen, setFilterOpen] = useState(false);
+  const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
   const [localSearch, setLocalSearch] = useState('');
   const search = shared?.search ?? localSearch;
   const setSearch = shared?.setSearch ?? setLocalSearch;
   const [localQuerySearch, setQuerySearch] = useState('');
   const querySearch = shared?.querySearch ?? localQuerySearch;
   const searchAliasesKey = resolveAlertSearchTypeAliases(querySearch)?.join(',');
-  useEffect(() => { const timer = setTimeout(() => setQuerySearch(search.trim()), 300); return () => clearTimeout(timer); }, [search]);
+  const usesSharedSearch = shared !== undefined;
+  useEffect(() => {
+    if (usesSharedSearch) return;
+    const timer = setTimeout(() => setQuerySearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search, usesSharedSearch]);
   const siteId = shared ? shared.siteId : filters.siteId ?? params.siteId ?? (scope.kind === 'site' ? scope.siteId : undefined);
   const [cameraScope, setCameraScope] = useState({ cameraId: params.cameraId, siteId, cleared: false });
   const effectiveCameraScope = cameraScope.cameraId !== params.cameraId ? { cameraId: params.cameraId, siteId, cleared: false } : !cameraScope.cleared && cameraScope.siteId !== siteId ? { ...cameraScope, cleared: true } : cameraScope;
@@ -51,34 +60,72 @@ export function IncidentListScreen({ params, onOpen, onBack, onOpenRaw, onClearC
   const severity = filters.severity === 'all' ? undefined : filters.severity;
   const category = filters.category ?? undefined;
   const zoneId = filters.zoneId ?? undefined;
-  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, ...(searchAliasesKey ? { searchTypeAliases: searchAliasesKey.split(',') } : {}), from: params.from, to: params.to, timeBasis: params.timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services, siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.timeBasis, params.status]);
-  const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, params.from, params.to, params.status, params.timeBasis]), fetchPage);
+  const { from, to } = alertTimeWindow(filters.timeRange, { from: params.from, to: params.to });
+  const timeBasis = params.timeBasis ?? (filters.timeRange ? 'detection_event_time' : undefined);
+  const fetchPage = useCallback((page: number) => services.api.listIncidents(services.session, { siteId, cameraId, zoneId, severity, category, search: querySearch || undefined, ...(searchAliasesKey ? { searchTypeAliases: searchAliasesKey.split(',') } : {}), from, to, timeBasis, status: params.status, page } satisfies MobileIncidentQuery), [services.api, services.session, siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, from, to, timeBasis, params.status]);
+  const state = usePagedVisits(JSON.stringify([siteId, cameraId, zoneId, severity, category, querySearch, searchAliasesKey, from, to, params.status, timeBasis]), fetchPage);
   const categories = useMemo(() => Array.from(new Set([category, ...(state.data ?? []).map(row => readString(row, 'category'))].filter((key): key is string => Boolean(key)))), [state.data, category]);
-  const windowed = typeof params.from === 'number' || typeof params.to === 'number';
-  const filtered = Boolean(severity || category || zoneId || cameraId || search.trim());
+  const windowed = from !== undefined || to !== undefined;
+  const filtered = Boolean(severity || category || zoneId || cameraId || search.trim() || filters.timeRange);
   const emptyTitle = filtered ? t('noIncidentsMatch') : state.total !== 0 ? t('noIncidentsToShow') : windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('noOpenIncidentsToday') : t('noIncidentsToday') : params.status === 'active' ? t('noOpenIncidentsRange') : t('noIncidentsRange') : params.status === 'active' ? t('noOpenIncidents') : t('noIncidents');
   const emptyBody = filtered ? t('changeIncidentFilters') : state.total !== 0 ? t('noIncidentsView') : windowed ? params.windowIntent === 'today' ? t(params.status === 'active' ? siteId ? 'noOpenTodaySite' : 'noOpenTodayAll' : siteId ? 'noTodaySite' : 'noTodayAll') : t(params.status === 'active' ? 'noOpenRangeBody' : 'noRangeBody') : t(params.status === 'active' ? siteId ? 'noOpenSiteBody' : 'noOpenAllBody' : siteId ? 'noSiteBody' : 'noAllBody');
   const siteLabel = siteId ? t('siteNamed', { name: services.sites.find(site => site.id === siteId)?.name?.trim() || t('selectedSite') }) : t('allSites');
-  return <AppShell title={windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('openIncidentsToday') : t('incidentsToday') : params.status === 'active' ? t('openIncidentsRange') : t('incidentsRange') : t('alertsTitle')} onBack={onBack}>
-    <ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
+  const renderIncident = useCallback(({ item }: ListRenderItemInfo<CanonicalIncident>) => {
+    const projected = projectIncident(item, services.names, t, locale);
+    const thumbnailAlertId = visibleKeys.has(item.incidentId)
+      ? readString(item.latestImage, 'sourceEventId') ?? item.latestImageEventId ?? (projected?.alert.hasPreview ? item.latestEventId : undefined)
+      : undefined;
+    return projected ? <AlertCard alert={projected.alert} incident={projected} thumbnailAlertId={thumbnailAlertId} onPress={() => onOpen(item.incidentId)} /> : null;
+  }, [locale, onOpen, services.names, t, visibleKeys]);
+  const incidents = state.status === 'ready' || state.status === 'partial' || state.status === 'stale' ? state.data : null;
+
+  const header = (
+    <View style={{ gap: theme.spacing.xs, paddingBottom: theme.spacing.sm }}>
       {windowed ? <Text style={{ color: theme.color.text2 }}>{siteLabel}</Text> : null}
-      <Text style={{ color: theme.color.text2 }}>{windowed ? t('incidentRange', { from: params.from === undefined ? t('noStart') : new Date(params.from).toLocaleString(locale), to: params.to === undefined ? t('noEnd') : new Date(params.to).toLocaleString(locale) }) : t('groupedAllTime')}</Text>
+      <Text style={{ color: theme.color.text2 }}>{windowed ? t('incidentRange', { from: from === undefined ? t('noStart') : new Date(from).toLocaleString(locale), to: to === undefined ? t('noEnd') : new Date(to).toLocaleString(locale) }) : t('groupedAllTime')}</Text>
       <Text style={{ color: theme.color.text2 }}>{state.total === null ? t('incidentTotalUnavailable') : t('incidentsTotal', { count: state.total })}</Text>
       {cameraId ? <View><Text style={{ color: theme.color.text2 }}>{t('cameraIncidents', { camera: services.names.camera.get(cameraId) ?? t('oneCamera') })}</Text><SecondaryButton label={t('allIncidents')} onPress={onClearCamera ?? (() => {})} /></View> : null}
       <TextField label={t('searchIncidents')} value={search} onChangeText={setSearch} />
-      <AlertChipRail accessibilityLabel={t('incidentSeverity')} chips={buildSeverityChips(NO_ALERT_FACETS, filters.severity, t)} onSelect={value => setFilters(current => ({ ...current, severity: value ?? 'all' }))} />
-      {categories.length > 0 ? <View><Text style={{ color: theme.color.text2 }}>{t('loadedCategories')}</Text><AlertChipRail accessibilityLabel={t('incidentCategory')} chips={[{ key: null, label: t('all'), count: null, selected: !category, tone: 'primary' }, ...categories.map(key => ({ key, label: humanizeKey(key, t), count: null, selected: key === category, tone: 'primary' as const }))]} onSelect={value => setFilters(current => ({ ...current, category: value }))} /></View> : null}
-      <SecondaryButton label={t('filterIncidents')} onPress={() => setFilterOpen(true)} />
       <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={emptyTitle} emptyBody={emptyBody}>
-        {rows => <View style={{ gap: theme.spacing.sm }}>{rows.map(incident => {
-          const projected = projectIncident(incident, services.names, t, locale);
-          return projected ? <AlertCard key={incident.incidentId} alert={projected.alert} incident={projected} onPress={() => onOpen(incident.incidentId)} /> : null;
-        })}</View>}
+        {() => null}
       </ResourceBoundary>
+    </View>
+  );
+  const footer = (
+    <View style={{ gap: theme.spacing.md, paddingTop: incidents?.length ? theme.spacing.md : 0 }}>
       <LoadMoreFooter hasMore={state.hasMore} moreFailed={state.moreFailed} loading={state.refreshing} label={t('showOlderIncidents')} failureMessage={t('olderIncidentsFailed')} onPress={state.loadMore} />
       {onOpenRaw ? <SecondaryButton label={t('rawEvents')} onPress={onOpenRaw} /> : null}
-    </ScrollView>
-    <AlertFilterSheet filters={filters} onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined} onApply={next => { setFilters(current => ({ ...current, ...next, zoneId: next.siteId === current.siteId ? next.zoneId : null })); setFilterOpen(false); }} onClose={() => setFilterOpen(false)} sites={services.sites} zones={Array.from(services.names.zone, ([id, name]) => ({ id, name }))} visible={filterOpen} />
+    </View>
+  );
+  return <AppShell title={windowed ? params.windowIntent === 'today' ? params.status === 'active' ? t('openIncidentsToday') : t('incidentsToday') : params.status === 'active' ? t('openIncidentsRange') : t('incidentsRange') : t('alertsTitle')} onBack={onBack}>
+    <FlatList
+      contentContainerStyle={{ padding: theme.spacing.md, paddingBottom: theme.touch.minimum + theme.spacing.xl }}
+      data={incidents}
+      extraData={visibleKeys}
+      viewabilityConfig={alertThumbnailViewability}
+      onViewableItemsChanged={onViewableItemsChanged}
+      renderItem={renderIncident}
+      keyExtractor={item => item.incidentId}
+      initialNumToRender={4}
+      maxToRenderPerBatch={4}
+      ListHeaderComponent={header}
+      ListFooterComponent={footer}
+    />
+    <AlertFilterButton active={hasAlertFilters(filters)} onPress={() => setFilterOpen(true)} />
+    <AlertFilterSheet
+      categoryChips={categories.length ? [
+        { key: null, label: t('all'), count: null, selected: !category, tone: 'primary' },
+        ...categories.map(key => ({ key, label: humanizeKey(key, t), count: null, selected: key === category, tone: 'primary' as const })),
+      ] : []}
+      severityChips={buildSeverityChips(NO_ALERT_FACETS, filters.severity, t)}
+      filters={filters}
+      onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined}
+      onApply={next => { setFilters(next); setFilterOpen(false); }}
+      onClose={() => setFilterOpen(false)}
+      sites={services.sites}
+      zones={Array.from(services.names.zone, ([id, name]) => ({ id, name }))}
+      visible={filterOpen}
+    />
   </AppShell>;
 }
 
@@ -89,17 +136,21 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
   const theme = useTheme();
   const loader = useCallback((signal: AbortSignal) => services.api.getIncident(services.session, incidentId, signal), [services, incidentId]);
   const state = useResource(loader, { key: incidentId });
-  return <AppShell title={t('incident')} onBack={onBack}><ScrollView contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
-    <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={t('incidentUnavailable')} emptyBody={t('incidentOutsideScope')}>
+  const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
+  return <AppShell title={t('incident')} onBack={onBack}>
+    <ResourceBoundary state={state} onRetry={state.reload} onReauthenticate={services.onRequestReauth} emptyTitle={t('incidentUnavailable')} emptyBody={t('incidentOutsideScope')} style={{ flex: 1 }}>
       {incident => {
         const projected = projectIncident(incident, services.names, t, locale);
         const policy = projectPolicyResults(incident, incidentId);
         const uncertainOrder = policy.unavailable || policy.results.some(result => result.orderUncertain);
-        return <View style={{ gap: theme.spacing.md }}>
-        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section }}>{projected?.alert.title ?? t('needsReview')}</Text>
-        {projected?.originalDetails.map(text => <Text key={text} style={{ color: theme.color.text2 }}>{t('originalText', { text })}</Text>)}
+        const heading = <View style={{ gap: theme.spacing.xs, marginBottom: theme.spacing.sm }}>
+        <Text style={{ color: theme.color.text, fontSize: theme.fontSize.section, fontFamily: theme.fontFamily.bold }}>{projected?.alert.title ?? t('needsReview')}</Text>
+        {projected?.alert.cameraName ? <Text style={{ color: theme.color.text2 }}>{projected.alert.cameraName}</Text> : null}
         <Text style={{ color: theme.color.text2 }}>{uncertainOrder ? t('policySourceOrderUnknown') : projected?.timeRange ?? t('incidentTimeUnavailable')}</Text>
         <Text style={{ color: theme.color.text2 }}>{typeof incident.detectionCount === 'number' ? t('detections', { count: incident.detectionCount }) : t('detectionCountUnavailable')}</Text>
+        </View>;
+        const policyAndStaff = <View style={{ gap: theme.spacing.md, marginTop: theme.spacing.md }}>
+        {projected?.originalDetails.map(text => <Text key={text} style={{ color: theme.color.text2 }}>{t('originalText', { text })}</Text>)}
         {policy.unavailable ? <Text style={{ color: theme.color.text2 }}>{t('policyResultUnavailable')}</Text> : null}
         {policy.results.map(result => <View key={result.decisionId} style={{ gap: theme.spacing.sm }}>
           <Text style={{ color: theme.color.text }}>{t('policyResultName', { name: result.policyName })}</Text>
@@ -113,11 +164,91 @@ export function IncidentDetailScreen({ incidentId, onBack, onOpenEvent }: { inci
           </View>)}
         </View>)}
         <IncidentStaffStatus incidentId={incidentId} siteId={readString(incident, 'siteId')} cameraId={readString(incident, 'cameraId')} />
-        <Text style={{ color: theme.color.text2 }}>{t('incidentEvidenceHint')}</Text>
-        {incident.sourceEvents.map((event, index) => <SecondaryButton key={event.id} label={index === 0 ? t('openDetection') : t('openDetectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) })} onPress={() => onOpenEvent(event.id)} />)}
-      </View>; }}
+        </View>;
+        return <FlatList
+          contentContainerStyle={{ padding: theme.spacing.md }}
+          data={incident.sourceEvents}
+          keyExtractor={event => event.id}
+          initialNumToRender={4}
+          maxToRenderPerBatch={4}
+          windowSize={5}
+          extraData={visibleKeys}
+          viewabilityConfig={alertThumbnailViewability}
+          onViewableItemsChanged={onViewableItemsChanged}
+          ListHeaderComponent={heading}
+          ListEmptyComponent={<Text style={{ color: theme.color.text2 }}>{t('incidentDetectionsUnavailable')}</Text>}
+          ListFooterComponent={policyAndStaff}
+          renderItem={({ item, index }) =>
+            <IncidentDetectionRow
+              event={item}
+              index={index}
+              showPreview={visibleKeys.has(item.id)}
+              onOpen={onOpenEvent}
+            />
+          }
+        />;
+      }}
     </ResourceBoundary>
-  </ScrollView></AppShell>;
+  </AppShell>;
+}
+
+const detectionPreviewSize = { width: 108, height: 68 };
+
+function IncidentDetectionRow({ event, index, showPreview, onOpen }: {
+  event: CanonicalRecord & { id: string };
+  index: number;
+  showPreview: boolean;
+  onOpen: (alertId: string) => void;
+}) {
+  const { t } = useTranslation('alerts');
+  const { locale } = useAppLanguage();
+  const { names } = useServices();
+  const theme = useTheme();
+  const type = readString(event, 'typeKey', 'type');
+  const eventTitle = readString(event, 'title') ?? type;
+  const title = eventTitle || readString(event, 'typeLabel')
+    ? alertRowTitle({ ...event, typeKey: type, title: eventTitle }, t)
+    : t('detectionNumber', { number: new Intl.NumberFormat(locale).format(index + 1) });
+  const time = formatOccurredAt(ownerTimestamp(event, 'ts', 'occurredAt') ?? readString(event, 'ts', 'occurredAt'), t, locale);
+  const camera = resolveDisplayCameraName({
+    cameraId: readString(event, 'cameraId') ?? readString(event.presentation, 'cameraId'),
+    cameraName: readString(event, 'cameraName') ?? readString(event.presentation, 'cameraName'),
+  }, names) ?? readString(event.presentation, 'cameraName');
+  const hasPreview = event.hasPreview === true || Boolean(readString(event, 'snapshotUrl'));
+  const hasClip = event.hasClip === true || Boolean(readString(event, 'alertRecordingUrl'));
+  const fallback = (
+    <View style={{
+      ...detectionPreviewSize,
+      backgroundColor: theme.color.surface2,
+      borderRadius: theme.radius.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}>
+      <MaterialIcons name={hasClip ? 'play-circle-outline' : hasPreview ? 'image' : 'image-not-supported'} size={22} color={theme.color.text2} />
+    </View>
+  );
+  return <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={[title, camera, time, hasClip ? t('playVideo') : null].filter(Boolean).join('. ')}
+    onPress={() => onOpen(event.id)}
+    style={({ pressed }) => ({
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing.sm,
+      paddingVertical: theme.spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.color.border,
+      backgroundColor: pressed ? theme.color.surface2 : theme.color.bg,
+    })}
+  >
+    {showPreview && hasPreview ? <AlertThumbnail alertId={event.id} size={detectionPreviewSize} fallback={fallback} /> : fallback}
+    <View style={{ flex: 1, gap: theme.spacing.xxs }}>
+      <Text numberOfLines={2} style={{ color: theme.color.text, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.body }}>{title}</Text>
+      {camera ? <Text numberOfLines={2} style={{ color: theme.color.text2, fontSize: theme.fontSize.label }}>{camera}</Text> : null}
+      <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.caption }}>{time}</Text>
+    </View>
+    <MaterialIcons name="chevron-right" size={20} color={theme.color.text2} />
+  </Pressable>;
 }
 
 function IncidentStaffStatus({ incidentId, siteId, cameraId }: { incidentId: string; siteId: string | null; cameraId: string | null }) {

@@ -14,6 +14,7 @@ export function TextField({
   error,
   keyboardType,
   autoComplete,
+  autoFocus,
   placeholder,
 }: {
   label: string;
@@ -23,8 +24,9 @@ export function TextField({
   onToggleSecure?: () => void;
   error?: string;
   keyboardType?: 'default' | 'email-address';
-  autoComplete?: 'email' | 'password' | 'off';
+  autoComplete?: 'email' | 'username' | 'password' | 'off';
   placeholder?: string;
+  autoFocus?: boolean;
 }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
@@ -62,6 +64,8 @@ export function TextField({
           accessibilityLabel={error ? `${label}. ${error}` : label}
           autoCapitalize="none"
           autoComplete={autoComplete}
+          autoFocus={autoFocus}
+          importantForAutofill={autoComplete === 'off' ? 'no' : autoComplete ? 'yes' : undefined}
           keyboardType={keyboardType}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -72,8 +76,8 @@ export function TextField({
             color: theme.color.text,
             fontSize: theme.fontSize.body,
             fontFamily: theme.fontFamily.regular,
-            writingDirection: autoComplete === 'email' || autoComplete === 'password' ? 'ltr' : i18n.language === 'ar' ? 'rtl' : 'ltr',
-            textAlign: autoComplete === 'email' || autoComplete === 'password' ? 'left' : i18n.language === 'ar' ? 'right' : 'left',
+            writingDirection: autoComplete === 'email' || autoComplete === 'username' || autoComplete === 'password' ? 'ltr' : i18n.language === 'ar' ? 'rtl' : 'ltr',
+            textAlign: autoComplete === 'email' || autoComplete === 'username' || autoComplete === 'password' ? 'left' : i18n.language === 'ar' ? 'right' : 'left',
           }}
           value={value}
         />

@@ -1,4 +1,5 @@
 export const ACCOUNT_CONTEXT_KEY = 'veyviz.mobile.v2.account-context';
+export const SIGN_IN_HINT_KEY = 'veyviz.mobile.v2.sign-in-email';
 
 declare const nonEmptyTenantId: unique symbol;
 
@@ -88,11 +89,20 @@ export async function loadSelectedAccount(
   }
 }
 
-export function saveSelectedAccount(
+export async function saveSelectedAccount(
   storage: AccountContextStorage,
   account: SelectedAccount,
 ): Promise<void> {
-  return storage.setItemAsync(ACCOUNT_CONTEXT_KEY, JSON.stringify(account));
+  await storage.setItemAsync(ACCOUNT_CONTEXT_KEY, JSON.stringify(account));
+  await storage.setItemAsync(SIGN_IN_HINT_KEY, account.email).catch(() => undefined);
+}
+
+export async function loadSignInHint(storage: AccountContextStorage): Promise<string | null> {
+  try {
+    return (await storage.getItemAsync(SIGN_IN_HINT_KEY))?.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 export function clearSelectedAccount(storage: AccountContextStorage): Promise<void> {

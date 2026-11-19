@@ -6,11 +6,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTheme } from '../design-system/theme';
 import { IconButton } from '../design-system/components/IconButton';
 import { useCapability } from '../state/CapabilityContext';
-// useServices is called here (not just imported) so a MoreNavigator mounted
-// outside ServicesProvider fails fast, exactly as its own doc comment on
-// MoreTab.tsx requires - this file reads its own services rather than
-// receiving them as a prop.
-import { useServices } from '../state/ServicesContext';
 import { HelpScreen } from './HelpScreen';
 import { MoreHubScreen } from './MoreHubScreen';
 import { NotificationsScreen } from './NotificationsScreen';
@@ -47,7 +42,6 @@ export type MoreStackParamList = {
 const Stack = createNativeStackNavigator<MoreStackParamList>();
 
 export default function MoreNavigator() {
-  useServices();
   const { t } = useTranslation('more');
   const theme = useTheme();
   const { width, height } = useWindowDimensions();

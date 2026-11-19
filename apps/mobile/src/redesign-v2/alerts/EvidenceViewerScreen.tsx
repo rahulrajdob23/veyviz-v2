@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -23,6 +24,7 @@ import type {
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
 import { ErrorState } from '../design-system/components/ErrorState';
 import { IconButton } from '../design-system/components/IconButton';
+import { useScreenInsets } from '../design-system/safeArea';
 import { ThemeProvider, useTheme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
 
@@ -88,6 +90,9 @@ export function EvidenceViewerScreen({
   const { locale } = useAppLanguage();
   const theme = useTheme();
   const services = useServices();
+  const { width, height } = useWindowDimensions();
+  const { bottom } = useScreenInsets();
+  const landscape = width > height;
 
   const [activeMedia, setActiveMedia] = useState<'still' | 'video'>(
     evidence.hasPreview ? 'still' : 'video',
@@ -136,27 +141,22 @@ export function EvidenceViewerScreen({
   }, [clip.status, startClip]);
 
   return (
-    // Three bands down the screen, the way the design draws this overlay: a header
-    // that keeps its height, the evidence taking every pixel left over, and the two
-    // media buttons pinned under it. The media used to be sized from the screen's
-    // WIDTH alone (a 16:9 box in a plain column), so turning the phone sideways -
-    // the first thing anyone does to look at a photo properly - pushed the picture
-    // and both buttons off the bottom with no way to scroll them back.
-    <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+    <View style={{ flex: 1, backgroundColor: theme.color.bg, paddingBottom: landscape ? bottom : 0 }}>
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           gap: theme.spacing.xs,
           paddingHorizontal: theme.spacing.md,
-          paddingTop: theme.spacing.md,
-          paddingBottom: theme.spacing.sm,
+          paddingVertical: landscape ? theme.spacing.xxs : theme.spacing.sm,
         }}
       >
         <IconButton accessibilityLabel={t('closeEvidence')} icon="close" onPress={onClose} />
         <View style={{ flexShrink: 1 }}>
           <Text
             accessibilityRole="header"
+            numberOfLines={landscape ? 1 : undefined}
+            maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
             style={{
               color: theme.color.text,
               fontSize: theme.fontSize.title,
@@ -181,11 +181,7 @@ export function EvidenceViewerScreen({
 
       {evidence.testReplay ? <Text accessibilityLabel="TEST REPLAY" style={{ flexShrink: 0, paddingHorizontal: theme.spacing.md, color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.label }}>TEST REPLAY</Text> : null}
 
-      {/* Only horizontal padding here. The frame's `maxHeight: '100%'` measures
-          against this band, so any vertical padding would let the picture spill
-          that far past it in landscape - and the whole point of the band is that
-          nothing below it can be pushed off the screen. */}
-      <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: theme.spacing.md }}>
+      <View style={{ flex: 1, minHeight: 0 }}>
         {/* The frame is always a dark backdrop for evidence media, in both app themes,
             so the placeholder icon/text and any error copy inside it need
             reliably light-on-dark contrast. Forcing the dark scheme here reuses the
@@ -213,11 +209,13 @@ export function EvidenceViewerScreen({
           style={{
             flexShrink: 0,
             marginHorizontal: theme.spacing.md,
-            marginTop: theme.spacing.xs,
+            marginTop: landscape ? 0 : theme.spacing.xs,
             backgroundColor: theme.color.surface2,
             paddingHorizontal: theme.spacing.sm,
-            paddingVertical: theme.spacing.xs,
-            gap: theme.spacing.xxs,
+            paddingVertical: landscape ? theme.spacing.xxs : theme.spacing.xs,
+            flexDirection: landscape ? 'row' : 'column',
+            alignItems: landscape ? 'baseline' : 'stretch',
+            gap: landscape ? theme.spacing.xs : theme.spacing.xxs,
           }}
         >
           <Text
@@ -225,6 +223,7 @@ export function EvidenceViewerScreen({
             numberOfLines={1}
             style={{
               color: theme.color.text,
+              flexShrink: landscape ? 1 : 0,
               fontSize: theme.fontSize.body,
               fontWeight: theme.fontWeight.bold,
               fontFamily: theme.fontFamily.bold,
@@ -235,9 +234,10 @@ export function EvidenceViewerScreen({
           {evidence.location ? (
             <Text
               maxFontSizeMultiplier={EVIDENCE_MAX_FONT_SCALE}
-              numberOfLines={2}
+              numberOfLines={landscape ? 1 : 2}
               style={{
                 color: theme.color.text,
+                flexShrink: landscape ? 1 : 0,
                 fontSize: theme.fontSize.label,
                 fontFamily: theme.fontFamily.regular,
               }}
@@ -254,8 +254,7 @@ export function EvidenceViewerScreen({
             flexDirection: 'row',
             gap: theme.spacing.xs,
             paddingHorizontal: theme.spacing.md,
-            paddingTop: theme.spacing.sm,
-            paddingBottom: theme.spacing.md,
+            paddingVertical: landscape ? theme.spacing.xxs : theme.spacing.sm,
           }}
         >
           <MediaTab
@@ -351,16 +350,12 @@ function MediaFrame({
   preview: MediaResult<LocalAlertEvidencePreview>;
 }) {
   const theme = useTheme();
-  // A ready still or clip is the only thing the fixed 16:9 crop is for. Error
-  // copy and placeholders vary in height with the owner's own text size, and
-  // the "Sign in again" panel carries a button - forcing either into that same
-  // crop clipped the button clean off the screen and shrank the sentence to
-  // whatever fit, regardless of what the owner's phone was set to show.
+  // Keep loading, retry and sign-in actions scrollable at larger text sizes.
   const ready = activeMedia === 'still' ? preview.status === 'ready' : clip.status === 'ready';
 
   if (!ready) {
     return (
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
         {activeMedia === 'still' ? (
           <StillBody
             onRetry={onRetryPreview}
@@ -382,20 +377,8 @@ function MediaFrame({
   }
 
   return (
-    // 16:9 as long as it fits, but never taller than the space it was given.
-    // Without the cap, a sideways phone renders a box taller than the screen and
-    // the media buttons end up behind it, off the bottom edge. The image inside
-    // is drawn with `contain`, so when the cap bites the picture simply sits in
-    // the middle of a slightly wider dark frame - nothing is cropped.
     <View
-      style={{
-        aspectRatio: 16 / 9,
-        borderRadius: theme.radius.lg,
-        overflow: 'hidden',
-        backgroundColor: theme.color.bg,
-        width: '100%',
-        maxHeight: '100%',
-      }}
+      style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden', backgroundColor: theme.color.bg }}
       testID="evidence-viewer.frame"
     >
       <View style={StyleSheet.absoluteFillObject}>
@@ -416,8 +399,6 @@ function MediaFrame({
           />
         )}
       </View>
-
-
     </View>
   );
 }

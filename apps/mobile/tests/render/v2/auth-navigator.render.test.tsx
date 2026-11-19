@@ -94,7 +94,7 @@ describe('AuthNavigator lock screen', () => {
     fireEvent.press(view.getByText('Switch account'));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
-    expect(alertSpy.mock.calls[0][1]).toContain('fingerprint unlock will be turned off');
+    expect(alertSpy.mock.calls[0][1]).toContain('Veyviz unlock will be turned off');
 
     alertSpy.mockRestore();
   });

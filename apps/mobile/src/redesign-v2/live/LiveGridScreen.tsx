@@ -3,10 +3,11 @@ import { getAppLocale } from '../i18n/translate';
 import { liveData, liveText } from './copy';
 import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { FlatList, Keyboard, Pressable, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
+import { RetainedLivePreview, supportsRetainedPreview } from './RetainedLivePreview';
 import { DEFAULT_MAX_SESSIONS } from '../../native/media/nativeLiveGridPlaybackPool';
 import {
   AppShell,
@@ -16,6 +17,7 @@ import {
   SecondaryButton,
   TextField,
 } from '../design-system/components';
+import { AppShellScopeRow } from '../design-system/components/AppShell';
 import { InsightsButton } from '../insights/InsightsOverlay';
 import { useTheme, type Theme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
@@ -43,10 +45,7 @@ import {
 import { decidePreview } from './previewPolicy';
 import { useLiveVideoSession } from './useLiveVideoSession';
 
-// A phone gets two columns, wide enough to read a name over a live preview without
-// shrinking it to a thumbnail; a tablet's extra width earns four (the design's --lcols,
-// markup line 1148) rather than four stretched tiles.
-const TABLET_MIN_WIDTH = 600;
+const SHORT_WINDOW_HEIGHT = 440;
 
 // The design's own nesting ratios: each level sits further in than its parent so depth
 // reads at a glance instead of requiring the owner to count carets. These are paddingLeft
@@ -86,11 +85,16 @@ const PEEKING = { itemVisiblePercentThreshold: 10, minimumViewTime: 250 };
 // deliberately not the peeking threshold: FlatList counts a mounted-but-offscreen row as
 // nought per cent visible, and nought clears a threshold of nought - every row it keeps in
 // memory would have come back as "on screen".
-function reportViewable(store: (keys: ReadonlySet<string>) => void) {
-  return ({ viewableItems }: { viewableItems: Array<{ key?: string | null }> }) => {
-    store(
-      new Set(viewableItems.map((item) => item.key).filter((key): key is string => Boolean(key))),
-    );
+function reportViewable(store: Dispatch<SetStateAction<ReadonlySet<string> | null>>) {
+  return ({ viewableItems }: { viewableItems: Array<{ key?: string | null; item: TreeRow }> }) => {
+    const keys = new Set<string>();
+    for (const { key, item } of viewableItems) {
+      if (key && item.kind === 'tiles') keys.add(key);
+    }
+    store((previous) => {
+      if (previous?.size === keys.size && Array.from(keys).every((key) => previous.has(key))) return previous;
+      return keys;
+    });
   };
 }
 
@@ -145,7 +149,7 @@ type TreeRow =
   | { kind: 'site'; key: string; site: LiveSite }
   | { kind: 'floor'; key: string; floor: LiveFloor; last: boolean }
   | { kind: 'zone'; key: string; zone: LiveZone; last: boolean }
-  | { kind: 'tiles'; key: string; cameras: LiveCamera[]; last: boolean };
+  | { kind: 'tiles'; key: string; cameras: LiveCamera[]; columns: number; last: boolean };
 
 // Gives a floor/zone/tiles row the site's own left/right edge and fill, so it reads as
 // still inside the card above it rather than a second box stacked underneath. Only the
@@ -232,9 +236,10 @@ function flattenTree(
         const namedZone = zone.name !== null;
         if (namedZone) siteRows.push({ kind: 'zone', key: zone.key, zone, last: false });
         if (namedZone && !isOpen(zone.key)) continue;
-        for (const [index, run] of Array.from(chunk(cameras, columns).entries())) {
-          siteRows.push({ kind: 'tiles', key: `${zone.key}#${index}`, cameras: run, last: false });
-        }
+        const zoneColumns = Math.min(columns, cameras.length);
+        chunk(cameras, zoneColumns).forEach((run, index) => {
+          siteRows.push({ kind: 'tiles', key: `${zone.key}#${index}`, cameras: run, columns: zoneColumns, last: false });
+        });
       }
     }
     const closingRow = siteRows[siteRows.length - 1];
@@ -265,12 +270,14 @@ const LiveTile = React.memo(function LiveTile({
   favouritePending,
   favouriteDisabled,
   onFavourite,
+  maxMediaHeight,
 }: {
   favouriteSelected: boolean | null;
   favouriteLoading: boolean;
   favouritePending: boolean;
   favouriteDisabled: boolean;
   onFavourite: (id: string) => void;
+  maxMediaHeight?: number;
   camera: LiveCamera;
   visible: boolean;
   // On screen, but queueing behind the six streams the phone will run. Told apart from
@@ -282,7 +289,6 @@ const LiveTile = React.memo(function LiveTile({
   appActive: boolean;
   onOpenCamera: (camera: LiveCamera) => void;
 }) {
-  useTranslation('live');
   const offline = camera.health === 'offline';
   const decision = decidePreview({
     visible,
@@ -319,10 +325,12 @@ const LiveTile = React.memo(function LiveTile({
       location={[camera.site, camera.floor, camera.zone].filter(Boolean).join(' · ')}
       captionLocation={[camera.floor, camera.zone, camera.site].filter(Boolean).join(' · ')}
       startupSlow={session.startupSlow}
+      maxMediaHeight={maxMediaHeight}
+      retainMedia={supportsRetainedPreview}
       name={camera.name}
       onPress={() => onOpenCamera(camera)}
     >
-      {session.streamUrl ? (
+      {supportsRetainedPreview ? <RetainedLivePreview camera={camera} session={session} decision={decision} /> : session.streamUrl ? (
         <RawLiveVideoView
           streamUrl={session.streamUrl}
           objectFit="contain"
@@ -503,9 +511,21 @@ export function LiveGridScreen({
   const { scope } = useScope();
   const pins = usePins(screenFocused && appActive);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
-  const { width } = useWindowDimensions();
+  const [searchRequested, setSearchRequested] = useState(false);
+  const { width, height, fontScale } = useWindowDimensions();
+  const [listHeight, setListHeight] = useState<number>();
+  const measureList = useCallback(({ nativeEvent }: LayoutChangeEvent) => {
+    if (nativeEvent.layout.height > 0) setListHeight(nativeEvent.layout.height);
+  }, []);
 
-  const columns = width >= TABLET_MIN_WIDTH ? 4 : 2;
+  const tileGap = theme.spacing.xs;
+  const gridWidth = width - theme.spacing.md * 2 - INDENT_TILES - theme.spacing.sm - 2;
+  // Wide windows prioritize readable previews before adding another column.
+  const minimumTileWidth = 320 * Math.min(Math.max(fontScale, 1), 1.5);
+  const columns = Math.max(1, Math.min(4, Math.floor((gridWidth + tileGap) / (minimumTileWidth + tileGap))));
+  const scrollControls = height < SHORT_WINDOW_HEIGHT &&
+    (state.status === 'ready' || state.status === 'partial' || state.status === 'stale');
+  const maxMediaHeight = scrollControls ? Math.min(height, listHeight ?? height) : undefined;
 
   // The design's subtitle leads with the business name ("Mehta Group · All businesses ·
   // 198 of 210 online"). It comes from discovery, via the same lookup the sibling
@@ -747,30 +767,32 @@ export function LiveGridScreen({
           testID="live-row-tiles"
         >
           <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
-            {item.cameras.map((camera) => (
-              <View key={camera.id} style={{ flex: 1 }}>
-                <LiveTile
-                  appActive={appActive}
-                  camera={camera}
-                  favouriteSelected={pins.ids ? pins.ids.has(camera.resourceId) : null}
-                  favouriteLoading={pins.ids === null && !pins.error}
-                  favouritePending={pins.pending === camera.resourceId}
-                  favouriteDisabled={pins.pending !== null || !screenFocused || !appActive}
-                  onFavourite={pins.toggle}
-                  measured={measured}
-                  onOpenCamera={onOpenCamera}
-                  screenFocused={screenFocused}
-                  overBudget={streaming !== null && streaming.waiting.has(camera.id)}
-                  visible={streaming === null || streaming.allowed.has(camera.id)}
-                />
-              </View>
-            ))}
-            {/* Keeps a short final run the same tile width as a full one. */}
-            {/* Spacers have no identity of their own; the row's own key makes these
-                unique across rows. No disable comment: this repo does not configure
-                react/no-array-index-key, and naming an unconfigured rule is itself a
-                lint failure. */}
-            {Array.from({ length: columns - item.cameras.length }).map((_, spacer) => (
+            {item.cameras.map((camera) => {
+              const visible = streaming === null || streaming.allowed.has(camera.id);
+              const overBudget = streaming?.waiting.has(camera.id) ?? false;
+              const onScreen = visible || overBudget;
+              return (
+                <View key={camera.id} style={{ flex: 1, minWidth: 0 }}>
+                  <LiveTile
+                    appActive={!onScreen || appActive}
+                    camera={camera}
+                    favouriteSelected={pins.ids ? pins.ids.has(camera.resourceId) : null}
+                    favouriteLoading={pins.ids === null && !pins.error}
+                    favouritePending={pins.pending === camera.resourceId}
+                    favouriteDisabled={pins.pending !== null || (onScreen && (!screenFocused || !appActive))}
+                    onFavourite={pins.toggle}
+                    measured={measured}
+                    onOpenCamera={onOpenCamera}
+                    maxMediaHeight={maxMediaHeight}
+                    screenFocused={onScreen && screenFocused}
+                    overBudget={overBudget}
+                    visible={visible}
+                  />
+                </View>
+              );
+            })}
+            {/* Keep the last row consistent with other rows in the same zone. */}
+            {Array.from({ length: item.columns - item.cameras.length }).map((_, spacer) => (
               <View key={`${item.key}-spacer-${spacer}`} style={{ flex: 1 }} />
             ))}
           </View>
@@ -779,7 +801,7 @@ export function LiveGridScreen({
     },
     [
       appActive,
-      columns,
+      maxMediaHeight,
       measured,
       narrowing,
       onOpenCamera,
@@ -796,90 +818,104 @@ export function LiveGridScreen({
     ],
   );
 
-  return (
-    <AppShell title={t('title')}>
-      {/* The search field and the filter stay put while the tree scrolls: they are how
-          an owner narrows a long list, and a control that scrolls away is a control they
-          have to hunt for. Held to the tighter vertical rhythm, though - at the roomier
-          one this block plus the tab's own title took a third of a 720x1600 phone before
-          a single camera was drawn, which is space the cameras want and this does not. */}
-      <View
-        style={{
-          gap: theme.spacing.sm,
-          paddingBottom: theme.spacing.sm,
-          paddingHorizontal: theme.spacing.md,
-          paddingTop: theme.spacing.sm,
-        }}
-      >
-        <Text
-          style={{
-            color: theme.color.text2,
-            fontFamily: theme.fontFamily.regular,
-            fontSize: theme.fontSize.label,
-          }}
-        >
-          {[business ? liveData(business) : null, t('onlineTotal', { online: online === null ? '—' : countLabel(online), total: total === null ? '—' : countLabel(total) })]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
+  const searchOpen = searchRequested || Boolean(search.trim());
+  const showFilterDot = filterActive || favouritesOnly;
+  const summary = [business ? liveData(business) : null, t('onlineTotal', {
+    online: online === null ? '—' : countLabel(online),
+    total: total === null ? '—' : countLabel(total),
+  })].filter(Boolean).join(' · ');
 
-        {cameraHealth ? <SecondaryButton label={t('allCameras')} onPress={onClearCameraHealth ?? (() => {})} /> : null}
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}>
-          <View style={{ flex: 1 }}>
-            <TextField
-              label={t('searchCameras')}
-              onChangeText={onSearchChange}
-              value={search}
-            />
+  const controls = (
+    <View style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xs }}>
+      <View
+        testID="live-camera-toolbar"
+        style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.xs }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={searchOpen ? t('clearSearch') : t('searchCameras')}
+          accessibilityHint={summary}
+          accessibilityState={{ expanded: searchOpen }}
+          onPress={() => {
+            setSearchRequested(!searchOpen);
+            if (searchOpen) {
+              onSearchChange('');
+              Keyboard.dismiss();
+            }
+          }}
+          style={({ pressed }) => ({
+            minHeight: 48,
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.xs,
+            opacity: pressed ? 0.72 : 1,
+          })}
+        >
+          <Icon name={searchOpen ? 'close' : 'search'} size={20} color={theme.color.text2} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ color: theme.color.text, fontFamily: theme.fontFamily.semibold, fontSize: theme.fontSize.label }}>
+              {searchOpen ? t('clearSearch') : t('searchCameras')}
+            </Text>
+            <Text numberOfLines={1} style={{ color: theme.color.text2, fontFamily: theme.fontFamily.regular, fontSize: theme.fontSize.caption }}>
+              {summary}
+            </Text>
           </View>
-          <InsightsButton />
-          {/* The design's own active-filter mark (markup line 322): a primary dot ringed
-              in the surface colour, sitting on the filter button's top-right corner. It
-              is the only thing on screen that answers "why is my tree suddenly short?" -
-              without it the owner comes back later to missing cameras and reads it as
-              cameras having gone away, not as a filter they left on. */}
-          <View>
-            <IconButton
-              accessibilityLabel={
-                filterActive ? t('filterActive') : t('filterCameras')
-              }
-              icon="filter"
-              onPress={() => setFilterOpen(true)}
+        </Pressable>
+        <InsightsButton minimumSize={48} />
+        <View>
+          <IconButton
+            accessibilityLabel={showFilterDot ? t('filterActive') : t('filterCameras')}
+            icon="filter"
+            minimumSize={48}
+            onPress={() => setFilterOpen(true)}
+          />
+          {showFilterDot ? (
+            <View
+              pointerEvents="none"
+              style={{
+                backgroundColor: theme.color.primary,
+                borderColor: theme.color.surface,
+                borderRadius: 6,
+                borderWidth: 2,
+                height: 12,
+                position: 'absolute',
+                end: 6,
+                top: 7,
+                width: 12,
+              }}
+              testID="live-filter-active-dot"
             />
-            {filterActive ? (
-              <View
-                // Purely a marker: it must never swallow the tap meant for the button
-                // underneath it.
-                pointerEvents="none"
-                style={{
-                  backgroundColor: theme.color.primary,
-                  borderColor: theme.color.surface,
-                  borderRadius: 6,
-                  borderWidth: 2,
-                  height: 12,
-                  position: 'absolute',
-                  end: 6,
-                  top: 7,
-                  width: 12,
-                }}
-                testID="live-filter-active-dot"
-              />
-            ) : null}
-          </View>
+          ) : null}
         </View>
       </View>
+      {searchOpen ? (
+        <TextField
+          label={t('searchCameras')}
+          onChangeText={onSearchChange}
+          value={search}
+          autoFocus={searchRequested}
+          autoComplete="off"
+        />
+      ) : null}
+      {cameraHealth ? <SecondaryButton label={t('allCameras')} onPress={onClearCameraHealth ?? (() => {})} /> : null}
+      {pins.error ? (
+        <>
+          <Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text>
+          <SecondaryButton label={t('retryFavourites')} onPress={pins.retry} />
+        </>
+      ) : null}
+    </View>
+  );
 
-      <View style={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.sm, gap: theme.spacing.xs }}>
-        <Pressable accessibilityRole="checkbox" accessibilityLabel={t('favouritesOnly')} accessibilityHint={t('favouritesOnDevice')} accessibilityState={{ checked: favouritesOnly, disabled: pins.ids === null }} disabled={pins.ids === null} onPress={() => setFavouritesOnly((value) => !value)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: favouritesOnly ? theme.color.primary : theme.color.text2, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.medium }}>{favouritesOnly ? t('favouritesOnlySelected') : t('showFavourites')}</Text>
-        </Pressable>
-        {favouritesOnly ? <Text style={{ color: theme.color.text3 }}>{t('favouritesScope')}</Text> : null}
-        {pins.error ? <><Text accessibilityLiveRegion="polite" style={{ color: theme.color.danger }}>{pins.error}</Text><SecondaryButton label={t('retryFavourites')} onPress={pins.retry} /></> : null}
-      </View>
+  return (
+    <AppShell title={t('title')} scopeRowInContent={scrollControls}>
+      {scrollControls ? null : controls}
 
       <LiveFilterSheet
         cameras={cameras}
         filter={filter}
+        favourites={{ checked: favouritesOnly, disabled: pins.ids === null, onChange: setFavouritesOnly }}
         onChange={setFilter}
         onClose={() => setFilterOpen(false)}
         visible={filterOpen}
@@ -908,10 +944,11 @@ export function LiveGridScreen({
             }}
             refreshControl={refreshControl}
             data={rows}
-            // A tile row is a full square, so the default window keeps roughly ten screens
-            // of video tiles mounted. Eight rows to start and five screens of window is
-            // what stops the tree juddering under the thumb.
+            ListHeaderComponent={scrollControls ? <><AppShellScopeRow />{controls}</> : undefined}
+            onLayout={scrollControls ? measureList : undefined}
+            // Keep the initial viewport filled, then yield between subsequent batches of tiles.
             initialNumToRender={8}
+            maxToRenderPerBatch={4}
             windowSize={5}
             // With the keyboard up, the first tap on a search result used to be spent
             // closing the keyboard instead of opening the thing tapped, so the owner had

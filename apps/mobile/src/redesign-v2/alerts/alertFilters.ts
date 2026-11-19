@@ -89,7 +89,25 @@ export type AlertFilterState = {
   // renders the human name beside them and never shows these.
   siteId: string | null;
   zoneId: string | null;
+  timeRange?: { hours: AlertRangeHours; appliedAt: number };
 };
+
+export const ALERT_RANGE_HOURS = [1, 6, 12, 24, 168, 720] as const;
+type AlertRangeHours = (typeof ALERT_RANGE_HOURS)[number];
+
+export function alertTimeWindow(
+  range: AlertFilterState['timeRange'],
+  bounds: { from?: number; to?: number },
+) {
+  if (!range || (bounds.from !== undefined && bounds.from >= range.appliedAt)) return bounds;
+  // Today's site window may end at a future midnight. Anchor a recent range at now.
+  const to = Math.min(bounds.to ?? range.appliedAt, range.appliedAt);
+  return { from: Math.max(bounds.from ?? 0, to - range.hours * 3_600_000), to };
+}
+
+export function hasAlertFilters(filters: AlertFilterState) {
+  return Boolean(filters.siteId || filters.zoneId || filters.category || filters.severity !== 'all' || filters.timeRange);
+}
 
 export const NO_ALERT_FILTERS: AlertFilterState = {
   category: null,

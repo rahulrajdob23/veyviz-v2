@@ -116,9 +116,40 @@ test('defers an opaque cold link and resumes after authentication independent of
     tenantId: 'tenant-a',
     siteId: 'site-a',
   });
-  assert.equal(harness.storage.values.size, 0);
+  assert.equal(harness.runtime.isResolvedIntentCurrent(result.notificationId, result.completionGeneration), true);
+  await harness.runtime.acknowledgeNavigation(result.notificationId, result.completionGeneration);
+  assert.equal(harness.storage.values.has('veyviz.mobile.pending-notification.v1'), false);
 });
 
+test('a tap during secure storage I/O stays deferred until the authenticated owner resumes it', async () => {
+  for (const resumeBeforeWriteCompletes of [true, false]) {
+    const storage = memoryStorage();
+    const write = storage.setItemAsync;
+    let releaseWrite;
+    let startWrite;
+    const entered = new Promise(resolve => { startWrite = resolve; });
+    const waitForWrite = new Promise(resolve => { releaseWrite = resolve; });
+    storage.setItemAsync = async (...args) => {
+      startWrite();
+      await waitForWrite;
+      await write(...args);
+    };
+    const harness = runtimeHarness({ storage });
+    const tap = harness.runtime.handleColdStartTap({ notificationId: 'notification-1' });
+    await entered;
+    harness.setSession(session);
+    let resume;
+    if (resumeBeforeWriteCompletes) resume = harness.runtime.resumeDeferredTapAfterAuthentication(session);
+    releaseWrite();
+    assert.equal((await tap).status, 'deferred');
+    resume ??= harness.runtime.resumeDeferredTapAfterAuthentication(session);
+    const result = await resume;
+    assert.equal(result.status, 'resolved');
+    assert.equal(harness.calls.length, 1);
+    await harness.runtime.acknowledgeNavigation(result.notificationId, result.completionGeneration);
+    assert.equal(storage.values.has('veyviz.mobile.pending-notification.v1'), false);
+  }
+});
 test('maps every permitted target kind with exact tenant and site scope', async () => {
   const expectedScreens = {
     alert: 'e03-alert-detail-investigation',
@@ -188,7 +219,8 @@ test('requires explicit site switch and re-authorizes after the handoff', async 
   const resumed = await harness.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: first.notificationId, generation: first.intentGeneration });
   assert.equal(resumed.status, 'resolved');
   assert.equal(harness.calls.length, 2);
-  assert.equal(harness.storage.values.size, 0);
+  await harness.runtime.acknowledgeNavigation(resumed.notificationId, resumed.completionGeneration);
+  assert.equal(harness.storage.values.has('veyviz.mobile.pending-notification.v1'), false);
 });
 
 test('all-sites scope requires confirmation and a fresh owner read before opening', async () => {
@@ -224,21 +256,62 @@ test('declining an older intent cannot clear or resume a newer one', async () =>
   assert.equal((await h.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: next.notificationId, generation: next.intentGeneration })).status, 'resolved');
 });
 
-test('a newer intent supersedes a confirmed result while its storage deletion is held', async () => {
-  const storage = memoryStorage(); let release; let entered;
-  const started = new Promise(resolve => { entered = resolve; });
-  const originalDelete = storage.deleteItemAsync.bind(storage);
-  storage.deleteItemAsync = async key => { entered(); await new Promise(resolve => { release = resolve; }); await originalDelete(key); };
-  const h = runtimeHarness({ session, currentSiteId: 'site-b', storage });
-  const first = await h.runtime.handleWarmTap({ notificationId: 'notification-a' });
-  const old = h.runtime.resumeDeferredTapAfterSiteSwitch(session, 'site-a', { notificationId: first.notificationId, generation: first.intentGeneration });
-  await started;
-  const newer = h.runtime.handleWarmTap({ notificationId: 'notification-b' });
-  release(); assert.equal((await old).status, 'ignored');
-  const second = await newer; assert.equal(second.status, 'site-switch-required'); assert.equal(second.notificationId, 'notification-b');
-  assert.equal(h.runtime.isPendingIntentCurrent(session, { notificationId: second.notificationId, generation: second.intentGeneration }), true);
+test('a resolved tap survives navigator replacement until the new owner acknowledges it', async () => {
+  let resolveFirst;
+  let started;
+  const firstRequest = new Promise(resolve => { started = resolve; });
+  const harness = runtimeHarness({ session, resolve: () => {
+    if (harness.calls.length > 1) return resolution();
+    started();
+    return new Promise(resolve => { resolveFirst = resolve; });
+  } });
+  const running = harness.runtime.handleWarmTap({ notificationId: 'notification-a' });
+  await firstRequest;
+  resolveFirst(resolution());
+  assert.equal((await running).status, 'resolved');
+
+  const replacement = await harness.runtime.resumeDeferredTapAfterAuthentication(session);
+  assert.equal(replacement.status, 'resolved');
+  await harness.runtime.acknowledgeNavigation(replacement.notificationId, replacement.completionGeneration);
+  assert.equal((await harness.runtime.resumeDeferredTapAfterAuthentication(session)).status, 'ignored');
+  const restarted = runtimeHarness({ session, storage: harness.storage });
+  assert.equal((await restarted.runtime.handleColdStartTap({ notificationId: 'notification-a' })).status, 'ignored');
+  assert.equal(restarted.calls.length, 0);
 });
 
+test('acknowledging an earlier tap during a new arrival keeps the newer pending notification', async () => {
+  const storage = memoryStorage();
+  let release;
+  let entered;
+  const started = new Promise(resolve => { entered = resolve; });
+  const originalDelete = storage.deleteItemAsync;
+  storage.deleteItemAsync = async key => {
+    entered();
+    await new Promise(resolve => { release = resolve; });
+    await originalDelete(key);
+  };
+  const harness = runtimeHarness({ session, storage });
+  const first = await harness.runtime.handleWarmTap({ notificationId: 'notification-a' });
+  const acknowledge = harness.runtime.acknowledgeNavigation(first.notificationId, first.completionGeneration);
+  await started;
+  const newer = harness.runtime.handleWarmTap({ notificationId: 'notification-b' });
+  release();
+  await acknowledge;
+  const second = await newer;
+  assert.equal(second.status, 'resolved');
+  assert.equal(harness.runtime.isResolvedIntentCurrent(first.notificationId, first.completionGeneration), false);
+  assert.equal(harness.runtime.isResolvedIntentCurrent(second.notificationId, second.completionGeneration), true);
+  assert.equal(JSON.parse(storage.values.get('veyviz.mobile.pending-notification.v1')).notificationId, 'notification-b');
+});
+
+test('an explicitly discarded native tap does not replay after restart', async () => {
+  const harness = runtimeHarness();
+  await harness.runtime.handleColdStartTap({ notificationId: 'notification-discard' });
+  await harness.runtime.clearDeferredTap(true);
+  const restarted = runtimeHarness({ session, storage: harness.storage });
+  assert.equal((await restarted.runtime.handleColdStartTap({ notificationId: 'notification-discard' })).status, 'ignored');
+  assert.equal(restarted.calls.length, 0);
+});
 test('rejects cross-tenant and mismatched target responses', async () => {
   const wrongId = runtimeHarness({ session, preserveNotificationId: true, resolve: () => resolution('alert', 'alert-1') });
   assert.equal((await wrongId.runtime.handleWarmTap({ notificationId: 'other-notification' })).status, 'ignored');

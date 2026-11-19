@@ -53,6 +53,27 @@ function Probe() {
 const camera = (id: string, name: string): LiveCamera => ({ id, resourceId: id, cameraId: 'edge-source', name, agentId: null, streamable: false, site: null, floor: null, zone: null, location: '', health: 'online' });
 
 describe('camera favourites', () => {
+  it('preserves unchanged pins across focus changes and ignores writes while inactive', async () => {
+    const f = fixture();
+    const session = actor();
+    const observe = jest.fn();
+    function FocusProbe({ active }: { active: boolean }) {
+      observe(usePins(active));
+      return null;
+    }
+    const view = render(tree(<FocusProbe active />, f.api, session));
+    await waitFor(() => expect(observe.mock.lastCall?.[0].ids).toEqual(new Set()));
+    const { ids, toggle } = observe.mock.lastCall![0];
+    view.rerender(tree(<FocusProbe active={false} />, f.api, session));
+    expect(observe.mock.lastCall?.[0].toggle).toBe(toggle);
+    await act(async () => { toggle('registry-A'); });
+    expect(f.api.upsertPin).not.toHaveBeenCalled();
+    await act(async () => { view.rerender(tree(<FocusProbe active />, f.api, session)); });
+    expect(f.api.listPins).toHaveBeenCalledTimes(2);
+    expect(observe.mock.lastCall?.[0].ids).toBe(ids);
+    expect(observe.mock.lastCall?.[0].toggle).toBe(toggle);
+  });
+
   it('does not invent a favourite after a failed save, and retries the intended canonical ID', async () => {
     const f = fixture();
     f.api.upsertPin.mockImplementationOnce(async () => failure as never);
@@ -131,19 +152,25 @@ describe('camera favourites', () => {
     expect(selected.props.accessibilityState.checked).toBe(true);
     expect(within(view.getAllByTestId('camera-preview-media-frame')[0]).queryByRole('checkbox')).toBeNull();
     expect(within(view.getAllByTestId('camera-favourite-caption')[0]).getByRole('checkbox')).toBeTruthy();
+    expect(view.queryByRole('checkbox', { name: 'Show favourite cameras only' })).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Filter cameras' }));
     const toggle = view.getByRole('checkbox', { name: 'Show favourite cameras only' });
     expect(toggle.props.accessibilityHint).toBe('Favourites are saved on this device.');
-    expect(StyleSheet.flatten(toggle.props.style).minHeight).toBe(44);
+    expect(StyleSheet.flatten(toggle.props.style).minHeight).toBe(48);
     expect(view.queryByText('Favourites are saved on this device.')).toBeNull();
     expect(view.queryByText('Favourites in this scope, saved on this device.')).toBeNull();
     fireEvent.press(view.getByRole('checkbox', { name: 'Show favourite cameras only' }));
+    expect(view.getByText('Favourites in this scope, saved on this device.')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
     const rows = view.UNSAFE_getByType(FlatList).props.data;
     const cameras = rows.filter((row: { kind: string }) => row.kind === 'tiles').flatMap((row: { cameras: LiveCamera[] }) => row.cameras);
     expect(cameras.map((row: LiveCamera) => row.resourceId)).toEqual(['registry-A']);
-    expect(view.getByText('Favourites in this scope, saved on this device.')).toBeTruthy();
-    expect(toggle.props.accessibilityHint).toBe('Favourites are saved on this device.');
-    fireEvent.press(view.getByRole('checkbox', { name: 'Show favourite cameras only' }));
+    expect(view.getByTestId('live-filter-active-dot')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Filter cameras. Filter is active' }));
+    expect(view.getByRole('checkbox', { name: 'Show favourite cameras only' }).props.accessibilityState.checked).toBe(true);
+    fireEvent.press(view.getByRole('button', { name: 'Clear all filters' }));
     expect(view.queryByText('Favourites in this scope, saved on this device.')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
     expect(view.queryByText('Favourites are saved on this device.')).toBeNull();
     const restored = view.UNSAFE_getByType(FlatList).props.data
       .filter((row: { kind: string }) => row.kind === 'tiles')
@@ -161,7 +188,9 @@ describe('camera favourites', () => {
     await waitFor(() => expect(f.api.upsertPin).toHaveBeenCalledWith(actor(), { targetType: 'camera', targetId: 'registry-A' }));
     await view.findByRole('checkbox', { name: 'Dock A. Remove from favourites' });
     expect(open).not.toHaveBeenCalled();
+    fireEvent.press(view.getByRole('button', { name: 'Filter cameras' }));
     fireEvent.press(view.getByRole('checkbox', { name: 'Show favourite cameras only' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
     expect(view.getByText('Level 2 · North bay · Warehouse')).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: /Dock A.*Warehouse.*Level 2.*North bay/ }));
     expect(open).toHaveBeenCalledWith(dock);

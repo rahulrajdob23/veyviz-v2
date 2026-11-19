@@ -14,6 +14,7 @@ import { NotificationRow } from './components';
 import type { MoreStackParamList } from './MoreNavigator';
 import { useNotifications } from './useNotifications';
 import { useRefreshControl } from '../state/useRefreshControl';
+import { alertThumbnailViewability, useVisibleAlertThumbnailRows } from '../alerts/components/AlertThumbnail';
 
 export function NotificationsScreen({
   navigation,
@@ -26,6 +27,7 @@ export function NotificationsScreen({
   const { t } = useTranslation('notifications');
   const theme = useTheme();
   const state = useNotifications();
+  const { visibleKeys, onViewableItemsChanged } = useVisibleAlertThumbnailRows();
   const refreshControl = useRefreshControl(state.refreshing, state.reload);
   const canReadAll = state.hasMore || state.data?.some((item) => !item.read);
 
@@ -75,6 +77,9 @@ export function NotificationsScreen({
             refreshControl={refreshControl}
             contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.xs }}
             data={notifications}
+            extraData={visibleKeys}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={alertThumbnailViewability}
             // The list stopped at whatever fitted in the newest page, and
             // ResourceBoundary's banner said so without offering a way past it.
             ListFooterComponent={
@@ -104,6 +109,9 @@ export function NotificationsScreen({
               return (
                 <NotificationRow
                   notification={item}
+                  thumbnailAlertId={visibleKeys.has(item.id) && destination?.screen === 'AlertDetail'
+                    ? destination.params.alertId
+                    : undefined}
                   onPress={
                     destination
                       ? () => {

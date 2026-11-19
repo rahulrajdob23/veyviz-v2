@@ -1,15 +1,18 @@
 import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/auth/PasswordLoginScreen.tsx
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
 
 import { Avatar, PrimaryButton, SecondaryButton, TextField } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
+import { usePasswordEntry } from './usePasswordEntry';
+import { SplashScreen } from './SplashScreen';
 
 
 export function PasswordLoginScreen({
   tenantLabel,
   email,
+  getSavedPassword,
   onSubmit,
   onBack,
   onSwitchAccount,
@@ -17,7 +20,8 @@ export function PasswordLoginScreen({
 }: {
   tenantLabel: string;
   email: string;
-  onSubmit: (password: string, username?: string) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
+  getSavedPassword?: (username: string) => Promise<string | null>;
+  onSubmit: (password: string, username?: string, fromPasswordManager?: boolean) => Promise<{ ok: boolean; message?: string; messageKey?: string }>;
   onBack?: () => void;
   onSwitchAccount: () => void;
   // Optional: the reference design shows a "Forgot password?" link on this
@@ -27,23 +31,39 @@ export function PasswordLoginScreen({
 }) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
-  const [password, setPassword] = useState('');
   const [username, setUsername] = useState(email);
+  const { password, setPassword, fromPasswordManager, lookingUpPassword } = usePasswordEntry(username, email, getSavedPassword);
   const [secure, setSecure] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const backButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('back')}
+      hitSlop={12}
+      onPress={onBack ?? onSwitchAccount}
+      style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
+    >
+      <Text style={{ color: theme.color.text2, fontSize: theme.fontSize.body, fontFamily: theme.fontFamily.regular }}>
+        {t('back')}
+      </Text>
+    </Pressable>
+  );
 
   async function submit() {
     if (busy) return;
+    Keyboard.dismiss();
     setBusy(true);
     setError(undefined);
-    const result = await onSubmit(password, username);
-    setBusy(false);
-    // The password is cleared from state whatever the outcome; it is never
-    // retained, logged, placed in a URL, or sent anywhere but the login call above.
-    setPassword('');
-    // The controller maps status codes to semantic keys; unknown server prose stays private.
-    if (!result.ok) setError(result.messageKey ?? 'signInFailure');
+    try {
+      const result = fromPasswordManager ? await onSubmit(password, username, true) : await onSubmit(password, username);
+      if (!result.ok) setError(result.messageKey ?? 'signInFailure');
+    } catch {
+      setError('signInFailure');
+    } finally {
+      setBusy(false);
+      setPassword('');
+    }
   }
 
   return (
@@ -52,26 +72,11 @@ export function PasswordLoginScreen({
       style={{ flex: 1, backgroundColor: theme.color.bg }}
     >
       <ScrollView
-        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }}
+        importantForAccessibility={busy || lookingUpPassword ? 'no-hide-descendants' : 'auto'}
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, width: '100%', maxWidth: 480, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('back')}
-          hitSlop={12}
-          onPress={onBack ?? onSwitchAccount}
-          style={{ minHeight: theme.touch.minimum, justifyContent: 'center' }}
-        >
-          <Text
-            style={{
-              color: theme.color.text2,
-              fontSize: theme.fontSize.body,
-              fontFamily: theme.fontFamily.regular,
-            }}
-          >
-            {t('back')}
-          </Text>
-        </Pressable>
+        {backButton}
 
         <Avatar name={tenantLabel} />
 
@@ -114,9 +119,9 @@ export function PasswordLoginScreen({
           {t('passwordHeading')}
         </Text>
 
-        <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete="email" />
+        <TextField label={t('email')} value={username} onChangeText={setUsername} autoComplete={getSavedPassword ? 'off' : 'username'} keyboardType="email-address" />
         <TextField
-          autoComplete="password"
+          autoComplete={getSavedPassword ? 'off' : 'password'}
           error={error ? t(error, { defaultValue: t('signInFailure') }) : undefined}
           label={t('password')}
           onChangeText={setPassword}
@@ -158,7 +163,7 @@ export function PasswordLoginScreen({
           disabled={password.length === 0}
           disabledHint={password.length === 0 ? t('enterPassword') : undefined}
           label={t('signIn')}
-          onPress={submit}
+          onPress={() => void submit()}
         />
         <SecondaryButton label={t('switchAccount')} onPress={onSwitchAccount} />
 
@@ -169,9 +174,10 @@ export function PasswordLoginScreen({
             fontFamily: theme.fontFamily.regular,
           }}
         >
-          {t('securePassword')}
+          {t(getSavedPassword ? 'securePasswordManager' : 'securePassword')}
         </Text>
       </ScrollView>
+      {busy || lookingUpPassword ? <SplashScreen overlay topAction={backButton} /> : null}
     </KeyboardAvoidingView>
   );
 }

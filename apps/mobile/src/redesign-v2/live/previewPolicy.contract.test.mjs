@@ -106,9 +106,8 @@ test('a healthy running preview reads as live', () => {
   assert.equal(label.tone, 'healthy');
 });
 
-test('every member of the real status union has a label, so none can fall through', () => {
-  // The union is six members, not three.
-  for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable', 'relay-time-up']) {
+test('active previews and real failures retain a status label', () => {
+  for (const status of ['idle', 'connecting', 'live', 'stale', 'unavailable']) {
     const label = previewStatusLabel({ active: true, reason: 'streaming' }, status);
     assert.ok(label.label.length > 0, status);
   }
@@ -118,9 +117,9 @@ test('every member of the real status union has a label, so none can fall throug
 // failure nor a pause the owner chose. Told as a failure it sends them looking
 // for a fault that is not there; told as a pause it blames them for a limit they
 // were never offered a say in.
-test('a viewing that reached its time limit is neither a failure nor a pause', () => {
+test('a completed viewing leaves the preview free of progress and failure copy', () => {
   const label = previewStatusLabel({ active: true, reason: 'streaming' }, 'relay-time-up');
-  assert.equal(label.label, 'Viewing time is up');
+  assert.equal(label.label, '');
   assert.equal(label.tone, 'neutral');
   assert.notEqual(label.label, 'Unable to connect right now');
   assert.notEqual(label.label, 'Live view paused');

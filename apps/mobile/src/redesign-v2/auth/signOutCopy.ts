@@ -11,6 +11,6 @@ import type { TFunction } from 'i18next';
 export function signOutConsequence(fingerprintEnrolled: boolean, t?: TFunction<'auth'>): string {
   if (t) return t(fingerprintEnrolled ? 'signOutFingerprint' : 'signOutPlain');
   return fingerprintEnrolled
-    ? "Signing out removes this account from the phone. You will need your password to come back in, and fingerprint unlock will be turned off - you'll need to set it up again next time."
+    ? 'Signing out removes this account from the phone. You will need your password to come back in. Veyviz unlock will be turned off until you set it up again.'
     : 'Signing out removes this account from the phone. You will need your password to come back in.';
 }

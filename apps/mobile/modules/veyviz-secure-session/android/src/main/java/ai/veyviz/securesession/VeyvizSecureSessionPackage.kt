@@ -4,8 +4,9 @@ import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.uimanager.ViewManager
+import com.oney.WebRTCModule.VeyvizPreviewModule
 
 class VeyvizSecureSessionPackage : ReactPackage {
-  override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(VeyvizSecureSessionModule(context), VeyvizLocaleModule(context))
-  override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
+  override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(VeyvizSecureSessionModule(context), VeyvizLocaleModule(context), VeyvizPreviewModule(context))
+  override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = listOf(VeyvizPreviewModule.Manager())
 }

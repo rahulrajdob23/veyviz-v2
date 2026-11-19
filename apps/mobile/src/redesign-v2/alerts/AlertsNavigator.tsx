@@ -26,12 +26,12 @@ import {
   NO_ALERT_FILTERS,
   buildCategoryChips,
   buildSeverityChips,
-  isPlaceFilterActive,
+  alertTimeWindow,
+  hasAlertFilters,
   toAlertQuery,
   toCategoryFacetQuery,
   toSeverityFacetQuery,
   type AlertFilterState,
-  type AlertSeverityKey,
 } from './alertFilters';
 import { resolveAlertSearchTypeAliases, type ProjectedAlert } from './alertProjection';
 import { resolveIncidentWindow, type IncidentWindow } from './incidentWindowIntent';
@@ -74,8 +74,8 @@ function RawAlertsListRoute({
   const setFilters = shared?.setFilters ?? setLocalFilters;
   const [filterOpen, setFilterOpen] = useState(false);
   const params = route.params;
-  const windowed = typeof params?.from === 'number' || typeof params?.to === 'number';
-  const windowQuery = windowed ? { from: params!.from, to: params!.to } : {};
+  const windowQuery = alertTimeWindow(filters.timeRange, { from: params?.from, to: params?.to });
+  const windowed = windowQuery.from !== undefined || windowQuery.to !== undefined;
   const searchTypeAliases = resolveAlertSearchTypeAliases(shared?.querySearch ?? '');
   const rawQuery = { ...windowQuery, ...(shared ? { status: undefined, search: shared.querySearch || undefined, ...(searchTypeAliases ? { searchTypeAliases } : {}) } : {}) };
   // Held on the route rather than in state: arriving from a second camera has to
@@ -163,7 +163,7 @@ function RawAlertsListRoute({
         overviewSubtitle={criticalCount === null ? t('criticalEventsUnknown') : t('criticalEvents', { count: criticalCount })}
         searchValue={shared?.search}
         onSearchChange={shared?.setSearch}
-        scopeSubtitle={windowed ? t('eventsRange', { from: params?.from === undefined ? t('noStart') : new Date(params.from).toLocaleString(locale), to: params?.to === undefined ? t('noEnd') : new Date(params.to).toLocaleString(locale) }) : t('eventsAllTime')}
+        scopeSubtitle={windowed ? t('eventsRange', { from: windowQuery.from === undefined ? t('noStart') : new Date(windowQuery.from).toLocaleString(locale), to: windowQuery.to === undefined ? t('noEnd') : new Date(windowQuery.to).toLocaleString(locale) }) : t('eventsAllTime')}
         onViewIncidents={onViewIncidents}
         cameraScope={
           cameraId
@@ -175,20 +175,17 @@ function RawAlertsListRoute({
         }
         categoryChips={categoryChips}
         criticalCount={criticalCount}
-        filterActive={isPlaceFilterActive(filters)}
+        filterActive={hasAlertFilters(filters)}
         hasMore={state.hasMore}
         onLoadMore={state.loadMore}
         onOpenAlert={onOpenAlert}
         onOpenFilter={() => setFilterOpen(true)}
         onRetry={state.reload}
-        onSelectCategory={(category) => setFilters((current) => ({ ...current, category }))}
-        onSelectSeverity={(severity: AlertSeverityKey) =>
-          setFilters((current) => ({ ...current, severity }))
-        }
-        severityChips={severityChips}
         state={state}
       />
       <AlertFilterSheet
+        categoryChips={categoryChips}
+        severityChips={severityChips}
         filters={filters}
         onApplyWithIntent={shared?.applyPlaceFilters ? (next, intent) => { shared.applyPlaceFilters!(next, intent); setFilterOpen(false); } : undefined}
         onApply={(next) => {
@@ -228,7 +225,7 @@ function AlertsListRoute({ navigation, route }: {
     filters, search: selected.search, querySearch: searchQuery.key === selectionKey ? searchQuery.value : '', siteId,
     setSearch: search => setSelection(current => ({ ...current, search })),
     applyPlaceFilters: (next, intent) => {
-      if (intent === 'default') setSelection(current => ({ ...current, filters: { ...current.filters, siteId: null, zoneId: next.zoneId }, siteOverride: undefined }));
+      if (intent === 'default') setSelection(current => ({ ...current, filters: next, siteOverride: undefined }));
       else shared.setFilters(current => ({ ...current, ...next }));
     },
     setFilters: update => setSelection(current => {

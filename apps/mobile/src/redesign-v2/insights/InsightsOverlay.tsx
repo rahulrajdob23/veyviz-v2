@@ -44,11 +44,11 @@ export function useInsightsOverlay() {
 // The design's bar-chart glyph is `M4 20V10M10 20V4M16 20v-7M22 20H2`. Material's
 // bar-chart is the nearest stand-in until the icon pass (CONFORMANCE-GAPS.md
 // item 5) replaces every icon with the prototype's own paths.
-export function InsightsButton() {
+export function InsightsButton({ minimumSize }: { minimumSize?: number } = {}) {
   const { t: tx } = useTranslation('insights');
   const { open } = useInsightsOverlay();
   const navigation = useContext(NavigationContext);
-  return <IconButton accessibilityLabel={tx('title')} icon="bar-chart" onPress={() => open(navigation ?? null)} />;
+  return <IconButton accessibilityLabel={tx('title')} icon="bar-chart" minimumSize={minimumSize} onPress={() => open(navigation ?? null)} />;
 }
 
 function useAnalytics(siteId: string | null, window: AnalyticsWindow) {

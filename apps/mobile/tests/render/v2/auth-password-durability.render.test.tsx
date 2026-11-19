@@ -1,9 +1,13 @@
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Text } from 'react-native';
+import { NativeModules, Platform, Text } from 'react-native';
 import { BIOMETRIC_SESSION_KEY } from '../../../src/redesign-v2/auth/biometricStore';
 import { useAuthController, type AuthController, type AuthControllerDependencies } from '../../../src/redesign-v2/auth/useAuthController';
 import { createEnvironment, SESSION, RENEWED_SESSION } from './authControllerHarness';
+import { PasswordLoginScreen } from '../../../src/redesign-v2/auth/PasswordLoginScreen';
+import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
+import { AccountDiscoveryScreen } from '../../../src/redesign-v2/auth/AccountDiscoveryScreen';
+import { ACCOUNT_CONTEXT_KEY, SIGN_IN_HINT_KEY } from '../../../src/redesign-v2/auth/authAccount';
 
 jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: jest.fn(async () => true),
@@ -19,6 +23,174 @@ function Probe({ dependencies, onController }: { dependencies: AuthControllerDep
 const replacement = { ...SESSION, sessionId: 'password-replacement-session', accessToken: 'password-replacement-access', refreshToken: 'password-replacement-refresh' };
 
 describe('password replacement biometric durability', () => {
+  it('keeps the sign-in email after logout and relaunch without restoring account authority', async () => {
+    const environment = await createEnvironment({ biometricEnabled: true });
+    environment.secureStore.values.delete(SIGN_IN_HINT_KEY);
+    let controller!: AuthController;
+    const probe = () => <Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />;
+    const view = render(probe());
+    await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+    expect(controller.rememberedEmail).toBe('owner@example.com');
+    await act(async () => { await controller.signOut(); });
+    expect(controller.destination?.route).toBe('Discovery');
+    expect(controller.account).toBeNull();
+    expect(controller.session).toBeNull();
+    expect(environment.secureStore.values.has(ACCOUNT_CONTEXT_KEY)).toBe(false);
+    view.unmount();
+    const relaunched = render(probe());
+    await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+    expect(controller.rememberedEmail).toBe('owner@example.com');
+    expect(controller.account).toBeNull();
+    expect(controller.session).toBeNull();
+    relaunched.unmount();
+    const discover = jest.fn(async () => ({ ok: true as const, data: { tenants: [] }, meta: {} }));
+    const form = render(<ThemeProvider scheme="light"><AccountDiscoveryScreen
+      rememberedEmail={controller.rememberedEmail ?? undefined} onDiscover={discover} onSelectTenant={jest.fn()}
+    /></ThemeProvider>);
+    expect(form.getByLabelText('Email or username').props.value).toBe('owner@example.com');
+    expect(discover).not.toHaveBeenCalled();
+    fireEvent.press(form.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(discover).toHaveBeenCalledWith('owner@example.com'));
+  });
+
+  it('shows branded progress during credential lookup and restores the password form after failure', async () => {
+    let finishLookup!: (value: string | null) => void;
+    let finishSignIn!: (value: { ok: boolean; messageKey: string }) => void;
+    const getSavedPassword = jest.fn(() => new Promise<string | null>((resolve) => { finishLookup = resolve; }));
+    const onSubmit = jest.fn(() => new Promise<{ ok: boolean; messageKey: string }>((resolve) => { finishSignIn = resolve; }));
+    const view = render(<ThemeProvider scheme="light"><PasswordLoginScreen
+      email="owner@example.com" tenantLabel="Workspace A" getSavedPassword={getSavedPassword}
+      onSubmit={onSubmit} onSwitchAccount={jest.fn()}
+    /></ThemeProvider>);
+    expect(view.getByTestId('auth-progress')).toBeTruthy();
+    expect(view.getByLabelText('Veyviz')).toBeTruthy();
+    await waitFor(() => expect(getSavedPassword).toHaveBeenCalledTimes(1));
+    await act(async () => { finishLookup(null); });
+    expect(view.queryByTestId('auth-progress')).toBeNull();
+    fireEvent.changeText(view.getByLabelText('Password'), 'fixture-password');
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    expect(view.getByTestId('auth-progress')).toBeTruthy();
+    await act(async () => { finishSignIn({ ok: false, messageKey: 'signInFailure' }); });
+    expect(view.queryByTestId('auth-progress')).toBeNull();
+    expect(view.getByLabelText('Password. We could not sign you in. Please try again.').props.value).toBe('');
+    expect(view.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+  });
+
+  it('fills a masked password from Android and waits for the normal sign-in action', async () => {
+    const email = 'owner@example.com';
+    const getSavedPassword = jest.fn(async () => 'fixture-password');
+    const submit = jest.fn(async () => ({ ok: true }));
+    const view = render(<ThemeProvider scheme="light"><PasswordLoginScreen
+      email={email} tenantLabel="Workspace A" getSavedPassword={getSavedPassword} onSubmit={submit} onSwitchAccount={jest.fn()}
+    /></ThemeProvider>);
+    await waitFor(() => expect(view.getByLabelText('Password').props.value).toBe('fixture-password'));
+    expect(getSavedPassword).toHaveBeenCalledWith(email);
+    expect(view.getByLabelText('Password').props.secureTextEntry).toBe(true);
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.changeText(view.getByLabelText('Email or username'), 'other@example.com');
+    expect(view.getByLabelText('Password').props.value).toBe('');
+    fireEvent.changeText(view.getByLabelText('Email or username'), email);
+    fireEvent.press(view.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(submit).toHaveBeenCalledWith('fixture-password', email, true));
+  });
+
+  it('can retry an interrupted password lookup without overwriting a manual edit', async () => {
+    let finishFirst!: (password: string) => void;
+    let finishSecond!: (password: string) => void;
+    const getSavedPassword = jest.fn()
+      .mockReturnValueOnce(new Promise<string>(resolve => { finishFirst = resolve; }))
+      .mockReturnValueOnce(new Promise<string>(resolve => { finishSecond = resolve; }));
+    const form = (focused: boolean) => <ThemeProvider scheme="light"><PasswordLoginScreen
+      email="owner@example.com" tenantLabel="Workspace A" getSavedPassword={focused ? getSavedPassword : undefined}
+      onSubmit={jest.fn()} onSwitchAccount={jest.fn()}
+    /></ThemeProvider>;
+    const view = render(form(true));
+    await waitFor(() => expect(getSavedPassword).toHaveBeenCalledTimes(1));
+    view.rerender(form(false));
+    await act(async () => { finishFirst('discarded-password'); });
+    expect(view.getByLabelText('Password').props.value).toBe('');
+    view.rerender(form(true));
+    await waitFor(() => expect(getSavedPassword).toHaveBeenCalledTimes(2));
+    fireEvent.changeText(view.getByLabelText('Password', { includeHiddenElements: true }), 'manually-typed');
+    await act(async () => { finishSecond('saved-password'); });
+    expect(view.getByLabelText('Password').props.value).toBe('manually-typed');
+  });
+
+  it('scopes password-manager entries to the selected workspace and keeps sign-in when saving is declined', async () => {
+    const originalOS = Object.getOwnPropertyDescriptor(Platform, 'OS')!;
+    const originalNative = NativeModules.VeyvizSecureSession;
+    const offerPasswordSave = jest.fn(async () => false);
+    const selectSavedPassword = jest.fn(async () => 'fixture-password');
+    Object.defineProperty(Platform, 'OS', { ...originalOS, value: 'android' });
+    NativeModules.VeyvizSecureSession = { offerPasswordSave, selectSavedPassword };
+    try {
+      const environment = await createEnvironment({ biometricEnabled: true });
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+      let controller!: AuthController;
+      const view = render(<Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+      await act(async () => {
+        controller.usePassword();
+        expect((await controller.signIn('fixture-password')).ok).toBe(true);
+      });
+      expect(offerPasswordSave).toHaveBeenCalledWith('["tenant-a","owner@example.com"]', 'fixture-password');
+      expect(await controller.getSavedPassword?.('other@example.com')).toBeNull();
+      expect(selectSavedPassword).not.toHaveBeenCalled();
+      expect(await controller.getSavedPassword?.('owner@example.com')).toBe('fixture-password');
+      expect(selectSavedPassword).toHaveBeenLastCalledWith('["tenant-a","owner@example.com"]');
+      await act(async () => {
+        await controller.selectAccount({ tenantId: 'tenant-b', tenantLabel: 'Second workspace', email: 'owner@example.com' });
+      });
+      await controller.getSavedPassword?.('owner@example.com');
+      expect(selectSavedPassword).toHaveBeenLastCalledWith('["tenant-b","owner@example.com"]');
+      view.unmount();
+    } finally {
+      Object.defineProperty(Platform, 'OS', originalOS);
+      NativeModules.VeyvizSecureSession = originalNative;
+    }
+  });
+
+  it('allows password sign-in when Android never replies to either password-provider call', async () => {
+    const originalOS = Object.getOwnPropertyDescriptor(Platform, 'OS')!;
+    const originalNative = NativeModules.VeyvizSecureSession;
+    let finishLookup!: (password: string) => void;
+    const selectSavedPassword = jest.fn(() => new Promise<string>(resolve => { finishLookup = resolve; }));
+    const offerPasswordSave = jest.fn(() => new Promise(() => {}));
+    Object.defineProperty(Platform, 'OS', { ...originalOS, value: 'android' });
+    NativeModules.VeyvizSecureSession = { selectSavedPassword, offerPasswordSave };
+    try {
+      const environment = await createEnvironment({ biometricEnabled: true });
+      environment.api.signIn.mockResolvedValueOnce({ ok: true, data: replacement, meta: {} });
+      let controller!: AuthController;
+      const view = render(<Probe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Unlock'));
+      jest.useFakeTimers();
+      act(() => { controller.usePassword(); });
+      const lookup = controller.getSavedPassword?.('owner@example.com');
+      expect(selectSavedPassword).toHaveBeenCalledTimes(1);
+      await act(async () => { await jest.advanceTimersByTimeAsync(32_000); });
+      expect(await lookup).toBeNull();
+
+      let signIn!: ReturnType<AuthController['signIn']>;
+      await act(async () => {
+        signIn = controller.signIn('fixture-password');
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(offerPasswordSave).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        finishLookup('late-fixture-password');
+        await jest.advanceTimersByTimeAsync(32_000);
+      });
+      expect((await signIn).ok).toBe(true);
+      expect(controller.session?.sessionId).toBe(replacement.sessionId);
+      view.unmount();
+    } finally {
+      jest.useRealTimers();
+      Object.defineProperty(Platform, 'OS', originalOS);
+      NativeModules.VeyvizSecureSession = originalNative;
+    }
+  });
+
   it('commits a cold-unlock rotation before Tabs and restores that replacement after controller restart', async () => {
     const environment = await createEnvironment({ biometricEnabled: true });
     const originalUpdate = environment.biometric.update.bind(environment.biometric);

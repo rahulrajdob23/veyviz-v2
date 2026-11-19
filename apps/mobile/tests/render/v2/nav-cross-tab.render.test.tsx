@@ -70,6 +70,7 @@ const LIVE_CAMERA = {
 const NOTIFICATION = {
   id: 'notification-1',
   title: 'Someone at the fence',
+  typeLabel: 'Perimeter breach',
   message: 'Perimeter breach',
   severity: 'high',
   occurredAt: '2030-01-01T11:00:00.000Z',
@@ -266,7 +267,7 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
     await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-1', expect.anything()));
     expect(view.api.getAlertDetail).not.toHaveBeenCalled();
-    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    fireEvent.press(view.getByRole('button', { name: /^Detection 1\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id));
     expect(view.queryByRole('header', { name: 'Open incidents today' })).toBeNull();
@@ -288,7 +289,7 @@ describe('cross-tab navigation', () => {
     fireEvent.press(await view.findByRole('button', { name: /Loading bay motion/ }));
     expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
     await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-2', expect.anything()));
-    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    fireEvent.press(view.getByRole('button', { name: /^Detection 1\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), secondAlert.id));
     expect(view.getByText(secondAlert.title)).toBeTruthy();
@@ -363,7 +364,7 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     expect(view.api.getAlertDetail).toHaveBeenCalledWith(expect.anything(), 'alert-1');
     fireEvent.press(await view.findByLabelText('View evidence'));
-    expect(await view.findByText('Evidence')).toBeTruthy();
+    expect(await view.findByTestId('evidence-viewer.frame')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Close evidence viewer'));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Open live' }));
@@ -376,7 +377,7 @@ describe('cross-tab navigation', () => {
     expect((await view.findAllByRole('header', { name: 'Head office' })).length).toBeGreaterThan(0);
     fireEvent.press(view.getByRole('button', { name: 'Go back' }));
     fireEvent.press(await view.findByLabelText(/^Notifications(, new items)?$/));
-    fireEvent.press(await view.findByRole('button', { name: 'Someone at the fence' }));
+    fireEvent.press(await view.findByRole('button', { name: /^Unread\. Perimeter breach\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     fireEvent.press(view.getByRole('button', { name: 'Go back' }));
     expect(await view.findByText('Grouped incidents · All time · All statuses')).toBeTruthy();
@@ -473,7 +474,7 @@ describe('cross-tab navigation', () => {
     expect(await view.findByRole('header', { name: 'Incident' })).toBeTruthy();
     await waitFor(() => expect(view.api.getIncident).toHaveBeenLastCalledWith(expect.anything(), 'incident-1', expect.anything()));
     expect(view.api.getAlertDetail).not.toHaveBeenCalled();
-    fireEvent.press(view.getByRole('button', { name: 'Open detection' }));
+    fireEvent.press(view.getByRole('button', { name: /^Detection 1\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
     await waitFor(() => expect(view.api.getAlertDetail).toHaveBeenLastCalledWith(expect.anything(), ALERT.id));
 
@@ -496,7 +497,7 @@ describe('cross-tab navigation', () => {
     fireEvent.press(await view.findByLabelText(/^Notifications(, new items)?$/));
     expect(await view.findByLabelText('Read all')).toBeTruthy();
 
-    fireEvent.press(await view.findByRole('button', { name: 'Someone at the fence' }));
+    fireEvent.press(await view.findByRole('button', { name: /^Unread\. Perimeter breach\./ }));
     expect(await view.findByRole('header', { name: 'Alert detail' })).toBeTruthy();
   });
 
@@ -538,8 +539,10 @@ it('Open Today keeps its counted NY window, shares supported facets across all-s
     fireEvent.press(await view.findByRole('button', { name: /^Open incidents today:/ }));
     await view.findByRole('header', { name: 'Open incidents today' });
     await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', from: count.from, to: count.to, status: 'active', timeBasis: 'detection_event_time', page: 1 })));
+    fireEvent.press(view.getByRole('button', { name: /^Filter(?: · narrowed)?$/ }));
     fireEvent.press(view.getByRole('tab', { name: 'High' }));
     fireEvent.press(await view.findByRole('tab', { name: 'Operational' }));
+    fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
     fireEvent.changeText(view.getByLabelText('Search incidents'), 'Perimeter');
     await act(async () => { await jest.advanceTimersByTimeAsync(300); });
     view.api.getAlerts.mockImplementation(() => ok(['new', 'ack', 'closed'].map((status, index) => ({ ...ALERT, status, id: `raw-${status}`, title: `Raw event ${index}` }))));
@@ -552,7 +555,7 @@ it('Open Today keeps its counted NY window, shares supported facets across all-s
     await waitFor(() => expect(view!.api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', from: count.from, to: count.to, status: 'active', severity: 'high', category: 'operational', search: 'Perimeter', page: 1 })));
     fireEvent.press(view.getByRole('button', { name: 'Show older incidents' }));
     await waitFor(() => expect(finishOld).toBeDefined());
-    fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+    fireEvent.press(view.getByRole('button', { name: /^Filter(?: · narrowed)?$/ }));
     fireEvent.press(view.getByText('Depot'));
     fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
     const tokyo = siteIncidentDay(new Date(), 'Asia/Tokyo')!;
@@ -592,7 +595,7 @@ it('a custom absolute range stays dated rather than Today when the site changes'
   const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><IncidentListScreen params={{ view: 'incidents', windowIntent: 'absolute', from: 100, to: 200, siteId: 'site-a' }} onOpen={jest.fn()} /></ServicesProvider></ThemeProvider>);
   expect(await view.findByRole('header', { name: 'Incidents in this time range' })).toBeTruthy();
   expect(view.queryByRole('header', { name: 'Incidents today' })).toBeNull();
-  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+  fireEvent.press(view.getByRole('button', { name: /^Filter(?: · narrowed)?$/ }));
   fireEvent.press(view.getByText('Depot'));
   fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
   await waitFor(() => expect(listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-b', from: 100, to: 200, page: 1 })));
@@ -640,16 +643,16 @@ it('changing the incident site clears old camera and zone before any new-site li
   const navigation = React.createRef<NavigationContainerRef<ParamListBase>>();
   const view = render(<ThemeProvider scheme="dark"><ServicesProvider value={services as never}><NavigationContainer ref={navigation} initialState={{ routes: [{ name: 'AlertsList', params: { view: 'incidents', entryRevision: 1, siteId: 'site-a', cameraId: 'camera-a', status: 'active', from: 100, to: 200, windowIntent: 'absolute' } }] }}><AlertsNavigator /></NavigationContainer></ServicesProvider></ThemeProvider>);
   await view.findByRole('header', { name: 'Open incidents in this time range' });
+  fireEvent.press(view.getByRole('button', { name: /^Filter(?: · narrowed)?$/ }));
   fireEvent.press(view.getByRole('tab', { name: 'High' }));
   fireEvent.press(await view.findByRole('tab', { name: 'Operational' }));
-  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
   fireEvent.press(view.getByText('Head office'));
   fireEvent.press(view.getByText('Loading bay'));
   fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
   await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', cameraId: 'camera-a', zoneId: 'zone-a', severity: 'high', category: 'operational' })));
   fireEvent.changeText(view.getByLabelText('Search incidents'), 'Perimeter');
   await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ search: 'Perimeter' })));
-  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+  fireEvent.press(view.getByRole('button', { name: /^Filter(?: · narrowed)?$/ }));
   fireEvent.press(view.getByText('Depot'));
   fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
   expect(await view.findByRole('button', { name: /Incident at Depot/ })).toBeTruthy();
@@ -667,7 +670,7 @@ it('changing the incident site clears old camera and zone before any new-site li
   for (const call of api.listIncidents.mock.calls.filter(call => call[1].siteId === 'site-b')) expect(call[1]).toEqual(expect.objectContaining({ cameraId: undefined, zoneId: undefined }));
   for (const call of api.getAlerts.mock.calls.filter(call => call[1] === 'site-b')) expect(call[3]).toEqual(expect.objectContaining({ cameraId: undefined, zoneId: undefined }));
   for (const call of api.getAlertAggregate.mock.calls.filter(call => call[1] === 'site-b')) expect(call[2]).toEqual(expect.objectContaining({ cameraId: undefined, zoneId: undefined }));
-  fireEvent.press(view.getByRole('button', { name: 'Filter incidents' }));
+  fireEvent.press(view.getByRole('button', { name: /^Filter(?: · narrowed)?$/ }));
   fireEvent.press(view.getByText('Head office'));
   fireEvent.press(view.getByRole('button', { name: 'Apply filters' }));
   await waitFor(() => expect(api.listIncidents).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ siteId: 'site-a', cameraId: undefined, zoneId: undefined, severity: 'high', category: 'operational', search: 'Perimeter', page: 1 })));

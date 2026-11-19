@@ -40,7 +40,6 @@ import {
 import {
   Avatar,
   ErrorState,
-  LoadingSkeleton,
   PrimaryButton,
   SecondaryButton,
 } from './design-system/components';
@@ -56,7 +55,7 @@ import {
   unlockDelayMs,
   type UnlockDelayOption,
 } from './more/settingsModel';
-import { RootNavigator } from './navigation/RootNavigator';
+import { RootNavigator, useRootNotificationIntake, type RootNotificationIntake } from './navigation/RootNavigator';
 import type { RootStackParamList } from './navigation/routes';
 import { validSiteTimezone } from './home/homeProjection';
 import { useNativePushListeners } from './push/nativePushListeners';
@@ -67,6 +66,7 @@ import { ReduceMotionProvider, useModalAnimationType } from './state/ReduceMotio
 import { ServicesProvider, type Services } from './state/ServicesContext';
 import { buildNameMaps } from './state/records';
 import { primeStoredScope, ScopeProvider } from './state/ScopeContext';
+import { RetainedFrameAuthority } from './live/RetainedFrameAuthority';
 
 const GestureRootView = GestureHandlerRootView as React.ComponentType<
   React.PropsWithChildren<ViewProps>
@@ -93,6 +93,7 @@ type ServiceLoad =
       access: ReturnType<typeof resolveAccess>;
       displayName: string;
       rows: ServiceRows;
+      initialWorkspaceInventory: NonNullable<Services['initialWorkspaceInventory']>;
       // Whether `rows.sites` is the owner's whole list of sites. A failed
       // request looks exactly like a business with no sites once it has been
       // turned into an empty array, and the server sends at most this many, so
@@ -434,10 +435,12 @@ function AuthenticatedApp({
   controller,
   session,
   onCleanupBlocked,
+  notificationIntake,
 }: {
   controller: AuthController;
   session: AuthSession;
   onCleanupBlocked: () => void;
+  notificationIntake: RootNotificationIntake;
 }) {
   const { t } = useTranslation('shell');
   const { t: authT } = useTranslation('auth');
@@ -480,9 +483,11 @@ function AuthenticatedApp({
   );
 
   // An identity remount must stop old media even if no account-switch callback ran.
-  useEffect(() => () => {
-    sessionRef.current = null;
-    void runtimes.livePool.stopAll().catch(() => undefined);
+  useEffect(() => {
+    return () => {
+      sessionRef.current = null;
+      void runtimes.livePool.stopAll().catch(() => undefined);
+    };
   }, [runtimes]);
 
   // Deleting the stored copies of the session is not enough: this tree is holding one in
@@ -551,6 +556,7 @@ function AuthenticatedApp({
 
   async function changeAuthority(action: () => Promise<void>) {
     try {
+      await notificationIntake.runtime.clearDeferredTap(true);
       await purgeMobileAuthorityIntents(controller.secureStorage, [
         () => runtimes.acknowledgement.purgeAllAuthorities(),
         () => runtimes.triageRuntime.purgeAllAuthorities(),
@@ -634,6 +640,7 @@ function AuthenticatedApp({
           cameras: cameras.ok ? cameras.data : [],
           zones: zones.ok ? zones.data : [],
         },
+        initialWorkspaceInventory: { receivedAt: Date.now(), sites, cameras, zones },
         sitesComplete: sites.ok && sites.data.length < SERVER_SITE_LIMIT,
         cameraInventory: {
           status: !cameras.ok || cameras.meta.completeness === 'unavailable' ? 'unavailable'
@@ -658,11 +665,7 @@ function AuthenticatedApp({
 
   // Previous rows and grants cannot accompany a replacement token before its /me settles.
   if (loaded.status === 'loading' || (loaded.status === 'ready' && loaded.session !== session)) {
-    return (
-      <View style={[styles.app, { backgroundColor: theme.color.bg }]}>
-        <LoadingSkeleton lines={4} />
-      </View>
-    );
+    return <SplashScreen />;
   }
 
   if (loaded.status === 'denied') {
@@ -742,6 +745,7 @@ function AuthenticatedApp({
     access: loaded.access,
     names: buildNameMaps({ ...loaded.rows, cameraInventoryAvailable: loaded.cameraInventory.status !== 'unavailable' }),
     sites,
+    initialWorkspaceInventory: loaded.initialWorkspaceInventory,
     cameraInventory: loaded.cameraInventory,
     workspaces: controller.workspaces,
     activeWorkspaceId,
@@ -761,9 +765,11 @@ function AuthenticatedApp({
     <ServicesProvider value={services}>
       <CapabilityProvider granted={services.access.granted}>
         <ScopeProvider sitesComplete={sitesComplete}>
+          <RetainedFrameAuthority>
           <PushReadinessBridge />
           <RootNavigator
             controller={authorityController}
+            notificationIntake={notificationIntake}
             navigationRef={navigationRef}
             notificationAccessRevision={services.access.accessRevision}
             canOpenNotification={(screen) => {
@@ -781,6 +787,7 @@ function AuthenticatedApp({
               }
             }}
           />
+          </RetainedFrameAuthority>
         </ScopeProvider>
       </CapabilityProvider>
       <AccountSheet
@@ -801,6 +808,7 @@ function AuthenticatedApp({
 
 function ResolvedApp({ controller }: { controller: AuthController }) {
   const { t } = useTranslation('shell');
+  const notificationIntake = useRootNotificationIntake(controller.api);
   const [cleanupBlocked, setCleanupBlocked] = useState<boolean | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -809,7 +817,7 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
     });
     return () => { cancelled = true; };
   }, [controller.secureStorage]);
-  if (cleanupBlocked === null) return <LoadingSkeleton />;
+  if (cleanupBlocked === null) return <SplashScreen />;
   if (cleanupBlocked) return <ErrorState
     title={t('account.finishSignOut')}
     body={t('account.cleanupFailed')}
@@ -822,9 +830,9 @@ function ResolvedApp({ controller }: { controller: AuthController }) {
     }}
   />;
   if (controller.destination?.route === 'Tabs' && controller.session) {
-    return <AuthenticatedApp key={navigationAuthority(controller.session) ?? 'unverified-authority'} controller={controller} session={controller.session} onCleanupBlocked={() => setCleanupBlocked(true)} />;
+    return <AuthenticatedApp key={navigationAuthority(controller.session) ?? 'unverified-authority'} controller={controller} session={controller.session} notificationIntake={notificationIntake} onCleanupBlocked={() => setCleanupBlocked(true)} />;
   }
-  return <View style={styles.app}><LanguagePicker compact /><RootNavigator controller={controller} /></View>;
+  return <View style={styles.app}><LanguagePicker compact /><RootNavigator controller={controller} notificationIntake={notificationIntake} /></View>;
 }
 
 // The design's default is light and the owner changes it in Settings, so the

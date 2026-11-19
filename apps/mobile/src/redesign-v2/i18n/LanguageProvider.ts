@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator, Alert, AppState, I18nManager, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, AppState, I18nManager, Platform, Pressable, Text, View } from 'react-native';
 import { getLocales } from 'expo-localization';
 import { reloadAppAsync } from 'expo';
 import { I18nextProvider, useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { applyNativeDirection, DIRECTION_RESTART_KEY, LANGUAGE_SELECTION_KEY, na
 import { getNativeApplicationLocale, setNativeApplicationLocale, restartNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY } from './nativeLocale';
 import { changeAppLanguage, getAppLocale, i18n, t } from './instance';
 import * as common from './catalogs/common';
+import { SplashScreen } from '../auth/SplashScreen';
 
 const deviceLocale = () => {
   try { return getLocales()[0]?.languageTag; } catch { return undefined; }
@@ -190,16 +191,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         style: blocked ? { display: 'none' } : { flex: 1 }, pointerEvents: blocked ? 'none' : 'auto',
         accessibilityElementsHidden: blocked, importantForAccessibility: blocked ? 'no-hide-descendants' : 'auto',
       }, value.contentMounted ? children : null),
-      blocked ? React.createElement(View, { accessibilityLiveRegion: 'polite', style: { flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#FFFFFF' } },
-        value.pendingRestart
-          ? React.createElement(React.Fragment, null,
-            React.createElement(Text, { accessibilityRole: 'header', style: { ...textStyle, fontWeight: '700' } }, value.recovery === 'native' ? copy.nativeLanguageTitle : copy.restartTitle),
-            React.createElement(Text, { style: textStyle }, value.recovery === 'native' ? copy.nativeLanguageBody : copy.restartBody),
-            value.recovery === 'native' ? React.createElement(Pressable, { accessibilityRole: 'button', accessibilityLabel: copy.tryAgain, onPress: () => { void enqueue(() => apply(pendingSelection.current ?? undefined, !bootReconciled.current && pendingSelection.current === null)); }, style: { minHeight: 48, padding: 12, borderWidth: 1, borderColor: '#111827', borderRadius: 8 } }, React.createElement(Text, { style: textStyle }, copy.tryAgain)) : null)
-          : React.createElement(React.Fragment, null,
-            React.createElement(ActivityIndicator, { accessibilityLabel: copy.loading }),
-            React.createElement(Text, { style: textStyle }, copy.loading)),
-      ) : null,
+      value.pendingRestart ? React.createElement(View, { accessibilityLiveRegion: 'polite', style: { flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#FFFFFF' } },
+        React.createElement(Text, { accessibilityRole: 'header', style: { ...textStyle, fontWeight: '700' } }, value.recovery === 'native' ? copy.nativeLanguageTitle : copy.restartTitle),
+        React.createElement(Text, { style: textStyle }, value.recovery === 'native' ? copy.nativeLanguageBody : copy.restartBody),
+        value.recovery === 'native' ? React.createElement(Pressable, { accessibilityRole: 'button', accessibilityLabel: copy.tryAgain, onPress: () => { void enqueue(() => apply(pendingSelection.current ?? undefined, !bootReconciled.current && pendingSelection.current === null)); }, style: { minHeight: 48, padding: 12, borderWidth: 1, borderColor: '#111827', borderRadius: 8 } }, React.createElement(Text, { style: textStyle }, copy.tryAgain)) : null,
+      ) : blocked ? React.createElement(SplashScreen, { language: value.language }) : null,
     )));
 }
 

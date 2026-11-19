@@ -1,7 +1,7 @@
 // apps/mobile/tests/render/v2/evidence-viewer.render.test.tsx
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 jest.mock('../../../src/native/media/NativeAlertEvidenceVideoSurface', () => {
   const ReactLib = require('react');
@@ -127,8 +127,7 @@ describe('EvidenceViewerScreen', () => {
       expect(within(caption).getByText('Apex Warehouse \u00B7 Loading bay')).toBeTruthy();
       expect(StyleSheet.flatten(caption.props.style).position).not.toBe('absolute');
       expect(StyleSheet.flatten(caption.props.style).flexShrink).toBe(0);
-      expect(StyleSheet.flatten(frame.props.style).aspectRatio).toBeCloseTo(16 / 9);
-      expect(StyleSheet.flatten(frame.props.style).maxHeight).toBe('100%');
+      expect(StyleSheet.flatten(frame.props.style)).toMatchObject({ flex: 1, minHeight: 0, width: '100%' });
     };
     assertSeparateCaption();
     expect(view.getByTestId('evidence-viewer.still').props.resizeMode).toBe('contain');
@@ -268,36 +267,32 @@ describe('EvidenceViewerScreen', () => {
     expect(view.getByText('No video was captured for this alert.')).toBeTruthy();
   });
 
-  // Sideways is the natural way to look at a photo. The frame used to take its
-  // height from the screen's width alone, so in landscape it was taller than the
-  // screen and the two media buttons sat off the bottom edge with no scroll to
-  // reach them. Capping it to the height actually available is what keeps them on
-  // screen; `contain` on the image means the cap never crops the evidence.
-  // The fixed 16:9 frame is deliberately not drawn until there is a picture to put
-  // in it: while the still is still being fetched the screen scrolls freely so the
-  // waiting copy can use the height it needs. So resolve the preview first - the cap
-  // this test exists to prove only applies once the media is there.
-  it('never lets the picture grow taller than the space it was given', async () => {
-    const { services, previewDeferred } = harness();
-    const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
-    await act(async () => {
-      previewDeferred.resolve({
-        ok: true,
-        data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
-        meta: {},
+  it('fills the portrait and landscape viewport while keeping media controls and the same evidence', async () => {
+    const originalWindow = Dimensions.get('window');
+    const originalScreen = Dimensions.get('screen');
+    const landscape = { width: 720, height: 360, scale: 2, fontScale: 1.35 };
+    try {
+      const { services, previewDeferred } = harness();
+      const view = wrap(<EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />, services);
+      await act(async () => {
+        previewDeferred.resolve({
+          ok: true,
+          data: { alertId: 'alert-1', kind: 'preview', uri: 'file:///still.jpg', expiresAt: '' },
+          meta: {},
+        });
       });
-      await Promise.resolve();
-    });
-    const frame = StyleSheet.flatten(
-      (await view.findByTestId('evidence-viewer.frame')).props.style,
-    );
-    expect(frame.maxHeight).toBe('100%');
-    expect(frame.aspectRatio).toBeCloseTo(16 / 9);
-    // Both media buttons are still there to press, whatever the frame does. By role,
-    // because once the still has loaded the picture itself also answers to "Still
-    // image" - the button is the one that has to stay reachable.
-    expect(view.getByRole('button', { name: 'Still image' })).toBeTruthy();
-    expect(view.getByRole('button', { name: 'Play video' })).toBeTruthy();
+      expect(StyleSheet.flatten((await view.findByTestId('evidence-viewer.frame')).props.style).flex).toBe(1);
+      act(() => Dimensions.set({ window: landscape, screen: landscape }));
+      expect(StyleSheet.flatten(view.getByTestId('evidence-viewer.frame').props.style)).toMatchObject({ flex: 1, width: '100%' });
+      expect(StyleSheet.flatten(view.getByTestId('evidence-viewer.caption').props.style).flexDirection).toBe('row');
+      expect(view.getByTestId('evidence-viewer.still').props.resizeMode).toBe('contain');
+      expect(view.getByRole('button', { name: 'Still image' })).toBeTruthy();
+      expect(view.getByRole('button', { name: 'Play video' })).toBeTruthy();
+      expect(view.getByLabelText('Close evidence viewer')).toBeTruthy();
+      expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledTimes(1);
+    } finally {
+      act(() => Dimensions.set({ window: originalWindow, screen: originalScreen }));
+    }
   });
 
   // The metadata band keeps both lines readable independently of the image.

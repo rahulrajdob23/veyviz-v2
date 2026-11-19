@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Platform, type AppStateStatus } from 'react-native';
+import { AppState, NativeModules, Platform, type AppStateStatus } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { mobileLocalFailure, type MobileApiResult } from '../../services/mobileApiClient';
@@ -22,7 +22,9 @@ import {
   clearSelectedAccount,
   createSelectedAccount,
   loadSelectedAccount,
+  loadSignInHint,
   saveSelectedAccount,
+  SIGN_IN_HINT_KEY,
   type SelectedAccount,
 } from './authAccount';
 import { resolveLaunchDestination, type LaunchDestination } from './authFlow';
@@ -35,6 +37,7 @@ import {
   type UnlockState,
 } from './biometricState';
 import { BiometricSessionStore, type BiometricStoredSession } from './biometricStore';
+import type { UnlockMethod } from './protectedStorage';
 
 const APP_VERSION = process.env.EXPO_PUBLIC_MOBILE_APP_VERSION ?? '0.0.0';
 const WRONG_PASSWORD = 'That password did not match.';
@@ -75,6 +78,10 @@ export type AuthControllerDependencies = {
 };
 
 export type AuthController = ReturnType<typeof useAuthController>;
+
+function passwordCredentialId(account: SelectedAccount): string {
+  return JSON.stringify([account.tenantId, account.email.toLowerCase()]);
+}
 
 function subscribeToNativeAppState(listener: (status: AppStateStatus) => void): () => void {
   const subscription = AppState.addEventListener('change', listener);
@@ -147,6 +154,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const signInRequest = useRef(0);
   const signInFlight = useRef<number | null>(null);
   const unlockGeneration = useRef(0);
+  const passwordDialog = useRef<{ backgroundTransitions: number } | null>(null);
   const unlockInFlight = useRef<number | null>(null);
   const authPhase = useRef<UnlockState['phase']>('prompting');
   const invalidateUnlock = useCallback(() => {
@@ -188,12 +196,15 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [workspaces, setWorkspaces] = useState<MobileTenantDiscovery['tenants']>([]);
   const [availability, setAvailability] = useState<BiometricAvailability>('no-hardware');
+  const [screenLockAvailable, setScreenLockAvailable] = useState(false);
+  const [screenLockEnabled, setScreenLockEnabled] = useState(false);
   const [unlockState, setUnlockStateRaw] = useState<UnlockState>({ phase: 'prompting' });
   const setUnlockState = useCallback((next: UnlockState) => {
     authPhase.current = next.phase;
     setUnlockStateRaw(next);
   }, []);
   const [logoutNotice, setLogoutNotice] = useState<string | null>(null);
+  const [rememberedEmail, setRememberedEmail] = useState<string | null>(null);
   const [biometricRecoveryKey, setBiometricRecoveryKey] = useState<string | undefined>();
   const [biometricRecoveryMessage, setBiometricRecoveryMessage] = useState<string | null>(null);
   // Whether the sensor is still a way in from the password screen. See askForPassword.
@@ -480,11 +491,14 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       ])
         .then(([hasHardware, isEnrolled]) => ({ hasHardware, isEnrolled }))
         .catch(() => ({ hasHardware: false, isEnrolled: false }));
-      const [bootstrap, enabled, biometricCapability, storedAccount] = await Promise.all([
+      const [bootstrap, enabled, biometricCapability, storedAccount, signInHint, deviceLockAvailable, usesScreenLock] = await Promise.all([
         runtime.sessions.bootstrapForLaunch(),
         runtime.biometric.isEnabled(),
         capability,
         loadSelectedAccount(runtime.secureStorage),
+        loadSignInHint(runtime.secureStorage),
+        runtime.biometric.canUseScreenLock(),
+        runtime.biometric.usesScreenLock(),
       ]);
       if (cancelled) return;
 
@@ -495,6 +509,10 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         : null;
       accountRef.current = remembered;
       setAccount(remembered);
+      setRememberedEmail(storedAccount?.email ?? signInHint);
+      if (storedAccount && storedAccount.email !== signInHint) {
+        void runtime.secureStorage.setItemAsync(SIGN_IN_HINT_KEY, storedAccount.email).catch(() => undefined);
+      }
       setWorkspaces(
         storedAccount && storedLabel
           ? [{ tenantId: storedAccount.tenantId, displayLabel: storedLabel }]
@@ -509,6 +527,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       // cannot be asked at all the stored entry above simply stands.
       if (storedAccount) void discover(storedAccount.email);
       setAvailability(nextAvailability);
+      setScreenLockAvailable(deviceLockAvailable);
+      setScreenLockEnabled(enabled && usesScreenLock);
       biometricEnabledRef.current = enabled;
       const requiresUnlock = shouldRequireUnlock({
         enabled,
@@ -594,6 +614,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     () =>
       subscribeToAppState((status) => {
         if (status === 'inactive' || status === 'background') {
+          if (passwordDialog.current) passwordDialog.current.backgroundTransitions += 1;
           invalidateUnlock();
           backgroundedAt.current = now();
           if (biometricEnabledRef.current) void runtime.sessions.clearLocalState();
@@ -602,12 +623,15 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         if (status !== 'active') return;
         void (async () => {
           const current = sessionRef.current;
+          // Android can pause the app while its password selector is in front. With no
+          // session open, the password screen can finish without a second unlock prompt.
+          if (passwordDialog.current && !current) return;
           // Settings turns fingerprint unlock on and off against the same store without going
           // anywhere near this code, so the enrolment is re-read here rather than trusted from
           // memory. Held stale, turning it off in Settings left the gate still armed against a
           // key that was no longer there, and turning it on left no gate at all until relaunch.
           biometricEnabledRef.current = await runtime.biometric.isEnabled();
-          if (sessionRef.current !== current) return;
+          if (sessionRef.current !== current || (passwordDialog.current && !current)) return;
           if (
             biometricEnabledRef.current &&
             shouldRequireUnlock({
@@ -754,22 +778,65 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       }
       accountRef.current = selected;
       setAccount(selected);
+      setRememberedEmail(selected.email);
       return selected;
     },
     [invalidateUnlock, runtime.secureStorage],
   );
 
+  const runPasswordDialog = useCallback(async <T,>(open: () => Promise<T>) => {
+    const dialog = { backgroundTransitions: 0 };
+    const generation = unlockGeneration.current;
+    passwordDialog.current = dialog;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const value = await Promise.race([
+        open(),
+        // The native picker cancels itself first. Also recover if the bridge fails to respond.
+        new Promise<undefined>((resolve) => { deadline = setTimeout(resolve, 32_000); }),
+      ]);
+      if (AppState.currentState === 'background' || AppState.currentState === 'inactive') {
+        await new Promise<void>((resolve) => {
+          let timeout: ReturnType<typeof setTimeout> | undefined;
+          const unsub = subscribeToAppState((state) => {
+            if (state !== 'active') return;
+            clearTimeout(timeout);
+            unsub();
+            resolve();
+          });
+          timeout = setTimeout(() => { unsub(); resolve(); }, 2000);
+        });
+      }
+      const stillCurrent = unlockGeneration.current === generation + dialog.backgroundTransitions
+        && AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+      return { value, stillCurrent };
+    } finally {
+      clearTimeout(deadline);
+      if (passwordDialog.current === dialog) passwordDialog.current = null;
+    }
+  }, [subscribeToAppState]);
+
+  const getSavedPassword = useCallback(async (username: string, tenantId?: string): Promise<string | null> => {
+    const account = accountRef.current;
+    if (passwordDialog.current || !account || (tenantId && tenantId !== account.tenantId) || username.trim().toLowerCase() !== account.email.toLowerCase()) return null;
+    const phase = authPhase.current;
+    try {
+      const outcome = await runPasswordDialog(() => NativeModules.VeyvizSecureSession.selectSavedPassword(passwordCredentialId(account)));
+      return outcome.stillCurrent && accountRef.current === account && authPhase.current === phase && typeof outcome.value === 'string' ? outcome.value : null;
+    } catch { return null; }
+  }, [runPasswordDialog]);
+
   const signIn = useCallback(
-    async (password: string, username?: string): Promise<{ ok: boolean; message?: string; messageKey?: string; discoveryEmail?: string }> => {
-      if (signInFlight.current === unlockGeneration.current) return { ok: false, messageKey: 'signInBusy', message: 'Sign-in is already in progress.' };
+    async (password: string, username?: string, fromPasswordManager = false, tenantId?: string): Promise<{ ok: boolean; message?: string; messageKey?: string; discoveryEmail?: string }> => {
+      if (passwordDialog.current || signInFlight.current === unlockGeneration.current) return { ok: false, messageKey: 'signInBusy', message: 'Sign-in is already in progress.' };
       invalidateUnlock();
-      const generation = unlockGeneration.current;
+      let generation = unlockGeneration.current;
       signInFlight.current = generation;
       try {
       const phase = authPhase.current;
       const request = ++signInRequest.current;
       const selected = accountRef.current;
-      if (!selected) return { ok: false, messageKey: 'selectWorkspace', message: SELECT_WORKSPACE };
+      if (!selected || (tenantId && tenantId !== selected.tenantId)) return { ok: false, messageKey: 'selectWorkspace', message: SELECT_WORKSPACE };
       if (username !== undefined && username.trim().toLowerCase() !== selected.email.toLowerCase()) {
         const changed = createSelectedAccount({ ...selected, email: username.trim() });
         if (!changed) return { ok: false, messageKey: 'validUsername', message: 'Enter a valid username.' };
@@ -802,6 +869,22 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         // A password sign-in is what replaces a refresh token the server had refused, so the
         // sensor becomes a real way in again from here.
         sealedTokenRefused.current = false;
+        if (Platform.OS === 'android' && !fromPasswordManager) {
+          try {
+            const native = NativeModules.VeyvizSecureSession;
+            if (native?.offerPasswordSave) {
+              const dialog = await runPasswordDialog(() => native.offerPasswordSave(passwordCredentialId(selected), password));
+              if (!dialog.stillCurrent || request !== signInRequest.current || accountRef.current !== selected || authPhase.current !== phase) {
+                return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
+              }
+              generation = unlockGeneration.current;
+              signInFlight.current = generation;
+            } else await native?.commitPasswordAutofill?.();
+          } catch {
+            // Devices without an available credential provider can still sign in.
+          }
+        }
+        if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         await runtime.sessions.saveSession(result.data);
         if (!isCurrent()) return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE };
         await saveSelectedAccount(runtime.secureStorage, selected);
@@ -818,18 +901,20 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       } catch { return { ok: false, messageKey: 'signInFailure', message: SIGN_IN_FAILURE }; }
       finally { if (signInFlight.current === generation) signInFlight.current = null; }
     },
-    [deviceInfo, invalidateUnlock, runtime.api, runtime.biometric, runtime.secureStorage, runtime.sessions, setSession],
+    [deviceInfo, invalidateUnlock, runPasswordDialog, runtime.api, runtime.biometric, runtime.secureStorage, runtime.sessions, setSession],
   );
 
-  const enableBiometric = useCallback(async (): Promise<boolean> => {
+  const enableBiometric = useCallback(async (method: UnlockMethod = 'fingerprint'): Promise<boolean> => {
     const current = sessionRef.current;
     if (!current) return false;
     const generation = unlockGeneration.current;
     const selected = accountRef.current;
     try {
-      await runtime.biometric.enable(current);
+      if (method === 'screen-lock') await runtime.biometric.enable(current, method);
+      else await runtime.biometric.enable(current);
       if (generation !== unlockGeneration.current || sessionRef.current !== current || accountRef.current !== selected) return false;
       biometricEnabledRef.current = true;
+      setScreenLockEnabled(method === 'screen-lock');
       setBiometricRecoveryMessage(null);
       setDestination({ route: 'Tabs' });
       return true;
@@ -902,6 +987,9 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     setUnlockState({ phase: 'prompting' });
 
     const selected = accountRef.current;
+    const usesScreenLock = await runtime.biometric.usesScreenLock();
+    checkpoint();
+    setScreenLockEnabled(usesScreenLock);
     const stored = unlockedRefreshContext.current
       ? { status: 'ok' as const, session: unlockedRefreshContext.current }
       : await runtime.biometric.read();
@@ -1095,6 +1183,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     session,
     workspaces,
     availability,
+    screenLockAvailable,
+    screenLockEnabled,
     unlockState,
     canRetryFingerprint,
     biometricRecoveryMessage,
@@ -1106,6 +1196,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     discover,
     selectAccount,
     signIn,
+    getSavedPassword: Platform.OS === 'android' && NativeModules.VeyvizSecureSession?.selectSavedPassword ? getSavedPassword : undefined,
     enableBiometric,
     continueWithoutBiometric,
     completePasswordFallback,
@@ -1115,6 +1206,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     refreshSession,
     signOut,
     logoutNotice,
+    rememberedEmail,
     switchAccount,
     switchWorkspace,
   };

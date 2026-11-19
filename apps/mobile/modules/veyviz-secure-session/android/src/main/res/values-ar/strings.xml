@@ -3,4 +3,5 @@
     <string name="veyviz_unlock_title">فتح Veyviz</string>
     <string name="veyviz_unlock_subtitle">حماية جلسة تسجيل الدخول المحفوظة</string>
     <string name="veyviz_use_password">استخدام كلمة المرور</string>
+    <string name="veyviz_screen_lock_subtitle">استخدم رمز الجهاز أو نمط القفل أو كلمة مرور الجهاز</string>
 </resources>

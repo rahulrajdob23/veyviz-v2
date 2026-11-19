@@ -25,6 +25,8 @@ export interface CameraPreviewCardProps {
   imageUri?: string | null;
   children?: React.ReactNode;
   favourite?: React.ReactNode;
+  maxMediaHeight?: number;
+  retainMedia?: boolean;
   onPress?: () => void;
 }
 
@@ -40,6 +42,8 @@ export function CameraPreviewCard({
   imageUri,
   children,
   favourite,
+  maxMediaHeight,
+  retainMedia = false,
   onPress,
 }: CameraPreviewCardProps) {
   const theme = useTheme();
@@ -47,14 +51,14 @@ export function CameraPreviewCard({
   const status = previewStatusLabel(decision, feedStatus, cameraKnownOffline);
   const label = startupSlow && decision.active && (feedStatus === 'idle' || feedStatus === 'connecting')
     ? t('startupSlow') : decision.active && feedStatus === 'stale' ? t('recovering') : status.label;
-  // An inactive preview must never show a frozen frame as though it were still watching.
-  const showsMedia = decision.active && Boolean(children || imageUri);
+  const showsMedia = Boolean(children || imageUri) && (decision.active || retainMedia);
 
   return (
     <View style={[styles.card, { borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.color.border, backgroundColor: theme.color.surface2 }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${liveData(name)}. ${location ? liveData(location) + '. ' : ''}${label}.${healthLabel ? ' ' + healthLabel + '.' : ''}`}
+        accessibilityLabel={[liveData(name), location ? liveData(location) : '', label, healthLabel].filter(Boolean).join('. ') + '.'}
+        accessibilityHint={decision.active && feedStatus === 'relay-time-up' ? t('watchAgain') : undefined}
         onPress={onPress}
         style={({ pressed }) => [
           {
@@ -62,7 +66,7 @@ export function CameraPreviewCard({
           },
         ]}
       >
-        <View testID="camera-preview-media-frame" style={styles.mediaFrame}>
+        <View testID="camera-preview-media-frame" style={[styles.mediaFrame, maxMediaHeight === undefined ? undefined : { maxHeight: maxMediaHeight }]}>
           {showsMedia ? (
             <View style={styles.media}>
               {children ?? (
@@ -74,7 +78,7 @@ export function CameraPreviewCard({
                 />
               )}
             </View>
-          ) : (
+          ) : label ? (
             <View style={styles.placeholder}>
               <Icon name={status.icon} size={32} color={theme.color.text2} />
               <Text
@@ -90,13 +94,13 @@ export function CameraPreviewCard({
                 {label}
               </Text>
             </View>
-          )}
+          ) : null}
         </View>
       </Pressable>
       <View testID="camera-preview-footer" style={styles.caption}>
         <Pressable accessible={false} onPress={onPress} style={styles.captionText}>
           <TileCaption name={name} location={captionLocation} />
-          {showsMedia && status.tone !== 'healthy' ? (
+          {showsMedia && label && status.tone !== 'healthy' ? (
             <Text
               accessibilityLiveRegion="polite"
               maxFontSizeMultiplier={TILE_MAX_FONT_SCALE}

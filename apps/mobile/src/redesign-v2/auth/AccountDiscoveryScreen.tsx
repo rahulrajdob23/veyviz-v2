@@ -29,6 +29,7 @@ const EMAIL_PLACEHOLDER = 'you@company.com';
 export function AccountDiscoveryScreen({
   onDiscover,
   initialEmail,
+  rememberedEmail,
   onSelectTenant,
   notice,
 }: {
@@ -36,11 +37,12 @@ export function AccountDiscoveryScreen({
   onSelectTenant: (input: { tenantId: string; tenantLabel: string; email: string }) => void;
   notice?: string;
   initialEmail?: string;
+  rememberedEmail?: string;
 }) {
   const { t } = useTranslation('auth');
   const { locale } = useAppLanguage();
   const theme = useTheme();
-  const [email, setEmail] = useState(initialEmail ?? '');
+  const [email, setEmail] = useState(initialEmail ?? rememberedEmail ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   // Transport failures and incomplete scans can be retried; definitive refusals or no-match answers cannot.
@@ -123,7 +125,7 @@ export function AccountDiscoveryScreen({
         // flexGrow lets the trailing spacer (below) actually push the footer
         // line to the bottom of a tall screen instead of it floating mid-page
         // right under a form that only fills the top half.
-        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1 }}
+        contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md, flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center' }}
         keyboardShouldPersistTaps="handled"
       >
         {notice ? <Text accessibilityRole="alert" style={{ color: theme.color.warning, fontFamily: theme.fontFamily.regular }}>{t('logoutNotice')}</Text> : null}

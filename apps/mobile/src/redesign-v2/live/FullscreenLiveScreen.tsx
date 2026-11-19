@@ -210,9 +210,9 @@ function FullscreenLiveChrome({
                   {t('liveBadge')}
                 </Text>
               </View>
-            ) : (
+            ) : status.label ? (
               <StatusPill icon={status.icon} label={status.label} tone={status.tone} />
-            )}
+            ) : null}
           </View>
           <View style={styles.identity}>
             <Text
@@ -272,30 +272,6 @@ function FullscreenLiveChrome({
           </Text>
         ) : null}
 
-        {/* One sentence, because the pill above is four words and four words
-            cannot say that nothing went wrong. It sits with the control that acts
-            on it, so the owner reads what happened and what to press without
-            looking in two places. It says nothing about recording: whether this
-            camera records at all is a per-site setting this screen has never been
-            told, and a reassurance we cannot stand behind is worse than none. */}
-        {timeUp ? (
-          <Text
-            style={[
-              styles.timeUpNote,
-              {
-                color: chrome.color.text,
-                fontFamily: chrome.fontFamily.medium,
-                fontSize: chrome.fontSize.label,
-                left: 14 + (insets?.left ?? 0),
-                right: 14 + (insets?.right ?? 0),
-              },
-            ]}
-            testID="fullscreen-time-up-note"
-          >
-            {t('timeUpHelp')}
-          </Text>
-        ) : null}
-
         {canRetry ? (
           <Pressable
             accessibilityLabel={timeUp ? t('watchAgain') : t('tryAgain')}
@@ -313,7 +289,7 @@ function FullscreenLiveChrome({
               },
             ]}
           >
-            <MaterialIcons color={chrome.color.text} name={'refresh' as never} size={18} />
+            <MaterialIcons color={chrome.color.text} name={(timeUp ? 'play-arrow' : 'refresh') as never} size={18} />
             <Text
               style={{
                 color: chrome.color.text,
@@ -446,7 +422,6 @@ const styles = StyleSheet.create({
   // Directly above the Watch again control, never over it: the control is 48dp
   // tall sitting 16 off the bottom, so anything lower than this lands on the one
   // thing the owner is being asked to press.
-  timeUpNote: { position: 'absolute', bottom: 72, textAlign: 'center' },
   retry: {
     position: 'absolute',
     bottom: 16,

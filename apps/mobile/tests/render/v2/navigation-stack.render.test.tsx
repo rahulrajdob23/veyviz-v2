@@ -3,7 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import { Linking, Text } from 'react-native';
-import { RootNavigator } from '../../../src/redesign-v2/navigation/RootNavigator';
+import { RootNavigator, useRootNotificationIntake } from '../../../src/redesign-v2/navigation/RootNavigator';
 
 let mockWarmListener: ((response: unknown) => void) | undefined;
 let mockServerClear: (() => unknown) | undefined;
@@ -30,7 +30,7 @@ jest.mock('../../../src/services/mobileNotificationTapRuntime', () => ({
   NativeNotificationTapRuntime: jest.fn(() => ({
     handleColdStartTap: mockWarm, handleWarmTap: mockWarm,
     resumeDeferredTapAfterAuthentication: mockResume,
-    resumeDeferredTapAfterSiteSwitch: mockSwitch, clearDeferredTap: mockClear, discardDeferredTap: mockDiscard, isPendingIntentCurrent: mockIntentCurrent, isCompletedIntentCurrent: mockCompletionCurrent,
+    resumeDeferredTapAfterSiteSwitch: mockSwitch, clearDeferredTap: mockClear, discardDeferredTap: mockDiscard, isPendingIntentCurrent: mockIntentCurrent, isResolvedIntentCurrent: mockCompletionCurrent, acknowledgeNavigation: jest.fn(() => Promise.resolve()),
   })),
 }));
 jest.mock('../../../src/services/mobileServerEndpoints', () => ({
@@ -88,11 +88,16 @@ describe('Root native notification authority', () => {
     mockSetScope.mockClear();
   });
 
+  afterEach(() => jest.restoreAllMocks());
+
   it('forwards the existing container ref and callbacks, retains viewport sizing and routes an authorized warm tap', async () => {
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
     const navigationRef = React.createRef<any>();
     const onReady = jest.fn();
     const onStateChange = jest.fn();
-    const view = render(<RootNavigator {...tapAccess} controller={tapController()} navigationRef={navigationRef} onReady={onReady} onStateChange={onStateChange} />);
+    const initialState = { stale: false as const, type: 'stack', key: 'test-root', index: 0,
+      routeNames: ['Tabs'], routes: [{ key: 'test-tabs', name: 'Tabs' }] };
+    const view = render(<RootNavigator {...tapAccess} controller={tapController()} initialState={initialState} navigationRef={navigationRef} onReady={onReady} onStateChange={onStateChange} />);
     try {
       await waitFor(() => expect(navigationRef.current?.isReady()).toBe(true));
     } catch (error) {
@@ -235,6 +240,36 @@ describe('Root native notification authority', () => {
     expect(view.queryByText('Opened alert-a')).toBeNull(); view.unmount();
   });
 
+  it('opens the same deferred tap when access first finishes loading', async () => {
+    mockWarm.mockResolvedValue({ status: 'deferred', notificationId: 'tap-a', source: 'warm' });
+    const view = render(<RootNavigator {...tapAccess} notificationAccessRevision={undefined} controller={tapController()} />);
+    await waitFor(() => expect(mockWarmListener).toBeDefined());
+    await act(async () => { mockWarmListener?.(tapResponse); });
+    expect(mockResume).not.toHaveBeenCalled();
+    expect(view.queryByText('Opened alert-a')).toBeNull();
+
+    mockResume.mockResolvedValue(tapResult);
+    view.rerender(<RootNavigator {...tapAccess} controller={tapController()} />);
+    await waitFor(() => expect(view.getByText('Opened alert-a')).toBeTruthy());
+    expect(mockClear).not.toHaveBeenCalled();
+  });
+  it('keeps a native tap received between navigator mounts', async () => {
+    function Host({ ready }: { ready: boolean }) {
+      const intake = useRootNotificationIntake(tapApi as never);
+      return ready ? <RootNavigator {...tapAccess} controller={tapController()} notificationIntake={intake} /> : <Text>Loading access</Text>;
+    }
+    mockWarm.mockResolvedValue({ status: 'deferred', notificationId: 'tap-a', source: 'warm' });
+    const view = render(<Host ready={false} />);
+    await waitFor(() => expect(mockWarmListener).toBeDefined());
+    const intakeListener = mockWarmListener;
+    await act(async () => { intakeListener?.(tapResponse); });
+    expect(mockWarm).toHaveBeenCalledWith({ notificationId: 'tap-a' });
+
+    mockResume.mockResolvedValue(tapResult);
+    view.rerender(<Host ready />);
+    await waitFor(() => expect(view.getByText('Opened alert-a')).toBeTruthy());
+    expect(mockWarmListener).toBe(intakeListener);
+  });
   it('drops a pending site confirmation after the current capability is revoked', async () => {
     let confirm!: (value: boolean) => void;
     mockWarm.mockResolvedValue({ ...tapResult, status: 'site-switch-required', intentGeneration: 1, target: { ...tapResult.target, siteId: 'site-a' } });

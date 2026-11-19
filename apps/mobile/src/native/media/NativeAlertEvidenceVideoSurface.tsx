@@ -39,7 +39,8 @@ export function NativeAlertEvidenceVideoSurface(props: {
       testID="evidence-viewer.video"
     >
       <TypedVideoView
-        allowsFullscreen
+        // Keep protected playback in the app window.
+        allowsFullscreen={false}
         contentFit="contain"
         nativeControls
         player={player}
@@ -62,7 +63,7 @@ export function NativeAlertEvidenceVideoSurface(props: {
 
 const styles = StyleSheet.create({
   frame: {
-    aspectRatio: 16 / 9,
+    flex: 1,
     backgroundColor: colors.black,
     borderColor: colors.borderMuted,
     borderWidth: borders.hairline,
