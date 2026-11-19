@@ -4896,7 +4896,7 @@ foreach ($currentPhase in $selectedPhases) {
             '-f', $baseValuesPath, '-f', $productValuesPath
           ) + $runtimeChartArguments + $runtimeValuesArguments + @(
             '-f', $runtimeOverlayPath, '-f', $imageOverlayPath,
-            '--target-tfvars', $tfvarsPath,
+            '--target-tfvars', $tfvarsPath, '--namespace', $namespace,
             '--reject-placeholders', '--require-digests'
           ) + $script:reviewedSelectedImageArguments + $runtimeRotationOverrides)
         $bootstrapHelmValueArguments = $helmValueArguments + @(
