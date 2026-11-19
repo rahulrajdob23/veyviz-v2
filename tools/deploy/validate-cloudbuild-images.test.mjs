@@ -255,7 +255,8 @@ test('VerneMQ is rebuilt from the pinned vendor base with current TLS and Erlang
     dockerfile,
     /^ARG VERNEMQ_BASE_IMAGE=docker\.io\/vernemq\/vernemq@sha256:[a-f0-9]{64}$/mu,
   );
-  assert.match(dockerfile, /RUN apk upgrade --no-cache libcrypto3 libssl3 erlang/u);
+  assert.match(dockerfile, /RUN apk add --upgrade --no-cache libcrypto3 libssl3 erlang zlib/u);
+  assert.match(dockerfile, /apk info -e 'curl>=8\.14\.1-r4' 'libcurl>=8\.14\.1-r4'/u);
   assert.match(dockerfile, /USER 10000:10000/u);
   assert.equal(step.args[step.args.indexOf('-f') + 1], 'docker/vernemq/Dockerfile');
   assert.ok(config.images.includes('${_REGISTRY}/vernemq:${_TAG}'));
