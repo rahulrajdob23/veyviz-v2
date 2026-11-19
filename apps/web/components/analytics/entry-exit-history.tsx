@@ -51,7 +51,7 @@ export function EntryExitHistory({
             {recordedActivity.coverage === 'partial' ? ` · ${tRecorded('recordedPartial')}` : ''}
           </p> : null}
         </div>
-        <Badge variant="primary">
+        <Badge variant="secondary">
           {tEntryFlow('rangeView', { range: selectedEntryFlowRange })}
         </Badge>
       </div>
