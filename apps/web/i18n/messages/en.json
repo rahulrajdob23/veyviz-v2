@@ -210,11 +210,12 @@
   },
   "analytics": {
     "entryFlow": {
-      "title": "Historical entry crossings",
-      "description": "Sampled entries returned for the selected {range}. They may undercount and cannot be audited as exact totals. Missing periods are left blank rather than shown as zero.",
+      "title": "People coming in and going out",
+      "description": "Sampled entry and exit counts returned for the selected {range}. They may undercount and cannot be audited as exact totals. Missing periods are left blank rather than shown as zero.",
       "rangeView": "{range} view",
       "seriesEntries": "Entries",
-      "empty": "No saved entry crossings are available for this period.",
+      "seriesExits": "Exits",
+      "empty": "No saved entry or exit counts are available for this period.",
       "ranges": {
         "day": "day",
         "week": "week",
@@ -259,8 +260,8 @@
       "recordedPeriod": "Recorded in this period",
       "recordedPartial": "Some periods have no readings.",
       "recordedThrough": "Recorded through {value}",
-      "recordedHistoryTitle": "Recorded entry crossings",
-      "recordedHistoryDescription": "Saved entry counts for this site. Periods without readings are left blank.",
+      "recordedHistoryTitle": "Recorded entries and exits",
+      "recordedHistoryDescription": "Saved entry and exit counts for this site. Periods without readings are left blank.",
       "noRecordedReading": "No reading",
       "entered": "entered",
       "exited": "exited",

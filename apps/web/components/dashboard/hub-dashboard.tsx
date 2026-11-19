@@ -101,6 +101,8 @@ import {
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
+import { useAnalyticsTrends } from '@/hooks/use-analytics-trends';
+import { EntryExitHistory } from '@/components/analytics/entry-exit-history';
 import { selectCurrentSiteEstimate, useCurrentEstimateRevalidation } from '@/components/dashboard/current-estimate';
 import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
@@ -1339,6 +1341,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const { data: session } = useSession();
   const workspaceName = resolveAuthenticatedDashboardWorkspaceTitle(access?.tenant, session?.tenant);
   const canManageInventory = hasAccess(access, INVENTORY_NAV_ACCESS);
+  const canReadCrossings = !accessLoading && hasAccess(access, { any: ['analytics.trends.read'] });
+  const facts = useTranslations('analytics.operatorFacts');
   const {
     agents,
     loading: agentsLoading,
@@ -1422,6 +1426,20 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
   }, [siteFilterId, sites]);
   const siteSelectionRequired = siteFilterId === 'all' && sites.length > 1;
+  const trends = useAnalyticsTrends({
+    siteId: operatorFactsSiteId,
+    range: 'Day',
+    locale,
+    tenantId: access?.tenant?.realm,
+    accessPolicy: operatorReadingPolicy(access),
+    enabled: canReadCrossings && Boolean(operatorFactsSiteId),
+  });
+  const { refetch: refetchTrends, denied: trendsDenied } = trends;
+  useEffect(() => {
+    if (!canReadCrossings || !operatorFactsSiteId || trendsDenied) return;
+    const refresh = setInterval(() => void refetchTrends(), 60_000);
+    return () => clearInterval(refresh);
+  }, [canReadCrossings, operatorFactsSiteId, refetchTrends, trendsDenied]);
   const canReadSiteEstimateHistory = canReadDashboardStatsForSite(access, operatorFactsSiteId);
   const estimateStream = useDashboardStatsStream(
     canReadSiteEstimateHistory ? operatorFactsSiteId : null,
@@ -1486,6 +1504,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       Promise.resolve(refetchIncidentStats()),
       Promise.resolve(refetchAttentionIncidentStats()),
       Promise.resolve(refreshCurrentEstimate()),
+      refetchTrends(),
     ]).finally(() => {
       setRefreshingDashboard(false);
     });
@@ -1496,6 +1515,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     refetchIncidentStats,
     refetchAttentionIncidentStats,
     refreshCurrentEstimate,
+    refetchTrends,
     refetchAlerts,
     refetchInventory,
     refreshingDashboard,
@@ -1954,6 +1974,14 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
                 siteSelectionRequired={siteSelectionRequired}
                 loading={currentFactsLoading || (!estimateStream.data && (estimateStream.status === 'connecting' || estimateStream.status === 'syncing'))}
               />
+              {canReadCrossings && (
+                <EntryExitHistory
+                  trends={trends}
+                  range="Day"
+                  unavailable={facts('unavailable')}
+                  siteSelectionRequired={!operatorFactsSiteId}
+                />
+              )}
             </div>
             <div className="flex flex-col gap-4">
               <CameraStatusCard

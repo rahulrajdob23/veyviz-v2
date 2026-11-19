@@ -38,10 +38,6 @@ import {
 // filters and leaderboards paint first, and keeps the charting library out of the server bundle.
 const ChartLoading = () => <div className="bg-muted/30 h-full w-full animate-pulse rounded-lg" />;
 const CHART_MODULE = () => import('@/components/analytics/analytics-trend-charts');
-const EntryFlowChart = dynamic(() => CHART_MODULE().then((m) => m.EntryFlowChart), {
-  ssr: false,
-  loading: ChartLoading,
-});
 const CaptureRateChart = dynamic(() => CHART_MODULE().then((m) => m.CaptureRateChart), {
   ssr: false,
   loading: ChartLoading,
@@ -85,6 +81,7 @@ import { Link } from '@/i18n/navigation';
 import type { Route } from 'next';
 import type { AnalyticsCalibrationCorrelation } from '@veyviz/shared';
 import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
+import { EntryExitHistory } from '@/components/analytics/entry-exit-history';
 import { useAnalyticsTrends } from '@/hooks/use-analytics-trends';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
@@ -568,8 +565,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   // The three alert-category words are owned by the dashboard catalog, so Alerts, Settings and this
   // screen cannot drift into three different words for the same three things.
   const tDashboard = useTranslations('dashboard');
-  const tEntryFlow = useTranslations('analytics.entryFlow');
-  const tRecorded = useTranslations('analytics.operatorFacts');
   const tPanelHeader = useTranslations('analytics.cameraPanel.header');
   const menuConfig = useMenuConfig();
   const { access, loading: accessLoading } = useEffectiveAccess();
@@ -656,12 +651,6 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   // ─── UI & NAV STATE ─────────────────────────────────────────────────
   const [selectedFloor, setSelectedFloor] = useState<string>('All Floors');
   const [timeRange, setTimeRange] = useState<EntryFlowRange>('Day');
-  const selectedEntryFlowRange =
-    timeRange === 'Day'
-      ? tEntryFlow('ranges.day')
-      : timeRange === 'Week'
-        ? tEntryFlow('ranges.week')
-        : tEntryFlow('ranges.month');
   const [activeDirectoryTab, setActiveDirectoryTab] = useState<string>('cameras');
   const [alertViewType, setAlertViewType] = useState<string>('floor');
   const [alertCategoryFilter, setAlertCategoryFilter] = useState<AlertCategoryFilter>('all');
@@ -802,8 +791,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const trends = useAnalyticsTrends({ siteId: operatorFactsSiteId, agentId: agentIdForFilter,
     range: timeRange, locale, tenantId: access?.tenant?.realm,
     accessPolicy: operatorReadingPolicy(access), enabled: !accessLoading && allowedSections.trends });
-  const { recordedActivity, trendData: displayedTrendData, refetch: refetchTrends } = trends;
-  const recordedHistory = recordedActivity?.status === 'available';
+  const { recordedActivity, refetch: refetchTrends } = trends;
   const lprRangeFilter = useMemo(() => resolveAnalyticsLprRange(timeRange), [timeRange]);
   const incidentRange = fixedPeriod ?? lprRangeFilter;
   const alertsSearch = new URLSearchParams({
@@ -2085,42 +2073,8 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
               </div>
             )}
 
-            {/* 2. TRUSTED HISTORICAL ENTRY FLOW */}
-            {allowedSections.trends && !trends.denied && (
-              <div className="bg-card border-border rounded-xl border p-5">
-                <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h3 className="text-foreground text-lg font-bold">{recordedHistory ? tRecorded('recordedHistoryTitle') : tEntryFlow('title')}</h3>
-                    <p className="text-muted-foreground text-xs">
-                      {recordedHistory ? tRecorded('recordedHistoryDescription') : tEntryFlow('description', { range: selectedEntryFlowRange })}
-                    </p>
-                    {trends.error ? <p className="text-muted-foreground mt-1 text-xs" role="status">{tRecorded('updatesDelayed')}</p> : null}
-                    {recordedActivity?.status === 'available' ? <p className="text-muted-foreground mt-1 text-xs">
-                      {tRecorded('recordedThrough', { value: new Intl.DateTimeFormat(locale, {
-                        dateStyle: 'medium', timeStyle: 'short', timeZone: recordedActivity.timezone,
-                      }).format(new Date(recordedActivity.observedAt)) })}
-                      {recordedActivity.coverage === 'partial' ? ` · ${tRecorded('recordedPartial')}` : ''}
-                    </p> : null}
-                  </div>
-                  <Badge variant="primary">
-                    {tEntryFlow('rangeView', { range: selectedEntryFlowRange })}
-                  </Badge>
-                </div>
-                <div className="h-[300px] w-full">
-                  {displayedTrendData.length > 0 ? (
-                    <EntryFlowChart
-                      data={displayedTrendData}
-                      seriesLabel={tEntryFlow('seriesEntries')}
-                      locale={locale}
-                      unavailable={recordedHistory ? tRecorded('noRecordedReading') : analyticsCopy.common.unavailable}
-                    />
-                  ) : (
-                    <div className="border-border/60 bg-muted/20 text-muted-foreground flex h-full items-center justify-center rounded-lg border px-6 text-center text-sm">
-                      {trends.loading ? tRecorded('loadingHistory') : tEntryFlow('empty')}
-                    </div>
-                  )}
-                </div>
-              </div>
+            {allowedSections.trends && (
+              <EntryExitHistory trends={trends} range={timeRange} unavailable={analyticsCopy.common.unavailable} />
             )}
 
             {/* 3. THE CONVERSION ENGINE */}

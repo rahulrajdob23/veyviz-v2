@@ -108,12 +108,14 @@ function ChartTooltip({
 
 export function EntryFlowChart({
   data,
-  seriesLabel,
+  entriesLabel,
+  exitsLabel,
   locale = 'en',
   unavailable = 'Unavailable',
 }: {
   data: EntryFlowTrendPoint[];
-  seriesLabel: string;
+  entriesLabel: string;
+  exitsLabel: string;
   locale?: string;
   unavailable?: string;
 }) {
@@ -139,7 +141,10 @@ export function EntryFlowChart({
             <ChartTooltip
               locale={locale}
               unavailable={unavailable}
-              series={[{ key: 'entries', label: seriesLabel, color: '#3b82f6' }]}
+              series={[
+                { key: 'entries', label: entriesLabel, color: '#3b82f6' },
+                { key: 'exits', label: exitsLabel, color: '#f97316' },
+              ]}
             />
           }
           cursor={TOOLTIP_CURSOR}
@@ -147,8 +152,16 @@ export function EntryFlowChart({
         <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
         <Bar
           dataKey="entries"
-          name={seriesLabel}
+          name={entriesLabel}
           fill="#3b82f6"
+          barSize={20}
+          radius={[2, 2, 0, 0]}
+          opacity={0.8}
+        />
+        <Bar
+          dataKey="exits"
+          name={exitsLabel}
+          fill="#f97316"
           barSize={20}
           radius={[2, 2, 0, 0]}
           opacity={0.8}
