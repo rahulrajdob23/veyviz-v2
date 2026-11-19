@@ -87,10 +87,13 @@ function Get-ValidatorNativeProof($Candidate,$NativeBuild,[string]$NativeBuildPa
   return Invoke-ValidatorCore ([ordered]@{mode='Proof'; continuation=$script:c; job=$Candidate; buildPath=$NativeBuildPath; originPath=$originPath; objects=$captured; outputDirectory=$proofDirectory}) "$($Candidate.key).proof"
 }
 $corePath=Join-Path $PSScriptRoot 'signing-validator-native-20261006.cjs'
-$expectedCoreSha256='8d9415db13a4bd2fd4d7556814f69d74d28cb48c24d4e0f0a9134bca639b30f6'
+$expectedCoreSha256='6ef8ea799a4523093551ca01cf607f5a728d7e4a8dab6c1248ec2450964aa599'
 if ((Get-ValidatorHash $corePath) -cne $expectedCoreSha256) { throw 'validator_core_pin_mismatch' }
-$nodeCommand=(Get-Command node.exe -ErrorAction Stop).Source
-$gcloudCommand=(Get-Command gcloud.ps1 -ErrorAction Stop).Source
+$onWindows = [IO.Path]::DirectorySeparatorChar -eq '\'
+$nodeName = if ($onWindows) { 'node.exe' } else { 'node' }
+$gcloudName = if ($onWindows) { 'gcloud.ps1' } else { 'gcloud' }
+$nodeCommand=(Get-Command $nodeName -ErrorAction Stop).Source
+$gcloudCommand=(Get-Command $gcloudName -ErrorAction Stop).Source
 $c=if ($Continuation -is [string]) {Get-Content -LiteralPath $Continuation -Raw|ConvertFrom-Json} else {$Continuation}
 if (-not $OutputDirectory) { $OutputDirectory=Join-Path (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'artifacts\deploy\signing-validation') ('signing-validator-readback-'+[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')+'-'+[Guid]::NewGuid().ToString('N')) }
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'validator_attempt_directory_already_exists' }

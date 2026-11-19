@@ -27,6 +27,13 @@ import {
 } from './merge-derived-support-evidence.mjs';
 import { classifyChangedPaths, deriveImageInputsFromRepo } from './compute-image-build-set.mjs';
 
+const spawnFailureDetails = (result) => JSON.stringify({
+  error: result.error?.message ?? null,
+  signal: result.signal ?? null,
+  status: result.status,
+  stderr: result.stderr?.toString().slice(0, 2048) ?? '',
+});
+
 const registry = 'asia-south1-docker.pkg.dev/veyviz-staging/veyviz',
   revision = 'a'.repeat(40),
   digest = 'sha256:' + 'b'.repeat(64),
@@ -137,7 +144,7 @@ function initialSigningFixture({ historicalD03 = false } = {}) {
   if (historicalD03 && !d03SourceFiles) {
     const paths = historicalSnapshot.files.filter(entry => entry.path !== 'runtime-values-selection').map(entry => entry.path);
     const result = spawnSync('git', ['cat-file', '--batch'], { input: paths.map(relative => supportSource + ':' + relative).join('\n') + '\n', maxBuffer: 32 * 1024 * 1024 });
-    assert.equal(result.status, 0, result.stderr?.toString());
+    assert.equal(result.status, 0, spawnFailureDetails(result));
     let offset = 0;
     const files = new Map();
     for (const relative of paths) {
@@ -306,7 +313,7 @@ function initialSigningFixture({ historicalD03 = false } = {}) {
       const requestPaths = paths.filter(relative => relative !== 'runtime-values-selection');
       const result = spawnSync('git', ['cat-file', '--batch'], {
         input: requestPaths.map(relative => baselineSource + ':' + relative).join('\n') + '\n', maxBuffer: 32 * 1024 * 1024 });
-      assert.equal(result.status, 0, result.stderr?.toString());
+      assert.equal(result.status, 0, spawnFailureDetails(result));
       const original = new Map(); let offset = 0;
       for (const relative of requestPaths) {
         const end = result.stdout.indexOf(10, offset), header = result.stdout.subarray(offset, end).toString().split(' ');
