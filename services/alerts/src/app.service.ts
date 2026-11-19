@@ -1781,9 +1781,16 @@ export class AppService {
         );
         const captureInput=linked?{tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true}:undefined;
         // Unlinked or unmounted SOURCE cannot silently cross an active observation frontier.
-        if(session&&(!captureInput||!this.notificationSourceCapture)){
-          const connection=this.mongoTransactionConnection();if(!connection)throw new ServiceUnavailableException('generic_observation_completeness_unavailable');
-          await guardUncertifiedObservationEventInSession(connection,session,{tenantId,registryId:resolvedCameraId,sourceId:normalizedType});
+        if (session && (!captureInput || !this.notificationSourceCapture)) {
+          const connection = this.alertModel.db;
+          if (!connection) {
+            throw new ServiceUnavailableException('generic_observation_completeness_unavailable');
+          }
+          await guardUncertifiedObservationEventInSession(connection, session, {
+            tenantId,
+            registryId: resolvedCameraId,
+            sourceId: normalizedType,
+          });
         }
         let source:typeof sourceResult;
         if(this.notificationSourceCapture){

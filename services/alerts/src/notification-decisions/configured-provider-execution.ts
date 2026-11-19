@@ -157,7 +157,6 @@ export class ConfiguredProviderExecution{
       const book=await this.routing.readVersioned(cap.binding.tenantId),item=book?.recipients.find(item=>item.id===decision.recipientKey&&item.channel===decision.channel);
       if(!item||item.i4Binding?.consent!=='opted_in'||item.i4Binding.principalId!==decision.recipient.recipientRef||
         hashDeliveryRecipient(item.channel==='whatsapp'?item.contact.replace(/^whatsapp:/i,'').replace(/^\+/,''):item.contact)!==actual.job.recipientHash)throw unavailable();
-      if(cap.operation.simulatedGrantRefs){const grant=new GenericObservationGrantProjection(this.connection);for(const item of cap.operation.simulatedGrantRefs){if(item.tenantId!==cap.binding.tenantId||!cap.operation.registryIds.includes(item.registryId))throw unavailable();await grant.useInSession(session,item);}}
       const marker={version:1,operationId:cap.operation.operationId,inputHash:cap.operation.inputHash,claimToken:cap.binding.claimToken,state:'executing'};
       const changed=await this.jobs.updateOne({_id:actual.job._id,tenantId:cap.binding.tenantId,status:'sending',claimToken:cap.binding.claimToken,payload:{$eq:actual.job.payload},
         i4Execution:actual.job.i4Execution===undefined?{$exists:false}:{$eq:actual.job.i4Execution}},{$set:{i4Execution:marker}},{session}).exec();

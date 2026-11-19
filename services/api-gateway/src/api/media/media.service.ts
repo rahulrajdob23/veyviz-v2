@@ -172,7 +172,7 @@ export class MediaService {
     let permissions:string[];try{permissions=await this.permissionsResolver.resolvePermissions(tenantId,'client',user.sub,{cameraId:registryId,...(caller.sourceIp?{sourceIp:caller.sourceIp}:{})});}catch{throw new ForbiddenException('generic_observation_forbidden');}
     if(!expandPermissionAliases(permissions).has('alerts.ingest.write'))throw new ForbiddenException('generic_observation_forbidden');
     const payload=withInternalToken({version:1,tenantId,principalId:user.sub,signed});
-    try{return await this.sendMediaIngest(this.alertsClient,{command:GENERIC_OBSERVATION_COMMANDS.ingest,tenantId,payload});}catch{throw new ForbiddenException('generic_observation_forbidden');}
+    try{return await sendNestTcpInternalRpc(this.alertsClient,{command:GENERIC_OBSERVATION_COMMANDS.ingest,tenantId,payload});}catch{throw new ForbiddenException('generic_observation_forbidden');}
   }
   async ingestAlert(dto:AlertIngestInput,tenantId:string,caller?:{user?:RequestUser;sourceIp?:string}) {
     let cameraAdmission:InternalMessage<AlertIngestInput>['cameraAdmission'];
