@@ -37,6 +37,7 @@ function wrap(services: ReturnType<typeof buildServices>, params?: AlertsStackPa
 }
 
 describe('Alerts follows the grouped web default', () => {
+  // The first mount loads the native navigation and list modules on a cold runner.
   it('uses the grouped incident image event when the latest detection has no still', async () => {
     const services = buildServices();
     const imageEvent = { ...incident, latestImage: { sourceEventId: 'event-77', url: '/preview' } };
@@ -52,7 +53,7 @@ describe('Alerts follows the grouped web default', () => {
     }, undefined, expect.anything()));
     expect(services.evidenceRuntime.loadThumbnail).toHaveBeenCalledTimes(1);
     await view.findByTestId('alert-thumbnail');
-  });
+  }, 60_000);
 
   it('applies day and hour filters to both grouped incidents and raw events', async () => {
     const services = buildServices();

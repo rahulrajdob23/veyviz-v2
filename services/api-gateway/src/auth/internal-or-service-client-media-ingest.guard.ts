@@ -185,7 +185,8 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   }
 
   private isAlertIngestPath(path:string|undefined):boolean {
-    return (path??'').toLowerCase().replace(/\/+$/,'').endsWith('/api/media/alerts');
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
+    return normalized.endsWith('/api/media/alerts') || normalized.endsWith('/api/media/alerts/observations');
   }
 
   private isCaptureClockPath(path: string | undefined): boolean {
@@ -203,7 +204,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
 
   private resolvePermissionByPath(path: string | undefined): string | null {
     const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
-    if (normalized.endsWith('/api/media/alerts')) return 'alerts.ingest.write';
+    if (this.isAlertIngestPath(path)) return 'alerts.ingest.write';
     if (normalized.endsWith('/api/media/alerts/upload-url')) {
       return 'alerts.ingest.write';
     }
@@ -231,6 +232,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
   private isServiceClientOnlyPath(path: string | undefined): boolean {
     const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     return (
+      normalized.endsWith('/api/media/alerts/observations') ||
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
       normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||

@@ -4,6 +4,23 @@ import {AlertEntity,AlertSchema} from './models/alert.model';
 import { AppService } from './app.service';
 import { of } from 'rxjs';
 
+const replaySnapshotUpload = { uploadGrantId: '00000000-0000-4000-8000-000000000001' };
+
+function mockOwnerSnapshotVerification(service: AppService) {
+  const verify = jest.fn(async (tenantId: string, alertId: string, cameraId: string, siteId?: string) => ({
+    grant: { id: replaySnapshotUpload.uploadGrantId, tenantId, alertId, cameraId, siteId: siteId ?? 'site-a' },
+    reference: {
+      owner: 'alerts', provider: 'gcs', tenantId, cameraId, bucketName: 'owned-alerts',
+      objectKey: ['tenants', tenantId, 'alerts', alertId, replaySnapshotUpload.uploadGrantId, 'snapshot.jpg'].join('/'),
+      version: '1',
+    },
+    fingerprint: 'fixture-owner-capture', contentType: 'image/jpeg', sizeBytes: 3,
+    md5Base64: 'kAFQmDzST7DWlj99KOF/cg==',
+  }));
+  Reflect.set(service, 'mediaUploads', { verify, consume: jest.fn() });
+  return verify;
+}
+
 function restoreEnv(name: string, value: string | undefined) {
   if (typeof value === 'undefined') {
     delete process.env[name];
@@ -36,7 +53,13 @@ describe('Alert idempotency key', () => {
     await expect(service.create(input,'tenant-a')).resolves.toMatchObject({id:'alert-shared'});
     expect(owner.fillMissingAlertMedia).toHaveBeenCalledTimes(1);expect(owner.linkAlertToIncident).toHaveBeenCalledTimes(1);expect(owner.handleAlert).toHaveBeenCalledTimes(1);expect(owner.ensureAlertWorkflowEvents).toHaveBeenCalledTimes(1);
     const previousBucket=process.env.GCS_ALERTS_BUCKET,upload=jest.fn().mockResolvedValue({url:'https://storage.example/tenant/alert'});owner.storage={isEnabled:jest.fn().mockReturnValue(true),uploadDataUrl:upload};process.env.GCS_ALERTS_BUCKET='fixture-bucket';
-    try{await expect(service.create({...input,payload:{snapshotUrl:'data:image/jpeg;base64,AA=='}},'tenant-a',undefined,'external')).resolves.toMatchObject({id:'alert-shared'});expect(upload).toHaveBeenCalledTimes(1);}finally{if(previousBucket===undefined)delete process.env.GCS_ALERTS_BUCKET;else process.env.GCS_ALERTS_BUCKET=previousBucket;}
+    try {
+      await expect(service.create({ ...input, payload: { snapshotUrl: 'data:image/jpeg;base64,AA==' } },
+        'tenant-a', undefined, 'external')).rejects.toThrow('external alert media requires an owner upload reference');
+      expect(upload).not.toHaveBeenCalled();
+    } finally {
+      restoreEnv('GCS_ALERTS_BUCKET', previousBucket);
+    }
     for(const name of ['fillMissingAlertMedia','replaySourceDisposition','linkAlertToIncident','handleAlert','completeLegacyAfterNotify','ensureAlertWorkflowEvents'])owner[name].mockClear();
     retained={...original,cameraId:'foreign-camera'};const before=structuredClone(retained);
     await expect(service.create(input,'tenant-a')).rejects.toThrow('alert_camera_conflict');
@@ -54,7 +77,8 @@ describe('Alert idempotency key', () => {
       const service=new AppService(alerts as any,cameraModel as any,{} as any,{} as any,{resolveSeverity:jest.fn().mockReturnValue('high')} as any,storage as any,{} as any,{} as any),owner=service as any;
       owner.resolveAlertType=jest.fn().mockResolvedValue({key:'intrusion',label:'Intrusion',category:'operational',defaultSeverity:'high'});owner.fillMissingAlertMedia=jest.fn().mockImplementation(async(value:unknown)=>value);
       owner.replaySourceDisposition=jest.fn().mockResolvedValue({status:'legacy'});owner.linkAlertToIncident=jest.fn().mockResolvedValue(undefined);owner.toAlertEvent=jest.fn().mockResolvedValue({id});owner.handleAlert=jest.fn().mockResolvedValue(undefined);owner.completeLegacyAfterNotify=jest.fn().mockResolvedValue(undefined);owner.ensureAlertWorkflowEvents=jest.fn().mockResolvedValue(undefined);
-      const input={id,cameraId:'camera',type:'intrusion',ts:1,payload:{}},preflight=await service.preflightAlertIngestCamera(tenantId,input,'a'.repeat(64)),admission={...preflight,principalType:'client' as const,principalId:'client-a'};await expect(service.create(input,tenantId,undefined,'external',undefined,admission)).resolves.toMatchObject({id});expect(owner.fillMissingAlertMedia).toHaveBeenCalledTimes(1);
+      mockOwnerSnapshotVerification(service);
+      const input={id,cameraId:'camera',type:'intrusion',ts:1,payload:{},snapshotUpload:replaySnapshotUpload},preflight=await service.preflightAlertIngestCamera(tenantId,input,'a'.repeat(64)),admission={...preflight,principalType:'client' as const,principalId:'client-a'};await expect(service.create(input,tenantId,undefined,'external',undefined,admission)).resolves.toMatchObject({id});expect(owner.fillMissingAlertMedia).toHaveBeenCalledTimes(1);
       for(const key of ['fillMissingAlertMedia','replaySourceDisposition','linkAlertToIncident','handleAlert','completeLegacyAfterNotify','ensureAlertWorkflowEvents'])owner[key].mockClear();await alerts.deleteOne({tenantId,id});
       const tx=owner.withMongoTransaction.bind(service);let duplicateCode:number|undefined,winnerBefore:unknown;
       owner.withMongoTransaction=jest.fn().mockImplementation(async(operation:unknown)=>{await alerts.create({...row,cameraId:'foreign-camera'});winnerBefore=await alerts.findOne({tenantId,id}).lean().exec();try{return await tx(operation);}catch(error){duplicateCode=(error as {code?:number}).code;throw error;}});
@@ -69,9 +93,12 @@ describe('Alert idempotency key', () => {
     let cameras=[{_id:'camera-row',tenantId:'tenant-a',id:'floor-camera',cameraId:'camera',name:'Camera',permitted:true}];const cameraModel={find:jest.fn().mockReturnValue({limit:()=>({lean:async()=>structuredClone(cameras)})})};
     const service=new AppService(AlertModel,cameraModel as any,{} as any,{} as any,{resolveSeverity:jest.fn().mockReturnValue('high')} as any,{isEnabled:jest.fn().mockReturnValue(false)} as any,{} as any,{} as any),owner=service as any;
     owner.resolveAlertType=jest.fn().mockResolvedValue({key:'intrusion',label:'Intrusion',category:'operational',defaultSeverity:'high'});owner.fillMissingAlertMedia=jest.fn().mockImplementation(async(value:unknown)=>value);owner.replaySourceDisposition=jest.fn().mockResolvedValue({status:'legacy'});owner.linkAlertToIncident=jest.fn().mockResolvedValue(undefined);owner.toAlertEvent=jest.fn().mockResolvedValue({id:'alert-1'});owner.handleAlert=jest.fn().mockResolvedValue(undefined);owner.completeLegacyAfterNotify=jest.fn().mockResolvedValue(undefined);owner.ensureAlertWorkflowEvents=jest.fn().mockResolvedValue(undefined);
-    const input={id:'alert-1',cameraId:'camera',type:'intrusion',ts:1,payload:{}},preflight=await service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64)),admission={...preflight,principalType:'client' as const,principalId:'client-a'};
+    const verifySnapshot = mockOwnerSnapshotVerification(service);
+    const input={id:'alert-1',cameraId:'camera',type:'intrusion',ts:1,payload:{},snapshotUpload:replaySnapshotUpload},preflight=await service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64)),admission={...preflight,principalType:'client' as const,principalId:'client-a'};
     expect(preflight.canonicalRegistryId).toBe('floor-camera');await expect(service.create(input,'tenant-a',undefined,'external',undefined,admission)).resolves.toMatchObject({id:'alert-1'});expect(owner.fillMissingAlertMedia).toHaveBeenCalledTimes(1);owner.fillMissingAlertMedia.mockClear();AlertModel.findOne.mockClear();
+    expect(verifySnapshot).toHaveBeenCalledTimes(1);
     cameras=[{...cameras[0],_id:'replacement-row'}];await expect(service.create(input,'tenant-a',undefined,'external',undefined,admission)).rejects.toThrow('alert_ingest_camera_admission_unavailable');expect(AlertModel.findOne).not.toHaveBeenCalled();expect(owner.fillMissingAlertMedia).not.toHaveBeenCalled();
+    expect(verifySnapshot).toHaveBeenCalledTimes(1);
     cameras=[{...cameras[0],permitted:false}];await expect(service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64))).rejects.toThrow('alert_ingest_camera_admission_unavailable');
     cameras=[{...cameras[0],permitted:true},{...cameras[0],_id:'second-row',permitted:true}];await expect(service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64))).rejects.toThrow('alert_ingest_camera_admission_unavailable');
   });
