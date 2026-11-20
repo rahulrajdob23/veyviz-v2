@@ -102,8 +102,8 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { useAnalyticsTrends } from '@/hooks/use-analytics-trends';
-import { EntryExitHistory } from '@/components/analytics/entry-exit-history';
 import { selectCurrentSiteEstimate, useCurrentEstimateRevalidation } from '@/components/dashboard/current-estimate';
+import { buildPeopleHistory } from '@/components/dashboard/people-history';
 import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
 import type { MallEstimateHistoryPoint } from '@/components/dashboard/hub-dashboard-charts';
 import {
@@ -524,6 +524,7 @@ export function MallOccupancyCard({
   loading,
   observedAt,
   lastReading,
+  crossingHistory,
 }: {
   current: number | null;
   history: MallEstimateHistoryPoint[];
@@ -533,9 +534,11 @@ export function MallOccupancyCard({
   loading: boolean;
   observedAt: string | null;
   lastReading: { value: number; observedAt: string } | null;
+  crossingHistory?: ReturnType<typeof useAnalyticsTrends>;
 }) {
   const t = useTranslations('dashboard');
   const facts = useTranslations('analytics.operatorFacts');
+  const flow = useTranslations('analytics.entryFlow');
   const locale = useLocale();
   const [rangeEnd, setRangeEnd] = useState(Date.now);
   useEffect(() => {
@@ -553,6 +556,10 @@ export function MallOccupancyCard({
   const lastRecorded = lastReading && (!lastPoint || Date.parse(lastReading.observedAt) >= lastPoint.ts)
     ? { ts: Date.parse(lastReading.observedAt), value: lastReading.value } : lastPoint;
   const displayedCount = current ?? lastRecorded?.value ?? null;
+  const peopleHistory = buildPeopleHistory(chartData, crossingHistory?.recordedActivity ?? null,
+    crossingHistory?.payload ?? null, from, to);
+  const hasCrossings = peopleHistory.some((point) => point.crossings);
+  const hasHistory = hasCrossings || peopleHistory.some((point) => point.value !== null);
   return (
     <Card className="border-border/70 bg-card dark:bg-card/60 flex min-h-[360px] flex-col">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-6">
@@ -603,17 +610,25 @@ export function MallOccupancyCard({
         </div>
       </CardHeader>
       <p className="text-muted-foreground px-6 pb-2 text-xs">{t('occupancy.past24Hours')}</p>
-      <CardContent className="relative h-[260px] overflow-hidden p-0 pb-4">
-        {chartData.some((point) => point.value !== null) ? (
-          <OccupancyTrendChart data={chartData} from={from} to={to} />
+      <CardContent data-testid="dashboard-people-history" className="relative h-[260px] overflow-hidden p-0 pb-4">
+        {hasHistory ? (
+          <OccupancyTrendChart data={peopleHistory} from={from} to={to} />
         ) : (
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
             {siteSelectionRequired
               ? t('occupancy.selectSiteDescription')
-              : loading ? t('occupancy.loading') : t('occupancy.awaitingDataTitle')}
+              : loading || crossingHistory?.loading ? t('occupancy.loading') : t('occupancy.historyEmpty')}
           </p>
         )}
       </CardContent>
+      {!siteSelectionRequired && crossingHistory && (
+        crossingHistory.error ? <p role="status" className="text-muted-foreground px-6 pb-4 text-xs">{facts('updatesDelayed')}</p>
+          : hasCrossings && crossingHistory.recordedActivity?.status !== 'available' ? (
+            <p className="text-muted-foreground px-6 pb-4 text-xs">{t('occupancy.sampledCrossings')}</p>
+          ) : hasHistory && !hasCrossings && !crossingHistory.loading ? (
+            <p className="text-muted-foreground px-6 pb-4 text-xs">{flow('empty')}</p>
+          ) : null
+      )}
     </Card>
   );
 }
@@ -1342,7 +1357,6 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const workspaceName = resolveAuthenticatedDashboardWorkspaceTitle(access?.tenant, session?.tenant);
   const canManageInventory = hasAccess(access, INVENTORY_NAV_ACCESS);
   const canReadCrossings = !accessLoading && hasAccess(access, { any: ['analytics.trends.read'] });
-  const facts = useTranslations('analytics.operatorFacts');
   const {
     agents,
     loading: agentsLoading,
@@ -1973,15 +1987,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
                 incomplete={siteEstimateHistory?.truncated ?? false}
                 siteSelectionRequired={siteSelectionRequired}
                 loading={currentFactsLoading || (!estimateStream.data && (estimateStream.status === 'connecting' || estimateStream.status === 'syncing'))}
+                crossingHistory={canReadCrossings && operatorFactsSiteId && !trendsDenied ? trends : undefined}
               />
-              {canReadCrossings && (
-                <EntryExitHistory
-                  trends={trends}
-                  range="Day"
-                  unavailable={facts('unavailable')}
-                  siteSelectionRequired={!operatorFactsSiteId}
-                />
-              )}
             </div>
             <div className="flex flex-col gap-4">
               <CameraStatusCard

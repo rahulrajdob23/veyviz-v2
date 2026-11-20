@@ -9,6 +9,9 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
   ResponsiveContainer,
   Tooltip as RTooltip,
   XAxis,
@@ -16,6 +19,7 @@ import {
 } from 'recharts';
 
 import { formatDashboardDateTime, formatDashboardTime } from './dashboard-format';
+import type { PeopleHistoryPoint } from './people-history';
 
 const TOOLTIP_STYLE = {
   background: 'hsl(var(--card))',
@@ -61,23 +65,34 @@ function AreaGradient({ id }: { id: string }) {
 // A null value is a source-reported gap; available estimates, including zero, stay numeric.
 export type MallEstimateHistoryPoint = { observedAt: string; value: number | null };
 
+const ENTRY_COLOR = 'hsl(161 65% 42%)';
+const EXIT_COLOR = 'hsl(25 85% 52%)';
+
+function crossingMark({ cx, cy }: { cx?: number; cy?: number }, offset: number, color: string) {
+  if (typeof cx !== 'number' || typeof cy !== 'number' || !Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+  const [width, height] = offset < 0 ? [4, 8] : [6, 4];
+  return <rect x={cx + offset - width / 2} y={cy - height / 2} width={width} height={height} rx={1} fill={color} />;
+}
+
 export function OccupancyTrendChart({
   data,
   from,
   to,
 }: {
-  data: { ts: number; value: number | null }[];
+  data: PeopleHistoryPoint[];
   from: number;
   to: number;
 }) {
   const t = useTranslations('dashboard');
+  const flow = useTranslations('analytics.entryFlow');
   const locale = useLocale();
+  const hasOccupancy = data.some((point) => point.value !== null);
+  const hasCrossings = data.some((point) => point.crossings);
+  const HistoryChart = hasCrossings ? ComposedChart : AreaChart;
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-        <AreaGradient id="areaGrad" />
-
+      <HistoryChart accessibilityLayer data={data} margin={{ top: 8, right: hasCrossings ? 0 : 8, left: -12, bottom: 0 }}>
         <CartesianGrid
           strokeDasharray="4 4"
           stroke="hsl(var(--border))"
@@ -105,27 +120,46 @@ export function OccupancyTrendChart({
           }}
         />
 
-        <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} />
+        <YAxis yAxisId="inside" hide={!hasOccupancy} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
+        {hasCrossings && (
+          <YAxis yAxisId="crossings" orientation="right" tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} allowDecimals={false} />
+        )}
+
+        {hasCrossings && <Legend content={() => (
+          <ul className="text-muted-foreground mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+            {hasOccupancy && <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="bg-primary size-2 rounded-full" />{t('occupancy.insideScale')}
+            </li>}
+            <li className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+              <span>{t('occupancy.crossingsScale')}</span>
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2.5 w-1 rounded-sm" style={{ background: ENTRY_COLOR }} />{flow('seriesEntries')}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-1 w-2 rounded-sm" style={{ background: EXIT_COLOR }} />{flow('seriesExits')}
+              </span>
+            </li>
+          </ul>
+        )} />}
 
         <RTooltip
+          trigger={hasCrossings ? 'click' : 'hover'}
           content={({ active, payload }) => {
             if (active && payload && payload.length) {
-              const d = payload[0].payload;
-              if (!d || d.value === null) return null;
+              const d = payload[0].payload as PeopleHistoryPoint | undefined;
+              if (!d || (d.value === null && !d.crossings)) return null;
               return (
                 <div className="shadow-xl" style={TOOLTIP_STYLE}>
                   <p
                     className="text-primary"
                     style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}
                   >
-                    {formatDashboardDateTime(d.ts, locale)}
+                    {formatDashboardDateTime(d.crossings?.start ?? d.ts, locale)}
+                    {d.crossings && ` – ${formatDashboardTime(d.crossings.end, locale, { hour: '2-digit', minute: '2-digit' })}`}
                   </p>
-                  <p className="text-foreground" style={{ margin: '2px 0' }}>
-                    {t('occupancy.title')}{' '}
-                    <span className="text-primary" style={{ fontWeight: 600 }}>
-                      {d.value}
-                    </span>
-                  </p>
+                  {d.value !== null && <p className="text-foreground">{t('occupancy.insideSeries')} {d.value}</p>}
+                  {d.crossings?.entries != null && <p className="text-foreground">{flow('seriesEntries')} {d.crossings.entries}</p>}
+                  {d.crossings?.exits != null && <p className="text-foreground">{flow('seriesExits')} {d.crossings.exits}</p>}
                 </div>
               );
             }
@@ -134,17 +168,36 @@ export function OccupancyTrendChart({
           cursor={TOOLTIP_CURSOR}
         />
 
-        <Area
+        {hasOccupancy && <Area
+          yAxisId="inside"
           dataKey="value"
-          name={t('occupancy.title')}
+          name={t('occupancy.insideSeries')}
           stroke="none"
           fill="none"
           dot={{ r: 2, fill: 'hsl(var(--primary))' }}
           activeDot={ACTIVE_DOT}
           connectNulls={false}
           isAnimationActive={false}
-        />
-      </AreaChart>
+        />}
+        {hasCrossings && <Line
+          yAxisId="crossings"
+          dataKey="crossings.entries"
+          name={flow('seriesEntries')}
+          stroke="none"
+          dot={(point: { cx?: number; cy?: number }) => crossingMark(point, -3, ENTRY_COLOR)}
+          activeDot={false}
+          isAnimationActive={false}
+        />}
+        {hasCrossings && <Line
+          yAxisId="crossings"
+          dataKey="crossings.exits"
+          name={flow('seriesExits')}
+          stroke="none"
+          dot={(point: { cx?: number; cy?: number }) => crossingMark(point, 3, EXIT_COLOR)}
+          activeDot={false}
+          isAnimationActive={false}
+        />}
+      </HistoryChart>
     </ResponsiveContainer>
   );
 }
