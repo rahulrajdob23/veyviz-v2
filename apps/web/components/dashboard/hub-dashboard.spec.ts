@@ -273,7 +273,8 @@ describe('HubDashboardExperience', () => {
         source.indexOf('function CameraStatusCard('),
       ),
     ).not.toContain('peopleEstimateUnavailable');
-    expect(chartSource).toContain('d.value === null');
+    expect(chartSource).toContain('selectPeopleHistoryReading(data, d, hasCrossings ? historyClick : null)');
+    expect(chartSource).toContain('if (timestamp === undefined) return null');
     expect(source).not.toContain('<CustomerDashboard');
     expect(source).not.toContain('<OperatorFactsPanel');
   });
