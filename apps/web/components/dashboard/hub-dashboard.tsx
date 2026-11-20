@@ -617,12 +617,13 @@ export function MallOccupancyCard({
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
             {siteSelectionRequired
               ? t('occupancy.selectSiteDescription')
-              : loading || crossingHistory?.loading ? t('occupancy.loading') : t('occupancy.historyEmpty')}
+              : crossingHistory?.error ? facts('updatesDelayed')
+                : loading || crossingHistory?.loading ? t('occupancy.loading') : t('occupancy.historyEmpty')}
           </p>
         )}
       </CardContent>
       {!siteSelectionRequired && crossingHistory && (
-        crossingHistory.error ? <p role="status" className="text-muted-foreground px-6 pb-4 text-xs">{facts('updatesDelayed')}</p>
+        crossingHistory.error ? hasHistory && <p role="status" className="text-muted-foreground px-6 pb-4 text-xs">{facts('updatesDelayed')}</p>
           : hasCrossings && crossingHistory.recordedActivity?.status !== 'available' ? (
             <p className="text-muted-foreground px-6 pb-4 text-xs">{t('occupancy.sampledCrossings')}</p>
           ) : hasHistory && !hasCrossings && !crossingHistory.loading ? (

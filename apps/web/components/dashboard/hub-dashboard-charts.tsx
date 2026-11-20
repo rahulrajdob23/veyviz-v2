@@ -68,7 +68,7 @@ export type MallEstimateHistoryPoint = { observedAt: string; value: number | nul
 const ENTRY_COLOR = 'hsl(161 70% 34%)';
 const EXIT_COLOR = 'hsl(25 90% 43%)';
 
-function crossingMark({ cx, cy }: { cx?: number; cy?: number }, offset: number, color: string) {
+function CrossingMark({ cx, cy, offset, color }: { cx?: number; cy?: number; offset: number; color: string }) {
   if (typeof cx !== 'number' || typeof cy !== 'number' || !Number.isFinite(cx) || !Number.isFinite(cy)) return null;
   const [width, height] = offset < 0 ? [4, 8] : [6, 4];
   return <rect x={cx + offset - width / 2} y={cy - height / 2} width={width} height={height} rx={1} fill={color} />;
@@ -192,7 +192,7 @@ export function OccupancyTrendChart({
           dataKey="crossings.entries"
           name={flow('seriesEntries')}
           stroke="none"
-          dot={(point: { cx?: number; cy?: number }) => crossingMark(point, -3, ENTRY_COLOR)}
+          dot={<CrossingMark offset={-3} color={ENTRY_COLOR} />}
           activeDot={false}
           isAnimationActive={false}
         />}
@@ -201,7 +201,7 @@ export function OccupancyTrendChart({
           dataKey="crossings.exits"
           name={flow('seriesExits')}
           stroke="none"
-          dot={(point: { cx?: number; cy?: number }) => crossingMark(point, 3, EXIT_COLOR)}
+          dot={<CrossingMark offset={3} color={EXIT_COLOR} />}
           activeDot={false}
           isAnimationActive={false}
         />}
