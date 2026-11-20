@@ -27,7 +27,7 @@ export function assertDashboardActivationDescriptor(selection, {now = Date.now()
     'operationBudget', 'sourceControl', 'reviewedSourceIntegration', 'hookEffect'], 'Unknown or missing Dashboard authority field');
   exactKeys(descriptor.target, ['tenantId', 'siteId'], 'Dashboard target must name one tenant/site');
   const {tenantId, siteId} = descriptor.target;
-  assert(/^[a-z0-9][a-z0-9-]{0,179}$/.test(tenantId ?? '') && /^[a-z0-9][a-z0-9-]{0,127}$/.test(siteId ?? ''), 'Canonical Dashboard tenant/site required');
+  assert(/^[a-z0-9][a-z0-9-]{0,179}$/.test(tenantId ?? '') && /^[A-Za-z0-9][A-Za-z0-9-]{0,127}$/.test(siteId ?? ''), 'Canonical Dashboard tenant/site required');
   equal(descriptor.settings, {streamEnabled: '1', trialScope: `${tenantId}:${siteId}`, exactCrossingEnabled: 'true'}, 'Dashboard activation settings or tenant/site changed');
   exactKeys(descriptor.baseline, ['revision', 'values', 'manifest', 'hooks'], 'Exact Dashboard baseline inventory required');
   assert(Number.isSafeInteger(descriptor.baseline.revision) && descriptor.baseline.revision > 0, 'Dashboard baseline revision required');
