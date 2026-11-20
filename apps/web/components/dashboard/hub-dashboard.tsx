@@ -624,7 +624,9 @@ export function MallOccupancyCard({
       </CardContent>
       {!siteSelectionRequired && crossingHistory && (
         crossingHistory.error ? hasHistory && <p role="status" className="text-muted-foreground px-6 pb-4 text-xs">{facts('updatesDelayed')}</p>
-          : hasCrossings && crossingHistory.recordedActivity?.status !== 'available' ? (
+          : hasCrossings && crossingHistory.recordedActivity?.status === 'available' && crossingHistory.recordedActivity.coverage === 'partial' ? (
+            <p className="text-muted-foreground px-6 pb-4 text-xs">{facts('recordedPartial')}</p>
+          ) : hasCrossings && crossingHistory.recordedActivity?.status !== 'available' ? (
             <p className="text-muted-foreground px-6 pb-4 text-xs">{t('occupancy.sampledCrossings')}</p>
           ) : hasHistory && !hasCrossings && !crossingHistory.loading ? (
             <p className="text-muted-foreground px-6 pb-4 text-xs">{flow('empty')}</p>

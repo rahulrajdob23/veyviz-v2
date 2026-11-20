@@ -258,7 +258,7 @@
       "loadingHistory": "Loading recorded history…",
       "recordedToday": "Recorded today",
       "recordedPeriod": "Recorded in this period",
-      "recordedPartial": "Some periods have no readings.",
+      "recordedPartial": "Counts cover the lines and times with readings.",
       "recordedThrough": "Recorded through {value}",
       "recordedHistoryTitle": "Recorded entries and exits",
       "recordedHistoryDescription": "Saved entry and exit counts for this site. Periods without readings are left blank.",
