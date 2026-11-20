@@ -65,8 +65,8 @@ function AreaGradient({ id }: { id: string }) {
 // A null value is a source-reported gap; available estimates, including zero, stay numeric.
 export type MallEstimateHistoryPoint = { observedAt: string; value: number | null };
 
-const ENTRY_COLOR = 'hsl(161 65% 42%)';
-const EXIT_COLOR = 'hsl(25 85% 52%)';
+const ENTRY_COLOR = 'hsl(161 70% 34%)';
+const EXIT_COLOR = 'hsl(25 90% 43%)';
 
 function crossingMark({ cx, cy }: { cx?: number; cy?: number }, offset: number, color: string) {
   if (typeof cx !== 'number' || typeof cy !== 'number' || !Number.isFinite(cx) || !Number.isFinite(cy)) return null;
@@ -148,18 +148,26 @@ export function OccupancyTrendChart({
             if (active && payload && payload.length) {
               const d = payload[0].payload as PeopleHistoryPoint | undefined;
               if (!d || (d.value === null && !d.crossings)) return null;
+              const interval = d.crossings ?? data.find(({ crossings }) =>
+                crossings && d.ts >= crossings.start && d.ts < crossings.end,
+              )?.crossings;
+              const shortTime = (ts: number) => formatDashboardTime(ts, locale, { hour: '2-digit', minute: '2-digit' });
               return (
                 <div className="shadow-xl" style={TOOLTIP_STYLE}>
                   <p
                     className="text-primary"
                     style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}
                   >
-                    {formatDashboardDateTime(d.crossings?.start ?? d.ts, locale)}
-                    {d.crossings && ` – ${formatDashboardTime(d.crossings.end, locale, { hour: '2-digit', minute: '2-digit' })}`}
+                    {formatDashboardDateTime(d.value !== null ? d.ts : interval?.start ?? d.ts, locale)}
                   </p>
                   {d.value !== null && <p className="text-foreground">{t('occupancy.insideSeries')} {d.value}</p>}
-                  {d.crossings?.entries != null && <p className="text-foreground">{flow('seriesEntries')} {d.crossings.entries}</p>}
-                  {d.crossings?.exits != null && <p className="text-foreground">{flow('seriesExits')} {d.crossings.exits}</p>}
+                  {interval && (
+                    <div className={d.value !== null ? 'mt-2' : undefined}>
+                      <p className="text-muted-foreground">{shortTime(interval.start)} – {shortTime(interval.end)}</p>
+                      {interval.entries !== null && <p className="text-foreground">{flow('seriesEntries')} {interval.entries}</p>}
+                      {interval.exits !== null && <p className="text-foreground">{flow('seriesExits')} {interval.exits}</p>}
+                    </div>
+                  )}
                 </div>
               );
             }
