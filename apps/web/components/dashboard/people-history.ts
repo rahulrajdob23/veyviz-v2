@@ -5,6 +5,24 @@ type OccupancyPoint = { ts: number; value: number | null };
 type Crossings = { start: number; end: number; entries: number | null; exits: number | null };
 export type PeopleHistoryPoint = OccupancyPoint & { crossings?: Crossings };
 
+export type PeopleHistoryClick = { at: number; nearStart: number; nearEnd: number };
+
+export function selectPeopleHistoryReading(
+  data: PeopleHistoryPoint[],
+  point: PeopleHistoryPoint | undefined,
+  click: PeopleHistoryClick | null,
+) {
+  const at = click?.at ?? point?.ts;
+  const occupancy = point && point.value !== null &&
+    (!click || (point.ts >= click.nearStart && point.ts <= click.nearEnd))
+    ? { ts: point.ts, value: point.value }
+    : null;
+  const crossings = at === undefined ? undefined : data.find(({ crossings }) =>
+    crossings && at >= crossings.start && at < crossings.end,
+  )?.crossings;
+  return { occupancy, crossings };
+}
+
 export function buildPeopleHistory(
   occupancy: OccupancyPoint[],
   recorded: RecordedCrossingActivity | null,

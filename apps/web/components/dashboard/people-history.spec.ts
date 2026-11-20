@@ -1,7 +1,20 @@
-import { buildPeopleHistory } from './people-history';
+import { buildPeopleHistory, selectPeopleHistoryReading } from './people-history';
 import type { RecordedCrossingActivity } from '@/lib/recorded-crossing-activity';
 
 const utc = (time: string) => Date.parse(`2026-11-20T${time}:00Z`);
+
+it('uses the actual tapped time instead of the nearest chart tick', () => {
+  const first = { ts: utc('08:30'), value: 24, crossings: { start: utc('08:00'), end: utc('09:00'), entries: 7, exits: 3 } };
+  const zero = { ts: utc('10:30'), value: null, crossings: { start: utc('10:00'), end: utc('11:00'), entries: 0, exits: 0 } };
+  const data = [first, zero];
+  const click = (time: string) => ({ at: utc(time), nearStart: utc(time) - 60000, nearEnd: utc(time) + 60000 });
+  expect(selectPeopleHistoryReading(data, first, click('09:00'))).toEqual({ occupancy: null, crossings: undefined });
+  expect(selectPeopleHistoryReading(data, first, click('10:00'))).toEqual({ occupancy: null, crossings: zero.crossings });
+  expect(selectPeopleHistoryReading(data, first, click('08:30'))).toEqual({
+    occupancy: { ts: utc('08:30'), value: 24 },
+    crossings: first.crossings,
+  });
+});
 
 it('plots independently recorded occupancies and crossings and leaves missing intervals blank', () => {
   const recorded: RecordedCrossingActivity = {

@@ -5,6 +5,7 @@
 // module lets hub-dashboard.tsx pull it in with next/dynamic, so the page paints without it.
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
   Area,
   AreaChart,
@@ -19,7 +20,7 @@ import {
 } from 'recharts';
 
 import { formatDashboardDateTime, formatDashboardTime } from './dashboard-format';
-import type { PeopleHistoryPoint } from './people-history';
+import { selectPeopleHistoryReading, type PeopleHistoryClick, type PeopleHistoryPoint } from './people-history';
 
 const TOOLTIP_STYLE = {
   background: 'hsl(var(--card))',
@@ -89,10 +90,30 @@ export function OccupancyTrendChart({
   const hasOccupancy = data.some((point) => point.value !== null);
   const hasCrossings = data.some((point) => point.crossings);
   const HistoryChart = hasCrossings ? ComposedChart : AreaChart;
+  const chart = useRef<ComponentRef<typeof ComposedChart>>(null);
+  const [historyClick, setHistoryClick] = useState<PeopleHistoryClick | null>(null);
+  const clickedReading = historyClick && selectPeopleHistoryReading(data, undefined, historyClick).crossings;
 
   return (
+    <div className="h-full w-full" onKeyDownCapture={() => setHistoryClick(null)}>
     <ResponsiveContainer width="100%" height="100%">
-      <HistoryChart accessibilityLayer data={data} margin={{ top: 8, right: hasCrossings ? 0 : 8, left: -12, bottom: 0 }}>
+      <HistoryChart
+        ref={chart}
+        accessibilityLayer
+        data={data}
+        margin={{ top: 8, right: hasCrossings ? 0 : 8, left: -12, bottom: 0 }}
+        onClick={hasCrossings ? (state, event) => {
+          const scale = chart.current?.getXScaleByAxisId('0');
+          if (typeof scale !== 'function' || !('invert' in scale) || typeof scale.invert !== 'function') return;
+          const target = event.currentTarget;
+          const bounds = target.getBoundingClientRect();
+          const x = target instanceof HTMLElement && bounds.width > 0
+            ? (event.clientX - bounds.left) * target.offsetWidth / bounds.width
+            : state.chartX;
+          if (typeof x !== 'number') return;
+          setHistoryClick({ at: Number(scale.invert(x)), nearStart: Number(scale.invert(x - 8)), nearEnd: Number(scale.invert(x + 8)) });
+        } : undefined}
+      >
         <CartesianGrid
           strokeDasharray="4 4"
           stroke="hsl(var(--border))"
@@ -144,13 +165,13 @@ export function OccupancyTrendChart({
 
         <RTooltip
           trigger={hasCrossings ? 'click' : 'hover'}
+          filterNull={false}
           content={({ active, payload }) => {
             if (active && payload && payload.length) {
               const d = payload[0].payload as PeopleHistoryPoint | undefined;
-              if (!d || (d.value === null && !d.crossings)) return null;
-              const interval = d.crossings ?? data.find(({ crossings }) =>
-                crossings && d.ts >= crossings.start && d.ts < crossings.end,
-              )?.crossings;
+              const { occupancy, crossings: interval } = selectPeopleHistoryReading(data, d, hasCrossings ? historyClick : null);
+              const timestamp = occupancy?.ts ?? interval?.start;
+              if (timestamp === undefined) return null;
               const shortTime = (ts: number) => formatDashboardTime(ts, locale, { hour: '2-digit', minute: '2-digit' });
               return (
                 <div className="shadow-xl" style={TOOLTIP_STYLE}>
@@ -158,11 +179,11 @@ export function OccupancyTrendChart({
                     className="text-primary"
                     style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}
                   >
-                    {formatDashboardDateTime(d.value !== null ? d.ts : interval?.start ?? d.ts, locale)}
+                    {formatDashboardDateTime(timestamp, locale)}
                   </p>
-                  {d.value !== null && <p className="text-foreground">{t('occupancy.insideSeries')} {d.value}</p>}
+                  {occupancy && <p className="text-foreground">{t('occupancy.insideSeries')} {occupancy.value}</p>}
                   {interval && (
-                    <div className={d.value !== null ? 'mt-2' : undefined}>
+                    <div className={occupancy ? 'mt-2' : undefined}>
                       <p className="text-muted-foreground">{shortTime(interval.start)} – {shortTime(interval.end)}</p>
                       {interval.entries !== null && <p className="text-foreground">{flow('seriesEntries')} {interval.entries}</p>}
                       {interval.exits !== null && <p className="text-foreground">{flow('seriesExits')} {interval.exits}</p>}
@@ -173,7 +194,7 @@ export function OccupancyTrendChart({
             }
             return null;
           }}
-          cursor={TOOLTIP_CURSOR}
+          cursor={historyClick && !clickedReading ? false : TOOLTIP_CURSOR}
         />
 
         {hasOccupancy && <Area
@@ -207,6 +228,7 @@ export function OccupancyTrendChart({
         />}
       </HistoryChart>
     </ResponsiveContainer>
+    </div>
   );
 }
 
