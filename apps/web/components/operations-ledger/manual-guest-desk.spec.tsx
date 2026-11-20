@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ManualGuestDesk } from './manual-guest-desk';
-import { createGuest, guestAreas, guestFollowUpChoices, guestFollowUpLabel, guestVisits, ManualGuestError, transitionGuest } from '@/lib/manual-guest';
+import { createGuest, guestAreas, guestFollowUpChoices, guestFollowUpLabel, guestIdentitiesV2, guestVisits, ManualGuestError, transitionGuest } from '@/lib/manual-guest';
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
@@ -12,7 +12,7 @@ jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['viewer'], permissions: rights, scopedPermissions: [] }, loading: false, error: null }) }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: { tenant: 'tenant-a' } }) }));
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
-jest.mock('@/lib/manual-guest', () => ({ ...jest.requireActual('@/lib/manual-guest'), guestAreas: jest.fn(), guestFollowUpChoices: jest.fn(), guestFollowUpLabel: jest.fn(), guestVisits: jest.fn(), createGuest: jest.fn(), transitionGuest: jest.fn() }));
+jest.mock('@/lib/manual-guest', () => ({ ...jest.requireActual('@/lib/manual-guest'), guestAreas: jest.fn(), guestFollowUpChoices: jest.fn(), guestFollowUpLabel: jest.fn(), guestIdentitiesV2: jest.fn(), guestVisits: jest.fn(), createGuest: jest.fn(), transitionGuest: jest.fn() }));
 
 beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,8 +20,32 @@ beforeEach(() => {
   let sequence = 0; Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `00000000-0000-4000-8000-${String(++sequence).padStart(12, '0')}` });
   jest.mocked(guestAreas).mockResolvedValue({ choices: [{ siteId: 'site-a', areaId: 'area-private', label: 'Reception', cameras:[{registryId:'camera-private',label:'Entrance camera',writable:true}] }], hasMore: true, cameraChoicesAvailable:true,cameraBindingAvailable:true });
   jest.mocked(guestVisits).mockResolvedValue([]);
+  jest.mocked(guestIdentitiesV2).mockResolvedValue([]);
   jest.mocked(guestFollowUpChoices).mockResolvedValue({available:false,items:[],limited:false});
   jest.mocked(guestFollowUpLabel).mockResolvedValue({label:'Late guest · Visitor response'});
+});
+
+it('withholds arrival when identity classification fails and conceals the desk when access is revoked', async () => {
+  const visit = { id: 'visit:private', tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-private', visitRef: `v_${'a'.repeat(32)}`,
+    hostRef: null, expectedFrom: '2026-11-04T09:00:00.000Z', expectedUntil: '2026-11-04T10:00:00.000Z', updatedAt: '2026-11-04T09:00:00.000Z', state: 'expected' as const, version: 1 };
+  jest.mocked(guestVisits).mockResolvedValue([visit]);
+  jest.mocked(guestIdentitiesV2).mockRejectedValueOnce(new ManualGuestError(503)).mockResolvedValueOnce([]).mockRejectedValueOnce(new ManualGuestError(403));
+  const host = document.createElement('div'), root = createRoot(host);
+  await act(async () => root.render(<ManualGuestDesk />));
+  const selectArea = async (value: string) => { const area = host.querySelector('select')!; await act(async () => { area.value = value; area.dispatchEvent(new Event('change', { bubbles: true })); }); };
+  await selectArea('area-private');
+  expect(host.textContent).toContain('Guest identity details are unavailable');
+  expect(host.textContent).toContain('visit:private');
+  expect(host.textContent).not.toContain('Record arrival');
+  await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Retry guest details')!.click());
+  expect(host.textContent).toContain('Record arrival');
+  await selectArea('');
+  await selectArea('area-private');
+  expect(host.textContent).toContain('Guest desk access is unavailable');
+  expect(host.textContent).not.toContain('visit:private');
+  expect(host.textContent).not.toContain('Reception');
+  expect(transitionGuest).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
 });
 
 it('creates a host-unassigned visit with a stable retry and never displays its private references', async () => {

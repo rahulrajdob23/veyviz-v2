@@ -69,7 +69,14 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
     setIdentities(null); setIdentitiesUnavailable(false);
     if (areaId && !denied) void guestIdentitiesV2(scope, siteId, areaId, controller.signal, afterId)
       .then(value => { if (!controller.signal.aborted && generation === active.current) setIdentities(value); })
-      .catch(() => { if (!controller.signal.aborted && generation === active.current) { setIdentities(null); setIdentitiesUnavailable(true); } });
+      .catch(error => { if (!controller.signal.aborted && generation === active.current) {
+        setIdentities(null);
+        if (error instanceof ManualGuestError && [401, 403].includes(error.status)) {
+          mutation.current?.abort(); sourceRead.current?.abort(); pending.current = null; setBusy(false);
+          setDenied(true); setAreas(null); setAreaId(''); setVisits(null); setSourceLabels({});
+          setMessage(t('Guest desk access is unavailable.', 'الوصول إلى مكتب الزوار غير متاح.'));
+        } else setIdentitiesUnavailable(true);
+      } });
     return () => controller.abort();
   }, [scope, siteId, areaId, refresh, denied, afterId]);
   const sourceKey=JSON.stringify([scope,siteId,cameraId,followArrival]);
@@ -139,7 +146,7 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
   return <section aria-label={t('Guest desk', 'مكتب الزوار')}>
     <h2>{t('Guest desk', 'مكتب الزوار')}</h2><p>{t('Manual staff-confirmed visits. New visits have no assigned host.', 'زيارات يثبتها الموظف يدوياً. الزيارات الجديدة بلا مضيف محدد.')}</p>
     {message && <p role="status">{message}</p>}
-    {identitiesUnavailable && <p role="status">{t('Guest identity details are unavailable or require policy configuration.', 'تفاصيل هوية الضيف غير متاحة أو تتطلب إعداد السياسة.')}</p>}
+    {identitiesUnavailable && <p role="status">{t('Guest identity details are unavailable or require policy configuration.', 'تفاصيل هوية الضيف غير متاحة أو تتطلب إعداد السياسة.')} <button type="button" disabled={busy || Boolean(pending.current)} onClick={() => setRefresh(value => value + 1)}>{t('Retry guest details', 'إعادة محاولة تفاصيل الضيف')}</button></p>}
     {areas?.hasMore && <p>{t('More areas exist. Select a narrower site; this list is incomplete.', 'توجد مناطق أخرى. اختر موقعاً أضيق؛ القائمة غير مكتملة.')}</p>}
     {areas && <label>{t('Area', 'المنطقة')} <select value={areaId} disabled={busy || Boolean(pending.current)} onChange={event => {
       mutation.current?.abort(); pending.current = null; setVisits(null); setMessage(''); setCameraId('');setCameraChanges({});sourceRead.current?.abort();setSourceLabels({}); setPageCursors([]); setAreaId(event.target.value);
@@ -183,7 +190,7 @@ function GuestDesk({ scope, tenant, siteId, write, rtl }: { scope: string; tenan
           <button type="button" disabled={busy||Boolean(pending.current)||!cameraChanges[visit.id]} onClick={()=>void send({kind:'transition',body:{siteId,areaId,visitId:visit.id,expectedVersion:visit.version,action:'bind_camera',cameraRegistryId:cameraChanges[visit.id],commandId:crypto.randomUUID()}})}>{t('Save camera','حفظ الكاميرا')}</button></span>}
         {write && visit.state === 'expected' && identities?.some(item => item.visitId === visit.id) && [true,false].map(packagePresent =>
           <button key={String(packagePresent)} type="button" disabled={busy || Boolean(pending.current)} onClick={() => void send({kind:'arrive-v2',body:{siteId,areaId,visitId:visit.id,expectedVersion:visit.version,commandId:crypto.randomUUID(),packagePresent}})}>{packagePresent ? t('Record arrival with package','تسجيل الوصول مع طرد') : t('Record arrival without package','تسجيل الوصول بدون طرد')}</button>)}
-        {write && <span>{(visit.state === 'expected' ? identities?.some(item => item.visitId === visit.id) ? [] : ['arrive'] : visit.state === 'arrived' ? ['admit', 'deny'] : visit.state === 'admitted' ? ['depart'] : []).map(operation =>
+        {write && <span>{(visit.state === 'expected' ? identities && !identities.some(item => item.visitId === visit.id) ? ['arrive'] : [] : visit.state === 'arrived' ? ['admit', 'deny'] : visit.state === 'admitted' ? ['depart'] : []).map(operation =>
           <button key={operation} type="button" disabled={busy || Boolean(pending.current)} onClick={() => action(visit, operation as ManualGuestTransitionBody['action'])}>
             {({ arrive: t('Record arrival', 'تسجيل الوصول'), admit: t('Admit', 'السماح'), deny: t('Deny', 'رفض'), depart: t('Record departure', 'تسجيل المغادرة') } as Record<string, string>)[operation]}</button>)}</span>}</li>)}</ul></>}
   </section>;
