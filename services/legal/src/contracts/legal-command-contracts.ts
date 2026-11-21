@@ -1,3 +1,14 @@
+import type { LegalDocumentType } from '../legal-policy-activation';
+
+/** Echo this exact snapshot from the documents shown to the user. Present only in pointer mode. */
+export type LegalPolicyPresentation = {
+  locale: string;
+  generation: number;
+  bundleHash: string;
+  version: string;
+  documentHashes: Record<LegalDocumentType, string>;
+};
+
 export const LEGAL_RUNTIME_COMPATIBILITY_COMMANDS = [
   'legal.documents.current',
   'legal.acceptance.status',
