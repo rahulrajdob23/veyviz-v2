@@ -11,6 +11,7 @@ import { IamRolePermissionEntity } from '../models/iam-role-permission.model';
 import { LiveReaderSecurityOutboxEntity } from '../models/live-reader-security-outbox.model';
 import { SessionRevocationEntity } from '../models/session-revocation.model';
 import { platformOperatorRealm } from './iam.service';
+import { StaffGroupsService } from './staff-groups.service';
 
 /**
  * `iam.tenant.purge` — the one purge command that closes a SECURITY hole rather than reclaiming
@@ -92,6 +93,7 @@ export class TenantPurgeService {
     private readonly destroyed: Model<IamDestroyedPrincipalEntity>,
     @InjectModel(LiveReaderSecurityOutboxEntity.name)
     private readonly securityOutbox: Model<LiveReaderSecurityOutboxEntity>,
+    private readonly staffGroups: StaffGroupsService,
   ) {}
 
   /**
@@ -128,6 +130,8 @@ export class TenantPurgeService {
 
     const deleted: Record<string, number> = {};
     try {
+      const staff = await this.staffGroups.purgeAfterRealmDeletion(realm);
+      this.logger.log(`Staff group purge verified: groups removed=${staff.groups}, commands removed=${staff.commands}`);
       for (const [collection, model] of this.tenantScopedModels()) {
         const result = await model.deleteMany({ tenantId: realm }).exec();
         deleted[collection] = result?.deletedCount ?? 0;

@@ -53,6 +53,13 @@ import {
 } from './models/live-reader-security-outbox.model';
 import { AuthorizationSnapshotSigner } from './domain/authorization-snapshot-signer';
 import { TenantPurgeService } from './domain/tenant-purge.service';
+import { StaffGroupsService } from './domain/staff-groups.service';
+import { StaffGroupsController } from './domain/staff-groups.controller';
+import {
+  IamStaffGroupCommandEntity, IamStaffGroupCommandSchema,
+  IamStaffGroupEntity, IamStaffGroupSchema,
+  IamStaffGroupFenceEntity, IamStaffGroupFenceSchema,
+} from './models/iam-staff-group.model';
 
 @Module({
   imports: [
@@ -66,13 +73,16 @@ import { TenantPurgeService } from './domain/tenant-purge.service';
       { name: SessionRevocationEntity.name, schema: SessionRevocationSchema },
       { name: IamInvitationEntity.name, schema: IamInvitationSchema },
       { name: IamDestroyedPrincipalEntity.name, schema: IamDestroyedPrincipalSchema },
+      { name: IamStaffGroupEntity.name, schema: IamStaffGroupSchema },
+      { name: IamStaffGroupCommandEntity.name, schema: IamStaffGroupCommandSchema },
+      { name: IamStaffGroupFenceEntity.name, schema: IamStaffGroupFenceSchema },
       {
         name: LiveReaderSecurityOutboxEntity.name,
         schema: LiveReaderSecurityOutboxSchema,
       },
     ]),
   ],
-  controllers: [IamController, IamHealthController, GenericObservationAuthorizationController],
+  controllers: [IamController, IamHealthController, GenericObservationAuthorizationController, StaffGroupsController],
   providers: [
     GenericObservationGrantClient,
     {provide:GenericObservationAuthorizationFence,useFactory:(connection:Connection,client:GenericObservationGrantClient)=>new GenericObservationAuthorizationFence(connection,client),inject:[getConnectionToken(),GenericObservationGrantClient]},
@@ -111,6 +121,7 @@ import { TenantPurgeService } from './domain/tenant-purge.service';
     // tenant-scoped collections. Registered unconditionally and with no flag, for the reason its
     // header gives — a cell where the purge quietly does nothing is worse than one where it fails.
     TenantPurgeService,
+    StaffGroupsService,
     AuthorizationSnapshotSigner,
   ],
 })

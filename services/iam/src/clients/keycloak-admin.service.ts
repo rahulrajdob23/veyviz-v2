@@ -278,6 +278,33 @@ export class KeycloakAdminService {
     } catch { return { available: false }; }
   }
 
+  async readStaffGroupAccounts(tenantId: string, ids: readonly string[]) {
+    const config = this.getConfig();
+    if (!config || !tenantId.trim() || !ids.length || ids.length > 51) return undefined;
+    try {
+      const token = await this.getAccessToken(config);
+      const accounts = new Map<string, { enabled: boolean; label: string }>();
+      for (let offset = 0; offset < ids.length; offset += 8) {
+        const batch = ids.slice(offset, offset + 8);
+        const users = await Promise.all(batch.map(id => this.fetchUser(config, tenantId, id, token)));
+        for (let index = 0; index < batch.length; index++) {
+          const user = users[index];
+          const id = batch[index];
+          if (!user) continue;
+          if (user.id !== id || typeof user.enabled !== 'boolean') return undefined;
+          const names = [user.firstName, user.lastName].filter((name): name is string => typeof name === 'string').map(name => name.trim());
+          const label = names.filter(Boolean).join(' ') || (typeof user.username === 'string' ? user.username.trim() : '');
+          const safeLabel = label && label !== id && !label.includes('@') && label.length <= 200 &&
+            !/[\u0000-\u001f\u007f]/.test(label);
+          accounts.set(id, { enabled: user.enabled, label: safeLabel ? label : 'Staff member' });
+        }
+      }
+      return accounts;
+    } catch {
+      return undefined;
+    }
+  }
+
   async listUsers(tenantId: string, query?: string, limit?: number) {
     const resolvedLimit = Number.isFinite(limit)
       ? Math.max(1, Math.min(50, Math.floor(limit as number)))

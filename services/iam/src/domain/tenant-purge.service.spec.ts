@@ -36,12 +36,14 @@ function buildService(options: {
   request?: jest.Mock;
   openAdminSession?: jest.Mock;
   models?: { deleteMany: jest.Mock }[];
+  staffPurge?: jest.Mock;
 }) {
   const request = options.request ?? jest.fn().mockResolvedValue({ ok: true, status: 204 });
   const keycloak = {
     openAdminSession: options.openAdminSession ?? jest.fn().mockResolvedValue({ request }),
   };
   const models = options.models ?? collectionModels();
+  const staffPurge = options.staffPurge ?? jest.fn().mockResolvedValue({ groups: 1, commands: 2 });
   // Positional, not spread: the constructor takes seven named models and a spread of an array cannot
   // satisfy a fixed arity. Written out so the ORDER is visible here too — it is the order the service
   // pairs against `PURGED_COLLECTIONS`, and a swap would make the reported counts name the wrong
@@ -55,8 +57,9 @@ function buildService(options: {
     models[4] as never,
     models[5] as never,
     models[6] as never,
+    { purgeAfterRealmDeletion: staffPurge } as never,
   );
-  return { service, keycloak, request, models };
+  return { service, keycloak, request, models, staffPurge };
 }
 
 describe('iam.tenant.purge', () => {
@@ -93,11 +96,13 @@ describe('iam.tenant.purge', () => {
   // MUTATION PROOF: drop any entry from the service's `PURGED_COLLECTIONS`/model pair and this goes
   // red on the reported key set — a collection silently left behind while the reply still says `ok`.
   it('deletes the realm first, then every tenant-scoped collection, and reports the counts', async () => {
-    const { service, request, models } = buildService({});
+    const { service, request, models, staffPurge } = buildService({});
 
     const result = await service.purgeTenant('acme-corp');
 
     expect(request).toHaveBeenCalledWith('realms/acme-corp', { method: 'DELETE' });
+    expect(staffPurge).toHaveBeenCalledWith('acme-corp');
+    expect(request.mock.invocationCallOrder[0]).toBeLessThan(staffPurge.mock.invocationCallOrder[0]);
     expect(result.ok).toBe(true);
     // `deleted` IS REQUIRED ON SUCCESS by the contract, and the driver refuses a success reply
     // without it. These are the keys an operator reads on the timeline.
