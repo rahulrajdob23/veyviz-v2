@@ -70,6 +70,7 @@ import { useMenuConfig } from '@/components/providers/menu-config-provider';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useLnprStats, useLprVisitSummary } from '@/hooks/use-lnpr';
 import {
+  LNPR_NAV_ACCESS,
   canAccessAdminDrawingTools,
   hasAccess,
   hasDirectAccess,
@@ -573,7 +574,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
   const canReadAnalyticsMeasurements = hasAccess(access, { any: ['analytics.perimeters.read'] });
   const canUseAnalyticsRealtime = hasDirectAccess(access, { any: ['ws.tickets.execute'] });
   const canOpenAlerts = menuConfig.topLevel.alerts && hasAccess(access, { any: ['alerts.alerts.read'] });
-  const canShowLprSummary = menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr;
+  const canShowLprSummary =
+    !accessLoading && menuConfig.topLevel.analytics && menuConfig.topLevel.lnpr &&
+    hasAccess(access, LNPR_NAV_ACCESS);
   const { agents, loading: agentsLoading, error: agentsError, stale: agentsStale } = useAgents({ enabled: !accessLoading && canReadAgents });
   // Registry streamStatus is a placeholder, so metadata-only rows show unknown health.
   const { cameras: inventoryCameras, loading: camerasLoading, error: camerasError, stale: camerasStale } = useInventoryCameras({

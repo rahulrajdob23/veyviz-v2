@@ -17,6 +17,7 @@ jest.mock('react/jsx-runtime', () =>
 const mockTranslate = (key: string) => key;
 let mockSiteId = 'site-a';
 let mockSearchParams = new URLSearchParams();
+let mockAccessLoading = false;
 let mockAccess: EffectiveAccessSummary = {
   principalType: 'user',
   principalIds: ['reader'],
@@ -41,7 +42,7 @@ const mockFetchWsTicket = jest.fn<Promise<string | null>, unknown[]>(async () =>
 jest.mock('@/lib/ws-ticket', () => ({ fetchWsTicket: (...args: unknown[]) => mockFetchWsTicket(...args) }));
 jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
 jest.mock('@/hooks/use-effective-access', () => ({
-  useEffectiveAccess: () => ({ access: mockAccess, loading: false }),
+  useEffectiveAccess: () => ({ access: mockAccess, loading: mockAccessLoading }),
 }));
 jest.mock('@/store/filters', () => ({
   ...jest.requireActual('@/store/filters'),
@@ -60,18 +61,77 @@ jest.mock('@/components/layout/menu-route-gate', () => ({
   MenuRouteGate: ({ children }: { children: React.ReactNode }) => children,
 }));
 let mockMenuAlerts = false;
+let mockMenuLnpr = false;
 jest.mock('@/components/providers/menu-config-provider', () => ({
-  useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: false, alerts: mockMenuAlerts } }),
+  useMenuConfig: () => ({ topLevel: { analytics: true, lnpr: mockMenuLnpr, alerts: mockMenuAlerts } }),
 }));
 const mockRefetchOperatorFacts = jest.fn(async () => {});
 jest.mock('@/hooks/use-operator-facts', () => ({
   useOperatorFacts: () => ({ facts: null, loading: false, error: null, refetch: mockRefetchOperatorFacts }),
 }));
+const mockLnprStatsEnabled = jest.fn();
+const mockLprVisitSummaryEnabled = jest.fn();
 jest.mock('@/hooks/use-lnpr', () => ({
-  useLnprStats: () => ({ stats: {}, loading: false }),
-  useLprVisitSummary: () => ({ loading: false }),
+  useLnprStats: ({ enabled }: { enabled?: boolean }) => {
+    mockLnprStatsEnabled(enabled);
+    return { stats: { totalDetections: 137, watchlistHits: 2, uniquePlates: 96, cameraCount: 3 }, loading: false };
+  },
+  useLprVisitSummary: ({ enabled }: { enabled?: boolean }) => {
+    mockLprVisitSummaryEnabled(enabled);
+    return { summary: { totalVisits: 42 }, loading: false };
+  },
 }));
 jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+
+it('shows LPR counts only after the scoped LPR permission resolves and hides them after revocation', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const previousAccess = mockAccess;
+  const previousFetch = globalThis.fetch;
+  mockMenuLnpr = true;
+  mockAccessLoading = true;
+  mockAccess = {
+    tenant: { realm: 'registry-test', displayName: 'Registry Test' },
+    principalType: 'user', principalIds: ['reader'], roles: [],
+    permissions: ['analytics.directory.read'], scopedPermissions: ['analytics.lnpr.read'],
+  };
+  globalThis.fetch = jest.fn(async () => ({ ok: true, status: 200,
+    json: async () => ({ stores: [], passages: [], perimeters: [] }),
+  } as Response));
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const render = () => act(async () => { root.render(React.createElement(AnalyticsPage)); });
+  const count = (key: string) => Array.from(container.querySelectorAll('div'))
+    .find((node) => node.textContent === key)?.nextElementSibling?.textContent;
+
+  try {
+    await render();
+    expect(mockLnprStatsEnabled).toHaveBeenLastCalledWith(false);
+    expect(mockLprVisitSummaryEnabled).toHaveBeenLastCalledWith(false);
+    expect(count('totalDetections')).toBeUndefined();
+
+    mockAccessLoading = false;
+    await render();
+    expect(mockLnprStatsEnabled).toHaveBeenLastCalledWith(true);
+    expect(mockLprVisitSummaryEnabled).toHaveBeenLastCalledWith(true);
+    expect(count('totalDetections')).toBe('137');
+    expect(count('visitSessions')).toBe('42');
+
+    mockAccess = { ...mockAccess, scopedPermissions: [] };
+    await render();
+    expect(mockLnprStatsEnabled).toHaveBeenLastCalledWith(false);
+    expect(mockLprVisitSummaryEnabled).toHaveBeenLastCalledWith(false);
+    expect(count('totalDetections')).toBeUndefined();
+    expect(count('visitSessions')).toBeUndefined();
+  } finally {
+    await act(async () => { root.unmount(); });
+    container.remove();
+    globalThis.fetch = previousFetch;
+    mockAccess = previousAccess;
+    mockAccessLoading = false;
+    mockMenuLnpr = false;
+  }
+});
 
 it.each([401, 403])('retains taxonomy drafts for Analytics automatic session recovery only (%s)', async (status) => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -153,6 +213,9 @@ it('shows registry-only Analytics cameras and opens their history without stream
   });
   const originalFetch = globalThis.fetch;
   const originalWebSocket = globalThis.WebSocket;
+  mockMenuLnpr = true;
+  mockLnprStatsEnabled.mockClear();
+  mockLprVisitSummaryEnabled.mockClear();
   globalThis.fetch = fetchMock;
   const container = document.createElement('div');
   document.body.append(container);
@@ -167,6 +230,11 @@ it('shows registry-only Analytics cameras and opens their history without stream
     expect(container.textContent).not.toContain('South Entrance Lens');
     expect(container.textContent).toContain('directory.cameras.statusUnknown');
     expect(container.textContent).not.toContain('directory.cameras.statusOffline');
+    expect(container.textContent).not.toContain('totalDetections');
+    for (const hook of [mockLnprStatsEnabled, mockLprVisitSummaryEnabled]) {
+      expect(hook).toHaveBeenCalledWith(false);
+      expect(hook).not.toHaveBeenCalledWith(true);
+    }
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/live/cameras'))).toBe(false);
     expect(mockFetchWsTicket).not.toHaveBeenCalled();
     const directoryReads = () => fetchMock.mock.calls.filter(([url]) =>
@@ -343,6 +411,7 @@ it('shows registry-only Analytics cameras and opens their history without stream
     container.remove();
     globalThis.fetch = originalFetch;
     globalThis.WebSocket = originalWebSocket;
+    mockMenuLnpr = false;
     jest.useRealTimers();
   }
 });
