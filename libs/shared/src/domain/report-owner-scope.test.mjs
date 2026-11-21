@@ -43,6 +43,16 @@ test('archiving one authorized site preserves aggregate history without granting
   await assert.rejects(resolveReportOwnerScope(input, lookup([camera, { ...archivedCamera, tenantId: 'tenant-b' }], sites)), /Foreign/);
 });
 
+test('summary inventory can establish verified emptiness without accepting foreign camera data', async () => {
+  const noSites = await listReportTenantCameras('tenant-a', lookup([], []), true);
+  const noCameras = await listReportTenantCameras('tenant-a', lookup([]), true);
+  assert.deepEqual(noSites.siteIds, []);
+  assert.deepEqual(noCameras.siteIds, ['site-a']);
+  assert.equal(noSites.keys.size + noCameras.keys.size, 0);
+  await assert.rejects(listReportTenantCameras('tenant-a', lookup([camera], []), true), /Foreign/);
+  await assert.rejects(listReportTenantCameras('tenant-a', lookup([], [{ id: 'site-b', tenantId: 'tenant-b' }]), true), /Foreign/);
+});
+
 test('canonical aliases, authorization and empty-site validation', async () => {
   const result = await resolveReportOwnerScope(request, lookup());
   assert.deepEqual(result.scope.cameraIds, ['resource-a']);

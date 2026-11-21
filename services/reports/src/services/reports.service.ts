@@ -1098,7 +1098,8 @@ export class ReportsService implements OnModuleDestroy {
       cameraAliases: inventory.cameraAliases.filter(row => wanted.has(row.registryId)) };
   }
 
-  private async resolveAuthoritativeCameras(site: string, tenantId: string, generationScope?: ReportGenerationScope) {
+  private async resolveAuthoritativeCameras(site: string, tenantId: string, generationScope?: ReportGenerationScope, allowEmptySummary = false) {
+    const allowEmpty = allowEmptySummary && generationScope?.tenantWideAuthority === true;
     const restrict = <T extends {keys: Map<string, string[]>; aliases: Map<string, string>; siteIds?: string[];
       cameraSites?: Map<string,string>; cameras?: Map<string, {name?: string; agentId?: string; zoneId?: string}>}>(inventory: T): T => {
       if (!generationScope) return inventory;
@@ -1106,7 +1107,8 @@ export class ReportsService implements OnModuleDestroy {
       if (authority.tenantId !== tenantId) throw new ForbiddenException('Report camera scope mismatch');
       const allowed = new Set(authority.allowedCameraIds);
       const keys = new Map([...inventory.keys].filter(([id]) => allowed.has(id)));
-      if (!keys.size) throw new ForbiddenException('No current authorized report cameras');
+      if (!keys.size && !(allowEmpty && !inventory.keys.size))
+        throw new ForbiddenException('No current authorized report cameras');
       const aliases = new Map([...inventory.aliases].filter(([, id]) => keys.has(id)));
       const cameraSites = inventory.cameraSites && new Map([...inventory.cameraSites].filter(([id]) => keys.has(id)));
       return {...inventory, keys, aliases,
@@ -1115,7 +1117,7 @@ export class ReportsService implements OnModuleDestroy {
     };
     if (site === 'all') {
       const inventory = await listReportTenantCameras(tenantId,
-        (command, payload) => this.readSiteOwner('topology', command, payload));
+        (command, payload) => this.readSiteOwner('topology', command, payload), allowEmpty);
       return restrict({...inventory, siteName: undefined, siteStatus: undefined});
     }
     let siteName: string | undefined;
@@ -1145,6 +1147,15 @@ export class ReportsService implements OnModuleDestroy {
     return restrict({...inventory, siteName, siteStatus, siteIds: [site],
       cameraSites: new Map([...inventory.keys.keys()].map(id => [id, site])),
       cameras: new Map([...cameras].filter(([id]) => inventory.keys.has(id)))});
+  }
+
+  async resolveSummaryCameraAuthority(site: string, tenantId: string, generationScope: ReportGenerationScope) {
+    try {
+      return await this.resolveAuthoritativeCameras(site, tenantId, generationScope, true);
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
+      throw new ServiceUnavailableException('Report camera authority is unavailable');
+    }
   }
 
   private async readReportLocationNames(tenantId: string, authority: {

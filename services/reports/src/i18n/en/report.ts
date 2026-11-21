@@ -136,6 +136,8 @@ export const reportEn = {
   summary: {
     status: 'Operational snapshot',
     text: 'This report covers {siteName} with {entries} total entries and {alerts} incidents in the selected window.',
+    emptyStatus: 'No camera data',
+    emptyText: 'Report measurements are unavailable because there are no cameras configured for this selection.',
   },
   incidentHistory: {
     alertsSnapshot: 'Alerts journal snapshot',

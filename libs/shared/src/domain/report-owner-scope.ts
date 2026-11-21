@@ -13,7 +13,7 @@ const identifier = (value: unknown): string => {
 };
 
 /** Membership proof only: the authenticated caller must provide the actual permission subset. */
-async function listReportCameras(request: Pick<Request, 'tenantId' | 'siteId'>, lookup: Lookup, tenantWide = false) {
+async function listReportCameras(request: Pick<Request, 'tenantId' | 'siteId'>, lookup: Lookup, tenantWide = false, allowEmptyTenant = false) {
   const sites = record(await lookup('sites.list', { tenantId: request.tenantId }));
   if (!Array.isArray(sites.data) || sites.data.length > 10_000) throw new Error('Invalid/bounded site inventory');
   let siteFound = false;
@@ -27,7 +27,7 @@ async function listReportCameras(request: Pick<Request, 'tenantId' | 'siteId'>, 
     siteIds.add(siteId);
     if (siteId === request.siteId) siteFound = true;
   }
-  if ((!tenantWide && !siteFound) || !siteIds.size) throw new Error('Site is not in tenant scope');
+  if (!tenantWide ? !siteFound : !allowEmptyTenant && !siteIds.size) throw new Error('Site is not in tenant scope');
   const aliases = new Map<string, string>();
   const keys = new Map<string, string[]>();
   const cameraSites = new Map<string, string>();
@@ -78,9 +78,9 @@ export async function listReportSiteCameras(request: Pick<Request, 'tenantId' | 
   return { aliases, keys };
 }
 
-export async function listReportTenantCameras(tenantId: string, lookup: Lookup) {
-  const inventory = await listReportCameras({tenantId, siteId: 'all'}, lookup, true);
-  if (!inventory.keys.size || inventory.keys.size > 500) throw new Error('Aggregate camera scope must contain 1 to 500 cameras');
+export async function listReportTenantCameras(tenantId: string, lookup: Lookup, allowEmpty = false) {
+  const inventory = await listReportCameras({tenantId, siteId: 'all'}, lookup, true, allowEmpty);
+  if ((!allowEmpty && !inventory.keys.size) || inventory.keys.size > 500) throw new Error('Aggregate camera scope must contain 1 to 500 cameras');
   return inventory;
 }
 

@@ -3260,6 +3260,25 @@ describe('owner transport and presentation regressions', () => {
 
 
 describe('current report generation camera intersection', () => {
+  it.each(['all', 'site-a'])('distinguishes a genuinely empty selection from denied cameras for %s', async site => {
+    const { service } = createReportsServiceFixture();
+    const owner = service as any;
+    owner.resolveAuthoritativeCameras = Object.getPrototypeOf(service).resolveAuthoritativeCameras.bind(owner);
+    const camera = { id: 'registry-a', cameraId: 'local-a', siteId: 'site-a', tenantId: 'tenant-1' };
+    const sites = [{ id: 'site-a', tenantId: 'tenant-1', status: 'active' }];
+    let cameras: typeof camera[] = [];
+    owner.readSiteOwner = jest.fn(async (_owner: string, command: string) => command === 'sites.list'
+      ? { data: sites }
+      : { data: cameras, meta: { page: 1, limit: 200 } });
+    const authority = { tenantId: 'tenant-1', principalId: 'viewer', allowedCameraIds: [], tenantWideAuthority: true };
+
+    await expect(service.resolveSummaryCameraAuthority(site, 'tenant-1', authority)).resolves.toMatchObject({ keys: new Map() });
+    cameras = [camera];
+    await expect(service.resolveSummaryCameraAuthority(site, 'tenant-1', authority)).rejects.toThrow('No current authorized report cameras');
+    cameras = [{ ...camera, tenantId: 'foreign' }];
+    await expect(service.resolveSummaryCameraAuthority(site, 'tenant-1', authority)).rejects.toThrow('Report camera authority is unavailable');
+  });
+
   it.each(['site-a','all'])('intersects same-site and all-site registry aliases for %s', async site => {
     const fixture = createReportsServiceFixture();
     const owner = fixture.service as any;

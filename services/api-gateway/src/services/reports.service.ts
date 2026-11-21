@@ -134,7 +134,7 @@ export class ReportsService {
     return [...new Set(cameras)];
   }
 
-  private async generationScope(tenantId: string, permissionId: string, user?: RequestUser, sourceIp?: string) {
+  private async generationScope(tenantId: string, permissionId: string, user?: RequestUser, sourceIp?: string, allowEmptySummary = false) {
     requireTenant(tenantId);
     if (!user?.sub || user.principalType && user.principalType !== 'user' || !this.permissionsResolver)
       throw new UnauthorizedException('Report generation authority is unavailable');
@@ -144,10 +144,12 @@ export class ReportsService {
       Promise.all(principals.map(id => this.permissionsResolver!.resolvePermissions(tenantId, 'user', id,
         {sourceIp: sourceIp?.trim() || undefined}))),
     ]);
-    if (!cameras?.length) throw new UnauthorizedException('Report camera authority is unavailable');
+    const tenantWideAuthority = permissions.some(values => values.includes(permissionId));
+    if (!cameras || (!cameras.length && !(allowEmptySummary && tenantWideAuthority)))
+      throw new UnauthorizedException('Report camera authority is unavailable');
     return reportGenerationScopeSchema.parse({tenantId, principalId: user.sub,
       allowedCameraIds: [...new Set(cameras)].sort(),
-      tenantWideAuthority: permissions.some(values => values.includes(permissionId))});
+      tenantWideAuthority});
   }
 
   async generationAuthority(tenantId: string, principalId: string) {
@@ -251,7 +253,7 @@ export class ReportsService {
   }
 
   async summary(tenantId: string, input: ReportWindowPayload, user?: RequestUser, sourceIp?: string) {
-    const generationScope = await this.generationScope(tenantId, 'report.summary.read', user, sourceIp);
+    const generationScope = await this.generationScope(tenantId, 'report.summary.read', user, sourceIp, true);
     const payload: ReportsSummaryMessage = withInternalToken({
       tenantId: requireTenant(tenantId),
         generationScope,

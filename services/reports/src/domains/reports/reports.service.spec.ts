@@ -6,6 +6,7 @@ import { createReportsServiceFixture, FIXED_NOW } from '../../services/__fixture
 
 const generationScope = (tenantId: string) => ({ tenantId, principalId: 'test-operator',
   allowedCameraIds: ['cam-a-1', 'cam-b-1'], tenantWideAuthority: true });
+const configuredCameraAuthority = { keys: new Map([['cam-a-1', ['cam-a-1']]]) };
 
 function createService(reportSettings: object, reports: object, deliveryOutbox: object = {}) {
   return new ReportsDomainService(
@@ -128,6 +129,7 @@ describe('ReportsDomainService', () => {
       process.env.REPORT_SITE = 'another-tenants-scheduled-site';
       try {
         const reports = {
+          resolveSummaryCameraAuthority: jest.fn(async () => configuredCameraAuthority),
           buildTemplateData: jest.fn(async (..._args: unknown[]) => ({
             meta: {}, summary: { status: 'ready', text: 'summary' },
           })),
@@ -143,10 +145,11 @@ describe('ReportsDomainService', () => {
         await service.templateData(request);
         await service.templateHtml(request);
         await service.run(request);
-        for (const call of reports.buildTemplateData.mock.calls) {
-          expect(call).toEqual([60_000, expectedSite, 'realmtesting', request,
-            expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }), undefined, undefined, generationScope('realmtesting')]);
-        }
+        const expectedContext = expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite });
+        expect(reports.buildTemplateData).toHaveBeenNthCalledWith(1, 60_000, expectedSite, 'realmtesting', request,
+          expectedContext, configuredCameraAuthority, undefined, generationScope('realmtesting'));
+        expect(reports.buildTemplateData).toHaveBeenNthCalledWith(2, 60_000, expectedSite, 'realmtesting', request,
+          expectedContext, undefined, undefined, generationScope('realmtesting'));
         expect(reports.buildTemplateHtml).toHaveBeenCalledWith(60_000, expectedSite, 'realmtesting', request,
           expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }), generationScope('realmtesting'));
         expect(reports.run).toHaveBeenCalledWith(60_000, expectedSite, false, 'realmtesting', undefined, request,
@@ -166,12 +169,39 @@ describe('ReportsDomainService', () => {
       const base = { internalToken: 'test-token', tenantId: 'tenant-1', site: 'site-a', email: false };
       await expect(service[method](base)).rejects.toThrow();
       await expect(service[method]({ ...base, generationScope: generationScope('foreign-tenant') })).rejects.toThrow('camera authority');
-      await expect(service[method]({ ...base, generationScope: { ...generationScope('tenant-1'), allowedCameraIds: [] } })).rejects.toThrow('camera authority');
+      await expect(service[method]({ ...base, generationScope: {
+        ...generationScope('tenant-1'), allowedCameraIds: [], tenantWideAuthority: method !== 'summary',
+      } })).rejects.toThrow('camera authority');
       expect(reports.buildTemplateData).not.toHaveBeenCalled();
       expect(reports.buildTemplateHtml).not.toHaveBeenCalled();
       expect(reports.run).not.toHaveBeenCalled();
     },
   );
+
+  it.each(['all', 'site-a'])('returns localized no-camera summary without deriving report facts for %s', async site => {
+    const reports = {
+      resolveSummaryCameraAuthority: jest.fn(async () => ({ keys: new Map(), siteStatus: 'active' })),
+      buildTemplateData: jest.fn(),
+    };
+    const authority = { ...generationScope('tenant-1'), allowedCameraIds: [] };
+    const request = { internalToken: 'test-token', tenantId: 'tenant-1', site, windowMs: 60_000,
+      generationScope: authority };
+    const service = createService({}, reports);
+    const result = await service.summary(request);
+    expect(result.site).toBe(site);
+    expect(result.window.to - result.window.from).toBe(60_000);
+    expect(result.display).toMatchObject({ status: 'No camera data', direction: 'ltr' });
+    await expect(service.summary({ ...request, locale: 'ar' })).resolves.toMatchObject({
+      display: { status: 'لا تتوفر بيانات كاميرات', locale: 'ar', direction: 'rtl' },
+    });
+    expect(reports.resolveSummaryCameraAuthority).toHaveBeenCalledWith(site, 'tenant-1', authority);
+
+    reports.resolveSummaryCameraAuthority.mockResolvedValueOnce({ keys: new Map(), siteStatus: 'archived' });
+    await expect(service.summary(request)).rejects.toThrow('Archived sites');
+    reports.resolveSummaryCameraAuthority.mockRejectedValueOnce(new Error('Topology unavailable'));
+    await expect(service.summary(request)).rejects.toThrow('Topology unavailable');
+    expect(reports.buildTemplateData).not.toHaveBeenCalled();
+  });
 
   it('artifact access requires authenticated internal scope and never accepts a caller site/storage key', async () => {
     const reports = {readArtifact: jest.fn().mockResolvedValue({reportId: 'run-a'}),
@@ -210,6 +240,7 @@ describe('ReportsDomainService', () => {
     const fixture = createReportsServiceFixture();
     const clock = jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
     const reports = {
+      resolveSummaryCameraAuthority: fixture.service.resolveSummaryCameraAuthority.bind(fixture.service),
       buildTemplateData: fixture.service.buildTemplateData.bind(fixture.service),
       renderTemplateHtml: fixture.service.renderTemplateHtml.bind(fixture.service),
       run: (...args: Parameters<ReportsService['run']>) => fixture.service.buildTemplateData(
@@ -244,6 +275,7 @@ describe('ReportsDomainService', () => {
       setEmails: jest.fn(),
     };
     const reports = {
+      resolveSummaryCameraAuthority: jest.fn(async () => configuredCameraAuthority),
       aggregate: jest.fn(async () => ({ alerts: [], occupancy: [], uptime: [] })),
       buildTemplateData: jest.fn(async () => ({
         meta: {},
@@ -279,7 +311,7 @@ describe('ReportsDomainService', () => {
         site: 'site-a',
         locale: 'ar',
       }),
-      undefined, undefined, generationScope('tenant-1'),
+      configuredCameraAuthority, undefined, generationScope('tenant-1'),
     );
   });
 

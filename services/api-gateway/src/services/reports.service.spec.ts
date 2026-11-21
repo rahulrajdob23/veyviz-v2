@@ -141,6 +141,30 @@ describe('ReportsService delivery proofs', () => {
         tenantId: 'tenant-a', principalId: 'viewer-a', allowedCameraIds: ['registry-a'], tenantWideAuthority: false,
       } }));
   });
+  it('forwards an empty inventory only for a tenant-wide summary reader', async () => {
+    const send = jest.fn().mockReturnValue(of({}));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const resolver = {
+      resolveAllowedCameraIds: jest.fn().mockResolvedValue([]),
+      resolvePermissions: jest.fn().mockResolvedValue([]),
+    };
+    const service = new ReportsService({ currentLocale: () => 'en' } as never, resolver as never);
+    const input = { windowMs: 60_000, site: 'all' };
+    await expect(service.summary('tenant-a', input, user, sourceIp)).rejects.toThrow('Report camera authority is unavailable');
+    expect(send).not.toHaveBeenCalled();
+
+    resolver.resolvePermissions.mockResolvedValue(['report.summary.read', 'report.jobs.execute']);
+    resolver.resolveAllowedCameraIds.mockResolvedValueOnce(undefined);
+    await expect(service.summary('tenant-a', input, user, sourceIp)).rejects.toThrow('Report camera authority is unavailable');
+    expect(send).not.toHaveBeenCalled();
+
+    await service.summary('tenant-a', input, user, sourceIp);
+    expect(send).toHaveBeenCalledWith({ cmd: 'reports.summary' }, expect.objectContaining({
+      generationScope: { tenantId: 'tenant-a', principalId: 'viewer-a', allowedCameraIds: [], tenantWideAuthority: true },
+    }));
+    await expect(service.run('tenant-a', { ...input, email: false }, user, sourceIp)).rejects.toThrow('Report camera authority is unavailable');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';

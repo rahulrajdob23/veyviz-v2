@@ -251,20 +251,38 @@ export class ReportsDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const generationScope = reportGenerationScopeSchema.parse(payload.generationScope);
-    if (generationScope.tenantId !== tenantId || !generationScope.allowedCameraIds.length)
+    if (generationScope.tenantId !== tenantId ||
+        (!generationScope.allowedCameraIds.length && !generationScope.tenantWideAuthority))
       throw new ForbiddenException('Report camera authority is unavailable');
     const windowMs =
       payload.windowMs ?? Number(process.env.REPORT_WINDOW_MS ?? 24 * 60 * 60 * 1000);
     const site = payload.site ?? 'all';
     const context = this.buildExecutionContext({ ...payload, tenantId, windowMs, site });
+    const i18n = createReportI18n(context);
+    const cameraAuthority = generationScope.tenantWideAuthority
+      ? await this.reports.resolveSummaryCameraAuthority(site, tenantId, generationScope)
+      : undefined;
+    if (cameraAuthority && !cameraAuthority.keys.size) {
+      if (cameraAuthority.siteStatus === 'archived')
+        throw new ForbiddenException('Archived sites cannot create new reports');
+      return {
+        window: { from: Date.parse(context.from!), to: Date.parse(context.to!) },
+        site: context.site,
+        display: {
+          locale: i18n.locale,
+          direction: i18n.direction,
+          status: i18n.strings.summary.emptyStatus,
+          text: i18n.strings.summary.emptyText,
+        },
+      };
+    }
     const templateData = await this.reports.buildTemplateData(
       windowMs,
       site,
       tenantId,
       payload,
-      context, undefined, undefined, generationScope,
+      context, cameraAuthority, undefined, generationScope,
     );
-    const i18n = createReportI18n(context);
     const frozenContext = templateData.meta.runContext ?? context;
 
     return {

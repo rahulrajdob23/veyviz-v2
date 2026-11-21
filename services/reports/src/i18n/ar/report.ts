@@ -134,6 +134,8 @@ export const reportAr = {
   summary: {
     status: 'لقطة تشغيلية',
     text: 'يغطي هذا التقرير {siteName} بإجمالي {entries} من عمليات الدخول و{alerts} تنبيهات خلال الفترة المحددة.',
+    emptyStatus: 'لا تتوفر بيانات كاميرات',
+    emptyText: 'لا تتوفر قياسات التقرير لعدم تهيئة أي كاميرات لهذا الاختيار.',
   },
   incidentHistory: {
     alertsSnapshot: 'لقطة سجل التنبيهات',
