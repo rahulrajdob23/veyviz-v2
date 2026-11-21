@@ -10,6 +10,7 @@ function query<T>(value: T) {
   const chain = {
     exec: jest.fn().mockResolvedValue(value), lean: jest.fn(() => chain),
     maxTimeMS: jest.fn(() => chain), session: jest.fn(() => chain),
+    limit: jest.fn(() => chain), sort: jest.fn(() => chain),
   };
   return chain;
 }
@@ -22,6 +23,8 @@ function fixture() {
     create: jest.fn(), updateOne: jest.fn(() => query({ matchedCount: 0 })),
     findOne: jest.fn(() => query(null)), exists: jest.fn(() => query(null as object | null)),
     deleteMany: jest.fn(() => query({ deletedCount: 2 })),
+    find: jest.fn(() => query([] as object[])),
+    findOneAndUpdate: jest.fn(() => query(null as object | null)),
   };
   const commands = {
     exists: jest.fn(key => query(receipts.has(receiptKey(key)) ? { _id: 'receipt' } : null)),
@@ -65,6 +68,35 @@ it('binds lookup and revision changes to the authenticated tenant', async () => 
   groups.exists.mockImplementation(() => query({ _id: 'current-row' }));
   await expect(service.upsert(actor, { ...draft, groupId: 'same-tenant', expectedRev: 1 })).rejects.toMatchObject({ status: 409 });
   expect(commands.create).not.toHaveBeenCalled();
+});
+
+it('paginates the active list within the authenticated tenant and canonical requested site', async () => {
+  const { service, groups } = fixture();
+  const details = { name: 'Shift leads', areaIds: [], memberPrincipalIds: ['lead-a'], leadPrincipalId: 'lead-a',
+    escalationPolicy: { onUnattended: 'auto_assign_lead', maxAutoReassignAttempts: 2 } };
+  const row = { tenantId: 'tenant-a', siteIds: ['site-a'], groupId: 'group-b', rev: 1, archived: false, details };
+  const response = query([row, { ...row, groupId: 'group-c' }]);
+  groups.find.mockReturnValue(response);
+  const page = await service.list(actor, { siteId: 'site-a', cursor: 'group-a', limit: 1 });
+  expect(groups.find).toHaveBeenCalledWith({ tenantId: 'tenant-a', archived: false, groupId: { $gt: 'group-a' },
+    $or: [{ siteIds: 'site-a' }, { siteIds: { $size: 0 } }] });
+  expect(response.limit).toHaveBeenCalledWith(2);
+  expect(page).toMatchObject({ groups: [{ groupId: 'group-b' }], nextCursor: 'group-b' });
+});
+
+it('archives only the expected live revision and replays its receipt', async () => {
+  const { service, groups } = fixture();
+  const details = { name: 'Shift leads', areaIds: [], memberPrincipalIds: ['lead-a'], leadPrincipalId: 'lead-a',
+    escalationPolicy: { onUnattended: 'auto_assign_lead', maxAutoReassignAttempts: 2 } };
+  const row = { tenantId: 'tenant-a', groupId: 'group-a', rev: 3, archived: true, siteIds: [], details };
+  groups.findOneAndUpdate.mockReturnValue(query(row));
+  const input = { groupId: 'group-a', expectedRev: 2, commandId: 'archive-a' };
+  const archived = await service.archive(actor, input);
+  expect(archived).toMatchObject({ rev: 3, archived: true });
+  await expect(service.archive(actor, input)).resolves.toEqual(archived);
+  expect(groups.findOneAndUpdate).toHaveBeenCalledTimes(1);
+  expect(groups.findOneAndUpdate).toHaveBeenCalledWith({ tenantId: 'tenant-a', groupId: 'group-a', rev: 2, archived: false },
+    { $set: { rev: 3, archived: true } }, { new: true, session: expect.any(Object) });
 });
 
 it('rejects a destroyed member or unknown site without writing', async () => {
