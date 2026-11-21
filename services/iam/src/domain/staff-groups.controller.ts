@@ -1,4 +1,4 @@
-import { BadRequestException, Controller } from '@nestjs/common';
+import { BadRequestException, Controller, NotFoundException } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { StaffGroupListResultSchema } from '@veyviz/contracts';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
@@ -41,6 +41,9 @@ export class StaffGroupsController {
   }
 
   private human(raw: unknown): { actor: StaffGroupActor; body: unknown } {
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') {
+      throw new NotFoundException('Staff groups unavailable');
+    }
     const value = raw as { internalToken?: unknown } | null | undefined;
     requireInternalServiceToken({ internalToken: typeof value?.internalToken === 'string' ? value.internalToken : undefined });
     const input = HumanCarrierSchema.safeParse(raw);

@@ -116,9 +116,19 @@ it('rejects a destroyed member or unknown site without writing', async () => {
 
 it('requires the effective IAM write permission and does not bypass the purge fence', async () => {
   const { service, groups, fences, iam } = fixture();
-  iam.resolvePrincipalPermissions.mockResolvedValueOnce({ data: ['iam.bindings.read'] });
+  iam.resolvePrincipalPermissions.mockResolvedValue({ data: ['iam.roles.write'] });
+  await expect(service.list(actor, {})).rejects.toMatchObject({ status: 403 });
+  await expect(service.read(actor, { groupId: 'group-a' })).rejects.toMatchObject({ status: 403 });
+  expect(groups.find).not.toHaveBeenCalled();
+  expect(groups.findOne).not.toHaveBeenCalled();
+
+  iam.resolvePrincipalPermissions.mockResolvedValue({ data: ['iam.bindings.read'] });
   await expect(service.upsert(actor, draft)).rejects.toMatchObject({ status: 403 });
+  await expect(service.archive(actor, { groupId: 'group-a', expectedRev: 1, commandId: 'archive-a' }))
+    .rejects.toMatchObject({ status: 403 });
   expect(groups.db.transaction).not.toHaveBeenCalled();
+
+  iam.resolvePrincipalPermissions.mockResolvedValue({ data: ['iam.roles.write'] });
   fences.findOneAndUpdate.mockImplementation(() => query({ blocked: true }));
   await expect(service.upsert(actor, draft)).rejects.toMatchObject({ status: 403 });
   expect(groups.create).not.toHaveBeenCalled();
