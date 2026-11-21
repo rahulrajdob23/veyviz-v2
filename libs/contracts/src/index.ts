@@ -11,6 +11,8 @@ export * from './health';
 export * from './observability-boundary';
 export * from './operations-ledger-commands';
 export * from './incident-task-context-v1';
+export * from './incident-task-context-v3';
+export * from './staff-group-v1';
 export * from './live-readiness';
 // `./direct-feed-ticket` is deliberately NOT re-exported here: it is server-only and pulls in a
 // Node builtin. This barrel is bundled into the browser (apps/web), and `export *` compiles to an
