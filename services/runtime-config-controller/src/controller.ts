@@ -40,6 +40,7 @@ export interface RuntimeConfigOwnerRefreshRequest {
 
 export class RuntimeConfigController {
   private lastStatus: RuntimeConfigRenderPlan['status'] | null = null;
+  private readonly policyPublications = new Map<string, Promise<void>>();
 
   constructor(
     private readonly kubernetes: RuntimeConfigKubernetesClient,
@@ -161,7 +162,7 @@ export class RuntimeConfigController {
   async retryPendingCameraStreamPolicies(limit = 25): Promise<void> {
     if (!this.authority || !this.streamPolicyPublisher) return;
     for (const record of await this.authority.listPendingStreamPolicies(limit)) {
-      await this.publishStreamPolicyRecord(record);
+      await this.publishStreamPolicyRecord(record, record.status === 'published');
     }
   }
 
@@ -287,9 +288,22 @@ export class RuntimeConfigController {
     return plan;
   }
 
-  private async publishStreamPolicyRecord(record: CameraStreamPolicyRecord): Promise<void> {
+  private async publishStreamPolicyRecord(record: CameraStreamPolicyRecord, retainedOnly = false): Promise<void> {
+    const tenant = record.tenantId;
+    const previous = this.policyPublications.get(tenant) ?? Promise.resolve();
+    const current = previous.catch(() => undefined).then(() => this.publishCurrentStreamPolicy(record, retainedOnly));
+    this.policyPublications.set(tenant, current);
     try {
-      await this.streamPolicyPublisher!.publish(record);
+      await current;
+    } finally {
+      if (this.policyPublications.get(tenant) === current) this.policyPublications.delete(tenant);
+    }
+  }
+
+  private async publishCurrentStreamPolicy(record: CameraStreamPolicyRecord, retainedOnly: boolean): Promise<void> {
+    try {
+      if (!(await this.authority!.isCurrentStreamPolicy(record))) return;
+      await this.streamPolicyPublisher!.publish(record, { retainedOnly });
       await this.authority!.markStreamPolicyPublished(record);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);

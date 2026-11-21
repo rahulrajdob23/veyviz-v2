@@ -256,6 +256,9 @@ function fakeTopologyHandle(policies) {
     async listPendingStreamPolicies() {
       return [];
     },
+    async isCurrentStreamPolicy() {
+      return true;
+    },
     async setCameraSdEnabled(input) {
       authority.sdWrites.push(input);
       const record = policies.find(

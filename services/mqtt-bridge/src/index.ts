@@ -46,6 +46,7 @@ import { createBridgeServiceTokenProvider } from './bridge-token.js';
 import { handleAiWakePublish } from './ai-wake-publish.js';
 import { AiSessionControl } from './ai-session-control.js';
 import { buildRetainedStreamPolicyPayload } from './stream-policy-payload.js';
+import { RetainedStreamPolicies } from './retained-stream-policies.js';
 
 // ---------- ENV ----------
 const readSecretText = (filePath: string) => readFileSync(filePath, 'utf8');
@@ -451,29 +452,20 @@ function publishMqtt(topic: string, payload: string, options: IClientPublishOpti
  * until an operator happened to toggle that camera again. Republishing this cache when the
  * bridge reconnects closes that window.
  *
- * ponytail: in-memory on purpose — no endpoint, no secret, no datastore. Ceiling: if the
- * bridge process itself restarts the cache is empty, so a simultaneous broker + bridge
- * restart still relies on runtime-config-controller requeueing its authoritative policies
- * at initialize().
+ * The runtime-config authority republishes current policies if the bridge's
+ * in-memory cache is also lost.
  */
-const retainedStreamPolicies = new Map<string, { payload: string; tenantId: string }>();
+const retainedStreamPolicies = new RetainedStreamPolicies(({ tenantId, topic, payload }) =>
+  publishMqtt(topic, payload, {
+    qos: 1,
+    retain: true,
+    properties: { userProperties: { tenantId } },
+  }),
+);
 
 async function republishRetainedStreamPolicies(): Promise<void> {
-  for (const [topic, entry] of retainedStreamPolicies) {
-    try {
-      await publishMqtt(topic, entry.payload, {
-        qos: 1,
-        retain: true,
-        properties: { userProperties: { tenantId: entry.tenantId } },
-      });
-    } catch (error) {
-      log('warn', 'stream_policy_republish_failed', {
-        topic,
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-  log('info', 'stream_policy_republished', { topics: retainedStreamPolicies.size });
+  const result = await retainedStreamPolicies.replay();
+  log(result.failed ? 'warn' : 'info', result.failed ? 'stream_policy_republish_failed' : 'stream_policy_republished', result);
 }
 
 function extractWsAuthFromProtocol(
@@ -1192,18 +1184,11 @@ const server = http.createServer(async (req, res) => {
         }
 
         const topic = `tenants/${tenantId}/agents/${agentId}/cameras/${cameraId}/policy`;
-        const payload = JSON.stringify(buildRetainedStreamPolicyPayload(body));
-
-        await publishMqtt(topic, payload, {
-          qos: 1,
-          retain: true,
-          properties: {
-            userProperties: {
-              tenantId,
-            },
-          },
-        });
-        retainedStreamPolicies.set(topic, { payload, tenantId });
+        const policy = buildRetainedStreamPolicyPayload(body);
+        const cameraRecordId = typeof body.cameraRecordId === 'string' ? body.cameraRecordId.trim() || undefined : undefined;
+        await retainedStreamPolicies.publish({
+          tenantId, topic, payload: JSON.stringify(policy), version: policy.version,
+        }, cameraRecordId);
 
         res.writeHead(200, {
           'content-type': 'application/json',

@@ -38,12 +38,13 @@ test('superseded outbox rows cannot starve current withdrawal or cross tenant ve
   const db = new MemoryDb();
   const store = new MongoRuntimeConfigAuthorityStore(db);
   await store.initialize();
-  const policies = db.collection('runtime_config_camera_stream_policies');
   const outbox = db.collection('runtime_config_stream_policy_outbox');
   for (const tenantId of ['tenant-a', 'tenant-b']) {
     const currentVersion = tenantId === 'tenant-a' ? 31 : 41;
-    await policies.insertOne({ _id: `${tenantId}:camera-a`, tenantId, cameraRecordId: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', version: currentVersion });
-    for (let version = 1; version <= currentVersion; version++) {
+    await store.publishSnapshot({ tenantId, version: 1, sourceEventId: `seed-${tenantId}`,
+      snapshot: { cameras: [{ tenantId, id: 'camera-a', cameraId: 'video-a', agentId: 'floor-a',
+        streamPolicy: { version: currentVersion } }] } });
+    for (let version = 1; version < currentVersion; version++) {
       await outbox.insertOne({ _id: `${tenantId}:camera-a:${version}`, tenantId, cameraRecordId: 'camera-a', cameraId: 'video-a', agentId: 'floor-a', version,
         sdEnabled: false, aiHdEnabled: false, status: 'pending', attempts: 0, updatedAt: version, nextAttemptAt: '1970-01-01T00:00:00.000Z' });
     }
@@ -75,6 +76,54 @@ test('retry repairs missing stop outbox custody without another version bump', a
   assert.equal(after.publication.status, 'pending');
   assert.ok((await store.listPendingStreamPolicies()).some((row) => row.cameraRecordId === 'camera-a' && row.version === before.version));
 });
+
+for (const latestRoute of ['initial-route', 'latest-route']) {
+  test(`an obsolete snapshot seed loses its CAS and cannot overwrite ${latestRoute}`, { timeout: 5000 }, async () => {
+    const db = new MemoryDb();
+    const firstWriter = new MongoRuntimeConfigAuthorityStore(db);
+    const nextWriter = new MongoRuntimeConfigAuthorityStore(db);
+    await firstWriter.initialize();
+    const tenantId = 'tenant-a';
+    const publish = (store, version, agentId) => store.publishSnapshot({
+      tenantId, version, sourceEventId: `topology-${version}`,
+      snapshot: { cameras: [{ tenantId, id: 'camera-record', cameraId: 'camera', agentId }] },
+    });
+    await publish(firstWriter, 1, 'initial-route');
+
+    const policies = db.collection('runtime_config_camera_stream_policies');
+    const replace = policies.replaceOne.bind(policies);
+    let markStaleStarted;
+    let releaseStale;
+    const staleStarted = new Promise(resolve => { markStaleStarted = resolve; });
+    const allowStaleCAS = new Promise(resolve => { releaseStale = resolve; });
+    const staleAttempts = [];
+    policies.replaceOne = async (filter, document) => {
+      if (document.agentId !== 'obsolete-route') return replace(filter, document);
+      markStaleStarted(true);
+      await allowStaleCAS;
+      const result = await replace(filter, document);
+      staleAttempts.push(result.matchedCount);
+      return result;
+    };
+    const obsolete = publish(firstWriter, 2, 'obsolete-route');
+    try {
+      assert.equal(await Promise.race([staleStarted, obsolete.then(() => false)]), true);
+      await publish(nextWriter, 3, latestRoute);
+    } finally {
+      releaseStale();
+    }
+    await obsolete;
+
+    const [policy] = await nextWriter.listCameraStreamPolicies(tenantId);
+    assert.deepEqual(staleAttempts, [0], 'retry must refuse the older topology version');
+    assert.equal(policy.agentId, latestRoute);
+    assert.equal(policy.version, latestRoute === 'initial-route' ? 1 : 2);
+    assert.ok(!Object.hasOwn(policy, 'topologyVersion'));
+    const [pending] = await nextWriter.listPendingStreamPolicies();
+    assert.equal(pending.agentId, latestRoute);
+    assert.equal(pending.version, policy.version);
+  });
+}
 
 test('AI association lifecycle persists current revision, clears full-device omission and preserves camera-only refresh', async () => {
   const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());

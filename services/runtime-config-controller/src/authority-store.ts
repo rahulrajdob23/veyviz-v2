@@ -52,7 +52,8 @@ export interface RuntimeConfigAuthorityStore {
   listCameraStreamPolicies(tenantId: string): Promise<CameraStreamPolicyReadRecord[]>;
   purgeTenant(tenantId: string): Promise<Record<string, number>>;
   listSdOnDemandStreamPolicies(): Promise<CameraStreamPolicyRecord[]>;
-  listPendingStreamPolicies(limit?: number): Promise<CameraStreamPolicyRecord[]>;
+  listPendingStreamPolicies(limit?: number): Promise<DueCameraStreamPolicy[]>;
+  isCurrentStreamPolicy(record: CameraStreamPolicyRecord): Promise<boolean>;
   markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void>;
   markStreamPolicyFailed(record: CameraStreamPolicyRecord, reason: string): Promise<void>;
 }
@@ -138,6 +139,8 @@ export interface CameraStreamPolicyRecord {
   updatedBy: string;
 }
 
+type DueCameraStreamPolicy = CameraStreamPolicyRecord & { status: 'pending' | 'published' };
+
 /** The mutable half of a policy record: everything the version loop does not own. */
 type CameraStreamPolicyFields = Pick<
   CameraStreamPolicyRecord,
@@ -188,7 +191,11 @@ type SnapshotDocument = Document &
 
 type SnapshotCamera = NonNullable<RuntimeConfigTopologySnapshot['cameras']>[number];
 
-type StreamPolicyDocument = Document & CameraStreamPolicyRecord & { _id: string; activityDisabled?: boolean };
+type StreamPolicyDocument = Document & CameraStreamPolicyRecord & {
+  _id: string;
+  activityDisabled?: boolean;
+  topologyVersion?: number;
+};
 
 type StreamPolicyOutboxDocument = Document &
   CameraStreamPolicyRecord & {
@@ -229,7 +236,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         .createIndex({ tenantId: 1, cameraRecordId: 1 }, { unique: true }),
       this.db
         .collection(STREAM_POLICY_OUTBOX_COLLECTION)
-        .createIndex({ status: 1, nextAttemptAt: 1 }),
+        .createIndex({ nextAttemptAt: 1, updatedAt: 1 }),
     ]);
     await this.db.collection<RefreshStateDocument>(STATE_COLLECTION).updateOne(
       { _id: GLOBAL_STATE_ID },
@@ -270,7 +277,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
 
     for (const snapshot of snapshots) {
       for (const camera of snapshot.snapshot.cameras ?? []) {
-        await this.seedCameraStreamPolicy(snapshot.tenantId, camera, { requeueExisting: true });
+        await this.seedCameraStreamPolicy(snapshot.tenantId, camera, snapshot.version, { requeueExisting: true });
       }
     }
   }
@@ -278,15 +285,14 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
   /**
    * Seed one camera's authoritative stream policy and queue it for publication.
    *
-   * `requeueExisting` is the whole difference between the two callers.
    * `initialize()` republishes every camera so a retained MQTT payload exists
-   * after a broker or controller restart. `publishSnapshot` must publish only a
-   * camera that had NO policy at all, or every topology edit anywhere would
-   * republish the entire fleet.
+   * after a broker or controller restart. Snapshot changes only queue new or
+   * moved policies and withdrawals.
    */
   private async seedCameraStreamPolicy(
     rawTenantId: unknown,
     camera: SnapshotCamera,
+    topologyVersion: number,
     { requeueExisting }: { requeueExisting: boolean },
   ): Promise<void> {
     const policies = this.db.collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION);
@@ -326,9 +332,11 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     if (camera.permitted === false || camera.siteArchived === true) {
       await this.writeStreamPolicyWithVersionGuard({
         tenantId, cameraRecordId, cameraId, agentId,
+        topologyVersion,
         actorId: 'topology-activity-withdrawal', disableActivity: camera.siteArchived === true,
         mutate: (existing) => {
-          if (existing && !existing.sdEnabled && !existing.aiHdEnabled &&
+          if (existing && existing.agentId === agentId && existing.cameraId === cameraId &&
+              !existing.sdEnabled && !existing.aiHdEnabled &&
               existing.sdCloudEnabled === false && (!camera.siteArchived || existing.activityDisabled === true)) return null;
           return { sdEnabled: false, sdCloudEnabled: false, aiHdEnabled: false,
             sdMode: existing?.sdMode ?? normalizeSdMode(camera.streamPolicy?.sdMode) ?? 'on_demand',
@@ -337,44 +345,36 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
         },
       });
       // Continue into the existing requeue path so a restart/retry repairs a missing stop publication.
+    } else {
+      await this.writeStreamPolicyWithVersionGuard({
+        tenantId, cameraRecordId, cameraId, agentId, topologyVersion,
+        actorId: 'topology-route-reconciliation',
+        seed: {
+          tenantId, cameraRecordId, cameraId, agentId,
+          sdEnabled: this.seedSdOnDemand
+            ? camera.streamPolicy?.sdEnabled === true
+            : camera.streamPolicy?.sdEnabled !== false,
+          aiHdEnabled: storedAiHdEnabled === true,
+          sdMode: normalizeSdMode(camera.streamPolicy?.sdMode) ?? 'on_demand',
+          version: Math.max(1, Number(camera.streamPolicy?.version) || 1),
+          updatedAt: Number(camera.streamPolicy?.updatedAt) || Date.now(),
+          updatedBy: camera.streamPolicy?.updatedBy?.trim() || 'topology-snapshot-migration',
+        },
+        mutate: (existing) => {
+          if (!existing || (existing.agentId === agentId && existing.cameraId === cameraId)) return null;
+          const { sdEnabled, sdCloudEnabled, aiHdEnabled, sdMode, aiHdDelivery, aiHdAllowedClients, reason } = existing;
+          return { sdEnabled, aiHdEnabled, sdMode: sdMode ?? 'always',
+            ...(sdCloudEnabled !== undefined ? { sdCloudEnabled } : {}),
+            ...(aiHdDelivery ? { aiHdDelivery } : {}),
+            ...(aiHdAllowedClients ? { aiHdAllowedClients } : {}),
+            ...(reason ? { reason } : {}) };
+        },
+      });
     }
-    const seeded: CameraStreamPolicyRecord = {
-      tenantId,
-      cameraRecordId,
-      cameraId,
-      agentId,
-      // A stored `sdEnabled` always wins in either position. Only a camera
-      // that carries no value at all is decided by the switch: off, it
-      // streams (the 707acd50 default — a new camera is never dark); on, it
-      // waits for a viewer, which is only safe because the switch cannot be
-      // set unless the demand controller is also running to turn it on.
-      sdEnabled: this.seedSdOnDemand
-        ? camera.streamPolicy?.sdEnabled === true
-        : camera.streamPolicy?.sdEnabled !== false,
-      // Missing or malformed `aiHdEnabled` defaults to false instead of
-      // skipping the camera. Skipping is what turned a legacy row — one
-      // written before this field existed — into a permanently dark camera.
-      // False is the same default `services/topology/src/services/
-      // day-one-topology-bootstrap.ts:233` writes, and it is the safe
-      // direction of the two: true would start a billed HD AI feed nobody
-      // enabled, while false still leaves SD running, because `sdEnabled`
-      // defaults true here exactly as it does in `setCameraStreamPolicy`
-      // and in that bootstrap.
-      aiHdEnabled: storedAiHdEnabled === true,
-      sdMode: normalizeSdMode(camera.streamPolicy?.sdMode) ?? 'on_demand',
-      version: Math.max(1, Number(camera.streamPolicy?.version) || 1),
-      updatedAt: Number(camera.streamPolicy?.updatedAt) || Date.now(),
-      updatedBy: camera.streamPolicy?.updatedBy?.trim() || 'topology-snapshot-migration',
-    };
-    const upsert = await policies.updateOne(
-      { _id: id },
-      { $setOnInsert: { _id: id, ...seeded } },
-      { upsert: true },
-    );
-    const inserted = 'upsertedCount' in upsert && upsert.upsertedCount === 1;
-    if (!inserted && !requeueExisting && camera.permitted !== false && camera.siteArchived !== true) return;
-    const current = (await policies.findOne({ _id: id }))!;
-    const { _id: _policyDocumentId, activityDisabled: _activityDisabled, ...authoritativePolicy } = current;
+    if (!requeueExisting && camera.permitted !== false && camera.siteArchived !== true) return;
+    const current = await policies.findOne({ _id: id });
+    if (!current || current.topologyVersion !== topologyVersion) return;
+    const authoritativePolicy = toStreamPolicyRecord(current);
     await outbox.updateOne(
       { _id: `${id}:${current.version}` },
       {
@@ -490,7 +490,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     ) {
       // Even an idempotent re-publish seeds, because the first attempt may have
       // written the snapshot and then died before the policy rows existed.
-      await this.seedSnapshotCameras(tenantId, mergedSnapshot);
+      await this.seedSnapshotCameras(tenantId, mergedSnapshot, existing.version);
       return { tenantId, version: existing.version, sourceEventId, contentHash, idempotent: true };
     }
     if (existing && input.version <= existing.version) {
@@ -520,18 +520,18 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     // toggle until the next controller restart — and with the second toggle on,
     // "neither toggle" means it is not in the on_demand fleet the demand
     // controller polls, so nothing would ever have turned its SD on.
-    await this.seedSnapshotCameras(tenantId, mergedSnapshot);
+    await this.seedSnapshotCameras(tenantId, mergedSnapshot, document.version);
 
     return { tenantId, version: input.version, sourceEventId, contentHash, idempotent: false };
   }
 
-  /** Seed-and-enqueue only cameras that had no policy at all. */
   private async seedSnapshotCameras(
     tenantId: string,
     snapshot: RuntimeConfigTopologySnapshot,
+    version: number,
   ): Promise<void> {
     for (const camera of snapshot.cameras ?? []) {
-      await this.seedCameraStreamPolicy(tenantId, camera, { requeueExisting: false });
+      await this.seedCameraStreamPolicy(tenantId, camera, version, { requeueExisting: false });
     }
   }
 
@@ -614,7 +614,7 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     const camera = snapshot?.snapshot.cameras?.find(
       (item) => item.id === requestedCameraId || item.cameraId === requestedCameraId,
     );
-    if (!camera) throw new Error('runtime_config_camera_not_found');
+    if (!snapshot || !camera) throw new Error('runtime_config_camera_not_found');
     if (camera.permitted === false || camera.siteArchived === true) throw new Error('runtime_config_camera_activity_disabled');
     const cameraRecordId = required(camera.id ?? camera.cameraId, 'cameraId');
     const cameraId = required(camera.cameraId ?? camera.id, 'cameraId');
@@ -627,6 +627,8 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       cameraId,
       agentId,
       actorId,
+      topologyVersion: snapshot.version,
+      rejectStaleTopology: true,
       baseVersion: Number(camera.streamPolicy?.version) || 0,
       mutate: (existing) => {
         if (existing?.activityDisabled === true) throw new Error('runtime_config_camera_activity_disabled');
@@ -717,14 +719,14 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       },
     });
     if (record) return { record, changed: true };
-    const { _id: _documentId, ...unchanged } = current;
+    const { _id: _documentId, topologyVersion: _topologyVersion, ...unchanged } = current;
     return { record: { ...unchanged, sdMode: current.sdMode ?? 'always' }, changed: false };
   }
 
   /** The one and only site that assigns a stream-policy `version`. The outbox
    * retry discards any row whose version is not current, so a second
    * version-assigning writer would silently drop publishes. `mutate` returning
-   * null declines the write entirely: no version bump, no outbox row. */
+   * null declines the policy change: no version bump and no outbox row. */
   private async writeStreamPolicyWithVersionGuard(input: {
     tenantId: string;
     cameraRecordId: string;
@@ -733,6 +735,9 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     actorId: string;
     baseVersion?: number;
     disableActivity?: boolean;
+    seed?: CameraStreamPolicyRecord;
+    topologyVersion?: number;
+    rejectStaleTopology?: true;
     mutate: (existing: StreamPolicyDocument | null) => CameraStreamPolicyFields | null;
   }): Promise<CameraStreamPolicyRecord | null> {
     const { tenantId, cameraRecordId, cameraId, agentId, actorId } = input;
@@ -741,31 +746,46 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const existing = await collection.findOne({ tenantId, cameraRecordId });
+      const topologyVersion = input.topologyVersion ?? existing?.topologyVersion;
+      if (topologyVersion !== undefined && existing?.topologyVersion !== undefined &&
+          topologyVersion < existing.topologyVersion) {
+        if (input.rejectStaleTopology) throw new Error('runtime_config_stream_policy_version_conflict');
+        return null;
+      }
+      // A newer snapshot can fence an older writer without changing the policy version.
+      const currentFilter = existing ? {
+        _id: id,
+        version: existing.version,
+        topologyVersion: existing.topologyVersion ?? { $exists: false },
+      } : { _id: id };
       const fields = input.mutate(existing);
-      if (!fields) return null;
-      const record: CameraStreamPolicyRecord = {
+      if (!fields && existing) {
+        if (topologyVersion === existing.topologyVersion) return null;
+        const result = await collection.updateOne(currentFilter, { $set: { topologyVersion } });
+        if (result.modifiedCount === 1) return null;
+        continue;
+      }
+      const record: CameraStreamPolicyRecord | undefined = fields ? {
         tenantId,
         cameraRecordId,
-        cameraId,
-        agentId,
+        cameraId: input.topologyVersion === undefined ? (existing?.cameraId ?? cameraId) : cameraId,
+        agentId: input.topologyVersion === undefined ? (existing?.agentId ?? agentId) : agentId,
         ...fields,
         version: (existing?.version ?? input.baseVersion ?? 0) + 1,
         updatedAt: Date.now(),
         updatedBy: actorId,
+      } : input.seed;
+      if (!record) return null;
+      const document: StreamPolicyDocument = {
+        _id: id,
+        ...record,
+        ...(input.disableActivity || existing?.activityDisabled ? { activityDisabled: true } : {}),
+        ...(topologyVersion !== undefined ? { topologyVersion } : {}),
       };
       const result = existing
-        ? await collection.replaceOne(
-            { _id: id, version: existing.version },
-            { _id: id, ...record, ...(input.disableActivity || existing.activityDisabled ? { activityDisabled: true } : {}) },
-          )
-        : await collection.updateOne(
-            { _id: id },
-            { $setOnInsert: { _id: id, ...record, ...(input.disableActivity ? { activityDisabled: true } : {}) } },
-            { upsert: true },
-          );
-      const written =
-        ('modifiedCount' in result && result.modifiedCount === 1) ||
-        ('upsertedCount' in result && result.upsertedCount === 1);
+        ? await collection.replaceOne(currentFilter, document)
+        : await collection.updateOne({ _id: id }, { $setOnInsert: document }, { upsert: true });
+      const written = existing ? result.modifiedCount === 1 : result.upsertedCount === 1;
       if (!written) continue;
       await this.db
         .collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION)
@@ -803,8 +823,8 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
     const publicationByPolicyVersion = new Map(
       publicationRows.map((row) => [`${row.cameraRecordId}:${row.version}`, row]),
     );
-    return records.map(({ _id: _documentId, activityDisabled: _activityDisabled, ...record }) => ({
-      ...record,
+    return records.map((record) => ({
+      ...toStreamPolicyRecord(record),
       sdMode: record.sdMode ?? 'always',
       publication: safePublicationState(
         publicationByPolicyVersion.get(`${record.cameraRecordId}:${record.version}`),
@@ -859,37 +879,54 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
       .find({ sdMode: 'on_demand' })
       .toArray();
-    return records.map(({ _id: _documentId, ...record }) => record);
+    return records.map(({ _id: _documentId, topologyVersion: _topologyVersion, ...record }) => record);
   }
 
-  async listPendingStreamPolicies(limit = 25): Promise<CameraStreamPolicyRecord[]> {
+  async listPendingStreamPolicies(limit = 25): Promise<DueCameraStreamPolicy[]> {
     const current = await this.db
       .collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
       .find({})
       .toArray();
-    const currentVersion = new Map(
-      current.map((record) => [`${record.tenantId}:${record.cameraRecordId}`, record.version]),
+    const currentById = new Map(
+      current.map((record) => [`${record.tenantId}:${record.cameraRecordId}`, record]),
     );
     const due = this.db
       .collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION)
-      .find({ status: 'pending', nextAttemptAt: { $lte: new Date().toISOString() } })
-      .sort({ updatedAt: 1 });
+      .find({ nextAttemptAt: { $lte: new Date().toISOString() } })
+      .sort({ nextAttemptAt: 1, updatedAt: 1 });
     const boundedLimit = Number.isFinite(limit) ? Math.max(1, Math.min(100, Math.trunc(limit))) : 25;
-    const candidates: CameraStreamPolicyRecord[] = [];
+    const candidates: DueCameraStreamPolicy[] = [];
+    const snapshots = new Map<string, SnapshotDocument | null>();
     // Limit current work, not superseded rows; the cursor closes when iteration stops.
     for await (const record of due) {
-      if (currentVersion.get(`${record.tenantId}:${record.cameraRecordId}`) !== record.version) continue;
+      const policy = currentById.get(`${record.tenantId}:${record.cameraRecordId}`);
+      if (!policy || policy.version !== record.version) continue;
+      if (!snapshots.has(record.tenantId)) {
+        snapshots.set(record.tenantId, await this.db.collection<SnapshotDocument>(SNAPSHOT_COLLECTION)
+          .findOne({ _id: record.tenantId }));
+      }
+      if (!isPublishableStreamPolicy(record, policy, snapshots.get(record.tenantId))) continue;
       candidates.push(record);
       if (candidates.length >= boundedLimit) break;
     }
     return candidates;
   }
 
+  async isCurrentStreamPolicy(record: CameraStreamPolicyRecord): Promise<boolean> {
+    const [policy, snapshot] = await Promise.all([
+      this.db.collection<StreamPolicyDocument>(STREAM_POLICY_COLLECTION)
+        .findOne({ _id: `${record.tenantId}:${record.cameraRecordId}` }),
+      this.db.collection<SnapshotDocument>(SNAPSHOT_COLLECTION).findOne({ _id: record.tenantId }),
+    ]);
+    return isPublishableStreamPolicy(record, policy, snapshot);
+  }
+
   async markStreamPolicyPublished(record: CameraStreamPolicyRecord): Promise<void> {
     await this.db.collection<StreamPolicyOutboxDocument>(STREAM_POLICY_OUTBOX_COLLECTION).updateOne(
       { _id: `${record.tenantId}:${record.cameraRecordId}:${record.version}` },
       {
-        $set: { status: 'published', publishedAt: new Date().toISOString() },
+        $set: { status: 'published', publishedAt: new Date().toISOString(),
+          nextAttemptAt: new Date(Date.now() + 60_000).toISOString() },
         $unset: { lastFailureReason: '' },
       },
     );
@@ -916,6 +953,27 @@ export class MongoRuntimeConfigAuthorityStore implements RuntimeConfigAuthorityS
       },
     );
   }
+}
+
+function toStreamPolicyRecord(document: StreamPolicyDocument): CameraStreamPolicyRecord {
+  const { _id, activityDisabled, topologyVersion, ...record } = document;
+  return record;
+}
+
+function isPublishableStreamPolicy(
+  record: CameraStreamPolicyRecord,
+  policy: StreamPolicyDocument | null,
+  snapshot: SnapshotDocument | null | undefined,
+): boolean {
+  if (!policy || policy.version !== record.version || policy.agentId !== record.agentId ||
+      policy.cameraId !== record.cameraId) return false;
+  const camera = snapshot?.snapshot.cameras?.find(
+    (entry) => (optionalString(entry.id) ?? optionalString(entry.cameraId)) === record.cameraRecordId,
+  );
+  if (!camera || optionalString(camera.agentId) !== record.agentId ||
+      (optionalString(camera.cameraId) ?? optionalString(camera.id)) !== record.cameraId) return false;
+  if (camera.permitted !== false && camera.siteArchived !== true && !policy.activityDisabled) return true;
+  return !record.sdEnabled && record.sdCloudEnabled === false && !record.aiHdEnabled;
 }
 
 function safePublicationState(row?: StreamPolicyOutboxDocument): CameraStreamPolicyPublication {

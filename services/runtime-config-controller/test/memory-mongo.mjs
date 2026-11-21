@@ -59,6 +59,7 @@ export class MemoryCollection {
     if (filter.version !== undefined && filter.version !== current.version) {
       return { matchedCount: 0, modifiedCount: 0 };
     }
+    if (!matchesTopologyVersion(filter, current)) return { matchedCount: 0, modifiedCount: 0 };
     const rejectedRequestId = filter.processedRequestIds?.$ne;
     if (rejectedRequestId && current.processedRequestIds?.includes(rejectedRequestId)) {
       return { matchedCount: 0, modifiedCount: 0 };
@@ -75,7 +76,7 @@ export class MemoryCollection {
   }
   async replaceOne(filter, document) {
     const current = this.rows.get(filter._id);
-    if (!current || current.version !== filter.version)
+    if (!current || current.version !== filter.version || !matchesTopologyVersion(filter, current))
       return { matchedCount: 0, modifiedCount: 0 };
     this.rows.set(filter._id, { ...document });
     return { matchedCount: 1, modifiedCount: 1 };
@@ -102,6 +103,14 @@ export class MemoryCollection {
     );
     return new MemoryCursor(rows);
   }
+}
+
+function matchesTopologyVersion(filter, current) {
+  const expected = filter.topologyVersion;
+  if (expected === undefined) return true;
+  return expected?.$exists === false
+    ? !Object.hasOwn(current, 'topologyVersion')
+    : current.topologyVersion === expected;
 }
 
 export class MemoryDb {

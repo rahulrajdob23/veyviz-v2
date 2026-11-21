@@ -10,7 +10,7 @@ import {
 import type { CameraStreamPolicyRecord } from './authority-store';
 
 export interface CameraStreamPolicyPublisher {
-  publish(record: CameraStreamPolicyRecord): Promise<void>;
+  publish(record: CameraStreamPolicyRecord, options?: { retainedOnly?: boolean }): Promise<void>;
   publishAiSyncChanged?(
     association: AiWakeRuntimeAssociation,
     sourceEventId: string,
@@ -65,8 +65,8 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
     });
   }
 
-  async publish(record: CameraStreamPolicyRecord): Promise<void> {
-    await this.publishAiRegistry(record);
+  async publish(record: CameraStreamPolicyRecord, { retainedOnly = false } = {}): Promise<void> {
+    if (!retainedOnly) await this.publishAiRegistry(record);
     const response = await this.fetchFn(`${this.mqttBridgeBaseUrl}/bridge/stream-policy`, {
       method: 'POST',
       headers: {
@@ -153,9 +153,6 @@ export class RuntimeConfigStreamPolicyPublisher implements CameraStreamPolicyPub
     // on and whether it is cloud or direct; the routable address comes from the read
     // ticket the client must request anyway, which is built from the connector's own
     // live report of its listener and fails closed when that listener is not running.
-    // ponytail: known ceiling — an agentId/cameraId change leaves aiHdPath stale until
-    // the next policy publish or a controller restart, which re-queues every
-    // authoritative policy.
     const aiHdPath = record.aiHdEnabled && !wantsDirect ? feedPath : '';
     const pipeline = this.redis.multi();
     pipeline.hset(

@@ -297,6 +297,7 @@ test('controller owns stream-policy persistence, refresh, publication, and durab
     markStreamPolicyPublished: async (value) => calls.push(['published', value]),
     markStreamPolicyFailed: async (value, reason) => calls.push(['failed', value, reason]),
     listPendingStreamPolicies: async () => [],
+    isCurrentStreamPolicy: async () => true,
   };
   const kubernetes = { writeRequestConfigMap: async () => undefined };
   const publisher = { publish: async (value) => calls.push(['publish', value]) };
@@ -347,6 +348,7 @@ test('controller leaves failed stream-policy publication durable for reconcile r
       mode: input.mode,
     }),
     listPendingStreamPolicies: async () => [record],
+    isCurrentStreamPolicy: async () => true,
     markStreamPolicyPublished: async () => calls.push('published'),
     markStreamPolicyFailed: async (_value, reason) => calls.push(`failed:${reason}`),
   };
@@ -402,6 +404,102 @@ class FakeRedisPipeline {
     return this.calls.map(() => [null, 1]);
   }
 }
+
+test('running authority restores the current retained route after broker and bridge state loss', async () => {
+  const db = new MemoryDb();
+  const authority = new MongoRuntimeConfigAuthorityStore(db);
+  await authority.initialize();
+  const tenantId = 'tenant-a';
+  const camera = { tenantId, id: 'camera-record', cameraId: 'camera', agentId: 'first-route' };
+  const publishTopology = (version, row) => authority.publishSnapshot({
+    tenantId, version, sourceEventId: `topology-${version}`, snapshot: { cameras: [row] },
+  });
+  await publishTopology(1, camera);
+  let registryUpdates = 0;
+  const retained = new Map();
+  const publisher = new RuntimeConfigStreamPolicyPublisher({
+    multi: () => { registryUpdates++; return new FakeRedisPipeline(); },
+  }, {
+    mqttBridgeBaseUrl: 'http://mqtt-bridge:4000',
+    mqttBridgeToken: 'mqtt-owner-token',
+    fetch: async (_url, init) => {
+      const policy = JSON.parse(init.body);
+      retained.set(policy.agentId, policy);
+      return new Response('{}');
+    },
+  });
+  const controller = new RuntimeConfigController({}, authority, {}, undefined, authority, publisher);
+  const makeRepairDue = () => {
+    for (const row of db.collection('runtime_config_stream_policy_outbox').rows.values()) {
+      row.nextAttemptAt = new Date(0).toISOString();
+    }
+  };
+
+  await controller.retryPendingCameraStreamPolicies();
+  assert.deepEqual([...retained.keys()], ['first-route']);
+  assert.equal(registryUpdates, 1);
+  assert.equal((await authority.listPendingStreamPolicies()).length, 0);
+
+  await publishTopology(2, { ...camera, agentId: 'current-route' });
+  await controller.retryPendingCameraStreamPolicies();
+  const current = retained.get('current-route');
+  assert.equal(current.version, 2);
+  assert.equal(current.sdEnabled, true);
+  assert.equal(registryUpdates, 2);
+
+  retained.clear();
+  makeRepairDue();
+  await controller.retryPendingCameraStreamPolicies();
+  assert.deepEqual([...retained.keys()], ['current-route']);
+  assert.equal(retained.get('current-route').version, current.version);
+  assert.equal(retained.get('current-route').sdEnabled, true);
+  assert.equal(registryUpdates, 2, 'retained repair does not add another registry event');
+
+  await publishTopology(3, { ...camera, agentId: 'current-route', siteArchived: true });
+  retained.clear();
+  makeRepairDue();
+  await controller.retryPendingCameraStreamPolicies();
+  assert.deepEqual([...retained.keys()], ['current-route']);
+  assert.equal(retained.get('current-route').sdEnabled, false);
+  assert.equal(retained.get('current-route').aiHdEnabled, false);
+});
+
+test('same-tenant recovery waits for an in-flight publication and revalidates its version', async () => {
+  const calls = [];
+  const base = { tenantId: 'tenant-a', cameraRecordId: 'camera-a' };
+  let pending = [{ ...base, version: 1 }];
+  let currentVersion = 1;
+  let releaseFirst;
+  let started;
+  const inflight = new Promise(resolve => { releaseFirst = resolve; });
+  const firstStarted = new Promise(resolve => { started = resolve; });
+  const authority = {
+    listPendingStreamPolicies: async () => pending,
+    isCurrentStreamPolicy: async (row) => row.version === currentVersion,
+    markStreamPolicyPublished: async () => {},
+    markStreamPolicyFailed: async () => assert.fail('publication unexpectedly failed'),
+  };
+  const controller = new RuntimeConfigController({}, authority, {}, undefined, authority, {
+    publish: async (row) => {
+      calls.push(row.version);
+      if (row.version === 1) { started(); await inflight; }
+    },
+  });
+
+  const first = controller.retryPendingCameraStreamPolicies();
+  await firstStarted;
+  pending = [{ ...base, version: 2 }];
+  currentVersion = 2;
+  const second = controller.retryPendingCameraStreamPolicies();
+  await Promise.resolve();
+  assert.deepEqual(calls, [1]);
+  pending = [{ ...base, version: 3 }];
+  currentVersion = 3;
+  const third = controller.retryPendingCameraStreamPolicies();
+  releaseFirst();
+  await Promise.all([first, second, third]);
+  assert.deepEqual(calls, [1, 3]);
+});
 
 test('ai_hd direct delivery survives store, controller, and publisher into the bridge request body', async () => {
   const store = new MongoRuntimeConfigAuthorityStore(new MemoryDb());
@@ -486,6 +584,7 @@ test('controller sd-demand writes refresh only the transcoder and stay silent wh
   };
   let changed = true;
   const authority = {
+    isCurrentStreamPolicy: async () => true,
     setCameraSdEnabled: async (input) => {
       calls.push(['persist', input]);
       return { record, changed };
