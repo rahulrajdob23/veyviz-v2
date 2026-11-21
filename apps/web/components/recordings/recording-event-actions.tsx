@@ -8,8 +8,9 @@ import { resolveLinkedIncident } from '@/components/alerts/workspace/linked-inci
 import { Button } from '@/components/ui/button';
 
 // The event and its incident are independently read from Alerts before an action is offered.
-export function RecordingEventActions({ eventId, incidentId, cameraId, siteId, locale, onClose }: {
+export function RecordingEventActions({ eventId, incidentId, cameraId, siteId, locale, onClose, resolutionUnavailable = false }: {
   eventId: string; incidentId: string; cameraId: string; siteId?: string; locale: string; onClose: () => void;
+  resolutionUnavailable?: boolean;
 }) {
   const ar = locale.startsWith('ar');
   const filters = useMemo(() => ({ alertId: eventId, incidentId, cameraId, siteId, windowMs: 7_200_000 }), [eventId, incidentId, cameraId, siteId]);
@@ -29,8 +30,9 @@ export function RecordingEventActions({ eventId, incidentId, cameraId, siteId, l
       {data.detail?.summary ? <p className="text-sm">{data.detail.summary}</p> : null}
       {canWrite ? <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={Boolean(data.mutation) || status === 'acknowledged' || status === 'resolved'} onClick={() => void data.triage(linked, 'acknowledged')}>{ar ? 'إقرار' : 'Acknowledge'}</Button>
-        <Button type="button" size="sm" variant="outline" disabled={Boolean(data.mutation) || status === 'resolved'} onClick={() => void data.triage(linked, 'resolved')}>{ar ? 'حل' : 'Resolve'}</Button>
+        {!resolutionUnavailable && <Button type="button" size="sm" variant="outline" disabled={Boolean(data.mutation) || status === 'resolved'} onClick={() => void data.triage(linked, 'resolved')}>{ar ? 'حل' : 'Resolve'}</Button>}
       </div> : null}
+      {resolutionUnavailable && <p role="status">{ar ? 'إجراءات التذكرة غير متاحة لهذا التنبيه.' : 'Ticket actions are unavailable for this alert.'}</p>}
       {data.mutation ? <p role="status">{ar ? 'جارٍ الحفظ…' : 'Saving…'}</p> : null}
       {data.mutationError ? <p role="alert">{data.mutationError}</p> : null}
     </> : null}

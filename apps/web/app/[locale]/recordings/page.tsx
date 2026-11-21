@@ -54,6 +54,8 @@ import { RecordingExport } from '@/components/recordings/recording-export';
 import { useRecordingWorkspaceData } from '@/components/recordings/use-recording-workspace-data';
 import { buildAlertsCameraMetadataMap } from '@/lib/alerts-camera-scope';
 import { RecordingLivePanel } from '@/components/recordings/recording-live-panel';
+import { RecordingEvents } from '@/components/recordings/recording-events';
+import { clearAlertRecordingHandoff, readAlertRecordingHandoff } from '@/components/recordings/alert-recording-handoff';
 import type { LiveCamera } from '@/lib/live-camera';
 
 type FilterCameraMeta = {
@@ -135,7 +137,7 @@ function useRecordingFilters(cameras: FilterCameraMeta[], siteId: string) {
       kind: next.kind,
       from: next.range.from?.getTime(),
       to: next.range.to?.getTime(),
-    }, query);
+    }, clearAlertRecordingHandoff(query));
     router.replace(`${pathname}${search}${window.location.hash}` as Route, { scroll: false });
   }, [pathname, query, router, siteId]);
 
@@ -399,12 +401,13 @@ export default function RecordingsPage() {
   const pathname = usePathname();
   const query = searchParams?.toString() ?? '';
   const authScope = useAuthenticatedScope();
-  const { siteId, requestSiteId, hasExplicitSite, setSiteId, sites } = useGlobalSiteScope();
+  const { siteId, requestSiteId, hasExplicitSite, setSiteId, sites, ready: siteReady, invalidSite } = useGlobalSiteScope();
   const linkedRecordingId = searchParams?.get('recordingId')?.trim();
   const linkedOwner = searchParams?.get('sourceOwner') === 'alerts' ? 'alerts' : 'recordings';
   const t = useTranslations('recordings.page');
   const locale = useLocale();
-  const { access } = useEffectiveAccess();
+  const { access, loading: accessLoading, error: accessError } = useEffectiveAccess();
+  const alertHandoff = readAlertRecordingHandoff(new URLSearchParams(query));
   const menuConfig = useMenuConfig();
   const canSendToForensics =
     menuConfig.topLevel.forensics &&
@@ -767,7 +770,7 @@ export default function RecordingsPage() {
         ...readRecordingDeepLink(new URLSearchParams(query)), recordingId: undefined, siteId,
         cameraId: camera.segmentCameraId, floorId: camera.floorId ?? 'all', zoneId: camera.zoneId ?? 'all',
         label: draft.label, kind: draft.kind, from: draft.range.from?.getTime(), to: draft.range.to?.getTime(),
-      }, query);
+      }, clearAlertRecordingHandoff(query));
       pendingCamera.current = { scope: authScope, site: siteId, cameraId: camera.segmentCameraId, fromQuery: query, expectedQuery: new URLSearchParams(expected).toString(), arrived: false };
     } else {
       pendingCamera.current = null;
@@ -850,6 +853,15 @@ export default function RecordingsPage() {
             </div>}
           </div>
         </header>
+
+        {alertHandoff && <aside className="space-y-2 border-b border-slate-800 px-4 py-3 text-sm sm:px-6">
+          <p>{ar ? 'تُعرض التسجيلات القريبة حسب الكاميرا والوقت. يلزم تأكيد الفيديو بصورة مستقلة.' : 'Nearby recordings are found by camera and time. Confirm any video evidence separately.'}</p>
+          {alertHandoff.kind === 'exact' && authScope && siteReady && alertHandoff.siteId === siteId && !accessLoading && !accessError && hasAccess(access, { any: ['alerts.alerts.read'] }) ?
+            <RecordingEvents window={alertHandoff} exactOccurrence={alertHandoff.occurrence} initialOpen locale={locale} /> :
+            alertHandoff.kind === 'exact' && authScope && !invalidSite && (!siteReady || accessLoading) ?
+              <p role="status">{ar ? 'جارٍ التحقق من الصلاحيات…' : 'Checking access…'}</p> :
+              <p role="status">{ar ? 'الحدث المرتبط غير متاح.' : 'Linked event is unavailable.'}</p>}
+        </aside>}
 
         {linkedRecordingLoading ? (
           <p role="status" className="px-4 py-2 text-sm">

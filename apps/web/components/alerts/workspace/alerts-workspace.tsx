@@ -26,7 +26,8 @@ import { Link } from '@/i18n/navigation';
 import { formatCustomerDeliveryTruth, customerRecipientLabel, type DeliveryProof } from '@/lib/delivery-truth';
 import { alertKey, alertTime, applyTriage, bucketFor, rollingView, workspaceSearch, SEVERITIES, WINDOWS,
   type WorkspaceAlert, type WorkspaceFilters, type TopologyKind } from './workspace-state';
-import type { useAlertsWorkspace } from './use-alerts-workspace';
+import type { IncidentDetail, useAlertsWorkspace } from './use-alerts-workspace';
+import { alertRecordingSearch } from '@/components/recordings/alert-recording-handoff';
 import styles from './workspace.module.css';
 import { IncidentTaskEntry } from './incident-task-entry';
 import { ManualIncidentEntry } from './manual-incident-entry';
@@ -409,7 +410,8 @@ export function AlertsWorkspace({ data, filters, onFilters, onReset, taxonomy, t
             <IncidentSummaryDetails summary={undefined} ruleName={selectedDetail.presentation?.ruleName} drawingAreaName={selectedDetail.presentation?.drawingAreaName}
               drawingAreaReferenced={selectedDetail.presentation?.drawingAreaReferenced} payload={selectedDetail.payload} />
             {!accessLoading && hasAccess(access, { all: ['alerts.alerts.read', 'operations.ledger.read', 'operations.events.review'] }) && !data.loading && !data.error && !data.previousFilters && !data.detailLoading && !data.detailError && data.detail && selectedDetail.incidentId && data.detail.id === selectedDetail.incidentId && <IncidentTaskEntry key={`${data.owner}:${selectedDetail.incidentId}`} owner={data.owner} incidentId={selectedDetail.incidentId} incidentSiteId={selectedDetail.siteId} verifiedSiteId={data.detail.siteId} verifiedCameraId={data.detail.cameraId} />}
-            <IncidentLinks row={selectedDetail} filters={filters} />
+            {selected && <IncidentLinks row={selectedDetail} eventRow={selected} filters={filters}
+              detail={!data.loading && !data.previousFilters && !data.error && !data.detailLoading && !data.detailError ? data.detail : null} />}
             <IncidentDeliveries key={JSON.stringify([data.owner, selectedDetail.incidentId ?? selectedDetail.id])} owner={data.owner} incidentId={selectedDetail.incidentId} eventId={selectedDetail.id} revision={data.detailRevision} />
             {selectedDetail.watchlistPersonId && <Link href={`/watchlist?personId=${encodeURIComponent(selectedDetail.watchlistPersonId)}`} className={styles.textButton}>{w('viewWatchlist')}</Link>}
           </div>}
@@ -465,14 +467,12 @@ function IncidentDeliveries({ owner, incidentId, eventId, revision }: { owner: s
     : !rows ? <p>{w('loadingDelivery')}</p> : rows.length ? rows.map((row, index) => <p key={row.id || index}>{customerRecipientLabel(row)} · {formatCustomerDeliveryTruth(row)}</p>) : <p>{w('noDeliveries')} <button type="button" onClick={() => setRetry((value) => value + 1)}>{w('retry')}</button></p>}</div></details>;
 }
 
-function IncidentLinks({ row, filters }: { row: WorkspaceAlert; filters: WorkspaceFilters }) {
+function IncidentLinks({ row, eventRow, filters, detail }: { row: WorkspaceAlert; eventRow: WorkspaceAlert; filters: WorkspaceFilters; detail: IncidentDetail | null }) {
   const w = useTranslations('alertsWorkspace');
   const base = new URLSearchParams(workspaceSearch(filters));
   base.delete('alertId'); base.set('cameraId', row.cameraId);
   if (row.siteId) base.set('siteId', row.siteId);
-  const eventTime = typeof row.ts === 'number' ? row.ts : Date.parse(row.ts);
-  const recording = new URLSearchParams(base);
-  recording.set('from', String(Math.max(0, eventTime - 90_000))); recording.set('to', String(eventTime + 90_000));
+  const recording = alertRecordingSearch(eventRow, detail);
   const rule = extractAiRuleAlertExportFields(row.payload);
   const drawing = new URLSearchParams(base);
   if (rule.aiRuleId) drawing.set('ruleId', rule.aiRuleId);

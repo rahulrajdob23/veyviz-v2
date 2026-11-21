@@ -12,9 +12,30 @@ jest.mock('@/i18n/navigation', () => ({ Link: ({ prefetch: _prefetch, ...props }
 let mockScope: string | null = 'scope-a';
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => mockScope }));
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
-jest.mock('./recording-event-actions', () => ({ RecordingEventActions: ({ eventId, incidentId, cameraId }: { eventId: string; incidentId: string; cameraId: string }) => require('react').createElement('div', { 'data-testid': 'verified-actions', 'data-event': eventId, 'data-incident': incidentId, 'data-camera': cameraId }) }));
+jest.mock('./recording-event-actions', () => ({ RecordingEventActions: ({ eventId, incidentId, cameraId, resolutionUnavailable }: { eventId: string; incidentId: string; cameraId: string; resolutionUnavailable?: boolean }) => require('react').createElement('div', { 'data-testid': 'verified-actions', 'data-event': eventId, 'data-incident': incidentId, 'data-camera': cameraId, 'data-resolution-unavailable': resolutionUnavailable }) }));
 const event = { eventId: 'event-1', incidentId: 'incident-1', cameraId: 'camera-1', occurredAt: 1000, typeKey: 'door', typeLabel: 'Door', description: 'Owner description', severity: 'critical', severitySource: 'original_event' as const };
 const segment = catalogSegment(catalogItem({ occurrence: event, events: { authorized: true, count: null, deferred: true } }));
+
+it('never selects a nearby, wrong-incident or wrong-time event for the linked alert', async () => {
+  const host = document.createElement('div'); const root = createRoot(host);
+  const near = { ...event, eventId: 'nearby', description: 'Nearby description' };
+  const wrongIncident = { ...event, incidentId: 'other-incident', description: 'Wrong incident' };
+  const wrongTime = { ...event, occurredAt: 1001, description: 'Wrong time' };
+  const respond = (data: typeof event[]) => ({ ok: true, json: async () => ({ data, meta: { authorized: true, total: data.length, hasNextPage: false, nextCursor: null, countConsistency: 'live_occurrences' } }) } as Response);
+  const panel = (siteId: string) => <RecordingEvents window={{ cameraId: 'camera-1', siteId, from: 0, to: 2000 }} exactOccurrence={event} initialOpen locale="en" />;
+  jest.mocked(authenticatedFetch).mockResolvedValueOnce(respond([near, wrongIncident, wrongTime])).mockResolvedValueOnce(respond([near, wrongTime, event]));
+  try {
+    await act(async () => root.render(panel('site-1')));
+    expect(host.textContent).toContain('The linked occurrence could not be confirmed.');
+    expect(host.querySelector('[data-testid="verified-actions"]')).toBeNull();
+    await act(async () => root.render(panel('site-2')));
+    expect(host.textContent).toContain('Owner description');
+    expect(host.textContent).not.toContain('Nearby description');
+    expect(host.querySelector('[data-testid="verified-actions"]')?.getAttribute('data-event')).toBe('event-1');
+    expect(host.querySelector('[data-testid="verified-actions"]')?.getAttribute('data-resolution-unavailable')).toBe('true');
+    expect(host.querySelector('video')).toBeNull();
+  } finally { await act(async () => root.unmount()); jest.resetAllMocks(); }
+});
 
 it('loads events only when opened, deduplicates retained/marker occurrences and uses actual source UTC jumps', async () => {
   const host = document.createElement('div'); const root = createRoot(host); const jump = jest.fn();

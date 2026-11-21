@@ -10,18 +10,20 @@ import { Link } from '@/i18n/navigation';
 import { RecordingEventActions } from './recording-event-actions';
 
 type Window = { cameraId: string; from: number; to: number; siteId?: string };
+type ExactOccurrence = { eventId: string; incidentId: string; occurredAt: number };
 type Props = ({ segment: CatalogSegment; window?: never } | { window: Window; segment?: never }) & {
   locale: string; seekWindow?: { from: number; to: number }; onSeekUtc?: (at: number) => void; initialOpen?: boolean;
   compact?: boolean; siteName?: string; activeEventId?: string; onVerifiedEvents?: (events: CatalogOccurrence[]) => void;
+  exactOccurrence?: ExactOccurrence;
 };
 export function RecordingEvents(props: Props) {
   const scope = useAuthenticatedScope();
   const { segment, window } = props;
-  const key = JSON.stringify([scope, segment?.id, segment?.cameraId, segment?.siteId, segment?.catalog?.sourceOwner, segment?.catalog?.events.authorized, segment?.catalog?.occurrence?.eventId, window?.cameraId, window?.siteId, window?.from, window?.to]);
+  const key = JSON.stringify([scope, segment?.id, segment?.cameraId, segment?.siteId, segment?.catalog?.sourceOwner, segment?.catalog?.events.authorized, segment?.catalog?.occurrence?.eventId, window?.cameraId, window?.siteId, window?.from, window?.to, props.exactOccurrence]);
   return <EventsSession key={key} {...props} scope={scope} />;
 }
 
-function EventsSession({ segment, window, locale, scope, seekWindow, onSeekUtc, initialOpen = false, compact = false, siteName, activeEventId, onVerifiedEvents }: Props & { scope: string | null }) {
+function EventsSession({ segment, window, locale, scope, seekWindow, onSeekUtc, initialOpen = false, compact = false, siteName, activeEventId, onVerifiedEvents, exactOccurrence }: Props & { scope: string | null }) {
   const ar = locale.startsWith('ar');
   const cameraId = window?.cameraId ?? segment!.cameraId;
   const siteId = window?.siteId ?? segment?.siteId;
@@ -32,7 +34,10 @@ function EventsSession({ segment, window, locale, scope, seekWindow, onSeekUtc, 
   const bounds = window ? new URLSearchParams({ cameraId, from: String(window.from), to: String(window.to) }).toString() : '';
   const windowFrom = window?.from; const windowTo = window?.to;
   const occurrence = segment?.catalog?.occurrence;
-  const seed = occurrence?.cameraId === cameraId ? occurrence : null;
+  const seed = !exactOccurrence && occurrence?.cameraId === cameraId ? occurrence : null;
+  const exactId = exactOccurrence?.eventId;
+  const exactIncident = exactOccurrence?.incidentId;
+  const exactAt = exactOccurrence?.occurredAt;
   const [opened, setOpened] = useState(initialOpen);
   const [severity, setSeverity] = useState('all');
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
@@ -68,12 +73,14 @@ function EventsSession({ segment, window, locale, scope, seekWindow, onSeekUtc, 
         if (page.data.some(event => event.cameraId !== cameraId || event.occurredAt > 8.64e15 || windowFrom !== undefined && windowTo !== undefined && (event.occurredAt < windowFrom || event.occurredAt > windowTo))) throw new Error('Event source mismatch');
         if (page.meta.hasNextPage && !page.meta.nextCursor) throw new Error('Event continuation unavailable');
         if (!controller.signal.aborted) {
-          setEvents(previous => uniqueCatalogOccurrences([...previous, ...page.data]));
+          const matched = exactId === undefined ? page.data : page.data.filter(event =>
+            event.eventId === exactId && event.incidentId === exactIncident && event.occurredAt === exactAt);
+          setEvents(previous => uniqueCatalogOccurrences([...previous, ...matched]));
           setState({ loading: false, error: false, denied: false, verified: true, next: page.meta.hasNextPage ? page.meta.nextCursor : null, total: page.meta.total });
         }
       }).catch(() => { if (!controller.signal.aborted) setState(value => ({ ...value, loading: false, error: true })); });
     return () => controller.abort();
-  }, [scope, opened, cursor, attempt, authorized, validWindow, base, bounds, cameraId, windowFrom, windowTo]);
+  }, [scope, opened, cursor, attempt, authorized, validWindow, base, bounds, cameraId, windowFrom, windowTo, exactId, exactIncident, exactAt]);
   if (!authorized) return null;
   if (!validWindow) return <p role="status" className="text-muted-foreground text-xs">{ar ? 'اختر فترة أحداث لا تتجاوز ٣١ يوماً.' : 'Choose an event window of at most 31 days.'}</p>;
   const visibleEvents = uniqueCatalogOccurrences(events).filter(event => severity === 'all' || String(event.severity) === severity);
@@ -82,11 +89,12 @@ function EventsSession({ segment, window, locale, scope, seekWindow, onSeekUtc, 
     : selected?.severity.toLowerCase() === 'high' ? 'border-orange-500/30 bg-orange-500/10 text-orange-300'
       : selected?.severity.toLowerCase() === 'medium' ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
         : 'border-slate-600 bg-slate-800 text-slate-200';
-  return <section className={compact ? 'space-y-2' : 'space-y-3 rounded-xl border p-3 [&_button]:min-h-11'} aria-label={ar ? 'الأحداث المرتبطة' : 'Related events'}>
-    {!compact ? <Button variant="outline" onClick={() => setOpened(value => !value)} aria-expanded={opened}>{ar ? 'الأحداث المرتبطة' : 'Related events'}</Button> : null}
+  const heading = exactOccurrence ? (ar ? 'الحدث المرتبط بالتنبيه' : 'Linked alert occurrence') : (ar ? 'الأحداث المرتبطة' : 'Related events');
+  return <section className={compact ? 'space-y-2' : 'space-y-3 rounded-xl border p-3 [&_button]:min-h-11'} aria-label={heading}>
+    {exactOccurrence ? <h2 className="font-semibold">{heading}</h2> : !compact ? <Button variant="outline" onClick={() => setOpened(value => !value)} aria-expanded={opened}>{heading}</Button> : null}
     {opened ? <>
       {state.denied ? <p role="alert">{ar ? 'قراءة أحداث هذه الكاميرا غير مصرح بها.' : 'Event access for this camera is not authorized.'}</p> : <>
-        {!compact ? <>
+        {!compact && !exactOccurrence ? <>
         <p className="text-muted-foreground text-xs">{ar ? 'أحداث مصرح بها حسب وقت وقوعها؛ ليست عدداً للملفات الفريدة.' : 'Authorized occurrences by event time; this is not a count of unique files.'}{state.total === null ? '' : ` (${state.total})`}</p>
         <label className="flex items-center gap-2 text-sm">{ar ? 'الشدة' : 'Severity'}
           <select className="bg-background border-border min-h-11 rounded border px-2" value={severity} onChange={event => setSeverity(event.target.value)}>
@@ -115,12 +123,12 @@ function EventsSession({ segment, window, locale, scope, seekWindow, onSeekUtc, 
             {selected.incidentId && !actionsOpen ? <Button type="button" size="sm" variant="outline" onClick={() => setActionsOpen(true)}>{ar ? 'تفاصيل التنبيه' : 'Alert details'}</Button> : null}
             <Button asChild size="sm" variant="outline"><Link prefetch={false} href={`/alerts?${new URLSearchParams({ alertId: selected.eventId, cameraId: selected.cameraId, ...(selected.incidentId ? { incidentId: selected.incidentId } : {}), ...(siteId ? { siteId } : {}) })}`}>{ar ? 'فتح التنبيه وإجراءاته' : 'Open alert and actions'}</Link></Button>
           </div>
-          {state.verified && !state.loading && !state.error && actionsOpen && selected.incidentId ? <RecordingEventActions key={JSON.stringify([scope, selected.cameraId, selected.eventId, selected.incidentId, siteId])} eventId={selected.eventId} incidentId={selected.incidentId} cameraId={selected.cameraId} siteId={siteId} locale={locale} onClose={() => setActionsOpen(false)} /> : null}
+          {state.verified && !state.loading && !state.error && actionsOpen && selected.incidentId ? <RecordingEventActions key={JSON.stringify([scope, selected.cameraId, selected.eventId, selected.incidentId, siteId])} eventId={selected.eventId} incidentId={selected.incidentId} cameraId={selected.cameraId} siteId={siteId} locale={locale} resolutionUnavailable={Boolean(exactOccurrence)} onClose={() => setActionsOpen(false)} /> : null}
         </div> : null}
         {state.loading ? <p role="status">{ar ? 'جارٍ تحميل الأحداث…' : 'Loading events…'}</p> : null}
         {state.error ? <div role="alert">{ar ? 'تعذر تحميل الأحداث.' : 'Events could not be loaded.'}<Button variant="outline" onClick={() => { setCursor(undefined); setEvents(seed ? [seed] : []); setAttempt(value => value + 1); }}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></div> : null}
-        {!state.loading && !state.error && !events.length ? <p role="status">{ar ? 'لا توجد أحداث مرتبطة.' : 'No related events.'}</p> : null}
-        {state.next ? <Button disabled={state.loading} variant="outline" onClick={() => setCursor(state.next!)}>{ar ? 'المزيد من الأحداث' : 'More events'}</Button> : null}
+        {!state.loading && !state.error && !events.length && (!exactOccurrence || state.verified && !state.next) ? <p role="status">{exactOccurrence ? (ar ? 'تعذر تأكيد الحدث المرتبط.' : 'The linked occurrence could not be confirmed.') : (ar ? 'لا توجد أحداث مرتبطة.' : 'No related events.')}</p> : null}
+        {state.next && (!exactOccurrence || !selected) ? <Button disabled={state.loading} variant="outline" onClick={() => setCursor(state.next!)}>{exactOccurrence ? (ar ? 'متابعة البحث عن الحدث' : 'Continue looking for the occurrence') : (ar ? 'المزيد من الأحداث' : 'More events')}</Button> : null}
       </>}
     </> : null}
   </section>;

@@ -32,3 +32,19 @@ it('requires a matched authorized event and incident before offering owner actio
     expect(mockTriage).not.toHaveBeenCalled();
   } finally { await act(async () => root.unmount()); mockCanWrite = true; mockDetail = { ...mockDetail, cameraId: 'camera-a' }; }
 });
+
+it('keeps acknowledgement separate and withholds resolution until the ticket authority is available', async () => {
+  const host = document.createElement('div'); const root = createRoot(host);
+  const render = (resolutionUnavailable = false) => <RecordingEventActions eventId="event-a" incidentId="incident-a" cameraId="camera-a" siteId="site-a" locale="en" resolutionUnavailable={resolutionUnavailable} onClose={() => undefined} />;
+  try {
+    await act(async () => root.render(render(true)));
+    expect(host.textContent).toContain('Ticket actions are unavailable');
+    expect(host.textContent).not.toContain('Resolve');
+    expect(host.textContent).not.toContain('Claim');
+    await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Acknowledge')!.click());
+    expect(mockTriage.mock.calls.map(([, status]) => status)).toEqual(['acknowledged']);
+    await act(async () => root.render(render()));
+    await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Resolve')!.click());
+    expect(mockTriage.mock.calls.map(([, status]) => status)).toEqual(['acknowledged', 'resolved']);
+  } finally { await act(async () => root.unmount()); mockTriage.mockClear(); }
+});
