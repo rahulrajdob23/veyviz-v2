@@ -157,6 +157,7 @@ describe('mobile auth security contract', () => {
     expect(() => guards[0].canActivate({})).toThrow('mobile_api_unavailable');
 
     process.env.MOBILE_API_V1_ENABLED = 'true';
+    process.env.MOBILE_API_V1_ALLOWED_TENANTS = '';
     expect(guards[0].canActivate({})).toBe(true);
   });
 

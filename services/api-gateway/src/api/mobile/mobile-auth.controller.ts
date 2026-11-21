@@ -38,12 +38,8 @@ const mobileDiscoveryAvailabilityGuard: CanActivate = {
       String(process.env.MOBILE_API_V1_ENABLED ?? '')
         .trim()
         .toLowerCase() === 'true';
-    const hasEnabledTenant = String(
-      process.env.MOBILE_API_V1_ALLOWED_TENANTS ?? '',
-    )
-      .split(',')
-      .some((tenantId) => tenantId.trim());
-    if (!mobileEnabled || !hasEnabledTenant) {
+    // The discovery service selects workspaces from the live tenant catalog.
+    if (!mobileEnabled) {
       throw new NotFoundException('mobile_api_unavailable');
     }
     return true;
