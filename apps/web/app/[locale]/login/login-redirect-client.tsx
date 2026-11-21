@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { normalizeDiscoveryEmail } from '@/lib/auth/tenant-discovery';
+import { SESSION_EXPIRED_NOTICE_STORAGE_KEY } from '@/lib/auth/session-recovery';
 
 type LoginRedirectClientProps = {
   callbackUrl: string;
@@ -128,6 +129,22 @@ export default function LoginRedirectClient({
     }
     setStorageReady(true);
   }, []);
+
+  useEffect(() => {
+    try {
+      const sessionExpired = window.sessionStorage.getItem(SESSION_EXPIRED_NOTICE_STORAGE_KEY);
+      if (sessionExpired) {
+        window.sessionStorage.removeItem(SESSION_EXPIRED_NOTICE_STORAGE_KEY);
+        if (!error) {
+          setMessage(resolveErrorMessage('SessionExpired', tLogin));
+          setRedirecting(false);
+          autoRedirectStartedRef.current = true;
+        }
+      }
+    } catch {
+      // Login remains usable when browser storage is unavailable.
+    }
+  }, [error, tLogin]);
 
   const persistIdentifierPreference = useCallback(
     (normalizedEmail: string, selectedTenant: string) => {

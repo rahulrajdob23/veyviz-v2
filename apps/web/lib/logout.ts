@@ -3,6 +3,7 @@
 import { signOut } from 'next-auth/react';
 import { clearPwaStorage } from '@/lib/pwa/indexed-db';
 import { normalizeInternalRedirectPath } from '@/lib/auth/redirect';
+import { SESSION_EXPIRED_NOTICE_STORAGE_KEY } from '@/lib/auth/session-recovery';
 import { getBrowserLocale, localizePathname } from '@/lib/i18n';
 import { clearRememberedAlertsUrl } from '@/lib/alerts-url-state';
 import { clearTaxonomyDraft } from '@/lib/settings-taxonomy-draft';
@@ -113,6 +114,9 @@ export async function performLogout({
     getBrowserLocale(),
   );
   const redirectUrl = new URL(redirectPath, window.location.origin).toString();
+  const redirectTarget = new URL(redirectUrl);
+  const sessionExpired = redirectTarget.searchParams.get('error') === 'SessionExpired'
+    && redirectTarget.searchParams.size === 1;
   let redirected = false;
   const finalizeLogout = () => {
     if (redirected) return;
@@ -137,14 +141,25 @@ export async function performLogout({
   const pwaCleanup = clearPwaClientState().catch(() => {
     // keep logout best-effort
   });
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem('vv_force_login');
-    localStorage.removeItem('veyviz-notification-recipients');
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('vv_force_login');
+      localStorage.removeItem('veyviz-notification-recipients');
+    }
+  } catch {
+    // Storage is optional; continue to the identity-provider logout.
   }
-  if (typeof sessionStorage !== 'undefined') {
-    sessionStorage.removeItem('vv_force_login');
-    sessionStorage.removeItem('veyviz-notification-recipients');
-    sessionStorage.removeItem('veyviz-analytics-persistence');
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem('vv_force_login');
+      sessionStorage.removeItem('veyviz-notification-recipients');
+      sessionStorage.removeItem('veyviz-analytics-persistence');
+      if (sessionExpired) {
+        sessionStorage.setItem(SESSION_EXPIRED_NOTICE_STORAGE_KEY, '1');
+      }
+    }
+  } catch {
+    // Storage is optional; the local fallback still carries the error query.
   }
 
   if (!skipLocalSignOutRequest) {
@@ -181,7 +196,11 @@ export async function performLogout({
       `${base}realms/${encodeURIComponent(resolvedTenant)}/protocol/openid-connect/logout`,
       window.location.origin,
     );
-    logoutUrl.searchParams.set('post_logout_redirect_uri', redirectUrl);
+    if (sessionExpired) {
+      redirectTarget.search = '';
+      redirectTarget.hash = '';
+    }
+    logoutUrl.searchParams.set('post_logout_redirect_uri', redirectTarget.toString());
     logoutUrl.searchParams.set('client_id', clientId);
     if (idToken) {
       logoutUrl.searchParams.set('id_token_hint', idToken);

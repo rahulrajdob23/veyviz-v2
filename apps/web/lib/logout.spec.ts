@@ -161,6 +161,47 @@ describe('logout helper', () => {
     expect(removeSession).toHaveBeenCalledWith('veyviz:settings:taxonomy-draft:v1');
     expect(replace).toHaveBeenCalledWith('https://hub.localtest.me/en/login');
   });
+
+  it('keeps expiry details for local fallback but sends only the path to Keycloak', async () => {
+    const replace = jest.fn();
+    const assign = jest.fn();
+    setGlobal('document', { cookie: 'vv_tenant=demo', documentElement: { lang: 'en' } });
+    setGlobal('window', {
+      location: { origin: 'https://hub.localtest.me', replace, assign },
+      setTimeout: jest.fn(() => 1),
+      dispatchEvent: jest.fn(),
+    });
+    setGlobal('localStorage', { removeItem: jest.fn() });
+    setGlobal('sessionStorage', { getItem: jest.fn(), removeItem: jest.fn(), setItem: jest.fn() });
+
+    await performLogout({
+      tenant: 'demo',
+      idToken: 'id-token',
+      redirectTo: '/login?error=SessionExpired#expired',
+    });
+
+    expect(new URL(assign.mock.calls[0][0]).searchParams.get('post_logout_redirect_uri')).toBe(
+      'https://hub.localtest.me/en/login',
+    );
+    expect(sessionStorage.setItem).toHaveBeenCalledWith('vv_session_expired_notice', '1');
+
+    const callbackUrl = '/login?callbackUrl=%2Fen%2Fdrawing%3FsiteId%3Dsite-a';
+    await performLogout({ tenant: 'demo', idToken: 'id-token', redirectTo: callbackUrl });
+    expect(new URL(assign.mock.calls[1][0]).searchParams.get('post_logout_redirect_uri')).toBe(
+      'https://hub.localtest.me/en/login?callbackUrl=%2Fen%2Fdrawing%3FsiteId%3Dsite-a',
+    );
+
+    setGlobal('localStorage', { removeItem: () => { throw new Error('storage blocked'); } });
+    setGlobal('sessionStorage', { removeItem: () => { throw new Error('storage blocked'); } });
+    await performLogout({
+      tenant: 'demo',
+      redirectTo: '/login?error=SessionExpired#expired',
+      useKeycloakLogout: false,
+    });
+    expect(replace).toHaveBeenCalledWith(
+      'https://hub.localtest.me/en/login?error=SessionExpired#expired',
+    );
+  });
 });
 
 function setGlobal(

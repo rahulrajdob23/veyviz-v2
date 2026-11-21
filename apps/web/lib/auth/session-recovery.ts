@@ -1,3 +1,5 @@
+export const SESSION_EXPIRED_NOTICE_STORAGE_KEY = 'vv_session_expired_notice';
+
 export function sessionRecoveryLogin(
   status: 'loading' | 'authenticated' | 'unauthenticated',
   error: string | undefined,
