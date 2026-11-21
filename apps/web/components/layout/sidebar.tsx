@@ -431,7 +431,7 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
       : normalizedPathname === href || (normalizedPathname?.startsWith(`${href}/`) ?? false);
 
   return (
-    <nav className="flex h-full flex-col overflow-hidden" aria-label={tNav('sections.main')}>
+    <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain pb-[env(safe-area-inset-bottom)]" aria-label={tNav('sections.main')}>
       <Link
         href={buildGlobalSiteHref('/', siteId) as Route}
         aria-label={tNav('items.dashboard.label')}
@@ -469,7 +469,7 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
         </div>
       </Link>
 
-      <ul className="flex flex-col gap-2 px-2 pt-1">
+      <ul className="flex shrink-0 flex-col gap-2 px-2 pt-1">
         {mainRows.map((row) =>
           row.kind === 'item' ? (
             <li key={row.item.href}>
