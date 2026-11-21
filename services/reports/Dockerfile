@@ -53,6 +53,7 @@ RUN --mount=type=bind,source=docker/prune-node-runtime.sh,target=/prune-node-run
   apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates libssl3 fonts-freefont-ttf fonts-dejavu-core perl-base \
   && node node_modules/playwright/cli.js install --with-deps --only-shell chromium \
+  && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3)" ge '3.0.22-1~deb12u2' \
   && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' perl-base)" ge '5.36.0-7+deb12u4' \
   && test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH" \
   && test -r /usr/share/fonts/truetype/freefont/FreeSans.ttf \
