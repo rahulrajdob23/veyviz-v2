@@ -65,7 +65,8 @@ export class MobileNotificationInboxService {
       this.notifications.findOneAndUpdate(
         { tenantId: normalizedTenant, sourceEventId: event.eventId },
         { $setOnInsert: row },
-        { new: true, upsert: true, setDefaultsOnInsert: true, lean: true },
+        // Both timestamps belong to the insert. Mongoose would otherwise update updatedAt on replay.
+        { new: true, upsert: true, setDefaultsOnInsert: true, lean: true, timestamps: false },
       ),
     );
     if (!persisted) throw unavailable();

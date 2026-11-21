@@ -52,6 +52,7 @@ export async function enqueueExistingTrialNotification(owner: ExistingNotificati
   }
   const result = await owner.push.enqueueNotification({
     tenantId: row.tenantId, eventId: row.sourceEventId, cameraId: row.cameraId!, notificationId: row.notificationId,
+    severity: row.severity,
   });
   if (result.queued !== 1) return { queued: 0, processed: 0 };
   const processed = await owner.outbox.processDueJobs();

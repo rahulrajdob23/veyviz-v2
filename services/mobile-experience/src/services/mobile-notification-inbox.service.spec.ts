@@ -1,9 +1,25 @@
 import { MobileExperienceService } from '../mobile-experience.service';
 import { MobileExperiencePolicy } from '../policy.service';
 import { MobileOwnerClients } from '../internal-tcp-client';
+import { createConnection, Types } from 'mongoose';
+import { MobileNotificationEntity, MobileNotificationSchema } from '../models/mobile-notification.model';
 import { MobileNotificationInboxService } from './mobile-notification-inbox.service';
 
 describe('MobileNotificationInboxService', () => {
+  it('writes timestamps only on insert after Mongoose processes the inbox upsert', async () => {
+    const connection = createConnection();
+    const model = connection.model(MobileNotificationEntity.name, MobileNotificationSchema);
+    const write = jest.spyOn(model.collection, 'findOneAndUpdate').mockResolvedValue({ _id: new Types.ObjectId(), notificationId: 'n-1' });
+    const now = new Date('2026-10-20T10:00:00Z');
+    try {
+      await new MobileNotificationInboxService(model, {} as never).ingest('tenant-a', sourceEvent(), now);
+      const update = write.mock.calls[0][1];
+      expect(update).toEqual({ $setOnInsert: expect.objectContaining({ createdAt: now, updatedAt: now }) });
+    } finally {
+      await connection.close();
+    }
+  });
+
   it('persists exact configured labels and positive replay metadata without changing event identity', async () => {
     const findOneAndUpdate = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ notificationId: 'n-1', sourceEventId: 'event-1' }) });
     await createInbox({ findOneAndUpdate }).ingest('tenant-a', { ...sourceEvent(), alertType: 'ai_rule_restricted_presence', typeLabel: 'zone_custom_12', testReplay: true });

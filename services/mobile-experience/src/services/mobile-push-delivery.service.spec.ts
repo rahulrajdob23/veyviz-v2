@@ -170,6 +170,7 @@ function event() {
     eventId: 'event-a',
     cameraId: 'camera-a',
     notificationId: 'notification-a',
+    severity: 'high',
   };
 }
 
@@ -185,8 +186,12 @@ function payload(): Payload {
 }
 
 function trialPolicy() {
+  const { tenantId, eventId, cameraId, notificationId } = event();
   return {
-    ...event(),
+    tenantId,
+    eventId,
+    cameraId,
+    notificationId,
     registrationId: 'registration-a',
     principalId: 'user-a',
     sessionIdHash: `sha256:${'a'.repeat(64)}`,
@@ -558,6 +563,14 @@ describe('one existing genuine notification owner operation', () => {
     const h = existingNotificationHarness();
     h.notifications.findOne.mockResolvedValueOnce(null as never);
     await expect(enqueueExistingTrialNotification(h.owner as never)).rejects.toThrow('MOBILE_PUSH_SINGLE_NOTIFICATION_MISMATCH');
+    expect(h.jobs.create).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('does not enqueue an existing low-severity notification for the maintenance trial', async () => {
+    const h = existingNotificationHarness();
+    h.notifications.findOne.mockResolvedValueOnce({ ...h.notification, severity: 'low' });
+    await expect(enqueueExistingTrialNotification(h.owner as never)).resolves.toEqual({ queued: 0, processed: 0 });
     expect(h.jobs.create).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });

@@ -53,10 +53,8 @@ export class MobilePushDeliveryService {
     this.outbox.registerAdapter(this.adapter);
   }
 
-  // The notification preference is the only filter on delivery: switch on means every alert
-  // is pushed, whatever its severity (Product Owner decision 2026-07-30). Severity is
-  // deliberately not consulted here, so it is not part of this input.
-  // Two neighbouring preferences are deliberately not consulted either:
+  // Only high and critical alerts are eligible for push, subject to recipient preferences.
+  // Two neighbouring preferences are not consulted:
   // `lnprHits`/`systemUpdates` have no producer (alert facts are the only push source), and
   // `backgroundPush` means "deliver while the app is backgrounded", which is a client-side
   // condition the server cannot evaluate at enqueue time.
@@ -65,8 +63,11 @@ export class MobilePushDeliveryService {
     eventId: string;
     cameraId: string;
     notificationId: string;
+    severity: string;
   }) {
     if (!this.enabled()) return { queued: 0 };
+    const severity = typeof event.severity === 'string' ? event.severity.trim().toLowerCase() : '';
+    if (severity !== 'high' && severity !== 'critical') return { queued: 0 };
     const tenantId = event.tenantId.trim();
     const cameraId = event.cameraId.trim();
     const eventId = event.eventId.trim();

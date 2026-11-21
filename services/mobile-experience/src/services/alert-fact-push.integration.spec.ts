@@ -49,7 +49,7 @@ function configureFresh(policy: unknown = freshPolicy()) {
   process.env.MOBILE_PUSH_FRESH_EVENT_POLICY_FILE = file;
 }
 
-function harness(preference = true) {
+function harness(preference = true, severity = 'high') {
   const persistedNotifications: Record<string, unknown>[] = [];
   const findOneAndUpdate = jest.fn((_query: unknown, update: { $setOnInsert: Record<string, unknown> }) => ({
     exec: async () => {
@@ -82,7 +82,7 @@ function harness(preference = true) {
   const sendSubscriberSystem = jest.fn(async (_owner: string, command: string) => {
     if (command === 'alerts.notification-facts.claim') return [{ claimId: 'claim-new', claimToken: 'synthetic-claim',
       tenantId: 'tenant-a', aggregateId: 'new-alert', payload: { alertId: 'new-alert', cameraId: 'camera-a',
-        severity: 'low', occurredAt: '2026-10-16T09:59:00.000Z' } }];
+        severity, occurredAt: '2026-10-16T09:59:00.000Z' } }];
     if (command === 'reports.notification-facts.claim') return [];
     return { acknowledged: true };
   });
@@ -113,9 +113,9 @@ describe('fresh Alerts inbox to automatic push enqueue', () => {
     expect(jest.getTimerCount()).toBeGreaterThan(0);
   });
 
-  it('fans out an explicitly ordinary fresh notification without a preknown notification or policy file', async () => {
+  it.each(['high', 'critical'])('fans out an ordinary %s alert without a preknown notification or policy file', async severity => {
     process.env.MOBILE_PUSH_DISPATCH_SCOPE = 'ordinary';
-    const h = harness();
+    const h = harness(true, severity);
     await consume(h);
     expect(h.create).toHaveBeenCalledTimes(2);
     expect(h.resolveDeliveryTarget).toHaveBeenCalledTimes(2);
@@ -123,6 +123,15 @@ describe('fresh Alerts inbox to automatic push enqueue', () => {
       notificationId: h.persistedNotifications[0].notificationId, eventId: 'new-alert', dispatchScope: 'ordinary', sessionIdHash: session,
     }));
     expect(h.create.mock.calls.map(([row]) => (row.payload as Record<string, unknown>).principalId).sort()).toEqual(['principal-a', 'principal-b']);
+  });
+
+  it.each(['low', 'medium'])('keeps a %s alert in the inbox without sending push', async severity => {
+    process.env.MOBILE_PUSH_DISPATCH_SCOPE = 'ordinary';
+    const h = harness(true, severity);
+    await consume(h);
+    expect(h.persistedNotifications[0].severity).toBe(severity);
+    expect(h.recipientsForAlert).not.toHaveBeenCalled();
+    expect(h.create).not.toHaveBeenCalled();
   });
 
   it.each([{ tenantId: 'other' }, { eventId: 'other' }, { cameraId: 'other' }])('projects but does not enqueue a fresh event outside trial scope %j', async mismatch => {

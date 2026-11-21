@@ -234,7 +234,7 @@ describe('report delivery notification projection', () => {
 });
 
 describe('alert push enqueue', () => {
-  it('enqueues a low-severity alert without passing a severity signal', async () => {
+  it('passes the inbox alert severity to the push delivery gate', async () => {
     const fact = {
       claimId: 'claim-low',
       claimToken: 'token-low',
@@ -276,6 +276,7 @@ describe('alert push enqueue', () => {
       eventId: 'alert-low',
       cameraId: 'camera-a',
       notificationId: 'notification-low',
+      severity: 'low',
     });
   });
 });
