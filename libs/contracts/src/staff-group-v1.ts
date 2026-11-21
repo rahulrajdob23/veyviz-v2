@@ -38,8 +38,7 @@ export const StaffGroupEscalationPolicySchema = z.object({
   maxAutoReassignAttempts: z.number().int().min(1).max(5).default(2),
 }).strict();
 
-export const StaffGroupUpsertBodySchema = z.object({
-  groupId: ref.optional(),
+const groupFields = z.object({
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(500).optional(),
   siteIds: z.array(ref).max(64).refine(distinct).default([]),
@@ -49,6 +48,10 @@ export const StaffGroupUpsertBodySchema = z.object({
   supervisorPrincipalId: ref.optional(),
   dutySchedule: StaffGroupDutyScheduleSchema.optional(),
   escalationPolicy: StaffGroupEscalationPolicySchema,
+}).strict();
+
+export const StaffGroupUpsertBodySchema = groupFields.extend({
+  groupId: ref.optional(),
   expectedRev: z.number().int().nonnegative().safe(),
   commandId: ref,
 }).strict().superRefine((group, context) => {
@@ -67,12 +70,38 @@ export const StaffGroupUpsertBodySchema = z.object({
 });
 export type StaffGroupUpsertBody = z.infer<typeof StaffGroupUpsertBodySchema>;
 
+export const StaffGroupRecordSchema = groupFields.extend({
+  tenantId: ref,
+  groupId: ref,
+  rev: z.number().int().positive().safe(),
+  archived: z.boolean(),
+}).strict();
+export type StaffGroupRecord = z.infer<typeof StaffGroupRecordSchema>;
+
+export const StaffGroupListBodySchema = z.object({
+  siteId: ref.optional(),
+  cursor: ref.optional(),
+  limit: z.number().int().min(1).max(100).default(50),
+}).strict();
+export const StaffGroupListResultSchema = z.object({
+  groups: z.array(StaffGroupRecordSchema).max(100),
+  nextCursor: ref.optional(),
+}).strict();
+
+export const StaffGroupReadBodySchema = z.object({ groupId: ref }).strict();
+export const StaffGroupArchiveBodySchema = StaffGroupReadBodySchema.extend({
+  expectedRev: z.number().int().positive().safe(),
+  commandId: ref,
+}).strict();
+
 export const StaffGroupResolveMembersBodySchema = z.object({
   groupId: ref,
   siteId: ref,
+  areaId: ref.optional(),
   registryId: ref,
   workflowId: ref,
   policyRevision: ref,
+  requiredRoleIds: z.array(ref).min(1).max(16).refine(distinct),
 }).strict();
 
 export const ResolvedGroupMemberSchema = z.object({
