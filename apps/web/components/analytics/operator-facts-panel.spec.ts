@@ -120,7 +120,7 @@ describe('OperatorFactsPanel site total and selected areas', () => {
     expect(value('recorded-crossing-entries')?.textContent).toBe('5');
     expect(value('recorded-crossing-exits')?.textContent).toBe('2');
     expect(host.textContent).toContain('Recorded today');
-    expect(host.textContent).toContain('Some periods have no readings.');
+    expect(host.textContent).toContain('Counts cover the lines and times with readings.');
     expect(host.textContent).toContain('Recorded through');
     expect(value('boundary-fact-site:demo-lobby-day-entries')).toBeNull();
     expect(value('boundary-fact-site:demo-lobby-estimate')?.textContent).toBe('12');
@@ -289,8 +289,10 @@ describe('OperatorFactsPanel site total and selected areas', () => {
     } else {
       facts = { ...demoLobby(), tenantId: 'other-tenant',
         areas: demoLobby().areas.map((fact) => ({ ...fact, tenantId: 'other-tenant' })) };
+      await render();
+      expect(host.querySelector('input[type="search"]')).toBeNull();
     }
-    await render();
+    await render({ expectedTenantId: facts.tenantId });
     expect((host.querySelector('input[type="search"]') as HTMLInputElement).value).toBe('');
     expect(value('area-fact-count-area-value')).toBeNull();
   });

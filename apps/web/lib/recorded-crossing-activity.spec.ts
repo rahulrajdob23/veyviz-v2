@@ -16,7 +16,7 @@ describe('recorded crossing history', () => {
     const activity = parse(projection())!;
     expect(activity).toEqual(projection());
     const points = recordedEntryFlowPoints(activity, 'Day', 'en');
-    expect(points.map((point) => point.entries)).toEqual([2, null, 0]);
+    expect(points.map((point) => [point.entries, point.exits])).toEqual([[2, 1], [null, null], [0, 3]]);
     expect(points[0].label).toBe('05:30');
     expect(points[1].label).toBe(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }).format(new Date('2026-10-30T01:00:00.000Z')));
     expect(points[2].label).toBe('07:30');

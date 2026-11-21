@@ -1843,6 +1843,46 @@ describe('AnalyticsQueriesService direct-reading availability', () => {
     ]);
   });
 
+  it.each([
+    { grant: ['camera-a', 'camera-b', 'yard'], keys: ['camera-a', 'camera-front', 'yard'] },
+    { grant: ['yard'], keys: ['camera-front', 'yard'] },
+    { grant: ['shared', 'SHARED'], keys: [] },
+    { grant: ['camera-collision'], keys: [] },
+    { grant: ['camera-b'], keys: [] },
+    { grant: ['YARD'], keys: [] },
+  ])('scopes site trends to unambiguous keys for grants $grant', async ({ grant, keys }) => {
+    const cameras = [
+      { id: 'camera-a', cameraId: 'shared', siteId: 'site-a' },
+      { id: 'camera-b', cameraId: 'SHARED', siteId: 'site-b' },
+      { id: 'camera-front', cameraId: 'yard', siteId: 'site-a' },
+      { id: 'camera-collision', cameraId: 'back', siteId: 'site-a' },
+      { id: 'camera-other', cameraId: 'camera-collision', siteId: 'site-b' },
+    ];
+    const cameraModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue(cameras),
+      }),
+    };
+    const perimeterModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue([]),
+      }),
+    };
+    const eventModel = { aggregate: jest.fn().mockResolvedValue([]) };
+    const service = serviceWithModels({ perimeterModel, eventModel, cameraModel });
+
+    await service.getTrends('tenant-a', 'day', undefined, undefined, grant, 'site-a');
+
+    expect(cameraModel.find).toHaveBeenCalledWith({ tenantId: 'tenant-a' });
+    expect(perimeterModel.find).toHaveBeenCalledWith(expect.objectContaining({ cameraId: { $in: keys } }));
+    expect(eventModel.aggregate).toHaveBeenCalledTimes(2);
+    for (const [pipeline] of eventModel.aggregate.mock.calls) {
+      expect(pipeline[0].$match).toMatchObject({ tenantId: 'tenant-a', cameraId: { $in: keys } });
+    }
+  });
+
   it('keeps camera history access scoped when no perimeter rows exist', async () => {
     const eventModel = { aggregate: jest.fn().mockResolvedValue([]) };
     const perimeterModel = {

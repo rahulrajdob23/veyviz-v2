@@ -8,7 +8,7 @@ import { buildEntryFlowTrendData, type EntryFlowApiRow, type EntryFlowRange } fr
 import { parseRecordedCrossingActivity, recordedEntryFlowPoints } from '@/lib/recorded-crossing-activity';
 import { activateOperatorReadingScope, operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
 
-type Payload = { data: EntryFlowApiRow[]; recordedActivity?: unknown };
+type Payload = { data: EntryFlowApiRow[]; recordedActivity?: unknown; sampledThrough?: number };
 type State = { key: string; payload: Payload | null; loading: boolean; error: boolean; denied: boolean };
 
 export function useAnalyticsTrends({ siteId, agentId, range, locale, tenantId, accessPolicy, enabled }: {
@@ -42,6 +42,7 @@ export function useAnalyticsTrends({ siteId, agentId, range, locale, tenantId, a
             const query = new URLSearchParams({ range: range.toLowerCase() });
             if (siteId) query.set('siteId', siteId);
             if (agentId) query.set('agentId', agentId);
+            const requestedAt = Date.now();
             const response = await authenticatedFetch(scope, `/web-api/analytics/trends?${query}`, {
               cache: 'no-store', signal: controller.signal,
             });
@@ -56,7 +57,14 @@ export function useAnalyticsTrends({ siteId, agentId, range, locale, tenantId, a
             const raw = await response.json() as Partial<Payload> | null;
             if (!isCurrent()) return;
             if (!raw || !Array.isArray(raw.data) || raw.data.length > 1000) throw new Error('Invalid analytics history.');
-            const payload = { data: raw.data.filter((row) => row && typeof row === 'object' && !Array.isArray(row)), recordedActivity: raw.recordedActivity };
+            const responseDate = Date.parse(response.headers?.get('date') ?? '');
+            const utcDay = 86_400_000;
+            // A legacy hourly bucket has no date of its own. Avoid plotting it across midnight.
+            const clockTolerance = 30_000;
+            const sampledThrough = range === 'Day' && Math.abs(responseDate - requestedAt) < clockTolerance &&
+              Math.floor((responseDate - clockTolerance) / utcDay) === Math.floor((responseDate + clockTolerance) / utcDay)
+              ? responseDate : undefined;
+            const payload = { data: raw.data.filter((row) => row && typeof row === 'object' && !Array.isArray(row)), recordedActivity: raw.recordedActivity, sampledThrough };
             writeOperatorSnapshot(scope, accessPolicy, cacheKey, payload, epoch);
             setState({ key, payload, loading: false, error: false, denied: false });
           } catch {

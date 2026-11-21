@@ -81,6 +81,14 @@ function fixture() {
 }
 const withFixture = async callback => {const f = fixture(); try {return await callback(f);} finally {f.cleanup();}};
 
+test('preserves the case of an existing site in the trial scope', () => withFixture(f => {
+  f.descriptor.target.siteId = 'Supermarket-UK';
+  f.descriptor.settings.trialScope = 'gated-community:Supermarket-UK';
+  assert.equal(assertDashboardActivationDescriptor(f.selection).target.siteId, 'Supermarket-UK');
+  f.descriptor.settings.trialScope = 'gated-community:supermarket-uk';
+  assert.throws(() => assertDashboardActivationDescriptor(f.selection), /settings or tenant\/site changed/);
+}));
+
 test('retained-images config authority admits only closed owner changes plus derived index hook', () => withFixture(f => {
   const result = assertDashboardResourceCopies(f.options);
   assert.equal(result.effectKind, 'configuration-only'); assert.deepEqual(result.selectedImageKeys, []);

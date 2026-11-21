@@ -2529,19 +2529,27 @@ export class AnalyticsQueriesService {
   }
 
   private async siteCameraIds(tenantId: string, siteId: string | undefined, allowedCameraIds?: string[]) {
-    if (!siteId?.trim()) return allowedCameraIds;
+    const requestedSite = siteId?.trim();
+    if (!requestedSite) return allowedCameraIds;
     if (!Array.isArray(allowedCameraIds) || allowedCameraIds.length === 0) return [];
     const cameras = await this.cameraModel.find({ tenantId }).select('id cameraId siteId').lean();
-    const aliases = new Map<string, string>();
+    const owners = new Map<string, string | null>();
+    // Legacy queries match normalized keys too, so check for collisions across the tenant.
     for (const camera of cameras) {
       for (const key of [camera.id, camera.cameraId]) {
-        if (aliases.has(key) && aliases.get(key) !== camera.id) throw new BadRequestException('Ambiguous camera alias');
-        aliases.set(key, camera.id);
+        const normalized = normalizeId(key);
+        if (!normalized) continue;
+        const owner = owners.get(normalized);
+        owners.set(normalized, owner === undefined || owner === camera.id ? camera.id : null);
       }
     }
-    const allowed = new Set(allowedCameraIds.map((key) => aliases.get(key)).filter(Boolean));
-    return cameras.filter((camera) => camera.siteId === siteId.trim() && allowed.has(camera.id))
-      .flatMap((camera) => [...new Set([camera.id, camera.cameraId])]);
+    const allowed = new Set(allowedCameraIds);
+    return cameras.filter((camera) => camera.siteId === requestedSite).flatMap((camera) => {
+      const keys = [...new Set([camera.id, camera.cameraId])].filter(
+        (key) => owners.get(normalizeId(key) ?? '') === camera.id,
+      );
+      return keys.some((key) => allowed.has(key)) ? keys : [];
+    });
   }
 
   private async measurementCameras(tenantId:string,allowedCameraIds?:string[],target?:string,agentId?:string,siteId?:string) {

@@ -67,7 +67,7 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- if or (not (has $key (list "streamEnabled" "trialScope" "exactCrossingEnabled"))) (not (kindIs "string" $value)) -}}{{ fail "dashboardRuntime accepts only streamEnabled, trialScope and exactCrossingEnabled strings" }}{{- end -}}
 {{- if and (eq $key "streamEnabled") (not (has $value (list "0" "1"))) -}}{{ fail "dashboardRuntime.streamEnabled must be 0 or 1" }}{{- end -}}
 {{- if and (eq $key "exactCrossingEnabled") (not (has $value (list "false" "true"))) -}}{{ fail "dashboardRuntime.exactCrossingEnabled must be false or true" }}{{- end -}}
-{{- if and (eq $key "trialScope") (ne $value "") (not (regexMatch "^[a-z0-9][a-z0-9-]{0,179}:[a-z0-9][a-z0-9-]{0,127}$" $value)) -}}{{ fail "dashboardRuntime.trialScope must be empty or canonical tenant:site" }}{{- end -}}
+{{- if and (eq $key "trialScope") (ne $value "") (not (regexMatch "^[a-z0-9][a-z0-9-]{0,179}:[A-Za-z0-9][A-Za-z0-9-]{0,127}$" $value)) -}}{{ fail "dashboardRuntime.trialScope must be empty or canonical tenant:site" }}{{- end -}}
 {{- end -}}
 {{- if and (hasKey $dashboardKeys $name) (hasKey $dashboard (index $dashboardKeys $name)) -}}
 {{- index $dashboard (index $dashboardKeys $name) -}}

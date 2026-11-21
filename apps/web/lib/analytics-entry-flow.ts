@@ -2,13 +2,15 @@ export type EntryFlowRange = 'Day' | 'Week' | 'Month';
 
 export type EntryFlowApiRow = {
   _id?: number | string;
-  entries?: number;
+  entries?: number | null;
+  exits?: number | null;
 };
 
 export type EntryFlowTrendPoint = {
   label: string;
   _sortKey: number | string;
   entries: number | null;
+  exits: number | null;
 };
 
 function formatBucketLabel(
@@ -40,6 +42,10 @@ function formatBucketLabel(
   }).format(date);
 }
 
+function parseCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 export function buildEntryFlowTrendData(
   rows: EntryFlowApiRow[],
   range: EntryFlowRange,
@@ -47,9 +53,9 @@ export function buildEntryFlowTrendData(
 ): EntryFlowTrendPoint[] {
   return rows
     .flatMap<EntryFlowTrendPoint>((row, index) => {
-      if (typeof row.entries !== 'number' || !Number.isFinite(row.entries) || row.entries < 0) {
-        return [];
-      }
+      const entries = parseCount(row.entries);
+      const exits = parseCount(row.exits);
+      if (entries === null && exits === null) return [];
       const rawBucket = row._id ?? (range === 'Month' ? `missing-${index}` : index);
       const numericBucket = typeof rawBucket === 'number' ? rawBucket : Number(rawBucket);
       const sortKey: number | string =
@@ -62,7 +68,8 @@ export function buildEntryFlowTrendData(
         {
           label: formatBucketLabel(rawBucket, index, range, locale),
           _sortKey: sortKey,
-          entries: row.entries,
+          entries,
+          exits,
         },
       ];
     })

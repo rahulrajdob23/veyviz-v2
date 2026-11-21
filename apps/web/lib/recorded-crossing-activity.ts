@@ -59,10 +59,10 @@ export function recordedEntryFlowPoints(activity: RecordedCrossingActivity, rang
     hour: '2-digit', minute: '2-digit', ...(range === 'Day' ? {} : { month: 'short', day: 'numeric' }) }).format(new Date(at));
   let through = activity.fromInclusive;
   for (const bucket of activity.buckets) {
-    if (Date.parse(through) < Date.parse(bucket.fromInclusive)) data.push({ label: label(through), _sortKey: Date.parse(through), entries: null });
-    data.push({ label: bucket.label, _sortKey: Date.parse(bucket.fromInclusive), entries: bucket.entries });
+    if (Date.parse(through) < Date.parse(bucket.fromInclusive)) data.push({ label: label(through), _sortKey: Date.parse(through), entries: null, exits: null });
+    data.push({ label: bucket.label, _sortKey: Date.parse(bucket.fromInclusive), entries: bucket.entries, exits: bucket.exits });
     through = bucket.toExclusive;
   }
-  if (Date.parse(through) < Date.parse(activity.toExclusive)) data.push({ label: label(through), _sortKey: Date.parse(through), entries: null });
+  if (Date.parse(through) < Date.parse(activity.toExclusive)) data.push({ label: label(through), _sortKey: Date.parse(through), entries: null, exits: null });
   return data;
 }
