@@ -8,10 +8,12 @@ const draft = {
 
 function query<T>(value: T) {
   const chain = {
-    exec: jest.fn().mockResolvedValue(value), lean: jest.fn(() => chain),
-    maxTimeMS: jest.fn(() => chain), session: jest.fn(() => chain),
-    limit: jest.fn(() => chain), sort: jest.fn(() => chain),
+    exec: jest.fn().mockResolvedValue(value), lean: jest.fn(),
+    maxTimeMS: jest.fn(), session: jest.fn(), limit: jest.fn(), sort: jest.fn(),
   };
+  for (const method of ['lean', 'maxTimeMS', 'session', 'limit', 'sort'] as const) {
+    chain[method].mockReturnValue(chain);
+  }
   return chain;
 }
 
