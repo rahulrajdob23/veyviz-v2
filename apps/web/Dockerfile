@@ -285,4 +285,10 @@ RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-pack
 USER node
 EXPOSE 3000
 WORKDIR /app/standalone/apps/web
+RUN node -e "const assert = require('node:assert/strict'); \
+  const fromNext = require('node:module').createRequire(require.resolve('next/package.json')); \
+  const sharp = fromNext('sharp'); \
+  assert.equal(sharp.versions.sharp, '0.35.5'); \
+  sharp({create:{width:2,height:2,channels:3,background:'#000000'}}) \
+    .resize(1,1).jpeg().toBuffer().then(bytes => assert(bytes.length > 0));"
 CMD ["node", "server.js"]

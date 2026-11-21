@@ -375,6 +375,7 @@
       "minimatch@<4": "3.1.4",
       "minimatch@>=9 <10": "9.0.9",
       "multer": "2.1.1",
+      "next>sharp": "0.35.5",
       "preact": "10.28.2",
       "protobufjs": "7.5.6",
       "proxy-addr": "2.0.8",
