@@ -15,6 +15,7 @@ import {
 const PUSH_TOKEN_PATTERN = /^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{16,256}\]$/;
 const MAX_DEVICE_LIST = 50;
 const MAX_CAMERA_SCOPE = 2_000;
+const MAX_TARGET_PRINCIPALS = 500;
 
 export type RegisterMobilePushDeviceInput = {
   tenantId: string;
@@ -129,15 +130,18 @@ export class MobilePushDeviceService {
     return { unregistered: Number(result.modifiedCount ?? 0) > 0 };
   }
 
-  async recipientsForAlert(tenantId: string, cameraId: string, now = new Date(), registrationId?: string) {
-    const limit = positiveEnv('MOBILE_PUSH_MAX_FANOUT', 1_000, 5_000);
+  async recipientsForAlert(
+    tenantId: string, cameraId: string, now = new Date(), registrationId?: string, targetPrincipalIds?: readonly string[],
+  ) {
+    const scope = alertEnrollmentFilter(tenantId, cameraId, now);
+    const targets = targetPrincipalIds === undefined ? undefined : exactTargetPrincipals(targetPrincipalIds);
+    if (targets?.size === 0) return [];
+    const limit = Math.max(1, positiveEnv('MOBILE_PUSH_MAX_FANOUT', 1_000, 5_000));
     const rows = await this.model
       .find({
-        tenantId: required(tenantId, 'tenantId', 100),
+        ...scope,
         ...(registrationId ? { deviceIdHash: required(registrationId, 'registrationId', 100) } : {}),
-        enabled: true,
-        expiresAt: { $gt: now },
-        allowedCameraIds: required(cameraId, 'cameraId', 256),
+        ...(targets ? { principalId: { $in: [...targets] } } : {}),
       })
       .select('deviceIdHash principalId')
       .sort({ lastSeenAt: -1 })
@@ -148,7 +152,24 @@ export class MobilePushDeviceService {
         registrationId: String(row.deviceIdHash ?? ''),
         principalId: String(row.principalId ?? ''),
       }))
-      .filter((row) => row.registrationId && row.principalId);
+      .filter((row) => row.registrationId && row.principalId && (!targets || targets.has(row.principalId)));
+  }
+
+  // Enrollment only. The delivery owner still checks current authority, preference and session.
+  async enrolledTargetPrincipals(
+    input: { tenantId: string; cameraId: string; targetPrincipalIds: readonly string[] }, now = new Date(),
+  ): Promise<string[]> {
+    const scope = alertEnrollmentFilter(input.tenantId, input.cameraId, now);
+    const targets = exactTargetPrincipals(input.targetPrincipalIds);
+    if (!targets.size) return [];
+    const rows = await this.model.distinct('principalId', {
+      ...scope,
+      principalId: { $in: [...targets] },
+      sessionIdHash: { $type: 'string', $ne: '' },
+      pushTokenCiphertext: { $type: 'string', $ne: '' },
+    }).exec();
+    const enrolled = new Set(rows);
+    return [...targets].filter((principalId) => enrolled.has(principalId));
   }
 
   async resolveDeliveryTarget(
@@ -230,6 +251,29 @@ export class MobilePushDeviceService {
     );
     return { revoked: Number(result.modifiedCount ?? 0) };
   }
+}
+
+function alertEnrollmentFilter(tenantId: string, cameraId: string, now: Date) {
+  return {
+    tenantId: required(tenantId, 'tenantId', 100),
+    enabled: true,
+    expiresAt: { $gt: now },
+    allowedCameraIds: required(cameraId, 'cameraId', 256),
+  };
+}
+
+function exactTargetPrincipals(values: readonly string[]) {
+  if (!Array.isArray(values) || values.length > MAX_TARGET_PRINCIPALS) {
+    throw new BadRequestException('targetPrincipalIds is invalid');
+  }
+  const ids = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== 'string' || !value || value.length > 256 || value !== value.trim() || /[\u0000-\u001f\u007f]/u.test(value)) {
+      throw new BadRequestException('targetPrincipalIds is invalid');
+    }
+    ids.add(value);
+  }
+  return ids;
 }
 
 function publicDevice(value: unknown) {

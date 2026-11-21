@@ -99,3 +99,65 @@ describe('MobilePushDeviceService notification enrollment lease', () => {
     },
   );
 });
+
+describe('MobilePushDeviceService exact target principals', () => {
+  const now = new Date('2030-01-01T00:00:00.000Z');
+  const scope = { tenantId: 'tenant-a', cameraId: 'camera-a' };
+  const scopeFilter = { tenantId: scope.tenantId, allowedCameraIds: scope.cameraId, enabled: true, expiresAt: { $gt: now } };
+
+  function fixture() {
+    const rows = [
+      { deviceIdHash: 'registration-all', principalId: 'principal-outside' },
+      { deviceIdHash: 'registration-one', principalId: 'principal-one' },
+    ];
+    const query = { select: jest.fn().mockReturnThis(), sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(), lean: jest.fn().mockResolvedValue(rows) };
+    const model = { find: jest.fn().mockReturnValue(query), distinct: jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue(['principal-outside', 'principal-one']),
+    }) };
+    return { model, query, service: new MobilePushDeviceService(model as unknown as Model<MobilePushDeviceDocument>) };
+  }
+
+  it('preserves legacy fan-out and intersects exact targets with the existing registration and camera scope', async () => {
+    const { model, query, service } = fixture();
+    expect(await service.recipientsForAlert(scope.tenantId, scope.cameraId, now)).toHaveLength(2);
+    expect(model.find).toHaveBeenLastCalledWith(scopeFilter);
+    expect(await service.recipientsForAlert(scope.tenantId, scope.cameraId, now, 'registration-one', ['principal-one', 'principal-one']))
+      .toEqual([{ registrationId: 'registration-one', principalId: 'principal-one' }]);
+    expect(model.find).toHaveBeenLastCalledWith({ ...scopeFilter, deviceIdHash: 'registration-one', principalId: { $in: ['principal-one'] } });
+    expect(query.select).toHaveBeenLastCalledWith('deviceIdHash principalId');
+    expect(query.limit).toHaveBeenCalled();
+  });
+
+  it('does not query any registrations for an explicitly empty target list', async () => {
+    const { model, service } = fixture();
+    await expect(service.recipientsForAlert(scope.tenantId, scope.cameraId, now, undefined, [])).resolves.toEqual([]);
+    await expect(service.enrolledTargetPrincipals({ ...scope, targetPrincipalIds: [] }, now)).resolves.toEqual([]);
+    expect(model.find).not.toHaveBeenCalled();
+    expect(model.distinct).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { value: null }, { value: { $in: ['principal-one'] } }, { value: [' principal-one'] },
+    { value: ['principal\u0000one'] }, { value: Array(501).fill('principal-one') },
+  ])('rejects invalid or over-limit targeting without any database read', async ({ value }) => {
+    const { model, service } = fixture();
+    const targetPrincipalIds = value as readonly string[];
+    await expect(service.recipientsForAlert(scope.tenantId, scope.cameraId, now, undefined, targetPrincipalIds))
+      .rejects.toThrow('targetPrincipalIds is invalid');
+    await expect(service.enrolledTargetPrincipals({ ...scope, targetPrincipalIds }, now)).rejects.toThrow('targetPrincipalIds is invalid');
+    expect(model.find).not.toHaveBeenCalled();
+    expect(model.distinct).not.toHaveBeenCalled();
+  });
+
+  it('reads enrollment for up to 500 exact targets without returning devices, sessions, or tokens', async () => {
+    const { model, service } = fixture();
+    const targets = ['principal-one', ...Array.from({ length: 499 }, (_, index) => 'target-' + index)];
+    await expect(service.enrolledTargetPrincipals({ ...scope, targetPrincipalIds: targets }, now)).resolves.toEqual(['principal-one']);
+    expect(model.distinct).toHaveBeenCalledWith('principalId', {
+      ...scopeFilter, principalId: { $in: targets },
+      sessionIdHash: { $type: 'string', $ne: '' }, pushTokenCiphertext: { $type: 'string', $ne: '' },
+    });
+    expect(model.find).not.toHaveBeenCalled();
+  });
+});
