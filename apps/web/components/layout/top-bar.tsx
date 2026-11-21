@@ -240,7 +240,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
             <SheetContent
               side={isRtl ? 'right' : 'left'}
               className={cn(
-                'border-border w-[min(22rem,92vw)] p-0',
+                'border-border h-dvh w-[min(22rem,92vw)] overflow-hidden p-0',
                 isRtl ? 'border-l' : 'border-r',
               )}
             >
@@ -248,7 +248,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
                 <SheetTitle>{tTopBar('navigationTitle')}</SheetTitle>
                 <SheetDescription>{tTopBar('navigationDescription')}</SheetDescription>
               </SheetHeader>
-              <div className="px-5 pb-4 pt-6">
+              <div className="shrink-0 px-5 pb-4 pt-6">
                 <div className="space-y-0.5">
                   <div className="text-foreground/90 text-sm font-bold uppercase tracking-widest">
                     {tBrand('title')}
@@ -431,7 +431,7 @@ export function TopBar({ routeContext = 'none', sidebarNavContent }: TopBarProps
                 role="menu"
                 aria-labelledby={profileTriggerId}
                 className={cn(
-                  'border-border bg-popover text-foreground absolute top-12 z-50 w-64 rounded-xl border p-3 shadow-lg',
+                  'border-border bg-popover text-foreground absolute top-12 z-50 max-h-[calc(100dvh-5rem)] w-64 overflow-y-auto overscroll-contain rounded-xl border p-3 shadow-lg',
                   isRtl ? 'left-0' : 'right-0',
                 )}
                 onKeyDown={handleProfileMenuKeyDown}

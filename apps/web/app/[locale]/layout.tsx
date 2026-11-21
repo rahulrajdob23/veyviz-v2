@@ -13,6 +13,7 @@ import { readNextAuthToken } from '@/lib/auth/nextauth-token';
 import { BRAND_ASSETS, getMetadataIcons } from '@/lib/brand-assets';
 import { LOCALES, isLocale, isRtlLocale } from '@/lib/i18n';
 import { resolveTenantMenuConfig } from '@/lib/menu-config.server';
+import { PWA_INSTALL_PROMPT_SCRIPT } from '@/lib/pwa/install-prompt';
 
 const geistSans = localFont({
   src: '../fonts/GeistVF.woff',
@@ -85,6 +86,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} dir={isRtlLocale(locale) ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <script id="veyviz-pwa-install" dangerouslySetInnerHTML={{ __html: PWA_INSTALL_PROMPT_SCRIPT }} />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AppProviders menuConfig={menuConfig}>
             <AppShell>{children}</AppShell>

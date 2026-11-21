@@ -11,6 +11,10 @@ export const PWA_MESSAGES = {
       installFromBrowserMenu: 'Install from browser menu',
       installationUnavailable: 'Installation unavailable',
       installDescription: 'Install Veyviz for a persistent app entry and offline-aware operation.',
+      installationHelp: 'How to install',
+      installInstructionsBrowser: 'On Android Chrome, tap More, then Install and create shortcut, then Install. On desktop Chrome, choose More, then Cast, save, and share, then Install page as app. You can also use the install icon if it appears in the address bar. In Edge, look for the app install option in the browser menu.',
+      installInstructionsIos: 'On iPhone or iPad, open Veyviz in Safari, tap Share, then Add to Home Screen.',
+      installInstructionsUnavailable: 'If no install option appears, open this page in a supported browser. An installed app does not need to be installed again.',
     },
   },
   ar: {
@@ -25,6 +29,10 @@ export const PWA_MESSAGES = {
       installFromBrowserMenu: 'Install from browser menu',
       installationUnavailable: 'Installation unavailable',
       installDescription: 'Install Veyviz for a persistent app entry and offline-aware operation.',
+      installationHelp: 'كيفية التثبيت',
+      installInstructionsBrowser: 'في Chrome على Android، انقر على «المزيد»، ثم «التثبيت وإنشاء اختصار»، ثم «تثبيت». في Chrome على الكمبيوتر، اختر «المزيد»، ثم «بثّ وحفظ ومشاركة»، ثم «تثبيت الصفحة كتطبيق». يمكنك أيضًا استخدام رمز التثبيت إذا ظهر في شريط العناوين. في Edge، ابحث عن خيار تثبيت التطبيق في قائمة المتصفح.',
+      installInstructionsIos: 'على iPhone أو iPad، افتح Veyviz في Safari، ثم اضغط على مشاركة واختر الإضافة إلى الشاشة الرئيسية.',
+      installInstructionsUnavailable: 'إذا لم يظهر خيار التثبيت، افتح هذه الصفحة في متصفح مدعوم. لا يحتاج التطبيق المثبت إلى تثبيته مرة أخرى.',
     },
   },
 } as const;

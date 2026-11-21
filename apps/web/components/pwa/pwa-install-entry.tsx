@@ -10,16 +10,11 @@ import { cn } from '@/lib/utils';
 export function PwaInstallEntry({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('pwa');
   const { installApp, installAvailability, reloadForUpdate, updateAvailable } = usePwa();
-  const [installing, setInstalling] = React.useState(false);
+  const [showInstructions, setShowInstructions] = React.useState(false);
 
-  const install = async () => {
-    if (installAvailability !== 'prompt') return;
-    setInstalling(true);
-    try {
-      await installApp();
-    } finally {
-      setInstalling(false);
-    }
+  const install = () => {
+    setShowInstructions(true);
+    if (installAvailability === 'prompt') void installApp();
   };
 
   const icon =
@@ -39,15 +34,13 @@ export function PwaInstallEntry({ compact = false }: { compact?: boolean }) {
         ? t('installFromBrowserMenu')
         : installAvailability === 'unavailable'
           ? t('installationUnavailable')
-          : installing
-            ? t('installing')
-            : t('installApp');
+          : t('installApp');
 
   return (
     <div
       data-testid="pwa-persistent-install-entry"
       className={cn(
-        'border-border bg-card flex min-w-0 flex-wrap items-center gap-3 rounded-lg border p-3 sm:flex-nowrap',
+        'border-border bg-card flex min-w-0 flex-wrap items-center gap-3 rounded-lg border p-3',
         compact && 'mb-2 w-full',
       )}
     >
@@ -58,16 +51,23 @@ export function PwaInstallEntry({ compact = false }: { compact?: boolean }) {
           <p className="text-muted-foreground text-xs">{t('installDescription')}</p>
         ) : null}
       </div>
-      {installAvailability === 'prompt' ? (
+      {installAvailability !== 'installed' ? (
         <Button
           type="button"
           size="sm"
           className="shrink-0"
-          onClick={() => void install()}
-          disabled={installing}
+          onClick={install}
+          aria-expanded={showInstructions}
         >
-          {t('installApp')}
+          {installAvailability === 'prompt' ? t('installApp') : t('installationHelp')}
         </Button>
+      ) : null}
+      {showInstructions && installAvailability !== 'installed' ? (
+        <div role="status" className="text-muted-foreground basis-full space-y-2 text-xs">
+          <p>{t('installInstructionsBrowser')}</p>
+          <p>{t('installInstructionsIos')}</p>
+          <p>{t('installInstructionsUnavailable')}</p>
+        </div>
       ) : null}
       {updateAvailable ? (
         <Button

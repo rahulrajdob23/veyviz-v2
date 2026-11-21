@@ -243,8 +243,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
           style={expanded ? { zIndex: 40 } : undefined}
         >
-          <div className="sticky top-0 flex h-screen w-full flex-col overflow-hidden">
-            <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
+          <div className="sticky top-0 flex h-dvh w-full flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <Sidebar expanded={expanded} />
             </div>
           </div>

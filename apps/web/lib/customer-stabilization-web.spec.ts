@@ -13,7 +13,7 @@ describe('customer stabilization Web lane contracts', () => {
     expect(source).toContain("document.addEventListener('visibilitychange'");
   });
 
-  it('keeps persistent installation entries in profile and Settings', () => {
+  it('keeps persistent installation entries and captures browser events before app providers', () => {
     expect(read('components/layout/top-bar.tsx')).toContain('<PwaInstallEntry compact />');
     expect(read('app/[locale]/settings/page.tsx')).toContain('<PwaInstallEntry />');
     const entry = read('components/pwa/pwa-install-entry.tsx');
@@ -21,9 +21,16 @@ describe('customer stabilization Web lane contracts', () => {
     expect(entry).toContain("installAvailability === 'browser-menu'");
     expect(entry).toContain("installAvailability === 'unavailable'");
     expect(entry).toContain('updateAvailable');
+    const layout = read('app/[locale]/layout.tsx');
+    expect(layout).toContain(
+      '<script id="veyviz-pwa-install" dangerouslySetInnerHTML={{ __html: PWA_INSTALL_PROMPT_SCRIPT }} />',
+    );
+    expect(layout.indexOf('id="veyviz-pwa-install"')).toBeLessThan(layout.indexOf('<AppProviders'));
+    const bootstrap = read('lib/pwa/install-prompt.ts');
+    expect(bootstrap).toContain("window.addEventListener('beforeinstallprompt'");
+    expect(bootstrap).toContain("window.addEventListener('appinstalled'");
     const provider = read('components/providers/pwa-provider.tsx');
-    expect(provider).toContain("window.addEventListener('beforeinstallprompt'");
-    expect(provider).toContain("window.addEventListener('appinstalled'");
+    expect(provider).toContain('window.addEventListener(PWA_INSTALL_STATE_EVENT, syncInstallState)');
     expect(provider).toContain('resolvePwaInstallAvailability');
   });
 

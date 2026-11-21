@@ -13,11 +13,7 @@ import {
   resolvePwaInstallAvailability,
   type PwaInstallAvailability,
 } from '@/lib/pwa/install-state';
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-};
+import { PWA_INSTALL_STATE_EVENT, type BrowserInstallPromptEvent } from '@/lib/pwa/install-prompt';
 
 type PwaContextValue = {
   scope: string | null;
@@ -100,7 +96,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   }
   const [updateAvailable, setUpdateAvailable] = React.useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] =
-    React.useState<BeforeInstallPromptEvent | null>(null);
+    React.useState<BrowserInstallPromptEvent | null>(null);
   const registrationRef = React.useRef<ServiceWorkerRegistration | null>(null);
   const updateCoordinatorRef = React.useRef(createServiceWorkerUpdateCoordinator());
 
@@ -139,7 +135,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === 'undefined') return;
 
     setIsOnline(window.navigator.onLine);
-    setIsInstalled(detectStandalone());
     setBrowserInstallSupported(window.isSecureContext && 'serviceWorker' in window.navigator);
 
     const handleOnline = () => {
@@ -147,14 +142,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       void flushQueue();
     };
     const handleOffline = () => setIsOnline(false);
-    const handleInstalled = () => {
-      setIsInstalled(true);
-      setDeferredInstallPrompt(null);
+    const syncInstallState = () => {
+      const state = window.__veyvizPwaInstall;
+      setIsInstalled(detectStandalone() || Boolean(state?.installed));
+      setDeferredInstallPrompt(state?.prompt ?? null);
     };
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setDeferredInstallPrompt(event as BeforeInstallPromptEvent);
-    };
+    const standalone = window.matchMedia('(display-mode: standalone)');
     const handleQueueChanged = (event: Event) => {
       const detail = (event as CustomEvent<{ scope?: string }>).detail;
       if (!detail?.scope || detail.scope === scope) {
@@ -164,16 +157,17 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-    window.addEventListener('appinstalled', handleInstalled);
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt as EventListener);
+    window.addEventListener(PWA_INSTALL_STATE_EVENT, syncInstallState);
     window.addEventListener(PWA_QUEUE_EVENT, handleQueueChanged as EventListener);
+    standalone.addEventListener('change', syncInstallState);
+    syncInstallState();
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      window.removeEventListener('appinstalled', handleInstalled);
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt as EventListener);
+      window.removeEventListener(PWA_INSTALL_STATE_EVENT, syncInstallState);
       window.removeEventListener(PWA_QUEUE_EVENT, handleQueueChanged as EventListener);
+      standalone.removeEventListener('change', syncInstallState);
     };
   }, [flushQueue, refreshQueueState, scope]);
 
@@ -228,16 +222,20 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const installApp = React.useCallback(async () => {
-    if (!deferredInstallPrompt) return false;
-
-    await deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setDeferredInstallPrompt(null);
-      return true;
+    const state = window.__veyvizPwaInstall;
+    const prompt = state?.prompt;
+    if (!state || !prompt || state.installed || detectStandalone()) return false;
+    // A browser install event is single-use, including dismissal and failure.
+    state.prompt = null;
+    window.dispatchEvent(new Event(PWA_INSTALL_STATE_EVENT));
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      return choice.outcome === 'accepted';
+    } catch {
+      return false;
     }
-    return false;
-  }, [deferredInstallPrompt]);
+  }, []);
 
   const reloadForUpdate = React.useCallback(() => {
     const waitingWorker = registrationRef.current?.waiting;
