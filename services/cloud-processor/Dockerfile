@@ -16,7 +16,7 @@ RUN apk add --no-cache --virtual .build-deps build-base ffmpeg-8.1-dev libjpeg-d
         ffmpeg-8.1 \
         libjpeg-turbo \
         zlib \
-    && apk add --no-cache --upgrade libcrypto3 libssl3 ca-certificates-bundle python-3.14 python-3.14-base python-3.14-base-dev python-3.14-dev py3.14-pip py3.14-pip-base libbrotlicommon1 libbrotlidec1 libexpat1
+    && apk add --no-cache --upgrade libcrypto3 libssl3 ca-certificates-bundle python-3.14 python-3.14-base python-3.14-base-dev python-3.14-dev py3.14-pip py3.14-pip-base 'libbrotlicommon1>=1.2.0-r7' 'libbrotlidec1>=1.2.0-r7' libexpat1
 
 RUN python -m venv --without-pip /opt/venv
 

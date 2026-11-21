@@ -634,7 +634,14 @@ class CloudProcessorTests(unittest.TestCase):
             autostart=False,
         )
 
-        worker._publish_jpeg(MODULE.Image.new("RGB", (8, 8), color="black"), ts=10.0)
+        worker._publish_jpeg(MODULE.Image.new("RGB", (852, 480), color="black"), ts=10.0)
+
+        payload = client.published[-1]["payload"]
+        with MODULE.Image.open(MODULE.BytesIO(payload)) as image:
+            image.load()
+            self.assertEqual(image.format, "JPEG")
+            self.assertEqual(image.mode, "RGB")
+            self.assertEqual(image.size, (426, 240))
 
         props = user_properties(client.published[-1]["properties"])
         self.assertEqual(props["tenantId"], "demo")
