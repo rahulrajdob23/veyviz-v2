@@ -1,6 +1,6 @@
 import { BadRequestException, Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { STAFF_GROUP_COMMANDS, StaffGroupListResultSchema } from '@veyviz/contracts';
+import { StaffGroupListResultSchema } from '@veyviz/contracts';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { z } from 'zod';
 import { requireInternalServiceToken } from '../internal-auth';
@@ -16,25 +16,25 @@ const HumanCarrierSchema = z.object({
 export class StaffGroupsController {
   constructor(private readonly groups: StaffGroupsService) {}
 
-  @MessagePattern({ cmd: STAFF_GROUP_COMMANDS.list })
+  @MessagePattern({ cmd: 'iam.staff-groups.list.v1' })
   async list(@Payload() raw: unknown) {
     const { actor, body } = this.human(raw);
     return StaffGroupListResultSchema.parse(await this.groups.list(actor, body));
   }
 
-  @MessagePattern({ cmd: STAFF_GROUP_COMMANDS.read })
+  @MessagePattern({ cmd: 'iam.staff-groups.read.v1' })
   read(@Payload() raw: unknown) {
     const { actor, body } = this.human(raw);
     return this.groups.read(actor, body);
   }
 
-  @MessagePattern({ cmd: STAFF_GROUP_COMMANDS.upsert })
+  @MessagePattern({ cmd: 'iam.staff-groups.upsert.v1' })
   upsert(@Payload() raw: unknown) {
     const { actor, body } = this.human(raw);
     return this.groups.upsert(actor, body);
   }
 
-  @MessagePattern({ cmd: STAFF_GROUP_COMMANDS.archive })
+  @MessagePattern({ cmd: 'iam.staff-groups.archive.v1' })
   archive(@Payload() raw: unknown) {
     const { actor, body } = this.human(raw);
     return this.groups.archive(actor, body);
