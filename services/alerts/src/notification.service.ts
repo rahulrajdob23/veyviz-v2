@@ -22,6 +22,7 @@ import type { Transporter } from 'nodemailer';
 import { lookup } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
+import { resolve } from 'node:path';
 import { createAlertI18n } from './i18n/alert-i18n';
 import {
   errorMessage,
@@ -52,6 +53,7 @@ type WhatsappProviderName = 'meta' | 'aisensy' | 'twilio' | 'disabled';
 
 type MetaWhatsappPayload = {
   destination: string;
+  useOfflineGraphic?: true;
   eventType: string;
   cameraName: string;
   location: string;
@@ -82,6 +84,13 @@ type DeliveryPresentation = {
 };
 
 const META_GRAPH_API_VERSION = 'v26.0';
+const META_JPEG_MAX_BYTES = 5 * 1024 * 1024;
+
+function isWhatsappJpeg(content: Buffer): boolean {
+  return content.length >= 3 && content.length <= META_JPEG_MAX_BYTES &&
+    content[0] === 0xff && content[1] === 0xd8 && content[2] === 0xff;
+}
+
 const META_DEFAULT_TEMPLATE = {
   approved: true, name: 'veyviz_alerts_v3', version: 'v3', language: 'en_US',
   bodyParameters: ['eventType', 'cameraName', 'location', 'siteName', 'timestamp'],
@@ -943,26 +952,29 @@ export class NotificationService {
             },
           );
         }
-        if (!payload.ownerMedia && (!payload.snapshotUrl || !this.looksLikeUrl(payload.snapshotUrl))) {
+        const snapshotUrl = payload.snapshotUrl;
+        const hasSnapshotUrl = snapshotUrl && this.looksLikeUrl(snapshotUrl);
+        if (!payload.ownerMedia && !hasSnapshotUrl && payload.useOfflineGraphic !== true) {
           throw new DeliveryProviderError(
             'Meta WhatsApp delivery requires the alert snapshot image',
             { retryable: false },
           );
         }
         let snapshot = payload.ownerMedia
-          ? await this.readOwnedNotificationMedia(payload.ownerMedia, 'snapshot', 5 * 1024 * 1024, true)
+          ? await this.readOwnedNotificationMedia(payload.ownerMedia, 'snapshot', META_JPEG_MAX_BYTES, true)
           : null;
-        if (snapshot === null && payload.snapshotUrl && this.looksLikeUrl(payload.snapshotUrl)) snapshot = await this.fetchSnapshotAttachment(payload.snapshotUrl, { jpegOnly: true, maxBytes: 5 * 1024 * 1024, rejectRedirects: true });
-        if (
-          !snapshot ||
-          snapshot.contentType.split(';', 1)[0]?.trim().toLowerCase() !==
-            'image/jpeg' ||
-          snapshot.content.length < 3 ||
-          snapshot.content[0] !== 0xff ||
-          snapshot.content[1] !== 0xd8 ||
-          snapshot.content[2] !== 0xff ||
-          snapshot.content.length > 5 * 1024 * 1024
-        ) {
+        if (snapshot === null && hasSnapshotUrl) {
+          snapshot = await this.fetchSnapshotAttachment(snapshotUrl, {
+            jpegOnly: true, maxBytes: META_JPEG_MAX_BYTES, rejectRedirects: true,
+          });
+        }
+        const usableSnapshot = snapshot &&
+          snapshot.contentType.split(';', 1)[0]?.trim().toLowerCase() === 'image/jpeg' &&
+          isWhatsappJpeg(snapshot.content);
+        const image = snapshot && usableSnapshot ? snapshot.content : payload.useOfflineGraphic === true
+          ? readFileSync(resolve(__dirname, '../assets/cameras-offline.jpg'))
+          : undefined;
+        if (!image || !isWhatsappJpeg(image)) {
           throw new DeliveryProviderError(
             'Meta WhatsApp requires an available JPEG snapshot within the 5 MB limit',
             { retryable: true },
@@ -974,8 +986,8 @@ export class NotificationService {
         form.set('type', 'image/jpeg');
         form.set(
           'file',
-          new Blob([snapshot.content], { type: 'image/jpeg' }),
-          'alert-snapshot.jpg',
+          new Blob([image], { type: 'image/jpeg' }),
+          usableSnapshot ? 'alert-snapshot.jpg' : 'cameras-offline.jpg',
         );
         const uploaded = await this.postMetaWhatsapp(
           phoneNumberId,
@@ -1165,6 +1177,7 @@ export class NotificationService {
     const presentation = this.whatsappPresentation(view, 'meta', META_DEFAULT_TEMPLATE.name);
     return {
       destination,
+      ...(alert.type === 'cameras_offline' ? { useOfflineGraphic: true } : {}),
       eventType: withTestReplay(view.typeLabel, view.testReplay),
       cameraName: presentation.cameraName,
       location: presentation.location,

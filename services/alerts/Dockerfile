@@ -40,6 +40,7 @@ RUN apk add --no-cache ffmpeg
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /out ./
+COPY --from=builder /app/services/alerts/assets/cameras-offline.jpg ./assets/cameras-offline.jpg
 COPY --from=capture-clock --chmod=0555 /clock/capture-clock-sample /app/bin/capture-clock-sample
 RUN --mount=type=bind,source=docker/strip-package-managers.sh,target=/strip-package-managers.sh \
   sh /strip-package-managers.sh

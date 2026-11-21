@@ -302,6 +302,42 @@ describe('NotificationService provider secrets', () => {
     expect(JSON.stringify(payload)).toBe(frozen);
   });
 
+  it.each([
+    ['cameras_offline', false, 'cameras-offline.jpg'],
+    ['cameras_offline', true, 'alert-snapshot.jpg'],
+    ['person_detected', false, undefined],
+  ] as const)('uses the offline graphic only as a fallback for %s (%s)', async (type, ownerHasSnapshot, filename) => {
+    const service = new NotificationService(configFrom({
+      ALERTS_WHATSAPP_PROVIDER: 'meta', META_WHATSAPP_TOKEN: 'fixture-token',
+      META_PHONE_NUMBER_ID: '1234567890',
+    }), undefined, undefined, {} as never) as any;
+    const event = alertEvent({ type });
+    const payload = service.buildMetaWhatsappPayload(event, service.createAlertViewModel(event), '919999999999');
+    expect(payload.ownerMedia).toBeDefined();
+    service.readOwnedNotificationMedia = jest.fn().mockResolvedValue(ownerHasSnapshot
+      ? { content: Buffer.from([255, 216, 255]), contentType: 'image/jpeg' }
+      : null);
+    service.postMetaWhatsapp = jest.fn()
+      .mockResolvedValueOnce({ id: 'fixture-media' })
+      .mockResolvedValueOnce({ messages: [{ id: 'fixture-message' }] });
+
+    const delivery = service.createMetaWhatsappAdapter().send(JSON.parse(JSON.stringify(payload)));
+    if (!filename) {
+      await expect(delivery).rejects.toThrow('requires an available JPEG snapshot');
+      expect(service.postMetaWhatsapp).not.toHaveBeenCalled();
+      return;
+    }
+    await expect(delivery).resolves.toEqual({ providerMessageId: 'fixture-message' });
+    expect(service.readOwnedNotificationMedia).toHaveBeenCalledWith(payload.ownerMedia, 'snapshot', 5 * 1024 * 1024, true);
+    const image = service.postMetaWhatsapp.mock.calls[0][3].get('file');
+    expect(image).toMatchObject({ name: filename, type: 'image/jpeg' });
+    if (!ownerHasSnapshot) expect(image.size).toBeGreaterThan(3);
+    expect(service.postMetaWhatsapp.mock.calls[1][3].template).toMatchObject({
+      name: 'veyviz_alerts_v3', language: { code: 'en_US' },
+      components: [{ type: 'header', parameters: [{ type: 'image', image: { id: 'fixture-media' } }] }, { type: 'body' }],
+    });
+  });
+
   it.each(['https://foreign.example/{{1}}', 'https://staging.veyviz.com/other/{{1}}',
     'http://staging.veyviz.com/{{1}}', 'https://staging.veyviz.com/{{1}}/{{1}}'])('rejects an unapproved dynamic URL base %s before provider access', async (urlButtonUrl) => {
     const service = new NotificationService(configFrom({ ALERTS_WHATSAPP_PROVIDER: 'meta',
