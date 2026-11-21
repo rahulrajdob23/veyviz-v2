@@ -71,6 +71,77 @@ function wrap(node: React.ReactElement, services: unknown, granted: string[] = [
   );
 }
 
+describe('Alert Detail trusted ticket controls', () => {
+  function fixture(online = true, member = true) {
+    const base = buildServices({ id: 'alert-a', title: 'Gate alert', siteId: 'site-1', cameraId: 'camera-1' });
+    const scope = { tenantId: 'tenant-a', principalId: 'staff-a', sessionId: 'session-a', siteId: 'site-1', registryId: 'camera-1', incidentId: 'incident-a' };
+    const session = { ...scope, accessToken: 'fixture-token' };
+    const access = { granted: ['notifications' as const], canAcknowledge: false, canTriage: false };
+    const getIncident = jest.fn(() => apiResult({ id: 'incident-a', incidentId: 'incident-a', siteId: 'site-1', cameraId: 'camera-1',
+      sourceEvents: [{ id: member ? 'alert-a' : 'different-alert' }] }));
+    const services = { ...base, session, access, activeWorkspaceId: 'tenant-a', api: { ...base.api, getIncident } };
+    const submit = jest.fn().mockResolvedValue('unknown');
+    const refresh = jest.fn().mockResolvedValue(null);
+    const adapter = {
+      alertId: 'alert-a', session, access,
+      controls: { scope, online, submit, refresh, read: { scope, result: {
+        available: true as const, tenantId: 'tenant-a', siteId: 'site-1', registryId: 'camera-1', incidentId: 'incident-a', eventId: 'event-a',
+        task: { cycleId: 'cycle-a', eventVersion: 1, state: 'unclaimed' as const, severity: 'high' as const, assigneeId: null,
+          assignedGroupId: 'group-a', staffGroupRevision: 1, workflowId: 'workflow-a', policyRevision: 'revision-a', verificationRequired: true },
+        actions: [{ action: 'claim' as const, evidenceRefs: {} }],
+      } } },
+    };
+    return { services, adapter, getIncident, submit };
+  }
+
+  const screen = (ticketing?: React.ComponentProps<typeof AlertDetailScreen>['ticketing']) =>
+    <AlertDetailScreen navigation={{ goBack: jest.fn() }} route={{ params: { alertId: 'alert-a' } }} ticketing={ticketing} />;
+
+  it('opens owner actions only after the existing incident read confirms the alert link', async () => {
+    const { services, adapter, getIncident } = fixture();
+    const view = wrap(screen({ enabled: true, adapter }), services, ['notifications']);
+    expect(await view.findByRole('button', { name: 'Claim ticket' })).toBeTruthy();
+    expect(getIncident).toHaveBeenCalledWith(services.session, 'incident-a', expect.anything());
+  });
+
+  it.each(['disabled', 'missing adapter', 'missing access', 'stale session', 'foreign tenant'] as const)(
+    'keeps the existing alert and makes no ticket read for %s', async reason => {
+      const { services, adapter, getIncident } = fixture();
+      if (reason === 'stale session') services.session = { ...services.session };
+      if (reason === 'foreign tenant') adapter.controls.scope = { ...adapter.controls.scope, tenantId: 'other-tenant' };
+      const view = wrap(screen({ enabled: reason !== 'disabled', adapter: reason === 'missing adapter' ? undefined : adapter }), services,
+        reason === 'missing access' ? [] : ['notifications']);
+      expect(await view.findByRole('header', { name: /Gate alert/ })).toBeTruthy();
+      expect(view.queryByRole('button', { name: 'Claim ticket' })).toBeNull();
+      expect(getIncident).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps another alert on the same camera out of the ticket controls', async () => {
+    const { services, adapter, getIncident } = fixture(true, false);
+    const view = wrap(screen({ enabled: true, adapter }), services, ['notifications']);
+    await waitFor(() => expect(getIncident).toHaveBeenCalled());
+    expect(view.queryByRole('button', { name: 'Claim ticket' })).toBeNull();
+  });
+
+  it('does not suggest an action when the ticket owner read is unknown', async () => {
+    const { services, adapter, getIncident } = fixture();
+    const view = wrap(screen({ enabled: true, adapter: { ...adapter, controls: { ...adapter.controls, read: null } } }), services,
+      ['notifications']);
+    expect(await view.findByRole('header', { name: /Gate alert/ })).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Claim ticket' })).toBeNull();
+    expect(getIncident).not.toHaveBeenCalled();
+  });
+
+  it('preserves offline read-only status without submitting or queueing a claim', async () => {
+    const { services, adapter, submit } = fixture(false);
+    const view = wrap(screen({ enabled: true, adapter }), services, ['notifications']);
+    fireEvent.press(await view.findByRole('button', { name: 'Claim ticket' }));
+    expect(view.getByText('Reconnect to act on this ticket.')).toBeTruthy();
+    expect(submit).not.toHaveBeenCalled();
+  });
+});
+
 describe('AlertDetailScreen', () => {
   it('keeps English configured labels and an independent replay warning through detail and evidence navigation', async () => {
     const services = buildServices({ id: 'replay-detail', title: 'Old title', typeKey: 'lnpr_detection',

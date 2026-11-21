@@ -23,7 +23,7 @@ import {
 } from '../design-system/components';
 import { ThemeProvider, useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
-import { useServices } from '../state/ServicesContext';
+import { useServices, type Services } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
 import {
   isAlertAcknowledged,
@@ -41,6 +41,7 @@ import { formatOccurredAt } from './alertProjection';
 // lazily reaches for) is never pulled into this screen's graph.
 import type { EvidenceViewerAlert } from './EvidenceViewerScreen';
 import { navigateToTabScreen } from '../navigation/crossTabNavigation';
+import { TicketActions } from './components/TicketActions';
 
 declare const require: (specifier: string) => unknown;
 
@@ -108,6 +109,15 @@ const TONE_ICON: Record<StatusTone, string> = {
 
 export type AlertDetailRouteParams = { alertId: string; returnTab?: 'Home'; cameraOrigin?: { cameraId: string; returnTab?: 'Home' | 'Alerts' } };
 
+type DetailTicketControls = React.ComponentProps<typeof TicketActions>;
+type DetailTicketAdapter = {
+  alertId: string;
+  session: Services['session'];
+  access: Services['access'];
+  controls: DetailTicketControls;
+};
+type DetailModel = AlertDetailModel & { ticketSiteId?: string };
+
 // The parent stack (AlertsNavigator) is built by a sibling task and is not
 // typed here - this screen only ever needs `route.params` and a way back,
 // same shape RecordingPlayerScreen already uses for the same reason.
@@ -149,6 +159,7 @@ export function AlertDetailScreen({
   navigation,
   onOpenEvidence,
   route,
+  ticketing,
 }: {
   navigation: AlertDetailNavigation;
   // Supplied by the route wrapper in AlertsNavigator. Optional because this
@@ -156,13 +167,22 @@ export function AlertDetailScreen({
   // where there may be no evidence route above it.
   onOpenEvidence?: (evidence: EvidenceViewerAlert) => void;
   route: { params: AlertDetailRouteParams };
+  ticketing?: { enabled: boolean; adapter?: DetailTicketAdapter };
 }) {
   const { t } = useTranslation('alerts');
   const { locale, isRTL } = useAppLanguage();
   const theme = useTheme();
   const services = useServices();
   const liveEnabled = useCapability('live');
+  const alertsReadEnabled = useCapability('notifications');
   const alertId = route.params.alertId;
+  const adapter = ticketing?.enabled === true && alertsReadEnabled ? ticketing.adapter : undefined;
+  const ticketScope = adapter?.controls.scope;
+  const session = services.session;
+  const ticketAvailable = adapter?.alertId === alertId && adapter.session === session && adapter.access === services.access &&
+    typeof session.accessToken === 'string' && Boolean(session.accessToken.trim()) &&
+    Boolean(session.tenantId && session.principalId && session.sessionId) && session.tenantId === services.activeWorkspaceId &&
+    ticketScope?.tenantId === session.tenantId && ticketScope?.principalId === session.principalId && ticketScope?.sessionId === session.sessionId;
   const onBack = useCallback(() => {
     returnFromAlertDetail(navigation, route.params);
   }, [navigation, route.params]);
@@ -190,7 +210,7 @@ export function AlertDetailScreen({
     return current.active && current.session === services.session && current.alertId === alertId;
   }, [services.session, alertId]);
 
-  const loader = useCallback(async (): Promise<LoaderResult<AlertDetailModel>> => {
+  const loader = useCallback(async (): Promise<LoaderResult<DetailModel>> => {
     const result = await services.api.getAlertDetail(services.session, alertId);
     if (!result.ok) return { ok: false, error: result.error };
     const model = projectAlertDetail(services.names, result.data.alert);
@@ -204,10 +224,10 @@ export function AlertDetailScreen({
         },
       };
     }
-    return { ok: true, data: model };
+    return { ok: true, data: { ...model, ticketSiteId: result.data.alert.siteId } };
   }, [services, alertId]);
 
-  const resource = useResource<AlertDetailModel>(loader);
+  const resource = useResource<DetailModel>(loader);
   const pendingLoader = useCallback(async () => {
     if (!canAcknowledge) return { ok: true as const, data: { intent: null } };
     const result = await services.acknowledgement.pending(services.session, alertId);
@@ -680,6 +700,12 @@ export function AlertDetailScreen({
                   </View>
                 </View>
 
+                {ticketAvailable && adapter && ticketScope && model.id === alertId &&
+                  model.ticketSiteId === ticketScope.siteId && model.cameraId === ticketScope.registryId &&
+                  resource.status === 'ready' && !resource.refreshing && !resource.stale ? (
+                    <LinkedTicketControls alertId={alertId} controls={adapter.controls} services={services} />
+                  ) : null}
+
                 {/* What actually happened, in the owner's own terms. A failure is
                     never silent and a success is never claimed for one. Acknowledging
                     is recorded and cannot be undone, so both outcomes are announced
@@ -716,4 +742,22 @@ export function AlertDetailScreen({
       </ScrollView>
     </AppShell>
   );
+}
+
+function LinkedTicketControls({ alertId, controls, services }: {
+  alertId: string; controls: DetailTicketControls; services: Services;
+}) {
+  const { api, session } = services;
+  const { incidentId, registryId, siteId } = controls.scope ?? {};
+  const hasRead = controls.read !== null;
+  const load = useCallback(async (signal: AbortSignal): Promise<LoaderResult<boolean>> => {
+    if (!incidentId || !registryId || !siteId || !hasRead) return { ok: true, data: false };
+    const result = await api.getIncident(session, incidentId, signal);
+    if (!result.ok) return result;
+    const incident = result.data;
+    return { ok: true, data: incident.id === incidentId && incident.incidentId === incidentId &&
+      incident.siteId === siteId && incident.cameraId === registryId && incident.sourceEvents.some(event => event.id === alertId) };
+  }, [alertId, api, session, incidentId, registryId, siteId, hasRead]);
+  const link = useResource(load);
+  return link.status === 'ready' && link.data === true && !link.refreshing && !link.stale ? <TicketActions {...controls} /> : null;
 }
