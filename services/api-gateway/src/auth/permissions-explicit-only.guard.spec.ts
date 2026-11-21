@@ -1,3 +1,5 @@
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PlatformRealmGuard } from '../api/platform/platform-realm.guard';
@@ -155,4 +157,15 @@ describe('explicit-only PermissionsGuard authorization', () => {
     expect(h.resolver.resolvePermissions).not.toHaveBeenCalled();
     expect(h.resolver.recordPolicyDecision).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'admin_permission_bypass', decision: 'allow' }));
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

@@ -1,3 +1,5 @@
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 jest.mock('@nestjs/microservices', () => ({ ClientProxyFactory: { create: jest.fn(() => ({ send: jest.fn() })) }, Transport: { TCP: 'TCP' } }));
 import { ClientProxyFactory } from '@nestjs/microservices';
 import { of, throwError } from 'rxjs';
@@ -44,4 +46,15 @@ describe('PermissionsResolverService sensitive actions never reuse read snapshot
     send.mockReturnValue(throwError(() => new Error('owner unavailable')));
     await expect(service.resolveScopedPermissionsInAnyScope('tenant-A', 'user', 'human-A', ['platform.tenants.purge'], undefined, 'request-A', identity)).rejects.toMatchObject({ code: 'IAM_UNAVAILABLE' });
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

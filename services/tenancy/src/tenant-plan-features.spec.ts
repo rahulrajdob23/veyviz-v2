@@ -154,6 +154,30 @@ function buildService(
   };
 }
 
+test('current capability authority follows composition before role repair and preserves base tools', async () => {
+  const { service } = buildService([tenantRow()], CATALOGUE, [bootstrappedCreateRow()]);
+  assert.ok((await service.readCurrentCapabilities('acme-corp')).capabilities.includes('analytics'));
+  await service.composeModules(TENANT_ID, {
+    moduleSet: ['watchlist'],
+    expectedModuleRevision: 4,
+    actorId: 'operator-a',
+  });
+  const current = await service.readCurrentCapabilities('acme-corp');
+  assert.equal(current.realm, 'acme-corp');
+  assert.equal(current.moduleRevision, 5);
+  assert.ok(current.capabilities.includes('watchlist'));
+  assert.ok(current.capabilities.includes('reports'));
+  assert.ok(current.capabilities.includes('site-topology'));
+  assert.ok(!current.capabilities.includes('analytics'));
+});
+
+test('current capability authority refuses missing tenants and unresolved entitlement inputs', async () => {
+  for (const { service } of [buildService([]), buildService([tenantRow()], [])]) {
+    await assert.rejects(service.readCurrentCapabilities('acme-corp'), (error: unknown) =>
+      (error as { getStatus?: () => number }).getStatus?.() === 503);
+  }
+});
+
 /** The repair rows this tenant has, newest-agnostic — there is at most one per module revision. */
 function repairsOf(operations: FakeCollection) {
   return operations

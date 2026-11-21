@@ -569,6 +569,7 @@ test('tenancy owner commands match the declared lifecycle and owner-admission se
     // never by `tenantId`, so a customer tenant cannot approve itself past PlatformCommandGuard.
     'tenancy.tenant.approve',
     'tenancy.tenant.create',
+    'tenancy.tenant.capabilities.current',
     // The operator acceptance of a verification nobody could complete. The only command on this list
     // whose `reason` is REQUIRED: it is the one write that records a customer as good on a person's
     // word instead of on a machine check, so the person's word IS the record.

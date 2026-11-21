@@ -1,3 +1,5 @@
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from '../auth/tenant-capability-access';
 import { WebSocket } from 'ws';
 import { RealtimeWsService, type TenantWebSocket } from './realtime-ws.service';
 
@@ -22,4 +24,15 @@ describe('committed incident response invalidation', () => {
     await handle({...payload,revision:0});
     expect(allowed.send).toHaveBeenCalledTimes(1);
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

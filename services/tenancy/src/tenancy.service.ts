@@ -15,6 +15,7 @@ import {
   BASE_TOOL_CAPABILITIES,
   PLATFORM_TENANT_ID,
   type PlanCatalogue,
+  type TenantCapabilitiesResult,
   type TenancyOperationAccepted,
   type TenancyOperationRecord,
   type TenancyOperationStepResult,
@@ -992,6 +993,20 @@ export class TenancyService implements OnModuleInit {
   async getTenant(id: string): Promise<TenancyTenantRecord> {
     const tenant = await this.requireTenant(id);
     return toTenantDetailRecord(tenant, (await this.newestOperationIdByTenant(id)).get(id));
+  }
+
+  async readCurrentCapabilities(realm: string): Promise<TenantCapabilitiesResult> {
+    const tenant = await this.tenantModel.findOne({ slug: realm }).lean().exec();
+    if (!tenant) throw new ServiceUnavailableException('Tenant capabilities are unavailable');
+    const result = resolveForTenantRow(tenant, this.catalogue);
+    if (result.status !== 'resolved') {
+      throw new ServiceUnavailableException('Tenant capabilities could not be resolved');
+    }
+    return {
+      realm,
+      moduleRevision: tenant.moduleRevision ?? 0,
+      capabilities: [...result.snapshot.entitlements.capabilities],
+    };
   }
 
   /**

@@ -125,7 +125,10 @@ function aliasesEnabled(): boolean {
   return process.env.IAM_ENABLE_PERMISSION_ALIASES !== 'false';
 }
 
-export function expandPermissionAliases(permissions: string[]): Set<string> {
+export function expandPermissionAliases(
+  permissions: string[],
+  { includeReverseAliases = true }: { includeReverseAliases?: boolean } = {},
+): Set<string> {
   const expanded = new Set<string>();
   const enableAliases = aliasesEnabled();
 
@@ -141,6 +144,7 @@ export function expandPermissionAliases(permissions: string[]): Set<string> {
       continue;
     }
 
+    if (!includeReverseAliases) continue;
     const legacyAliases = CANONICAL_TO_LEGACY_PERMISSION_MAP.get(normalized);
     if (legacyAliases?.length) {
       legacyAliases.forEach((legacy) => expanded.add(legacy));

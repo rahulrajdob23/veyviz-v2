@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from '../../auth/tenant-capability-access';
 import {
   ExecutionContext,
   ForbiddenException,
@@ -178,6 +180,73 @@ describe('IamController binding revoke route', () => {
 });
 
 describe('IamController current access', () => {
+  it('publishes only surviving granular grants and never serializes a reverse alias', async () => {
+    jest.mocked(tenantCapabilityAccess.current).mockResolvedValue({
+      realm: 'tenant-a',
+      moduleRevision: 2,
+      capabilities: ['watchlist'],
+    });
+    const controller = new IamController({} as never, {
+      resolvePermissions: jest.fn().mockResolvedValue(['watchlist.people.read', 'analytics.history.read']),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+    } as never);
+    const result = await controller.currentAccess('tenant-a', {
+      headers: {}, user: requestUser({ tenantId: 'tenant-a' }),
+    } as never);
+    expect(result.permissions).toEqual(['watchlist.people.read']);
+  });
+
+  it('still projects forward from a real authored legacy grant', async () => {
+    jest.mocked(tenantCapabilityAccess.current).mockResolvedValue({
+      realm: 'tenant-a',
+      moduleRevision: 2,
+      capabilities: ['watchlist'],
+    });
+    const controller = new IamController({} as never, {
+      resolvePermissions: jest.fn().mockResolvedValue(['watchlist.view']),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+    } as never);
+    const result = await controller.currentAccess('tenant-a', {
+      headers: {}, user: requestUser({ tenantId: 'tenant-a' }),
+    } as never);
+    expect(result.permissions).toEqual(['watchlist.matches.read', 'watchlist.people.read', 'watchlist.view']);
+  });
+
+  it('hides SD ticket availability without the Live Video capability', async () => {
+    jest.mocked(tenantCapabilityAccess.current).mockResolvedValue({
+      realm: 'tenant-a',
+      moduleRevision: 2,
+      capabilities: ['analytics'],
+    });
+    const resolvePermissions = jest.fn().mockResolvedValue(['ws.tickets.execute']);
+    const controller = new IamController({} as never, {
+      resolvePermissions,
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue([]),
+    } as never);
+    const result = await controller.currentAccess('tenant-a', {
+      headers: {}, user: requestUser({ tenantId: 'tenant-a' }),
+    } as never, { cameraId: 'camera-a' });
+    expect(result.runtimeCapabilities.sdTicket).toEqual({ cameraId: 'camera-a', allowed: false });
+    expect(resolvePermissions).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not restore removed modules or introduce sibling permissions across legacy expansion', async () => {
+    jest.mocked(tenantCapabilityAccess.current).mockResolvedValue({
+      realm: 'tenant-a',
+      moduleRevision: 2,
+      capabilities: ['analytics'],
+    });
+    const controller = new IamController({} as never, {
+      resolvePermissions: jest.fn().mockResolvedValue(['analytics.perimeters.read']),
+      resolveScopedPermissionsInAnyScope: jest.fn().mockResolvedValue(['lpr.visits.annotate']),
+    } as never);
+    const result = await controller.currentAccess('tenant-a', {
+      headers: {}, user: requestUser({ tenantId: 'tenant-a' }),
+    } as never);
+    expect(result.permissions).toEqual(['analytics.perimeters.read']);
+    expect(result.scopedPermissions).toEqual([]);
+  });
+
   it('exposes granted site-scoped LPR decisions without granting global or foreign access', async () => {
     const permission = 'lpr.visits.annotate';
     const resolver: ResolverMock = {
@@ -516,4 +585,15 @@ describe('IamController exact SD ticket admission', () => {
     });
     await expect(controller.currentAccess('tenant-a', req(), { cameraId: 'camera-a' })).rejects.toThrow('camera IAM unavailable');
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

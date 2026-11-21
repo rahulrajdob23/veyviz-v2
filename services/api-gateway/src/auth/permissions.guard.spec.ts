@@ -1,4 +1,6 @@
 /// <reference path="../../../alerts/src/nodemailer.d.ts" />
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 import { SupervisionConfigurationController } from '../api/topology/supervision-configuration.controller';
 import {
   ForbiddenException,
@@ -1845,4 +1847,15 @@ describe('PermissionsGuard', () => {
       operation: 'admin',
     });
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

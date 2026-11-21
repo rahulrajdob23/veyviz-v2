@@ -1,3 +1,5 @@
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 jest.mock('@nestjs/microservices', () => ({
   ClientProxyFactory: {
     create: jest.fn(() => ({
@@ -418,4 +420,15 @@ describe('PermissionsResolverService IAM error semantics', () => {
     });
     expect(iamClient.send).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

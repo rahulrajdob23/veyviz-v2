@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from '../../auth/tenant-capability-access';
 
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { HEADERS_METADATA } from '@nestjs/common/constants';
@@ -232,4 +234,15 @@ describe('mobile read security and contract surface', () => {
         .success,
     ).toBe(false);
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

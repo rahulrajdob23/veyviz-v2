@@ -5,6 +5,7 @@ import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { redactAuditContext } from '../common/audit-redaction';
 import { requireOwnerInternalToken } from '../common/owner-internal-token';
 import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 import {
   AuthorizationSnapshotCache,
   AuthorizationSnapshotRejectedError,
@@ -256,7 +257,7 @@ export class PermissionsResolverService {
         permissionContextScopes(context),
         cacheIdentity,
       ),
-    );
+    ).then(permissions => tenantCapabilityAccess.filterPermissions(tenantId, principalType, permissions));
   }
 
   async resolveUserPermissions(
@@ -276,6 +277,12 @@ export class PermissionsResolverService {
     cacheIdentity?: AuthorizationCacheIdentity,
   ): Promise<string[]> {
     if (!tenantId || !principalId || !requiredPermissions.length) return [];
+    const concrete = requiredPermissions.map(permission => permission.trim().toLowerCase()).filter(Boolean);
+    const admitted = new Set(
+      await tenantCapabilityAccess.filterPermissions(tenantId, principalType, concrete),
+    );
+    const requested = concrete.filter(permission => admitted.has(permission));
+    if (!requested.length) return [];
     const command = 'iam.permissions.resolve_allowed_in_any_scope';
     const payload: InternalMessage = {
       tenantId,
@@ -283,7 +290,7 @@ export class PermissionsResolverService {
       body: {
         principalType,
         principalId,
-        requiredPermissions,
+        requiredPermissions: requested,
         sourceIp,
       },
       internalToken: this.iamToken(command),
@@ -299,14 +306,14 @@ export class PermissionsResolverService {
         principalType,
         principalId,
         [
-          ...requiredPermissions.map(
+          ...requested.map(
             (permission) => `permission:${permission}`,
           ),
           ...(sourceIp ? [`source-ip:${sourceIp}`] : []),
         ],
         cacheIdentity,
       ),
-    );
+    ).then(permissions => permissions.filter(permission => requested.includes(permission)));
   }
 
   async hasAnyScopedPermission(
@@ -349,6 +356,8 @@ export class PermissionsResolverService {
     if (!tenantId || !permissionId.trim() || dedupedPrincipalIds.length === 0) {
       return [];
     }
+    const available = await tenantCapabilityAccess.filterPermissions(tenantId, principalType, [permissionId]);
+    if (!available.includes(permissionId)) return [];
     const command = 'iam.allowed_cameras.resolve';
     const payload: AllowedCameraResolveMessage = {
       tenantId,

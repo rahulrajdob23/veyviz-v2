@@ -1,6 +1,11 @@
 import { BadRequestException, Controller, UseGuards } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import type { TenancyTenantCreateInput } from '@veyviz/contracts';
+import {
+  TENANT_CAPABILITIES_INTERNAL_COMMANDS,
+  tenantCapabilitiesRequestSchema,
+  type TenantCapabilitiesResult,
+  type TenancyTenantCreateInput,
+} from '@veyviz/contracts';
 import { MeasurementPlanWithdrawRequestSchema, MeasurementPlanReleaseHoldRequestSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import { TENANT_ID_PATTERN, TENANT_SLUG_PATTERN } from './models/tenant.model';
 import { requireOperatorAssertion } from './operator-assertion';
@@ -148,6 +153,15 @@ export class TenancyCommandController {
   @MessagePattern({ cmd: 'tenancy.catalog.get' })
   async catalogGet() {
     return this.catalog.current();
+  }
+
+  @MessagePattern({ cmd: TENANT_CAPABILITIES_INTERNAL_COMMANDS.current })
+  async currentCapabilities(@Payload() payload: TenancyCommandMessage): Promise<TenantCapabilitiesResult> {
+    const request = tenantCapabilitiesRequestSchema.safeParse(payload);
+    if (!request.success) {
+      throw new BadRequestException('Current capabilities require a bounded realm and platform scope');
+    }
+    return this.tenancyService.readCurrentCapabilities(request.data.realm);
   }
 
   @MessagePattern({ cmd: 'tenancy.tenant.list' })

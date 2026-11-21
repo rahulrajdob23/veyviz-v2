@@ -1,3 +1,5 @@
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 import type { WsTicketRecord } from '../ws/ws-ticket-store';
 import { tenantState, type TenantStateVerdict } from './tenant-state';
 import { authorizeWsTicket } from './tenant-state-ws-gate';
@@ -96,4 +98,15 @@ describe('a websocket ticket cannot open a socket for a stopped customer', () =>
     expect(result).toEqual({ ok: false, code: 401, reason: 'tenant required' });
     expect(verdict).not.toHaveBeenCalled();
   });
+});
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });

@@ -380,6 +380,8 @@ async function bootstrap() {
       ws.on('pong', () => {
         awaitingPong = false;
       });
+      // Send an alerts ping before the staging edge's 30-second idle timeout.
+      const keepaliveMs = ws.ticketScope === 'alerts' ? 15_000 : 30_000;
       const keepalive = setInterval(() => {
         if (ws.readyState === ws.OPEN) {
           if (ws.ticketScope === 'dashboard-stats' && awaitingPong) {
@@ -391,7 +393,7 @@ async function bootstrap() {
         } else {
           clearInterval(keepalive);
         }
-      }, 30_000);
+      }, keepaliveMs);
       // The shared bound, not a fourth copy. This used to be inline here and NOWHERE ELSE, so the
       // same ticket mechanism held `/signaling/events`, signalling's `/ws/alerts`, `/ws/sd` and
       // `/ws/state` open until the client chose to disconnect. It also used to skip the timer

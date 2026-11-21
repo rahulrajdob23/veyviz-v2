@@ -132,6 +132,7 @@ export const TENANCY_OWNER_COMMANDS = [
   'tenancy.operation.list',
   'tenancy.tenant.approve',
   'tenancy.tenant.create',
+  'tenancy.tenant.capabilities.current',
   'tenancy.tenant.accept-verification',
   'tenancy.tenant.delete',
   'tenancy.tenant.get',

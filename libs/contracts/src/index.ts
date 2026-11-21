@@ -5,6 +5,7 @@ export * from './api-gateway-commands';
 export * from './device-identity-commands';
 export * from './iam-commands';
 export * from './tenancy-commands';
+export * from './tenant-capabilities';
 export * from './generated/internal-command-catalog';
 export * from './health';
 export * from './observability-boundary';

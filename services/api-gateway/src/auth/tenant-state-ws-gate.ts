@@ -1,5 +1,6 @@
 import type { WsTicketRecord } from '../ws/ws-ticket-store';
 import { tenantState } from './tenant-state';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 
 export type WsTicketAuthorization =
   | { ok: true; tenantId: string }
@@ -36,6 +37,9 @@ export async function authorizeWsTicket(
 
   if ((await tenantState.verdictFor(tenantId)).decision === 'stop') {
     return { ok: false, code: 403, reason: 'tenant suspended' };
+  }
+  if (!(await tenantCapabilityAccess.scopeAllowed(tenantId, consumed.scope).catch(() => false))) {
+    return { ok: false, code: 403, reason: 'workspace feature disabled' };
   }
 
   return { ok: true, tenantId };

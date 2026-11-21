@@ -25,6 +25,7 @@ import { resolveDeviceMtlsIdentity } from './device-mtls-identity';
 import { MtlsCertificateStatusService } from './mtls-certificate-status.service';
 import { resolveServiceClientMtlsIdentity } from './service-client-mtls-identity';
 import { tenantState, tenantSuspendedException } from './tenant-state';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 // The same reader PlatformRealmGuard uses. Imported rather than re-spelled: a second reading of
 // PLATFORM_OPERATOR_REALM is how the issuer this guard trusts and the realm that guard demands
 // drift apart, and they must be the same string or an operator is admitted by one and refused by
@@ -375,6 +376,9 @@ export class OidcGuard implements CanActivate {
         consumed.sid,
         consumed.jti,
       );
+      if (!(await tenantCapabilityAccess.scopeAllowed(consumed.tenantId, consumed.scope))) {
+        throw new ForbiddenException('Workspace feature is not enabled');
+      }
 
       req.user = {
         sub: consumed.sub,
@@ -523,7 +527,7 @@ export class OidcGuard implements CanActivate {
       principalIds,
       tenantId,
       roles,
-      permissions,
+      permissions: await tenantCapabilityAccess.filterPermissions(tenantId, principalType, permissions),
       sid,
       jti,
       raw: payload as JWTRawClaims,

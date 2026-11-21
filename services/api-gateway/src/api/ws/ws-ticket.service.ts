@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { RequestUser } from '../../auth/types';
+import { tenantCapabilityAccess } from '../../auth/tenant-capability-access';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { RevocationsResolverService } from '../../auth/revocations-resolver.service';
 import { issueWsTicket } from '../../ws/ws-ticket-store';
@@ -60,6 +61,11 @@ export class WsTicketService {
     );
     if (revoked) {
       throw new UnauthorizedException('session revoked');
+    }
+
+    if ((user.principalType ?? 'user') === 'user' &&
+        !(await tenantCapabilityAccess.scopeAllowed(user.tenantId, scope))) {
+      throw new ForbiddenException('Workspace feature is not enabled');
     }
 
     if (scope === 'dashboard') {

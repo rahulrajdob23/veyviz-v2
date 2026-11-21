@@ -20,6 +20,8 @@ import { expandPermissionAliases } from '../../auth/permission-aliases';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { Tenant } from '../../auth/tenant.decorator';
 import { tenantState } from '../../auth/tenant-state';
+import { tenantCapabilityAccess } from '../../auth/tenant-capability-access';
+import { readPlatformOperatorRealm } from '../platform/platform-realm.guard';
 import type { RequestUser } from '../../auth/types';
 import { getRequestAuditMetadata, resolveRequestSourceIp } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
@@ -150,23 +152,33 @@ export class IamController {
       }),
     );
 
+    const directPermissions = await tenantCapabilityAccess.filterPermissions(tenantId, principalType, [
+      ...(user.permissions ?? []),
+      ...resolvedAccessSets.flatMap((entry) => entry.resolvedPermissions),
+    ]);
+    // The Web uses concrete keys from this response. Only an authored alias may add its canonical keys.
     const permissions = Array.from(
-      expandPermissionAliases([
-        ...(user.permissions ?? []),
-        ...resolvedAccessSets.flatMap((entry) => entry.resolvedPermissions),
-      ]),
+      expandPermissionAliases(directPermissions, {
+        includeReverseAliases: principalType !== 'user' || tenantId === readPlatformOperatorRealm(),
+      }),
     ).sort((left, right) => left.localeCompare(right));
 
-    const scopedPermissions = Array.from(
+    const scopedCandidates = Array.from(
       new Set(resolvedAccessSets.flatMap((entry) => entry.scopedPermissions)),
-    )
+    );
+    const availableScopedPermissions = new Set(
+      await tenantCapabilityAccess.filterPermissions(tenantId, principalType, scopedCandidates),
+    );
+    const scopedPermissions = scopedCandidates
+      .filter((permission) => availableScopedPermissions.has(permission))
       .filter((permission) => !permissions.includes(permission))
       .sort((left, right) => left.localeCompare(right));
 
     const sdTicket = cameraId
       ? {
           cameraId,
-          allowed: expandPermissionAliases([
+          allowed: (principalType !== 'user' || await tenantCapabilityAccess.scopeAllowed(tenantId, 'sd')) &&
+            expandPermissionAliases([
             ...(user.permissions ?? []),
             ...(await Promise.all(principalIds.map((principalId) =>
               this.permissionsResolver.resolvePermissions(

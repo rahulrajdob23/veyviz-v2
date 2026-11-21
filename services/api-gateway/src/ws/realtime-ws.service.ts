@@ -14,6 +14,8 @@ import { resolveSecretEnvValue } from '@veyviz/shared/dist/config/secret-env';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { WsTicketScope } from './ws-ticket-store';
 import { redactAlertDiagnostics } from '../common/alert-diagnostics';
+import { tenantCapabilityAccess, WS_SCOPE_CAPABILITIES } from '../auth/tenant-capability-access';
+import { readPlatformOperatorRealm } from '../api/platform/platform-realm.guard';
 
 export interface TenantWebSocket extends WebSocket {
   tenantId?: string;
@@ -156,17 +158,35 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     this.publisher = null;
   }
 
-  broadcast(obj: unknown, target: RealtimeTarget = {}) {
+  async broadcast(obj: unknown, target: RealtimeTarget = {}) {
     const tenantId = target.tenantId?.trim();
-    if (!tenantId) {
-      return;
-    }
+    if (!tenantId || !this.wss) return;
+
+    const clients = [...this.wss.clients].filter((raw): raw is TenantWebSocket =>
+      raw.readyState === WebSocket.OPEN && (raw as TenantWebSocket).tenantId === tenantId,
+    );
+    if (!clients.length) return;
+
+    const capabilities = tenantId === readPlatformOperatorRealm()
+      ? null
+      : await tenantCapabilityAccess.current(tenantId).then(
+        (current) => new Set(current.capabilities),
+        () => new Set<string>(),
+      );
+    const featureDisabled = (client: TenantWebSocket) => {
+      const capability = WS_SCOPE_CAPABILITIES[client.ticketScope ?? ''];
+      return capabilities !== null && (!capability || !capabilities.has(capability));
+    };
+    this.closeRevokedSockets(tenantId, featureDisabled);
+
+    // Dashboard tickets also carry Alerts frames. The ticket's module does
+    // not authorize Alerts after that module is withdrawn.
+    if (capabilities !== null && target.cameraPermission === 'alerts.alerts.read' &&
+      !capabilities.has(WS_SCOPE_CAPABILITIES.alerts)) return;
 
     const data = JSON.stringify(obj);
-    this.wss?.clients.forEach((raw: WebSocket) => {
-      const client = raw as TenantWebSocket;
-      if (client.readyState !== WebSocket.OPEN) return;
-      if (client.tenantId !== tenantId) return;
+    clients.forEach((client) => {
+      if (client.readyState !== WebSocket.OPEN || featureDisabled(client)) return;
       if (target.cameraPermission) {
         const cameras = target.cameraIds ?? (target.cameraId ? [target.cameraId] : []);
         const allowed = client.permissionCameraIds?.[target.cameraPermission];
@@ -219,7 +239,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     };
 
     if (!this.publisher) {
-      this.broadcast(
+      await this.broadcast(
         {
           kind: 'forensics.search',
           search: payload,
@@ -244,7 +264,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(
         `Failed publishing forensics realtime event: ${(error as Error).message}`,
       );
-      this.broadcast(
+      await this.broadcast(
         {
           kind: 'forensics.search',
           search: payload,
@@ -279,15 +299,14 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
         const cameraId = this.readString(item as Record<string, unknown>, 'cameraId');
         if (cameraId) cameraIds.add(cameraId);
       }
-      for (const cameraId of cameraIds) {
-        // Measurements remain behind authorized REST; a notice never relays another camera's values.
-        this.broadcast({ kind, cameraId }, {
-          tenantId,
-          scopes: ['analytics'],
-          cameraPermission: 'analytics.perimeters.read',
-          cameraId,
-        });
-      }
+      // Measurements remain behind authorized REST; a notice never relays another camera's values.
+      const notifications = [...cameraIds].map(cameraId => this.broadcast({ kind, cameraId }, {
+        tenantId,
+        scopes: ['analytics'],
+        cameraPermission: 'analytics.perimeters.read',
+        cameraId,
+      }));
+      await Promise.all(notifications);
       return;
     }
     if (kind === 'incident_response_changed') {
@@ -300,13 +319,13 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
         !cameras.every((camera): camera is string => typeof camera === 'string' && camera.length > 0 && camera.length <= 200 && camera.trim() === camera) ||
         new Set(cameras).size !== cameras.length) return;
       // An invalidation reveals the correlated incident only to readers of every member.
-      this.broadcast({kind, incidentId, revision:payload.revision, ts:payload.ts}, {
+      await this.broadcast({kind, incidentId, revision:payload.revision, ts:payload.ts}, {
         tenantId, scopes:['alerts'], cameraPermission:'alerts.alerts.read', cameraIds:cameras,
       });
       return;
     }
     if (kind === 'alert') {
-      this.broadcast(
+      await this.broadcast(
         redactAlertDiagnostics({ ...payload, kind }),
         {
           tenantId,
@@ -318,7 +337,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (kind === 'occupancy') {
-      this.broadcast(
+      await this.broadcast(
         { ...payload, kind },
         {
           tenantId,
@@ -330,7 +349,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (kind === 'lnpr_update') {
-      this.broadcast(
+      await this.broadcast(
         { ...payload, kind },
         {
           tenantId,
@@ -355,7 +374,7 @@ export class RealtimeWsService implements OnModuleInit, OnModuleDestroy {
     if (!payload) {
       return;
     }
-    this.broadcast(
+    await this.broadcast(
       {
         kind: 'forensics.search',
         search: payload,

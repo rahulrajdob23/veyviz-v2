@@ -57,6 +57,8 @@ describe('WsTicketService scoped tickets', () => {
 
   async function createService(hasPermission: boolean, liveService?: unknown) {
     const { WsTicketService } = await import('./ws-ticket.service');
+    const { tenantCapabilityAccess } = await import('../../auth/tenant-capability-access');
+    jest.spyOn(tenantCapabilityAccess, 'scopeAllowed').mockResolvedValue(true);
     const revocations = {
       isRevoked: jest.fn().mockResolvedValue(false),
     };
@@ -73,6 +75,17 @@ describe('WsTicketService scoped tickets', () => {
       permissionsResolver,
     };
   }
+
+  it('denies a disabled LNPR feature before an otherwise allowed scoped grant', async () => {
+    const { service, permissionsResolver } = await createService(true);
+    const { tenantCapabilityAccess } = await import('../../auth/tenant-capability-access');
+    jest.mocked(tenantCapabilityAccess.scopeAllowed).mockResolvedValueOnce(false);
+    await expect(service.issue(makeUser() as never, 'lnpr')).rejects.toMatchObject({
+      message: 'Workspace feature is not enabled',
+    });
+    expect(tenantCapabilityAccess.scopeAllowed).toHaveBeenCalledWith('tenant-a', 'lnpr');
+    expect(permissionsResolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
 
   it('rejects lnpr scope when analytics permission is absent', async () => {
     const { service, permissionsResolver } = await createService(false);

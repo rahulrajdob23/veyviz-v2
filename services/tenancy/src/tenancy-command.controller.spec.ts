@@ -86,6 +86,10 @@ function createController(
   process.env.TENANCY_OPERATOR_ASSERTION_SECRET = ASSERTION_SECRET;
   const calls: Array<{ method: string; input?: unknown }> = [];
   const service = {
+    readCurrentCapabilities: async (realm: string) => {
+      calls.push({ method: 'readCurrentCapabilities', input: realm });
+      return { realm, moduleRevision: 4, capabilities: ['reports'] };
+    },
     approveTenant: async (id: string, actorId: string) => {
       calls.push({ method: 'approveTenant', input: { id, actorId } });
       return { id, slug: 'kgf-studio', approvedBy: actorId };
@@ -151,6 +155,25 @@ function guardWith(data: unknown) {
 function errorBody(error: unknown) {
   return (error as { response?: unknown }).response as { code?: string } | undefined;
 }
+
+test('current capabilities requires platform authentication and a bounded realm', async () => {
+  const { controller, calls } = createController();
+  const payload = { tenantId: PLATFORM_TENANT_ID, realm: 'acme-corp', internalToken: INTERNAL_TOKEN };
+
+  assert.throws(guardWith({ tenantId: PLATFORM_TENANT_ID, realm: 'acme-corp' }), /invalid internal token/);
+  assert.throws(guardWith({ ...payload, tenantId: 'acme-corp' }));
+  assert.equal(guardWith(payload)(), true);
+  for (const realm of [undefined, 'acme corp', 'a'.repeat(129)]) {
+    await assert.rejects(controller.currentCapabilities({ ...payload, realm }), /bounded realm/);
+  }
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await controller.currentCapabilities(payload), {
+    realm: 'acme-corp',
+    moduleRevision: 4,
+    capabilities: ['reports'],
+  });
+  assert.deepEqual(calls, [{ method: 'readCurrentCapabilities', input: 'acme-corp' }]);
+});
 
 test('tenancy.tenant.list returns the tenants the service reports', async () => {
   const { controller, calls } = createController();

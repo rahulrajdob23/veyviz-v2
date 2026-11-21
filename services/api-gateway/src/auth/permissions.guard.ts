@@ -8,6 +8,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 import { PERMISSIONS_KEY } from './permissions.decorator';
+import { tenantCapabilityAccess } from './tenant-capability-access';
 import type { RequestUser } from './types';
 import {
   PermissionsResolverService,
@@ -46,11 +47,11 @@ export class PermissionsGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const required = this.reflector.getAllAndOverride<string[]>(
+    const requestedPermissions = this.reflector.getAllAndOverride<string[]>(
       PERMISSIONS_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!required?.length) {
+    if (!requestedPermissions?.length) {
       return true;
     }
 
@@ -72,9 +73,26 @@ export class PermissionsGuard implements CanActivate {
     const path = readRequestPath(req) ?? '';
     const requestAudit = getRequestAuditMetadata(req);
     // A status/rename update can reactivate an existing role without sending permissionIds.
-    const currentGrantRequired = required.some(isExplicitOnlyPermission) || required.includes('iam.roles.write') || required.includes('iam.bindings.grant');
+    const currentGrantRequired = requestedPermissions.some(isExplicitOnlyPermission) ||
+      requestedPermissions.includes('iam.roles.write') || requestedPermissions.includes('iam.bindings.grant');
     const userAgent = requestAudit.userAgent;
     const auditSourceIp = permissionContext?.sourceIp ?? requestAudit.sourceIp;
+    const available = new Set(await tenantCapabilityAccess.filterPermissions(tenantId, principalType, requestedPermissions));
+    const required = requestedPermissions.filter(permission => available.has(permission));
+    if (!required.length) {
+      void this.resolver.recordPolicyDecision({
+        tenantId,
+        actorId: req.user.sub,
+        action: 'iam.permission.enforce',
+        decision: 'deny',
+        reason: 'tenant_feature_disabled',
+        context: { required: requestedPermissions, context: permissionContext, method: requestAudit.method, path },
+        requestId: requestAudit.requestId,
+        sourceIp: auditSourceIp,
+        userAgent,
+      });
+      throw new ForbiddenException('Workspace feature is not enabled');
+    }
     let cacheIdentity = this.authorizationCacheIdentity(
       req.user,
       requestAudit.method,

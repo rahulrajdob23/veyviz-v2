@@ -1,3 +1,5 @@
+import { CAPABILITY_PACK_CATALOG } from '@veyviz/shared/dist/domain/capability-pack-catalog';
+import { tenantCapabilityAccess } from '../auth/tenant-capability-access';
 import { WebSocket } from 'ws';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,7 +26,7 @@ describe('RealtimeWsService', () => {
     process.env = { ...originalEnv };
   });
 
-  it('filters broadcasts by scope and session target', () => {
+  it('filters broadcasts by scope and session target', async () => {
     const service = new RealtimeWsService();
     const matching = createClient({
       tenantId: 'tenant-a',
@@ -54,7 +56,7 @@ describe('RealtimeWsService', () => {
       clients: new Set([matching, wrongScope, wrongSession, missingTenant]),
     } as never);
 
-    service.broadcast(
+    await service.broadcast(
       { kind: 'forensics.search', search: { id: 'search-1' } },
       {
         tenantId: 'tenant-a',
@@ -70,7 +72,7 @@ describe('RealtimeWsService', () => {
     expect(missingTenant.send).not.toHaveBeenCalled();
   });
 
-  it('does not broadcast when the target tenant is missing', () => {
+  it('does not broadcast when the target tenant is missing', async () => {
     const service = new RealtimeWsService();
     const tenantClient = createClient({
       tenantId: 'tenant-a',
@@ -85,7 +87,7 @@ describe('RealtimeWsService', () => {
       clients: new Set([tenantClient, otherTenantClient]),
     } as never);
 
-    service.broadcast({ kind: 'alert', id: 'alert-1' }, { scopes: ['alerts'] });
+    await service.broadcast({ kind: 'alert', id: 'alert-1' }, { scopes: ['alerts'] });
 
     expect(tenantClient.send).not.toHaveBeenCalled();
     expect(otherTenantClient.send).not.toHaveBeenCalled();
@@ -279,6 +281,76 @@ describe('RealtimeWsService', () => {
       { kind: 'alert', cameraId: 'camera-a' },
       { kind: 'occupancy', cameraId: 'camera-b' },
     ]);
+  });
+
+  it('silences queued Alerts frames when the Alerts module is disabled and keeps authorized Dashboard events', async () => {
+    const service = new RealtimeWsService();
+    const ticket = {
+      tenantId: 'tenant-a',
+      ticketScope: 'dashboard',
+      principalSub: 'reader',
+      isAuthenticated: true,
+    } as const;
+    const reader = createClient({
+      ...ticket,
+      permissionCameraIds: {
+        'alerts.alerts.read': new Set(['camera-a']),
+        'dashboard.events.read': new Set(['camera-a']),
+      },
+    });
+    const otherCamera = createClient({
+      ...ticket,
+      permissionCameraIds: {
+        'alerts.alerts.read': new Set(['camera-b']),
+        'dashboard.events.read': new Set(['camera-b']),
+      },
+    });
+    service.setServer({ clients: new Set([reader, otherCamera]) } as never);
+    const event = (kind: 'alert' | 'occupancy') => (service as any).handleAlertEvent(
+      JSON.stringify({ kind, tenantId: 'tenant-a', payload: { cameraId: 'camera-a' } }),
+    );
+    await event('alert');
+    expect(reader.send).toHaveBeenCalledTimes(1);
+    expect(otherCamera.send).not.toHaveBeenCalled();
+
+    jest.mocked(tenantCapabilityAccess.current).mockResolvedValue({
+      realm: 'tenant-a', moduleRevision: 2, capabilities: ['dashboard'],
+    });
+    await event('alert');
+    await event('occupancy');
+    expect(reader.close).not.toHaveBeenCalled();
+    expect(reader.send.mock.calls.map(([data]) => JSON.parse(data))).toEqual([
+      { kind: 'alert', cameraId: 'camera-a' },
+      { kind: 'occupancy', cameraId: 'camera-a' },
+    ]);
+    expect(otherCamera.send).not.toHaveBeenCalled();
+  });
+
+  it('skips an in-flight event after invalidation while waiting for plan authority', async () => {
+    const service = new RealtimeWsService();
+    const reader = createClient({ tenantId: 'tenant-a', ticketScope: 'forensics', principalSub: 'reader' });
+    const sibling = createClient({ tenantId: 'tenant-a', ticketScope: 'forensics', principalSub: 'sibling' });
+    reader.close.mockImplementation(() => Object.defineProperty(reader, 'readyState', { value: WebSocket.CLOSING }));
+    service.setServer({ clients: new Set([reader, sibling]) } as never);
+    let resume!: (value: Awaited<ReturnType<typeof tenantCapabilityAccess.current>>) => void;
+    jest.mocked(tenantCapabilityAccess.current).mockReturnValueOnce(
+      new Promise(resolve => { resume = resolve; }),
+    );
+    const delivery = service.broadcast({ kind: 'forensics.search' }, {
+      tenantId: 'tenant-a', scopes: ['forensics'], principalSub: 'reader',
+    });
+    await (service as any).handleRevocationEvent(JSON.stringify({
+      type: 'iam.live-reader.principal-authorization-invalidated.v1',
+      tenantId: 'tenant-a',
+      principalIdHash: sha256('reader'),
+      authorizationChange: 'reduction',
+    }));
+    resume({ realm: 'tenant-a', moduleRevision: 2, capabilities: ['forensics'] });
+    await delivery;
+    expect(reader.close).toHaveBeenCalledWith(4003, 'session revoked');
+    expect(reader.send).not.toHaveBeenCalled();
+    expect(sibling.close).not.toHaveBeenCalled();
+    expect(sibling.send).not.toHaveBeenCalled();
   });
 
   it('delivers only Analytics refresh notices for authorized tenant and site cameras, never measurements or unrelated events', async () => {
@@ -818,3 +890,14 @@ function createClient(
 function sha256(value: string) {
   return `sha256:${createHash('sha256').update(value, 'utf8').digest('hex')}`;
 }
+
+beforeEach(() => {
+  jest.spyOn(tenantCapabilityAccess, 'current').mockImplementation(async (realm) => ({
+    realm,
+    moduleRevision: 1,
+    capabilities: CAPABILITY_PACK_CATALOG.map((pack) => pack.id),
+  }));
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+});

@@ -546,6 +546,7 @@ export const INTERNAL_COMMANDS = [
   'tenancy.operation.list',
   'tenancy.tenant.accept-verification',
   'tenancy.tenant.approve',
+  'tenancy.tenant.capabilities.current',
   'tenancy.tenant.create',
   'tenancy.tenant.delete',
   'tenancy.tenant.get',
@@ -3414,6 +3415,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'tenancy.tenant.approve',
     handlers: ['services/tenancy/src/tenancy-command.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'tenancy.tenant.capabilities.current',
+    handlers: ['services/tenancy/src/tenancy-command.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/auth/tenant-capability-access.ts'],
   },
   {
     command: 'tenancy.tenant.create',
