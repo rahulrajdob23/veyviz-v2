@@ -13,6 +13,7 @@ type LegalCommandMessage = InternalMessage & {
   sourceIp?: string;
   userAgent?: string;
   sessionId?: string;
+  policyPresentation?: unknown;
   query?: Record<string, unknown>;
 };
 
@@ -53,6 +54,7 @@ export class LegalCommandController {
         userAgent: payload.userAgent,
         requestId: payload.requestId,
         sessionId: payload.sessionId,
+        ...(payload.policyPresentation === undefined ? {} : { policyPresentation: payload.policyPresentation }),
       },
       payload.locale,
     );
