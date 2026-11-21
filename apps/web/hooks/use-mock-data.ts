@@ -1151,20 +1151,23 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
   const applyLiveStatus = React.useCallback(async (items: InventoryCamera[], signal: AbortSignal) => {
     const liveCameras = await fetchLiveCameraPages<LiveCamera>(resolveApiUrl('/api/live/cameras'),
       (url) => fetchJson(url, { cache: 'no-store', signal }), false, signal);
-    const statusByCamera = new Map<string, InventoryCamera['streamStatus']>();
+    const liveByCamera = new Map<string, LiveCamera>();
     for (const liveCamera of liveCameras) {
       if (liveCamera.readinessStatus === 'unavailable') continue;
       const agentId = liveCamera.agentId?.trim();
       const cameraId = liveCamera.cameraId?.trim();
       if (!agentId || !cameraId) continue;
-      statusByCamera.set(`${agentId}:${cameraId}`, liveCamera.status === 'online' ? 'up' : 'down');
+      liveByCamera.set(`${agentId}:${cameraId}`, liveCamera);
     }
-    return items.map((camera) => ({
-      ...camera,
-      streamStatus:
-        statusByCamera.get(`${camera.agentId.trim()}:${camera.cameraId.trim()}`) ??
-        camera.streamStatus,
-    }));
+    return items.map((camera): InventoryCamera => {
+      const liveCamera = liveByCamera.get(`${camera.agentId.trim()}:${camera.cameraId.trim()}`);
+      if (!liveCamera) return camera;
+      return {
+        ...camera,
+        streamStatus: liveCamera.status === 'online' ? 'up' : 'down',
+        streamRuntime: liveCamera.streamRuntime,
+      };
+    });
   }, []);
 
   const request = React.useCallback(async (signal: AbortSignal) => {
@@ -1216,6 +1219,7 @@ export function useInventoryCameras(options?: { enabled?: boolean; includeLiveSt
       items: payload.items.map((camera) => ({
         ...camera,
         rtspUrl: '',
+        streamRuntime: undefined,
       })),
     }),
   });

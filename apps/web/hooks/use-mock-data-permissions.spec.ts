@@ -5,6 +5,7 @@ import { useAgents, useZonesRegistry, useAlerts, useWatchlist, useSites, useReco
 import { extractAiRuleAlertExportFields, formatAiRuleAlertSummary } from '@/lib/ai-rule-alert-summary';
 import { useFiltersStore } from '@/store/filters';
 import { resolveAlertsCameraScope } from '@/lib/alerts-camera-scope';
+import { resolveCameraPolicyApplication } from '@/lib/camera-stream-policy';
 
 jest.mock('react', () =>
   jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })),
@@ -117,6 +118,46 @@ it.each([true, false])('trusts complete registry metadata but not legacy invento
     await act(async () => { root.render(React.createElement(Probe)); });
     expect(result!.registryComplete).toBe(registryAvailable);
     expect(result!.cameras[0].id).toBe('registered-R0929');
+  } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
+});
+
+it('shows live runtime only for the matching ready Inventory camera and clears it on refresh', async () => {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const originalFetch = global.fetch;
+  const runtime = { healthState: 'streaming', sdRunning: true, lastAppliedVersion: 3 };
+  let includeRuntime = true;
+  let denied = false;
+  const registry = [
+    { id: 'current-camera', agentId: 'floor-a', cameraId: 'cam-1', site: 'site-a', streamStatus: 'down' },
+    { id: 'other-floor-camera', agentId: 'floor-b', cameraId: 'cam-1', site: 'site-a', streamStatus: 'down' },
+  ];
+  global.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    const pathname = new URL(String(input), 'https://staging.veyviz.com').pathname;
+    if (denied && pathname.endsWith('/live/cameras')) return { ok: false, status: 403 } as Response;
+    return { ok: true, json: async () => ({ data: pathname.endsWith('/cameras/registry') ? registry : [
+      { agentId: ' floor-a ', cameraId: ' cam-1 ', status: 'online', ...(includeRuntime ? { streamRuntime: runtime } : {}) },
+      { agentId: 'floor-b', cameraId: 'cam-1', status: 'online', readinessStatus: 'unavailable', streamRuntime: runtime },
+      { agentId: 'floor-c', cameraId: 'cam-1', status: 'online', streamRuntime: runtime },
+    ] }) } as Response;
+  });
+  const root = createRoot(document.createElement('div'));
+  let result: ReturnType<typeof useInventoryCameras> | undefined;
+  const Probe = () => { result = useInventoryCameras(); return null; };
+  try {
+    await act(async () => { root.render(React.createElement(Probe)); });
+    expect(result!.cameras).toHaveLength(2);
+    expect(result!.cameras[0]).toMatchObject({ id: 'current-camera', streamStatus: 'up', streamRuntime: runtime });
+    expect(resolveCameraPolicyApplication({ policyVersion: 3, runtime: result!.cameras[0].streamRuntime })).toBe('applied');
+    expect(result!.cameras[1]).toMatchObject({ id: 'other-floor-camera', streamStatus: 'down' });
+    expect(result!.cameras[1].streamRuntime).toBeUndefined();
+
+    includeRuntime = false;
+    await act(async () => { await result!.refetch(); });
+    expect(result!.cameras[0].streamRuntime).toBeUndefined();
+
+    denied = true;
+    await act(async () => { await result!.refetch(); });
+    expect(result!.cameras).toEqual([]);
   } finally { await act(async () => { root.unmount(); }); global.fetch = originalFetch; }
 });
 
