@@ -8,8 +8,10 @@ import {
   StaffGroupUpsertBodySchema,
   type StaffGroupRecord,
 } from '@veyviz/contracts';
+import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ClientSession, Model } from 'mongoose';
+import { z } from 'zod';
 import { KeycloakAdminService } from '../clients/keycloak-admin.service';
 import { TopologyCameraReferencesClient } from '../clients/topology-camera-references.client';
 import { IamDestroyedPrincipalEntity } from '../models/iam-destroyed-principal.model';
@@ -23,6 +25,16 @@ export type StaffGroupActor = Readonly<{
   sid?: string;
   jti?: string;
   sourceIp?: string;
+}>;
+
+const exactRoutingRef = ref.refine(value => !/[*?]/.test(value) && !/^(all|any)$/i.test(value));
+const routingStaffGroupScope = z.object({
+  tenantId: exactRoutingRef, siteId: exactRoutingRef, areaId: exactRoutingRef,
+  areaRevision: ref, registryId: exactRoutingRef, groupId: ref, expectedRevision: z.number().int().positive().safe(),
+}).strict();
+
+type VerifiedRoutingArea = Readonly<{
+  tenantId: string; siteId: string; areaId: string; registryId: string; revision: string; active: true;
 }>;
 
 @Injectable()
@@ -59,6 +71,29 @@ export class StaffGroupsService {
       .maxTimeMS(5_000).lean().exec();
     if (!row) throw new NotFoundException('Staff group unavailable');
     return this.record(row);
+  }
+
+  async readTicketingRoutingStaffGroupFactV3(raw: unknown, verifiedArea: VerifiedRoutingArea | null) {
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return null;
+    const scope = routingStaffGroupScope.safeParse(raw);
+    if (!scope.success || verifiedArea?.active !== true) return null;
+    const { tenantId, siteId, areaId, areaRevision, registryId, groupId, expectedRevision } = scope.data;
+    if (verifiedArea.tenantId !== tenantId || verifiedArea.siteId !== siteId || verifiedArea.areaId !== areaId ||
+        verifiedArea.revision !== areaRevision || verifiedArea.registryId !== registryId) return null;
+
+    const db = this.groups.db;
+    if (this.fences.db !== db) throw new ServiceUnavailableException('Staff group state unavailable');
+    return db.transaction(async session => {
+      const active = await this.fences.exists({ tenantId, blocked: false }).maxTimeMS(5_000).session(session).exec();
+      if (!active) return null;
+      const row = await this.groups.findOne({ tenantId, groupId, rev: expectedRevision, archived: false })
+        .maxTimeMS(5_000).session(session).lean().exec();
+      if (!row) return null;
+      const group = this.record(row);
+      if ((group.siteIds.length > 0 && !group.siteIds.includes(siteId)) ||
+          (group.areaIds.length > 0 && !group.areaIds.includes(areaId))) return null;
+      return { tenantId, siteId, id: groupId, revision: group.rev, active: true as const };
+    }, { readConcern: { level: 'snapshot' } });
   }
 
   async upsert(actor: StaffGroupActor, raw: unknown) {

@@ -23,7 +23,7 @@ function fixture() {
   const groups = {
     db: { transaction: jest.fn((run: (session: object) => Promise<unknown>) => run({})) },
     create: jest.fn(), updateOne: jest.fn(() => query({ matchedCount: 0 })),
-    findOne: jest.fn(() => query(null)), exists: jest.fn(() => query(null as object | null)),
+    findOne: jest.fn(() => query(null as object | null)), exists: jest.fn(() => query(null as object | null)),
     deleteMany: jest.fn(() => query({ deletedCount: 2 })),
     find: jest.fn(() => query([] as object[])),
     findOneAndUpdate: jest.fn(() => query(null as object | null)),
@@ -35,6 +35,7 @@ function fixture() {
     deleteMany: jest.fn(() => query({ deletedCount: 1 })),
   };
   const fences = {
+    db: groups.db,
     findOneAndUpdate: jest.fn(() => query({ blocked: false })), updateOne: jest.fn(() => query({})),
     deleteOne: jest.fn(() => query({})), exists: jest.fn(() => query(null)),
   };
@@ -48,6 +49,68 @@ function fixture() {
     keycloak as never, iam as never, revocations as never, topology as never);
   return { service, groups, commands, destroyed, fences, iam, topology };
 }
+
+describe('V3 routing Staff Group config fact', () => {
+  const scope = { tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-a', areaRevision: 'ledger-area:rev-a',
+    registryId: 'camera-a', groupId: 'group-a', expectedRevision: 2 };
+  const area = { tenantId: scope.tenantId, siteId: scope.siteId, areaId: scope.areaId,
+    registryId: scope.registryId, revision: scope.areaRevision, active: true as const };
+  const group = { tenantId: scope.tenantId, siteIds: [scope.siteId], groupId: scope.groupId, rev: 2, archived: false,
+    details: { name: 'Shift leads', areaIds: [scope.areaId], memberPrincipalIds: ['lead-a'], leadPrincipalId: 'lead-a',
+      dutySchedule: { timezone: 'UTC', windows: [{ days: [1], start: '09:00', end: '10:00' }] },
+      escalationPolicy: { onUnattended: 'auto_assign_lead', maxAutoReassignAttempts: 2 } } };
+  let originalFlag: string | undefined;
+
+  beforeEach(() => {
+    originalFlag = process.env.TICKETING_GROUP_ROUTING_ENABLED;
+    process.env.TICKETING_GROUP_ROUTING_ENABLED = 'true';
+  });
+  afterEach(() => {
+    if (originalFlag === undefined) delete process.env.TICKETING_GROUP_ROUTING_ENABLED;
+    else process.env.TICKETING_GROUP_ROUTING_ENABLED = originalFlag;
+  });
+
+  it('keeps an active group configuration valid outside its duty window', async () => {
+    const { service, groups, fences } = fixture();
+    jest.useFakeTimers({ now: new Date('2026-11-22T08:00:00Z') });
+    try {
+      fences.exists.mockReturnValue(query({ _id: 'active-fence' }));
+      groups.findOne.mockReturnValue(query(group));
+      await expect(service.readTicketingRoutingStaffGroupFactV3(scope, area)).resolves.toEqual({ tenantId: scope.tenantId,
+        siteId: scope.siteId, id: scope.groupId, revision: scope.expectedRevision, active: true });
+      expect(fences.exists).toHaveBeenCalledWith({ tenantId: scope.tenantId, blocked: false });
+      expect(groups.findOne).toHaveBeenCalledWith({ tenantId: scope.tenantId, groupId: scope.groupId, rev: 2, archived: false });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('holds disabled, missing or mismatched area authority before owner access', async () => {
+    const { service, groups, fences } = fixture();
+    await expect(service.readTicketingRoutingStaffGroupFactV3(scope, null)).resolves.toBeNull();
+    for (const change of [{ tenantId: 'foreign' }, { siteId: 'other' }, { registryId: 'other' },
+      { areaId: 'other' }, { revision: 'ledger-area:stale' }]) {
+      await expect(service.readTicketingRoutingStaffGroupFactV3(scope, { ...area, ...change })).resolves.toBeNull();
+    }
+    delete process.env.TICKETING_GROUP_ROUTING_ENABLED;
+    await expect(service.readTicketingRoutingStaffGroupFactV3(scope, area)).resolves.toBeNull();
+    expect(fences.exists).not.toHaveBeenCalled();
+    expect(groups.findOne).not.toHaveBeenCalled();
+  });
+
+  it('holds unavailable revisions, blocked tenant state and groups outside the area or site', async () => {
+    const { service, groups, fences } = fixture();
+    await expect(service.readTicketingRoutingStaffGroupFactV3(scope, area)).resolves.toBeNull();
+    expect(groups.findOne).not.toHaveBeenCalled();
+    fences.exists.mockReturnValue(query({ _id: 'active-fence' }));
+    await expect(service.readTicketingRoutingStaffGroupFactV3({ ...scope, expectedRevision: 3 }, area)).resolves.toBeNull();
+    expect(groups.findOne).toHaveBeenLastCalledWith({ tenantId: scope.tenantId, groupId: scope.groupId, rev: 3, archived: false });
+    groups.findOne.mockReturnValueOnce(query({ ...group, details: { ...group.details, areaIds: ['other'] } }));
+    groups.findOne.mockReturnValueOnce(query({ ...group, siteIds: ['other'] }));
+    await expect(service.readTicketingRoutingStaffGroupFactV3(scope, area)).resolves.toBeNull();
+    await expect(service.readTicketingRoutingStaffGroupFactV3(scope, area)).resolves.toBeNull();
+  });
+});
 
 it('replays the same command and refuses altered or cross-actor payloads', async () => {
   const { service, groups, commands } = fixture();
