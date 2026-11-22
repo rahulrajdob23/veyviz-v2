@@ -2,6 +2,7 @@ import { StaffGroupsController } from './staff-groups.controller';
 
 const original = process.env.IAM_INTERNAL_SERVICE_TOKEN;
 const originalTicketing = process.env.TICKETING_GROUP_ROUTING_ENABLED;
+const originalStaffGroupsTenant = process.env.TICKETING_STAFF_GROUPS_TENANT_ID;
 const carrier = {
   internalToken: 'fixture-owner-token', tenantId: 'tenant-a', actorId: 'manager-a', principalType: 'user',
   authorizationContext: { sessionKind: 'sid', sessionId: 'session-a', sessionVersion: 0 },
@@ -10,12 +11,15 @@ const carrier = {
 beforeEach(() => {
   process.env.IAM_INTERNAL_SERVICE_TOKEN = 'fixture-owner-token';
   process.env.TICKETING_GROUP_ROUTING_ENABLED = 'true';
+  process.env.TICKETING_STAFF_GROUPS_TENANT_ID = carrier.tenantId;
 });
 afterEach(() => {
   if (original === undefined) delete process.env.IAM_INTERNAL_SERVICE_TOKEN;
   else process.env.IAM_INTERNAL_SERVICE_TOKEN = original;
   if (originalTicketing === undefined) delete process.env.TICKETING_GROUP_ROUTING_ENABLED;
   else process.env.TICKETING_GROUP_ROUTING_ENABLED = originalTicketing;
+  if (originalStaffGroupsTenant === undefined) delete process.env.TICKETING_STAFF_GROUPS_TENANT_ID;
+  else process.env.TICKETING_STAFF_GROUPS_TENANT_ID = originalStaffGroupsTenant;
 });
 
 it('refuses all four staff group commands unless explicitly enabled', async () => {
@@ -49,5 +53,22 @@ it('binds human identity to the authenticated carrier and refuses a body-supplie
   for (const command of ['list', 'read', 'upsert', 'archive'] as const) {
     await controller[command](input);
     expect(owner[command]).toHaveBeenCalledWith(actor, body);
+  }
+});
+
+it('holds all four human Staff Groups commands for an unconfigured or foreign tenant', async () => {
+  const owner = { list: jest.fn(), read: jest.fn(), upsert: jest.fn(), archive: jest.fn() };
+  const controller = new StaffGroupsController(owner as never);
+  for (const command of ['list', 'read', 'upsert', 'archive'] as const) {
+    await expect(Promise.resolve().then(async () => {
+      await controller[command]({ ...carrier, tenantId: 'tenant-b', body: {} });
+    })).rejects.toMatchObject({ status: 404 });
+  }
+  delete process.env.TICKETING_STAFF_GROUPS_TENANT_ID;
+  for (const command of ['list', 'read', 'upsert', 'archive'] as const) {
+    await expect(Promise.resolve().then(async () => {
+      await controller[command]({ ...carrier, body: {} });
+    })).rejects.toMatchObject({ status: 404 });
+    expect(owner[command]).not.toHaveBeenCalled();
   }
 });

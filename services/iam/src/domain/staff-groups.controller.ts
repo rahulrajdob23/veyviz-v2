@@ -51,6 +51,9 @@ export class StaffGroupsController {
     const { tenantId, actorId, sourceIp, authorizationContext, body } = input.data;
     const session = parseAuthorizationSnapshotContext(authorizationContext);
     if (!session) throw new BadRequestException('Staff group session context is required');
+    if (process.env.TICKETING_STAFF_GROUPS_TENANT_ID !== tenantId) {
+      throw new NotFoundException('Staff groups unavailable');
+    }
     const actor: StaffGroupActor = {
       tenantId, principalId: actorId, sourceIp, [session.sessionKind]: session.sessionId,
     };
