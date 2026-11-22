@@ -2,6 +2,7 @@
 {{- $observationArm := .Values.genericObservationIssuerArm | default dict -}}
 {{- $lifecycle := .Values.redisPublisherLifecycleService | default dict -}}
 {{- $mappingAuthorization := $lifecycle.alertMappingAuthorization | default dict -}}
+{{- $staffGroupsTrial := include "veyviz-hub.staffGroupsTrialRealm" . -}}
 {{- $mappingOrigin := $mappingAuthorization.origin | default "" -}}
 {{- $mappingEdgeIpv4 := $mappingAuthorization.edgeIpv4 | default "" -}}
 {{- $mappingAuthorizationConfigured := and $lifecycle.enabled (or $mappingOrigin $mappingEdgeIpv4) -}}
@@ -81,6 +82,10 @@ metadata:
 data:
   IAM_HOST: 0.0.0.0
   IAM_PORT: "7013"
+{{- if $staffGroupsTrial }}
+  TICKETING_GROUP_ROUTING_ENABLED: "true"
+  TICKETING_STAFF_GROUPS_TENANT_ID: {{ $staffGroupsTrial | quote }}
+{{- end }}
   TENANCY_SERVICE_HOST: tenancy-service
   TENANCY_SERVICE_PORT: "7015"
   IAM_MONGO_DB: {{ $iam.databaseName | default "veyviz_iam" | quote }}
@@ -200,6 +205,9 @@ spec:
     metadata:
       annotations:
         checksum.veyviz.com/iam-service: '{{ toJson $iam | sha256sum }}'
+        {{- if $staffGroupsTrial }}
+        checksum.veyviz.com/staff-groups-trial: {{ $staffGroupsTrial | sha256sum | quote }}
+        {{- end }}
         checksum.veyviz.com/iam-keycloak-discovery-secret-contract: v1
         checksum.veyviz.com/iam-live-reader-signing-secret-contract: v2
         checksum.veyviz.com/iam-catalog-governance: v2

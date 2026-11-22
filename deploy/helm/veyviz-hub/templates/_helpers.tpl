@@ -479,3 +479,15 @@ false
 {{- define "veyviz-hub.i5EffectiveAlertsTls" -}}
 {{- if include "veyviz-hub.i5Admission" . -}}true{{- else -}}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "alerts-service-tls-enabled") }}{{- end -}}
 {{- end -}}
+
+{{- define "veyviz-hub.staffGroupsTrialRealm" -}}
+{{- if hasKey .Values "staffGroupsTrialRealm" -}}
+  {{- $realm := .Values.staffGroupsTrialRealm -}}
+  {{- if not (kindIs "string" $realm) -}}{{ fail "staffGroupsTrialRealm must be a string" }}{{- end -}}
+  {{- if $realm -}}
+    {{- if not (regexMatch "^[a-z0-9][a-z0-9-]{0,127}$" $realm) -}}{{ fail "staffGroupsTrialRealm must be one canonical realm" }}{{- end -}}
+    {{- if or (ne .Release.Name "veyviz-staging") (ne .Release.Namespace "veyviz-staging") (not .Values.runtimeBundle.enabled) (ne .Values.runtimeBundle.profile "cost-cell") (not .Values.iamService.enabled) (ne (include "veyviz-hub.servicePackEnabled" (dict "root" . "servicePack" "platform-core")) "true") -}}{{ fail "Staff Groups trial requires the staging cost cell, IAM and platform-core" }}{{- end -}}
+    {{- $realm -}}
+  {{- end -}}
+{{- end -}}
+{{- end -}}

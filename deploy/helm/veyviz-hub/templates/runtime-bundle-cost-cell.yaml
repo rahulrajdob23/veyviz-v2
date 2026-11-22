@@ -1,4 +1,5 @@
 {{- if and .Values.runtimeBundle.enabled (eq .Values.runtimeBundle.profile "cost-cell") }}
+{{- $staffGroupsTrial := include "veyviz-hub.staffGroupsTrialRealm" . -}}
 {{- $i5FactVersion := "" -}}{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}
 {{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}
 {{- range $name := list "i3-visit-path-qualified" "operations-visit-follow-up-qualified" "operations-visit-camera-binding-qualified" "operations-visit-policy-link-qualified" "i4-configured-path-qualified" "i3-health-path-qualified" "i3-ledger-path-qualified" "d4-count-path-qualified" "i3-predicate-path-qualified" "i3-generic-point-path-qualified" "i3-generic-initial-effect-path-qualified" "response-policy-staff-dispatch-enabled" "operations-manual-visits-enabled" "i4-source-cutover-permit" "d4-reader-capability-scope" -}}
@@ -1056,6 +1057,10 @@ metadata:
 ---
 apiVersion: v1
 data:
+{{- if $staffGroupsTrial }}
+  TICKETING_GROUP_ROUTING_ENABLED: "true"
+  TICKETING_STAFF_GROUPS_TENANT_ID: {{ $staffGroupsTrial | quote }}
+{{- end }}
   RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}
   ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}
   FORENSICS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.forensicsStorageBindings | default list) | quote }}
@@ -2440,6 +2445,10 @@ metadata:
 ---
 apiVersion: v1
 data:
+{{- if $staffGroupsTrial }}
+  VEYVIZ_STAFF_GROUPS_WEB_TENANT: {{ $staffGroupsTrial | quote }}
+  VEYVIZ_STAFF_GROUPS_WEB_MANAGEMENT: "true"
+{{- end }}
   API_BASE_ALERTS: http://api-gateway-alerts:3001
   API_BASE_CORE: http://api-gateway-core:3001
   API_BASE_INTERNAL: http://api-gateway-core:3001
@@ -8034,6 +8043,9 @@ spec:
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-core-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:329ca21215b5a76f091a35167c6e1977b9e675be76ec7d88d1b694d66ce435c6{{ else }}sha256:a34bc701ffef0a8165932b9746fb9d1c1482e4d6d9c2fb884af5cfba8b26440d{{ end }}'
+        {{- if $staffGroupsTrial }}
+        checksum.veyviz.com/staff-groups-trial: {{ $staffGroupsTrial | sha256sum | quote }}
+        {{- end }}
         {{ if (index (default dict .Values.n100ForensicsControlledMock) "enabled") }}
         testing.veyviz.com/n100-controlled-mock: "enabled"
         {{ end }}
@@ -11291,6 +11303,9 @@ spec:
         checksum.veyviz.com/runtime-placeholders: '{{ toJson .Values.runtimePlaceholders | sha256sum }}'
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/configmap-web-config: sha256:0dd51f203b5bde23166ec46f7686e7697d8761ddff731b7daed993ac378b2897
+        {{- if $staffGroupsTrial }}
+        checksum.veyviz.com/staff-groups-trial: {{ $staffGroupsTrial | sha256sum | quote }}
+        {{- end }}
         checksum.veyviz.com/secretproviderclass-web-secret-manager-placeholder: sha256:cd6bda51e3801a10097b40190ca4fdb7f611b7316babb57f52ae7be65f699151
       labels:
         app.kubernetes.io/component: phase-8jk-y-auth-bootstrap
