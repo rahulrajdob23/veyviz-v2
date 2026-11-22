@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { requireInternalServiceToken } from '../internal-auth';
 import { parseAuthorizationSnapshotContext } from './authorization-snapshot-signer';
 import { StaffGroupsService, type StaffGroupActor } from './staff-groups.service';
+import { STAFF_GROUP_ROUTING_READ, verifyStaffGroupRoutingRead } from './staff-groups-routing-reader';
 
 const HumanCarrierSchema = z.object({
   internalToken: z.string(), tenantId: ref, actorId: ref, principalType: z.literal('user'),
@@ -38,6 +39,16 @@ export class StaffGroupsController {
   archive(@Payload() raw: unknown) {
     const { actor, body } = this.human(raw);
     return this.groups.archive(actor, body);
+  }
+
+  @MessagePattern({ cmd: STAFF_GROUP_ROUTING_READ })
+  async routingFact(@Payload() raw: unknown) {
+    const verified = verifyStaffGroupRoutingRead(raw);
+    if (!verified) return { available: false as const };
+    const current = await this.groups.readTicketingRoutingStaffGroupFactV3(verified.request, verified.fact);
+    if (!current || current.tenantId !== verified.request.tenantId || current.siteId !== verified.request.siteId ||
+        current.id !== verified.request.groupId || current.revision !== verified.request.expectedRevision) return { available: false as const };
+    return { available: true as const, ...current };
   }
 
   private human(raw: unknown): { actor: StaffGroupActor; body: unknown } {
