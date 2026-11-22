@@ -224,6 +224,8 @@ test('the operation store persists exactly the reviewed WI-3 fields, and nothing
     'compensationState',
     'createdAt',
     'currentStep',
+    'deletionRequestedAt',
+    'deletionRetentionPolicy',
     'desiredRevision',
     // The SHA-256 of the entitlement-read capability. It is listed here rather than waved through
     // because this test's whole job is that a field cannot reach the cross-tenant operation store
@@ -240,6 +242,11 @@ test('the operation store persists exactly the reviewed WI-3 fields, and nothing
     'nextAttemptAt',
     'operationId',
     'operationType',
+    'purgeApprovalPermission',
+    'purgeApprovalPrincipalType',
+    'purgeApprovalRealm',
+    'purgeApprovedAt',
+    'purgeConfirmedSlugHash',
     'reason',
     'requestFingerprint',
     // The retry audit. Reviewed and listed rather than waved through, which is this test's whole
@@ -247,6 +254,7 @@ test('the operation store persists exactly the reviewed WI-3 fields, and nothing
     // identity, never a customer's — and it sits beside `actorId` rather than overwriting it so the
     // human who opened the operation is not erased by whoever re-drove it. No payload, no
     // credential, no customer data. See `TenancyService.retryOperation`.
+    'retentionUntil',
     'retriedAt',
     'retriedBy',
     // The operator's own words about why they re-drove it, beside `reason` rather than over it. A

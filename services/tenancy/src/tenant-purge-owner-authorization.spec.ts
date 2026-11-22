@@ -1,3 +1,4 @@
+import { newRemovalClock, TENANT_REMOVAL_POLICY, TENANT_REMOVAL_RETENTION_MS } from './tenant-removal-retention';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { BadRequestException, ServiceUnavailableException, type ExecutionContext } from '@nestjs/common';
@@ -28,8 +29,8 @@ afterEach(() => previous.forEach((value, key) => {
 async function harness() {
   const tenants = tenantCollection();
   const operations = operationCollection();
-  tenants.insert({ id: TARGET, slug: input.targetTenantId, displayName: 'Acme Corp', lifecycleState: 'DELETION_REQUESTED', createdBy: 'operator-a' });
-  operations.insert({ operationId: 'delete-1', tenantId: TARGET, operationType: TENANCY_OPERATION_TYPES.tenantDelete, idempotencyKey: 'delete-1', actorId: 'operator-a', state: TENANCY_OPERATION_STATES.succeeded });
+  tenants.insert({ id: TARGET, slug: input.targetTenantId, displayName: 'Acme Corp', lifecycleState: 'DELETION_REQUESTED', retentionPolicy: TENANT_REMOVAL_POLICY, createdBy: 'operator-a' });
+  operations.insert({ ...newRemovalClock(TENANT_REMOVAL_POLICY, new Date(Date.now() - TENANT_REMOVAL_RETENTION_MS - 60_000)), operationId: 'delete-1', tenantId: TARGET, operationType: TENANCY_OPERATION_TYPES.tenantDelete, idempotencyKey: 'delete-1', actorId: 'operator-a', state: TENANCY_OPERATION_STATES.succeeded });
   const calls: Array<[string, string]> = [];
   const iam: { grant: boolean; duringResolve: () => Promise<void> } = { grant: true, duringResolve: async () => undefined };
   const service = new TenancyService(
@@ -80,6 +81,7 @@ for (const [label, mutate] of [
   ['wrong phase', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.currentStep = 'purge-reports'; }],
   ['completed owner work', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.stepResults[1].completedAt = new Date(); }],
   ['unrecorded approval step', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.stepResults = h.operation.stepResults.slice(1); }],
+  ['missing retention approval timestamp', (h: Awaited<ReturnType<typeof harness>>) => { delete h.operation.purgeApprovedAt; }],
   ['old operation without confirmed slug proof', (h: Awaited<ReturnType<typeof harness>>) => { delete h.operation.purgeConfirmedSlugHash; }],
   ['delete-only approval', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.purgeApprovalPermission = 'platform.tenants.delete'; }],
   ['machine approval', (h: Awaited<ReturnType<typeof harness>>) => { h.operation.purgeApprovalPrincipalType = 'client'; }],

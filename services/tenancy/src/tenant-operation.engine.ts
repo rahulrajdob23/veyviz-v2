@@ -1,3 +1,4 @@
+import { purgeRetentionRefusal, TENANT_RETENTION_ERROR_CODES } from './tenant-removal-retention';
 import {
   Inject,
   Injectable,
@@ -184,6 +185,7 @@ export const TENANCY_OPERATION_TYPES = {
 } as const;
 
 export const TENANCY_OPERATION_ERROR_CODES = {
+  ...TENANT_RETENTION_ERROR_CODES,
   unknownOperationType: 'tenancy_unknown_operation_type',
   tenantMissing: 'tenancy_operation_tenant_missing',
   stepNotImplemented: 'tenancy_step_not_implemented',
@@ -762,6 +764,7 @@ export const TENANCY_DETAIL_CODES = {
   retentionHoldEntered: 'retention_hold_entered',
   /** A second named operator authorised the destruction. Checked at the door, recorded here. */
   purgeApproved: 'purge_approved',
+  purgeRetentionBlocked: 'purge_retention_blocked',
   /** The owner service purged, and it removed at least one document on this run. */
   ownerPurgedRowsRemoved: 'owner_purged_rows_removed',
   /**
@@ -2273,18 +2276,8 @@ function purgeStepsFor(commands: readonly string[]): TenancyOperationStep[] {
  * one — it proves the property still holds at the moment the destruction starts, which is the moment
  * it matters.
  *
- * `retention-hold` MOVES A STATE AND STARTS NO CLOCK, AND THAT IS A DELIBERATE OMISSION RATHER THAN
- * AN UNBUILT HALF. There is no retention window anywhere in this repository — no configured duration,
- * no timer, no scheduler that could enforce one — so a step that claimed to hold a tenant for N days
- * would be enforcing a policy nobody has stated and this service could not keep. The hold that
- * actually exists is the HUMAN one: a purge is a separate command requiring a second named operator,
- * so nothing runs until somebody decides the window has elapsed. When a policy is stated, this is
- * where its clock goes, and the state it needs is already here.
- *
- * `record-purge-approval` records the second-person approval that `TenancyService.purgeTenant`
- * refused to open this operation without. The CHECK is at the door, not here, and that split is the
- * important half: a check in a step would mean the operation row already exists — an audit row saying
- * a purge was started — for a request that was never authorised.
+ * The delete operation records the request time and 30-day deadline. The request handler and
+ * each purge step require the durable clock and a different operator's approval after the deadline.
  *
  * THE FAN-OUT IS `purgeStepsFor(TENANT_PURGE_COMMANDS)`, one step per owner service, in that list's
  * order. See that function for why it is derived, why every step declares `PURGING`, and why a failed
@@ -3091,6 +3084,28 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
     return { ...tenant, ...composition };
   }
 
+  private async requirePurgeRetention(tenant: TenantEntity, operation: TenantOperationEntity) {
+    const requests = await this.operationModel
+      .find({ tenantId: tenant.id, operationType: TENANCY_OPERATION_TYPES.tenantDelete })
+      .lean()
+      .exec();
+    const actor = operation.actorId?.trim();
+    const authorityMissing = !actor || requests.some((request) => !request.actorId?.trim() || request.actorId.trim() === actor);
+    const refusal = purgeRetentionRefusal(
+      tenant.retentionPolicy,
+      requests,
+      new Date(),
+      operation.purgeApprovedAt ?? new Date(NaN),
+    );
+    if (authorityMissing || refusal) {
+      throw new TenancyStepError(
+        refusal ?? TENANCY_OPERATION_ERROR_CODES.purgeRetentionInvalid,
+        TENANCY_DETAIL_CODES.purgeRetentionBlocked,
+        false,
+      );
+    }
+  }
+
   private async drive(operation: TenantOperationEntity, now: Date): Promise<TenancyEngineResult> {
     const steps = this.stepsFor(operation.operationType);
     if (!steps) {
@@ -3165,6 +3180,9 @@ export class TenantOperationEngine implements OnModuleInit, OnModuleDestroy {
         // BEFORE the lifecycle move and before the body, because the property is "no step runs in
         // the wrong cell", not "the wrong cell is noticed once the work is done".
         if (placementSkipped) assertConfiguredCell(tenant);
+        if (operation.operationType === TENANCY_OPERATION_TYPES.tenantPurge) {
+          await this.requirePurgeRetention(tenant, operation);
+        }
         if (step.enterState) {
           if (tenant.lifecycleState !== step.enterState) {
             assertLegalLifecycleTransition(tenant.lifecycleState, step.enterState);

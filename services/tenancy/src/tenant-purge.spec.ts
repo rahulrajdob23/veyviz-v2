@@ -1,3 +1,9 @@
+import {
+  newRemovalClock,
+  TENANT_REMOVAL_POLICY,
+  TENANT_REMOVAL_RETENTION_MS,
+  TENANT_RETENTION_ERROR_CODES,
+} from './tenant-removal-retention';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Model } from 'mongoose';
@@ -110,6 +116,7 @@ function seedDeleteRequest(
   operations: FakeCollection,
   actorId: string = REQUESTER,
   key: string = 'remove-1',
+  requestedAt: Date = new Date(Date.now() - TENANT_REMOVAL_RETENTION_MS - 60_000),
 ) {
   return operations.insert({
     operationId: `delete-op-${key}`,
@@ -120,6 +127,7 @@ function seedDeleteRequest(
     state: TENANCY_OPERATION_STATES.succeeded,
     actorId,
     attemptCount: 1,
+    ...newRemovalClock(TENANT_REMOVAL_POLICY, requestedAt),
     createdAt: new Date(Date.now() - 3_600_000),
     stepResults: [{ step: 'request-deletion', state: TENANCY_STEP_STATES.succeeded }],
   });
@@ -493,6 +501,40 @@ test('a purge whose confirmation does not name this tenant is refused', async ()
     },
   );
   assert.equal(operations.documents.length, 1);
+});
+
+test('refuses a different operator during the removal hold without opening a purge', async () => {
+  const tenants = tenantCollection();
+  const operations = operationCollection();
+  seedTenant(tenants);
+  seedDeleteRequest(operations, REQUESTER, 'remove-1', new Date());
+
+  await assert.rejects(() => openPurge(buildService(tenants, operations)), (error: unknown) => {
+    const response = (error as { response?: Record<string, unknown> }).response;
+    assert.equal(response?.code, TENANT_RETENTION_ERROR_CODES.purgeRetentionActive);
+    return true;
+  });
+  assert.equal(operations.documents.length, 1);
+  assert.equal(tenants.documents[0].lifecycleState, 'DELETION_REQUESTED');
+});
+
+test('the worker refuses an approval dated before the hold ended without calling any owner', async () => {
+  const tenants = tenantCollection();
+  const operations = operationCollection();
+  seedTenant(tenants);
+  const removal = seedDeleteRequest(operations);
+  await openPurge(buildService(tenants, operations));
+  assert.ok(removal.retentionUntil instanceof Date);
+  purgeOperation(operations).purgeApprovedAt = new Date(removal.retentionUntil.getTime() - 1);
+  const { port, sent } = recordingPort();
+  const { engine } = buildEngine(tenants, operations, port);
+
+  const result = await engine.runOnce(driveAt());
+
+  assert.equal(result.status, 'failed');
+  assert.equal(result.failureCode, TENANT_RETENTION_ERROR_CODES.purgeApprovalBeforeRetention);
+  assert.deepEqual(sent, []);
+  assert.equal(tenants.documents[0].lifecycleState, 'DELETION_REQUESTED');
 });
 
 test('a purge by a second operator is accepted and records who and why', async () => {
@@ -898,13 +940,15 @@ const WORKSPACE_PURGE_CONTRACTS = [
   },
   {
     command: 'operations-ledger.tenant.purge',
-    collections: ['ledgerEvents', 'taskWorkflows', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'visits', 'alertTriageTransitions'],
+    collections: ['ledgerEvents', 'taskWorkflows', 'rules', 'contexts', 'evidenceHealth', 'ledgerReports', 'visits',
+      'guestIdentities', 'guestIdentityPolicies', 'alertTriageTransitions'],
     added: ['alertTriageTransitions', 'taskWorkflows', 'visits'],
   },
 
   {
     command: 'analytics.tenant.purge',
-    collections: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementInbox',
+    collections: ['perimeters', 'perimeterEvents', 'measurementConfigProjections', 'measurementConfigHandoffReceipts',
+      'measurementDeliveryReceipts', 'measurementInbox',
       'measurementCurrentState', 'measurementHistory', 'ruleEpisodes', 'analyticsBusinessOutbox',
       'measurementDeadLetters', 'measurementWorkFences', 'measurementRuleCheckpoints', 'measurementRuleDecisions',
       'measurementRuleActionableOperations', 'policyCoverageCurrent', 'policyCoverageJournal', 'policyCoverageDelivery',
@@ -926,13 +970,15 @@ const WORKSPACE_PURGE_CONTRACTS = [
   },
   {
     command: 'topology.tenant.purge',
-    collections: ['agents','cameras','sites','supervisionConfigurationHeads','supervisionConfigurationRevisions',
+    collections: ['generic_camera_scope_tenant_guards', 'generic_camera_scope_heads', 'generic_camera_scope_commands',
+      'agents','cameras','sites','supervisionConfigurationHeads','supervisionConfigurationRevisions',
       'policyLocationHeads','policyLocationRevisions','site_operator_fact_configurations','zones','cameraCalibrations',
       'cameraCalibrationFrames','cameraCalibrationAssignmentReadiness','aiRuleCriteria',
       'aiSyncReports','topologySyncEvents','syncCounters','drawingGeometryRevisions','measurementBindingRevisions',
       'drawingRuleRevisions','measurementConfigProjectionOutbox','taxonomyFences','runtimeConfigTopologySnapshots',
       'runtimeConfigCameraStreamPolicies','runtimeConfigStreamPolicyOutbox'],
-    added: ['cameraCalibrationAssignmentReadiness', 'supervisionConfigurationHeads', 'supervisionConfigurationRevisions',
+    added: ['generic_camera_scope_tenant_guards', 'generic_camera_scope_heads', 'generic_camera_scope_commands',
+      'cameraCalibrationAssignmentReadiness', 'supervisionConfigurationHeads', 'supervisionConfigurationRevisions',
       'policyLocationHeads', 'policyLocationRevisions', 'cameraCalibrationFrames'],
   },
 ] as const;

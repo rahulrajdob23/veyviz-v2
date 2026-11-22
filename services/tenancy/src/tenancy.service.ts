@@ -1,4 +1,9 @@
 import {
+  newRemovalClock,
+  purgeRetentionRefusal,
+  TENANT_RETENTION_ERROR_CODES,
+} from './tenant-removal-retention';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -79,6 +84,7 @@ import {
 
 /** Stable error codes. Callers branch on these, never on the message text. */
 export const TENANCY_ERROR_CODES = {
+  ...TENANT_RETENTION_ERROR_CODES,
   tenantNotFound: 'tenancy_tenant_not_found',
   operationNotFound: 'tenancy_operation_not_found',
   platformScopeRequired: 'tenancy_platform_scope_required',
@@ -1569,8 +1575,17 @@ export class TenancyService implements OnModuleInit {
         message: `the purge confirmation does not name tenant ${id}`,
       });
     }
-    await this.requirePurgeSecondPerson(id, input.actorId);
+    const requests = await this.requirePurgeSecondPerson(id, input.actorId);
+    const approvedAt = new Date();
+    const refusal = purgeRetentionRefusal(tenant.retentionPolicy, requests, approvedAt);
+    if (refusal) {
+      throw new ConflictException({
+        code: refusal,
+        message: 'Purge requires a verified removal deadline and at least 30 days of retention.',
+      });
+    }
     return this.openLifecycleOperation(id, 'purge', input, {
+      purgeApprovedAt: approvedAt,
       purgeApprovalRealm: process.env.PLATFORM_OPERATOR_REALM?.trim(),
       purgeApprovalPermission: 'platform.tenants.purge',
       purgeApprovalPrincipalType: 'user',
@@ -1606,8 +1621,10 @@ export class TenancyService implements OnModuleInit {
       const tenant = await this.tenantModel.findOne({ id: operation.tenantId, slug: input.targetTenantId }).lean().exec();
       if (!tenant || tenant.lifecycleState !== 'PURGING' ||
           operation.purgeConfirmedSlugHash !== createHash('sha256').update(tenant.slug).digest('hex')) return undefined;
-      try { await this.requirePurgeSecondPerson(tenant.id, operation.actorId); }
-      catch (error) {
+      try {
+        const requests = await this.requirePurgeSecondPerson(tenant.id, operation.actorId);
+        if (purgeRetentionRefusal(tenant.retentionPolicy, requests, new Date(), operation.purgeApprovedAt ?? new Date(NaN))) return undefined;
+      } catch (error) {
         if (error instanceof ForbiddenException || error instanceof ConflictException) return undefined;
         throw error;
       }
@@ -1650,7 +1667,7 @@ export class TenancyService implements OnModuleInit {
    * identity system treats as different people compare equal — the exact trapdoor
    * `PlatformRealmGuard`'s own comment records for realm names.
    */
-  private async requirePurgeSecondPerson(id: string, actorId: string): Promise<void> {
+  private async requirePurgeSecondPerson(id: string, actorId: string): Promise<TenantOperationEntity[]> {
     const requested = (await this.operationModel
       .find({ tenantId: id, operationType: TENANCY_OPERATION_TYPES.tenantDelete })
       .lean()
@@ -1671,6 +1688,13 @@ export class TenancyService implements OnModuleInit {
         message: `purging tenant ${id} requires an operator other than the one who requested its deletion`,
       });
     }
+    if (!purger || requested.some((operation) => !operation.actorId?.trim())) {
+      throw new ConflictException({
+        code: TENANCY_ERROR_CODES.purgeDeletionNotRequested,
+        message: 'Purge requires a recorded deletion requester.',
+      });
+    }
+    return requested;
   }
 
   /**
@@ -2151,7 +2175,7 @@ export class TenancyService implements OnModuleInit {
     id: string,
     command: TenancyLifecycleCommand,
     input: LifecycleCommandInput,
-    purgeApproval?: Pick<TenantOperationEntity, 'purgeApprovalRealm' | 'purgeApprovalPermission' | 'purgeApprovalPrincipalType' | 'purgeConfirmedSlugHash'>,
+    purgeApproval?: Pick<TenantOperationEntity, 'purgeApprovalRealm' | 'purgeApprovalPermission' | 'purgeApprovalPrincipalType' | 'purgeConfirmedSlugHash' | 'purgeApprovedAt'>,
   ): Promise<TenancyOperationAccepted> {
     const { operationType, enterState, settledState } = lifecycleCommandSpec(command);
     const idempotencyKey = input.idempotencyKey.trim();
@@ -2181,10 +2205,13 @@ export class TenancyService implements OnModuleInit {
       const settled = (await this.requireTenant(id)).lifecycleState === settledState;
       if (replay.state !== TENANCY_OPERATION_STATES.succeeded || settled) {
         // A verified, typed reconfirmation can refresh legacy proof. Background work cannot.
-        if (command === 'purge' && purgeApproval) await this.operationModel.updateOne(
-          { operationId: replay.operationId, tenantId: id, operationType, actorId, requestFingerprint: fingerprint },
-          { $set: purgeApproval },
-        ).exec();
+        if (command === 'purge' && purgeApproval) {
+          const { purgeApprovedAt: _approvedAt, ...refreshedProof } = purgeApproval;
+          await this.operationModel.updateOne(
+            { operationId: replay.operationId, tenantId: id, operationType, actorId, requestFingerprint: fingerprint },
+            { $set: refreshedProof },
+          ).exec();
+        }
         return acceptedFrom(replay);
       }
       throw lifecycleIdempotencyKeyConflict(
@@ -2241,6 +2268,7 @@ export class TenancyService implements OnModuleInit {
         // `nextAttemptAt: { $lte: now }`, and a row that left it unset would never be claimed.
         nextAttemptAt: new Date(),
         actorId,
+        ...(command === 'delete' ? newRemovalClock(tenant.retentionPolicy, new Date()) : {}),
         ...(command === 'purge' ? purgeApproval : {}),
         ...(reason ? { reason } : {}),
       });

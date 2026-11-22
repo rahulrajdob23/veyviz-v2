@@ -1,3 +1,4 @@
+import { newRemovalClock, TENANT_REMOVAL_POLICY, TENANT_REMOVAL_RETENTION_MS } from './tenant-removal-retention';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -48,7 +49,7 @@ function harness() {
   const tenants = tenantCollection();
   const operations = operationCollection();
   tenants.insert({ id: TARGET, slug: 'acme-corp', displayName: 'Acme Corp', lifecycleState: 'DELETION_REQUESTED', planId: 'premium-shared', adminEmail: 'admin@acme.example', dataRegion: 'asia-south1', isolationTier: 'shared-cell', supportAccessPolicy: 'approval-required', retentionPolicy: 'standard-30d', createdBy: 'operator-a', provisioningEpoch: 0, desiredConfigurationRevision: 0, observedConfigurationRevision: 0 });
-  operations.insert({ operationId: 'delete-operation', tenantId: TARGET, idempotencyKey: 'delete-1', requestFingerprint: 'original-delete', operationType: TENANCY_OPERATION_TYPES.tenantDelete, state: TENANCY_OPERATION_STATES.succeeded, actorId: 'operator-a', attemptCount: 1, createdAt: new Date(Date.now() - 3_600_000), stepResults: [] });
+  operations.insert({ ...newRemovalClock(TENANT_REMOVAL_POLICY, new Date(Date.now() - TENANT_REMOVAL_RETENTION_MS - 60_000)), operationId: 'delete-operation', tenantId: TARGET, idempotencyKey: 'delete-1', requestFingerprint: 'original-delete', operationType: TENANCY_OPERATION_TYPES.tenantDelete, state: TENANCY_OPERATION_STATES.succeeded, actorId: 'operator-a', attemptCount: 1, createdAt: new Date(Date.now() - 3_600_000), stepResults: [] });
   const service = new TenancyService(
     fakeModel(tenants) as unknown as Model<TenantEntity>,
     fakeModel(operations) as unknown as Model<TenantOperationEntity>,

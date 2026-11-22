@@ -60,6 +60,18 @@ export const TenantOperationStepResultSchema = SchemaFactory.createForClass(
   strict: TENANT_OPERATION_STRICT,
 })
 export class TenantOperationEntity {
+  @Prop({ immutable: true })
+  deletionRequestedAt?: Date;
+
+  @Prop({ immutable: true })
+  retentionUntil?: Date;
+
+  @Prop({ immutable: true })
+  deletionRetentionPolicy?: string;
+
+  @Prop({ immutable: true })
+  purgeApprovedAt?: Date;
+
   @Prop({ required: true, default: TENANT_OPERATION_SCHEMA_VERSION })
   schemaVersion!: number;
 
