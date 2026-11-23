@@ -1,6 +1,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { TLSSocket } from 'node:tls';
+import { TcpContext } from '@nestjs/microservices';
 import { IAM_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import { IamController } from './iam.controller';
 import { AuthorizationSnapshotSigner } from './domain/authorization-snapshot-signer';
@@ -18,6 +21,7 @@ describe('IamController owner boundary', () => {
     reconcileDeviceRuntimeAccess: jest.fn(),
   };
   const revocations = {
+    isRevoked: jest.fn(),
     revokeMany: jest.fn(),
     invalidatePrincipal: jest.fn(),
     revokeTenantSessions: jest.fn(),
@@ -128,6 +132,58 @@ describe('IamController owner boundary', () => {
     } finally {
       if (oldPath === undefined) delete process.env.IAM_TASK_ROLE_READER_TOKEN_FILE;
       else process.env.IAM_TASK_ROLE_READER_TOKEN_FILE = oldPath;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('restricts Command Tower IAM scope to its TLS, tenant, token and exact camera decisions', async () => {
+    const controller = new IamController(iam as never, revocations as never, cameraReferences as never, keycloak as never, keycloakProvisioner as never);
+    const directory = mkdtempSync(join(tmpdir(), 'iam-command-tower-'));
+    const file = join(directory, 'scope-token');
+    const env = jest.replaceProperty(process, 'env', { ...process.env, VEYVIZ_COMMAND_TOWER_IAM_TENANT: 'tenant-a' });
+    const secureSocket = new TLSSocket(new Socket());
+    const plainSocket = new Socket();
+    const context = (netSocket: Socket) => new TcpContext([
+      { netSocket } as ReturnType<TcpContext['getSocketRef']>, 'iam.command-tower.scope.resolve.v1',
+    ]);
+    const tls = context(secureSocket);
+    const camera = { cameraId: 'registry-a', siteId: 'site-a', zoneId: 'zone-a' };
+    const body = { subject: 'human-a', sid: 'session-a', siteId: 'site-a', cameras: [camera] };
+    const carrier = { tenantId: 'tenant-a', internalToken: 'dedicated-scope-token', body };
+    try {
+      delete process.env.COMMAND_TOWER_LEDGER_IAM_TOKEN_FILE;
+      await expect(controller.resolveCommandTowerScope(carrier, tls)).rejects.toMatchObject({ status: 403 });
+      process.env.COMMAND_TOWER_LEDGER_IAM_TOKEN_FILE = file;
+      writeFileSync(file, carrier.internalToken + '\n');
+      for (const request of [{ ...carrier, tenantId: 'tenant-b' }, { ...carrier, internalToken: 'internal-token' }]) {
+        await expect(controller.resolveCommandTowerScope(request, tls)).rejects.toMatchObject({ status: 403 });
+      }
+      await expect(controller.resolveCommandTowerScope(carrier, context(plainSocket))).rejects.toMatchObject({ status: 403 });
+      for (const invalid of [{ ...body, permissionId: 'other' }, { ...body, cameras: [camera, camera] },
+        { ...body, cameras: [{ ...camera, siteId: 'site-b' }] }]) {
+        await expect(controller.resolveCommandTowerScope({ ...carrier, body: invalid }, tls)).rejects.toMatchObject({ status: 400 });
+      }
+      expect(revocations.isRevoked).not.toHaveBeenCalled();
+      revocations.isRevoked.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      await expect(controller.resolveCommandTowerScope(carrier, tls)).resolves.toEqual({ revoked: true, allowedCameraIds: [] });
+      expect(iam.resolveAllowedCameraIdsForPermission).not.toHaveBeenCalled();
+      iam.resolveAllowedCameraIdsForPermission.mockResolvedValueOnce(new Set([camera.cameraId, 'outside']));
+      await expect(controller.resolveCommandTowerScope(carrier, tls)).resolves.toEqual({
+        revoked: false, allowedCameraIds: [camera.cameraId],
+      });
+      expect(revocations.isRevoked).toHaveBeenLastCalledWith('tenant-a', body.sid);
+      expect(iam.resolveAllowedCameraIdsForPermission).toHaveBeenCalledWith({
+        tenantId: 'tenant-a', principalType: 'user', principalIds: [body.subject],
+        permissionId: 'operations.ledger.read', cameras: [camera],
+      });
+      writeFileSync(file, 'internal-token');
+      await expect(controller.resolveCommandTowerScope({ ...carrier, internalToken: 'internal-token' }, tls))
+        .rejects.toMatchObject({ status: 403 });
+      expect(() => controller.listRoles({ tenantId: 'tenant-a', internalToken: carrier.internalToken })).toThrow();
+    } finally {
+      secureSocket.destroy();
+      plainSocket.destroy();
+      env.restore();
       rmSync(directory, { recursive: true, force: true });
     }
   });

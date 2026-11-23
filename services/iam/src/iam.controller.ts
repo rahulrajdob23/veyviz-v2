@@ -1,8 +1,11 @@
 import { StaffLabelReadBodySchema } from '@veyviz/contracts/dist/staff-label-read-v1';
-import { BadRequestException, Controller } from '@nestjs/common';
+import { ref } from '@veyviz/contracts/dist/response-policy-v1';
+import { BadRequestException, Controller, ForbiddenException } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { TLSSocket } from 'node:tls';
+import { Ctx, MessagePattern, Payload, TcpContext } from '@nestjs/microservices';
+import { z } from 'zod';
 import {
   IAM_DEMO_ACCESS_BOOTSTRAP_COMMAND,
   IAM_DEVICE_RUNTIME_DELETE_COMMAND,
@@ -31,6 +34,19 @@ import { TenantInvitationService } from './domain/tenant-invitation.service';
 import { OperatorRealmBootstrapService } from './domain/operator-realm-bootstrap.service';
 import { TenantPurgeService } from './domain/tenant-purge.service';
 import { StaffEnabledReadBodySchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
+
+const commandTowerIamToken = z.string().min(1).max(4096).refine(value => !/[^\x21-\x7e]/.test(value));
+const commandTowerIamScope = z.object({
+  tenantId: ref,
+  internalToken: commandTowerIamToken,
+  body: z.object({
+    subject: ref,
+    sid: ref,
+    siteId: ref,
+    cameras: z.array(z.object({ cameraId: ref, siteId: ref, zoneId: ref.optional() }).strict()).min(1).max(500),
+  }).strict().refine(({ siteId, cameras }) =>
+    cameras.every(camera => camera.siteId === siteId) && new Set(cameras.map(camera => camera.cameraId)).size === cameras.length),
+}).strict();
 
 @Controller()
 export class IamController {
@@ -512,6 +528,36 @@ export class IamController {
             this.optionalString(body.jti),
           ),
     };
+  }
+
+  @MessagePattern({ cmd: 'iam.command-tower.scope.resolve.v1' })
+  async resolveCommandTowerScope(@Payload() raw: unknown, @Ctx() context: TcpContext) {
+    const input = commandTowerIamScope.safeParse(raw);
+    if (!input.success) throw new BadRequestException('Invalid Command Tower scope request');
+    const { tenantId, internalToken, body: { subject, sid, cameras } } = input.data;
+    const socket = context?.getSocketRef()?.netSocket;
+    const file = process.env.COMMAND_TOWER_LEDGER_IAM_TOKEN_FILE?.trim();
+    if (!(socket instanceof TLSSocket) || !socket.encrypted || !file ||
+        tenantId !== process.env.VEYVIZ_COMMAND_TOWER_IAM_TENANT) {
+      throw new ForbiddenException('Command Tower scope unavailable');
+    }
+    let expected: string;
+    try {
+      expected = readFileSync(file, 'utf8').trim();
+    } catch {
+      throw new ForbiddenException('Command Tower scope unavailable');
+    }
+    const digest = (token: string) => createHash('sha256').update(token).digest();
+    if (!commandTowerIamToken.safeParse(expected).success || expected === process.env.IAM_INTERNAL_SERVICE_TOKEN?.trim() ||
+        !timingSafeEqual(digest(expected), digest(internalToken))) {
+      throw new ForbiddenException('Command Tower scope unavailable');
+    }
+
+    if (await this.revocations.isRevoked(tenantId, sid) !== false) return { revoked: true, allowedCameraIds: [] };
+    const allowed = await this.iam.resolveAllowedCameraIdsForPermission({
+      tenantId, principalType: 'user', principalIds: [subject], permissionId: 'operations.ledger.read', cameras,
+    });
+    return { revoked: false, allowedCameraIds: cameras.map(camera => camera.cameraId).filter(id => allowed.has(id)) };
   }
 
   @MessagePattern({ cmd: 'iam.revocations.list' })
