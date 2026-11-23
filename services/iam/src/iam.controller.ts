@@ -537,8 +537,7 @@ export class IamController {
     const { tenantId, internalToken, body: { subject, sid, cameras } } = input.data;
     const socket = context?.getSocketRef()?.netSocket;
     const file = process.env.COMMAND_TOWER_LEDGER_IAM_TOKEN_FILE?.trim();
-    if (!(socket instanceof TLSSocket) || !socket.encrypted || !file ||
-        tenantId !== process.env.VEYVIZ_COMMAND_TOWER_IAM_TENANT) {
+    if (!(socket instanceof TLSSocket) || !socket.encrypted || !file) {
       throw new ForbiddenException('Command Tower scope unavailable');
     }
     let expected: string;
@@ -553,6 +552,9 @@ export class IamController {
       throw new ForbiddenException('Command Tower scope unavailable');
     }
 
+    if (await this.keycloakProvisioner.isEnabledTenantRealm(tenantId) !== true) {
+      throw new ForbiddenException('Command Tower scope unavailable');
+    }
     if (await this.revocations.isRevoked(tenantId, sid) !== false) return { revoked: true, allowedCameraIds: [] };
     const allowed = await this.iam.resolveAllowedCameraIdsForPermission({
       tenantId, principalType: 'user', principalIds: [subject], permissionId: 'operations.ledger.read', cameras,

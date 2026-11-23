@@ -412,6 +412,20 @@ function defined(representation: Record<string, unknown>) {
 export class KeycloakProvisionerService {
   constructor(private readonly keycloak: KeycloakAdminService) {}
 
+  async isEnabledTenantRealm(tenantId: string): Promise<boolean> {
+    try {
+      const realm = this.assertRealm(tenantId);
+      if (realm !== tenantId) return false;
+      const session = await this.keycloak.openAdminSession();
+      const response = await session.request(`realms/${encodeURIComponent(realm)}`);
+      if (!response.ok) return false;
+      const actual = await response.json();
+      return actual?.realm === realm && actual?.enabled === true;
+    } catch {
+      return false;
+    }
+  }
+
   async ensureRealm(input: EnsureRealmInput): Promise<KeycloakConvergeResult> {
     const realm = this.assertRealm(input.tenantId);
     const displayName = input.displayName?.trim();

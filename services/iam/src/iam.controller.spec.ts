@@ -45,6 +45,7 @@ describe('IamController owner boundary', () => {
     deleteUser: jest.fn(),
   };
   const keycloakProvisioner = {
+    isEnabledTenantRealm: jest.fn(),
     ensureRealm: jest.fn(),
     ensureClients: jest.fn(),
     ensureRealmRoles: jest.fn(),
@@ -140,7 +141,7 @@ describe('IamController owner boundary', () => {
     const controller = new IamController(iam as never, revocations as never, cameraReferences as never, keycloak as never, keycloakProvisioner as never);
     const directory = mkdtempSync(join(tmpdir(), 'iam-command-tower-'));
     const file = join(directory, 'scope-token');
-    const env = jest.replaceProperty(process, 'env', { ...process.env, VEYVIZ_COMMAND_TOWER_IAM_TENANT: 'tenant-a' });
+    const env = jest.replaceProperty(process, 'env', { ...process.env });
     const secureSocket = new TLSSocket(new Socket());
     const plainSocket = new Socket();
     const context = (netSocket: Socket) => new TcpContext([
@@ -150,18 +151,23 @@ describe('IamController owner boundary', () => {
     const camera = { cameraId: 'registry-a', siteId: 'site-a', zoneId: 'zone-a' };
     const body = { subject: 'human-a', sid: 'session-a', siteId: 'site-a', cameras: [camera] };
     const carrier = { tenantId: 'tenant-a', internalToken: 'dedicated-scope-token', body };
+    keycloakProvisioner.isEnabledTenantRealm.mockImplementation(async tenantId => ['tenant-a', 'tenant-b'].includes(tenantId));
     try {
       delete process.env.COMMAND_TOWER_LEDGER_IAM_TOKEN_FILE;
       await expect(controller.resolveCommandTowerScope(carrier, tls)).rejects.toMatchObject({ status: 403 });
       process.env.COMMAND_TOWER_LEDGER_IAM_TOKEN_FILE = file;
       writeFileSync(file, carrier.internalToken + '\n');
-      for (const request of [{ ...carrier, tenantId: 'tenant-b' }, { ...carrier, internalToken: 'internal-token' }]) {
-        await expect(controller.resolveCommandTowerScope(request, tls)).rejects.toMatchObject({ status: 403 });
-      }
+      await expect(controller.resolveCommandTowerScope({ ...carrier, internalToken: 'internal-token' }, tls))
+        .rejects.toMatchObject({ status: 403 });
       await expect(controller.resolveCommandTowerScope(carrier, context(plainSocket))).rejects.toMatchObject({ status: 403 });
       for (const invalid of [{ ...body, permissionId: 'other' }, { ...body, cameras: [camera, camera] },
         { ...body, cameras: [{ ...camera, siteId: 'site-b' }] }]) {
         await expect(controller.resolveCommandTowerScope({ ...carrier, body: invalid }, tls)).rejects.toMatchObject({ status: 400 });
+      }
+      expect(keycloakProvisioner.isEnabledTenantRealm).not.toHaveBeenCalled();
+      for (const tenantId of ['tenant-unknown', 'tenant-disabled']) {
+        await expect(controller.resolveCommandTowerScope({ ...carrier, tenantId }, tls)).rejects.toMatchObject({ status: 403 });
+        expect(keycloakProvisioner.isEnabledTenantRealm).toHaveBeenLastCalledWith(tenantId);
       }
       expect(revocations.isRevoked).not.toHaveBeenCalled();
       revocations.isRevoked.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
@@ -174,6 +180,15 @@ describe('IamController owner boundary', () => {
       expect(revocations.isRevoked).toHaveBeenLastCalledWith('tenant-a', body.sid);
       expect(iam.resolveAllowedCameraIdsForPermission).toHaveBeenCalledWith({
         tenantId: 'tenant-a', principalType: 'user', principalIds: [body.subject],
+        permissionId: 'operations.ledger.read', cameras: [camera],
+      });
+      revocations.isRevoked.mockResolvedValueOnce(false);
+      iam.resolveAllowedCameraIdsForPermission.mockResolvedValueOnce(new Set());
+      await expect(controller.resolveCommandTowerScope({ ...carrier, tenantId: 'tenant-b' }, tls))
+        .resolves.toEqual({ revoked: false, allowedCameraIds: [] });
+      expect(revocations.isRevoked).toHaveBeenLastCalledWith('tenant-b', body.sid);
+      expect(iam.resolveAllowedCameraIdsForPermission).toHaveBeenLastCalledWith({
+        tenantId: 'tenant-b', principalType: 'user', principalIds: [body.subject],
         permissionId: 'operations.ledger.read', cameras: [camera],
       });
       writeFileSync(file, 'internal-token');

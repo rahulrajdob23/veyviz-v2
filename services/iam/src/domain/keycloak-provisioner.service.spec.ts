@@ -445,6 +445,23 @@ function fakeKeycloak() {
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 describe('KeycloakProvisionerService (pack 03 WI-2)', () => {
+  it('requires an exact enabled tenant realm from the configured Keycloak owner', async () => {
+    const request = jest.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ realm: 'tenant-a', enabled: true })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ realm: 'tenant-b', enabled: false })))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ realm: 'different', enabled: true })))
+      .mockRejectedValueOnce(new Error('lookup unavailable'));
+    const service = new KeycloakProvisionerService({ openAdminSession: async () => ({ request }) } as never);
+
+    await expect(service.isEnabledTenantRealm('tenant-a')).resolves.toBe(true);
+    expect(request).toHaveBeenNthCalledWith(1, 'realms/tenant-a');
+    for (const tenantId of ['tenant-b', 'tenant-unknown', 'tenant-mismatch', 'tenant-unavailable', 'Tenant-A', 'master']) {
+      await expect(service.isEnabledTenantRealm(tenantId)).resolves.toBe(false);
+    }
+    expect(request).toHaveBeenCalledTimes(5);
+  });
+
   const originalEnv = process.env;
 
   beforeEach(() => {
