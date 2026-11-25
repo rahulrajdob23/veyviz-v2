@@ -6,6 +6,7 @@ import { reloadAppAsync } from 'expo';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { applyNativeDirection, DIRECTION_RESTART_KEY, LANGUAGE_SELECTION_KEY, nativeLocaleAgrees, readStoredSelection, resolveLanguage, selectionForNativeSync, withDeadline, type LanguageSelection } from './language';
 import { getNativeApplicationLocale, setNativeApplicationLocale, restartNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY } from './nativeLocale';
+import { captureLocaleSession } from './localeSession';
 import { changeAppLanguage, getAppLocale, i18n, t } from './instance';
 import * as common from './catalogs/common';
 import { SplashScreen } from '../auth/SplashScreen';
@@ -78,7 +79,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
           await withDeadline(AsyncStorage.setItem(NATIVE_LOCALE_SYNC_KEY, '1'));
           I18nManager.allowRTL(resolved.isRTL);
           I18nManager.forceRTL(resolved.isRTL);
-          const changed = await setNativeApplicationLocale(selection);
+          const session = requested ? await captureLocaleSession() : null;
+          const changed = session ? await setNativeApplicationLocale(selection, session) : await setNativeApplicationLocale(selection);
           if (!changed || changed.selection !== selection) throw new Error('Native app language did not accept the selection');
           activityRecreationExpected = changed.activityRecreationExpected;
           requiresReload = changed.requiresReload;
@@ -103,7 +105,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         const direction = await applyNativeDirection({
           isRTL: resolved.isRTL, nativeRTL: I18nManager.isRTL, store: AsyncStorage,
           configure: (rtl) => { I18nManager.allowRTL(rtl); I18nManager.forceRTL(rtl); },
-          reload: () => restartNativeApplicationLocale(), activityRecreationExpected, requiresReload,
+          reload: async () => {
+            const session = requested ? await captureLocaleSession() : null;
+            return session ? restartNativeApplicationLocale(selection, session) : restartNativeApplicationLocale();
+          }, activityRecreationExpected, requiresReload,
           onReloadRequested: () => { restartHandoff.current = true; },
           nativeLocaleMatches: nativeLocaleAgrees(native, resolved),
         });

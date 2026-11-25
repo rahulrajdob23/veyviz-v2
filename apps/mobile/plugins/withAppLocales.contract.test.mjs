@@ -65,8 +65,24 @@ test('native app locale operations stay independent of secure-session keys and u
 test('native locale calls are bounded and reject an unavailable Android bridge', () => {
   const source = read('src/redesign-v2/i18n/nativeLocale.ts');
   assert.match(source, /withDeadline\(bridge\(\)\.getApplicationLocale\(\)\)/);
-  assert.match(source, /withDeadline\(bridge\(\)\.setApplicationLocale\(selection\)\)/);
+  assert.match(source, /withDeadline\(native\.setApplicationLocale\(selection\)\)/);
   assert.match(source, /throw new Error\('Native application locale bridge is unavailable'\)/);
+});
+
+test('locale session continuity has one live process slot bound to the owned restart', () => {
+  const source = read('modules/veyviz-secure-session/android/src/main/java/ai/veyviz/securesession/VeyvizLocaleModule.kt');
+  const consume = source.slice(source.indexOf('@ReactMethod fun consumeApplicationLocaleSession'), source.indexOf('@ReactMethod fun restartApplicationLocaleActivity'));
+  for (const guard of ['activity !== pending.activity', 'activity.componentName == pending.activity.componentName',
+    'activity.taskId == pending.activity.taskId', 'pending.activity.isChangingConfigurations', 'pending.activity.isDestroyed',
+    'pending.recipient === reactApplicationContext', 'SystemClock.elapsedRealtime() < pending.expiresAt',
+    'isDeviceLocked == false', 'applicationLocales(activity).toLanguageTags() == pending.targetTags']) {
+    assert.ok(consume.includes(guard), guard);
+  }
+  assert.ok(consume.indexOf('discard(pending)') < consume.indexOf('promise.resolve(if (valid) value else null)'));
+  assert.match(source, /postDelayed\(\{ discard\(session\) \}, localeSessionTtlMs\)/);
+  assert.match(source, /ON_PAUSE && \(!activityRecreation \|\| !activity\.isChangingConfigurations\)/);
+  assert.match(source, /handoff\?\.recipient = newContext/);
+  assert.doesNotMatch(source, /getSharedPreferences|openFileOutput|setItemAsync|Log\.\w+\([^\n]*(sessionValue|pending\.value)/);
 });
 
 test('native Paper locale restart unloads once and rebuilds through the original delegate after one reload', () => {

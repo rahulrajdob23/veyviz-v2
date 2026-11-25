@@ -1,9 +1,13 @@
 package ai.veyviz.securesession
 
+import android.app.KeyguardManager
 import android.app.LocaleManager
 import android.content.pm.ActivityInfo
 import android.content.res.Resources
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.Log
 import android.view.View
@@ -28,6 +32,47 @@ import com.facebook.react.bridge.WritableMap
 class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   override fun getName() = "VeyvizLocale"
   private var restartInFlight = false // Accessed only on the UI thread.
+
+  private class LocaleSession(
+    val owner: ReactApplicationContext,
+    val activity: AppCompatActivity,
+    val targetTags: String,
+    val activityRecreation: Boolean,
+    val expiresAt: Long,
+    var value: String?,
+    var recipient: ReactContext? = null,
+    var observer: LifecycleEventObserver? = null,
+  )
+
+  companion object {
+    private const val localeSessionTtlMs = 20_000L
+    // The successor React bridge can read one active session across this process's locale change only.
+    private var localeSession: LocaleSession? = null // Accessed only on the UI thread.
+
+    private fun discard(session: LocaleSession) {
+      if (localeSession === session) localeSession = null
+      session.value = null
+      session.observer?.let { session.activity.lifecycle.removeObserver(it) }
+      session.observer = null
+    }
+  }
+
+  private fun stageLocaleSession(activity: AppCompatActivity, targetTags: String, value: String?, activityRecreation: Boolean): LocaleSession? {
+    localeSession?.let { discard(it) }
+    if (value.isNullOrEmpty() || value.length > 24_000 || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+      activity.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false) return null
+    val session = LocaleSession(reactApplicationContext, activity, targetTags, activityRecreation,
+      SystemClock.elapsedRealtime() + localeSessionTtlMs, value)
+    localeSession = session
+    val observer = LifecycleEventObserver { _, event ->
+      if ((event == Lifecycle.Event.ON_PAUSE && (!activityRecreation || !activity.isChangingConfigurations)) ||
+        (event == Lifecycle.Event.ON_DESTROY && !activity.isChangingConfigurations)) discard(session)
+    }
+    session.observer = observer
+    activity.lifecycle.addObserver(observer)
+    Handler(Looper.getMainLooper()).postDelayed({ discard(session) }, localeSessionTtlMs)
+    return session
+  }
 
   private fun applicationLocales(activity: AppCompatActivity): LocaleListCompat =
     if (Build.VERSION.SDK_INT >= 33) {
@@ -66,7 +111,44 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
 
   @ReactMethod fun getApplicationLocale(promise: Promise) = onActivity(promise) { snapshot(it) }
 
-  @ReactMethod fun restartApplicationLocaleActivity(promise: Promise) {
+  @ReactMethod fun discardApplicationLocaleSession() {
+    UiThreadUtil.runOnUiThread {
+      localeSession?.takeIf { it.owner === reactApplicationContext }?.let { discard(it) }
+    }
+  }
+
+  @ReactMethod fun consumeApplicationLocaleSession(promise: Promise) {
+    UiThreadUtil.runOnUiThread {
+      val pending = localeSession
+      val activity = reactApplicationContext.currentActivity as? AppCompatActivity
+      val successor = pending != null && activity != null && if (pending.activityRecreation) {
+        activity !== pending.activity && activity.componentName == pending.activity.componentName &&
+          activity.taskId == pending.activity.taskId && pending.activity.isChangingConfigurations && pending.activity.isDestroyed
+      } else {
+        activity === pending.activity && pending.recipient === reactApplicationContext
+      }
+      if (!successor || pending == null || activity == null) {
+        promise.resolve(null)
+        return@runOnUiThread
+      }
+      val value = pending.value
+      discard(pending)
+      val valid = runCatching {
+        SystemClock.elapsedRealtime() < pending.expiresAt && !activity.isFinishing && !activity.isDestroyed &&
+          activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+          activity.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false &&
+          applicationLocales(activity).toLanguageTags() == pending.targetTags
+      }.getOrDefault(false)
+      promise.resolve(if (valid) value else null)
+    }
+  }
+
+  @ReactMethod fun restartApplicationLocaleActivity(promise: Promise) = restartLocaleActivity(null, null, promise)
+
+  @ReactMethod fun restartApplicationLocaleActivityWithSession(selection: String, sessionValue: String, promise: Promise) =
+    restartLocaleActivity(selection, sessionValue, promise)
+
+  private fun restartLocaleActivity(selection: String?, sessionValue: String?, promise: Promise) {
     UiThreadUtil.runOnUiThread {
       if (restartInFlight) {
         promise.reject("E_LOCALE_RESTART_UNCERTAIN", "Application language restart is already in progress")
@@ -80,6 +162,7 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
       }
       var mutated = false
       var cancel: (() -> Unit)? = null
+      var handoff: LocaleSession? = null
       try {
         @Suppress("DEPRECATION")
         val manager = delegate.getReactInstanceManager()
@@ -129,7 +212,9 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
                 check(newRoot !== oldRoot && newRoot.parent == null)
                 parent.removeViewAt(index)
                 parent.addView(newRoot, index, params)
+                handoff?.recipient = newContext
               } catch (error: Exception) {
+                handoff?.let { discard(it) }
                 Log.w("VeyvizLocale", "Application language root replacement did not complete", error)
               }
             }
@@ -138,12 +223,17 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
         restartInFlight = true
         manager.addReactInstanceEventListener(checkNotNull(listener))
         lifecycle.addObserver(checkNotNull(observer))
+        val overrides = applicationLocales(activity)
+        val expected = if (selection == "system") overrides.isEmpty else (selection == "en" || selection == "ar") &&
+          overrides.get(0)?.language == selection
+        if (expected) handoff = stageLocaleSession(activity, overrides.toLanguageTags(), sessionValue, false)
         // Paper reuses an uncleared root on reload; detach it before creating the new context.
         mutated = true
         delegate.unloadApp()
         delegate.reload()
         promise.resolve(null) // Admission only; the old JS runtime must stop committing UI.
       } catch (error: Exception) {
+        handoff?.let { discard(it) }
         cancel?.invoke()
         promise.reject(if (mutated) "E_LOCALE_RESTART_UNCERTAIN" else "E_LOCALE_RESTART_REJECTED",
           "Application language restart could not complete", error)
@@ -151,7 +241,12 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
     }
   }
 
-  @ReactMethod fun setApplicationLocale(selection: String, promise: Promise) {
+  @ReactMethod fun setApplicationLocale(selection: String, promise: Promise) = setLocale(selection, null, promise)
+
+  @ReactMethod fun setApplicationLocaleWithSession(selection: String, sessionValue: String, promise: Promise) =
+    setLocale(selection, sessionValue, promise)
+
+  private fun setLocale(selection: String, sessionValue: String?, promise: Promise) {
     if (selection !in listOf("system", "en", "ar")) {
       promise.reject("E_LOCALE_SELECTION", "Unsupported application language")
       return
@@ -173,7 +268,14 @@ class VeyvizLocaleModule(context: ReactApplicationContext) : ReactContextBaseJav
         (localeChanges && (handled and ActivityInfo.CONFIG_LOCALE) == 0) ||
           (directionChanges && (handled and ActivityInfo.CONFIG_LAYOUT_DIRECTION) == 0)
         )
-      if (changed) AppCompatDelegate.setApplicationLocales(requested)
+      if (changed) {
+        val handoff = if (recreationExpected) stageLocaleSession(activity, requested.toLanguageTags(), sessionValue, true) else null
+        try { AppCompatDelegate.setApplicationLocales(requested) }
+        catch (error: Exception) {
+          handoff?.let { discard(it) }
+          throw error
+        }
+      }
       // Recreation is scheduled by Android. Do not retain an Activity or promise across its lifecycle.
       snapshot(activity).apply {
         putBoolean("changed", changed)

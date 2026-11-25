@@ -1,6 +1,6 @@
 import { act, fireEvent, fireEventAsync, render, renderAsync, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Alert, BackHandler, Linking, Text } from 'react-native';
+import { Alert, AppState, BackHandler, Linking, NativeModules, Platform, Text } from 'react-native';
 import { BaseNavigationContainer, createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import * as authControllerModule from '../../../src/redesign-v2/auth/useAuthController';
 import type { AuthStackParamList } from '../../../src/redesign-v2/navigation/routes';
@@ -10,6 +10,8 @@ import { FingerprintUnlockScreen } from '../../../src/redesign-v2/auth/screens/F
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import { ACCOUNT_CONTEXT_KEY } from '../../../src/redesign-v2/auth/authAccount';
+import { captureLocaleSession } from '../../../src/redesign-v2/i18n/localeSession';
+import { resolveMobileApiBaseUrl } from '../../../src/services/mobileServerEndpoints';
 import {
   BIOMETRIC_ENABLED_KEY,
   BIOMETRIC_SESSION_KEY,
@@ -67,6 +69,75 @@ beforeEach(() => {
 });
 
 describe('v2 auth controller bootstrap and unlock', () => {
+  it('restores one active fingerprint-off session after the Arabic React restart through normal account validation', async () => {
+    const originalPlatform = Platform.OS;
+    const originalState = AppState.currentState;
+    const originalBridge = NativeModules.VeyvizLocale;
+    const first = await createEnvironment({ storedSession: true });
+    const restarted = await createEnvironment();
+    let controller!: AuthController;
+    const onController = (next: AuthController) => { controller = next; };
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    AppState.currentState = 'active';
+    try {
+      const before = render(<ControllerProbe dependencies={first.dependencies} onController={onController} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+      const inMemoryHandoff = await captureLocaleSession();
+      expect(inMemoryHandoff).not.toBeNull();
+      before.unmount();
+
+      const consume = jest.fn().mockResolvedValueOnce(inMemoryHandoff).mockResolvedValue(null);
+      NativeModules.VeyvizLocale = { consumeApplicationLocaleSession: consume };
+      const after = render(<ControllerProbe dependencies={restarted.dependencies} onController={onController} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+      expect(controller.session).toEqual(SESSION);
+      expect(restarted.api.me).toHaveBeenCalledWith(SESSION);
+      expect(restarted.api.signIn).not.toHaveBeenCalled();
+      expect(restarted.secureStore.values.has('veyviz.mobile.session.v1')).toBe(false);
+      expect(consume).toHaveBeenCalledTimes(1);
+      await act(async () => { await controller.signOut(); });
+      expect(await captureLocaleSession()).toBeNull();
+      after.unmount();
+
+      const later = await createEnvironment();
+      const cold = render(<ControllerProbe dependencies={later.dependencies} onController={onController} />);
+      await waitFor(() => expect(controller.destination?.route).toBe('Discovery'));
+      expect(later.api.me).not.toHaveBeenCalled();
+      cold.unmount();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: originalPlatform });
+      AppState.currentState = originalState;
+      NativeModules.VeyvizLocale = originalBridge;
+    }
+  });
+
+  it.each(['wrong-account', 'wrong-tenant', 'wrong-server', 'expired', 'protected', 'server-revoked'] as const)(
+    'refuses a %s locale handoff on a fresh runtime', async (reason) => {
+      const originalPlatform = Platform.OS;
+      const originalBridge = NativeModules.VeyvizLocale;
+      const environment = await createEnvironment({ biometricEnabled: reason === 'protected' });
+      if (reason === 'server-revoked') environment.api.me.mockResolvedValue(REFUSED);
+      const raw = JSON.stringify({
+        server: reason === 'wrong-server' ? 'https://other.example.invalid' : resolveMobileApiBaseUrl(),
+        email: reason === 'wrong-account' ? 'other@example.invalid' : environment.account?.email,
+        session: reason === 'expired' ? EXPIRED_SESSION : reason === 'wrong-tenant' ? { ...SESSION, tenantId: 'tenant-other' } : SESSION,
+      });
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+      NativeModules.VeyvizLocale = { consumeApplicationLocaleSession: jest.fn().mockResolvedValue(raw) };
+      let controller!: AuthController;
+      const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+      try {
+        await waitFor(() => expect(controller.destination?.route).toBe(reason === 'protected' ? 'Unlock' : 'Discovery'));
+        expect(environment.api.me).toHaveBeenCalledTimes(reason === 'server-revoked' ? 1 : 0);
+        expect(controller.session).toBeNull();
+      } finally {
+        view.unmount();
+        Object.defineProperty(Platform, 'OS', { configurable: true, value: originalPlatform });
+        NativeModules.VeyvizLocale = originalBridge;
+      }
+    },
+  );
+
   it('one owned unlock cancels before fallback and ignores a late protected read', async () => {
     const environment = await createEnvironment({ biometricEnabled: true });
     let finish!: (value: Awaited<ReturnType<typeof environment.biometric.read>>) => void;

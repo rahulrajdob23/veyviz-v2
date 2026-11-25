@@ -21,7 +21,9 @@ export type NativeApplicationLocaleChange = NativeApplicationLocale & {
 type NativeLocaleBridge = {
   getApplicationLocale: () => Promise<NativeApplicationLocale>;
   setApplicationLocale: (selection: LanguageSelection) => Promise<NativeApplicationLocaleChange>;
+  setApplicationLocaleWithSession?: (selection: LanguageSelection, session: string) => Promise<NativeApplicationLocaleChange>;
   restartApplicationLocaleActivity: () => Promise<void>;
+  restartApplicationLocaleActivityWithSession?: (selection: LanguageSelection, session: string) => Promise<void>;
 };
 
 function bridge(): NativeLocaleBridge {
@@ -36,12 +38,17 @@ export async function getNativeApplicationLocale(): Promise<NativeApplicationLoc
   return Platform.OS === 'android' ? withDeadline(bridge().getApplicationLocale()) : null;
 }
 
-export async function setNativeApplicationLocale(selection: LanguageSelection): Promise<NativeApplicationLocaleChange | null> {
+export async function setNativeApplicationLocale(selection: LanguageSelection, session?: string): Promise<NativeApplicationLocaleChange | null> {
   if (!['system', 'en', 'ar'].includes(selection)) throw new Error('Unsupported application language');
-  return Platform.OS === 'android' ? withDeadline(bridge().setApplicationLocale(selection)) : null;
+  if (Platform.OS !== 'android') return null;
+  const native = bridge();
+  if (session && native.setApplicationLocaleWithSession) {
+    return withDeadline(native.setApplicationLocaleWithSession(selection, session));
+  }
+  return withDeadline(native.setApplicationLocale(selection));
 }
 
-export async function restartNativeApplicationLocale(): Promise<RestartAdmission> {
+export async function restartNativeApplicationLocale(selection?: LanguageSelection, session?: string): Promise<RestartAdmission> {
   if (Platform.OS !== 'android') return 'rejected';
   let native: NativeLocaleBridge;
   try {
@@ -49,7 +56,11 @@ export async function restartNativeApplicationLocale(): Promise<RestartAdmission
     if (typeof native.restartApplicationLocaleActivity !== 'function') return 'rejected';
   } catch { return 'rejected'; }
   try {
-    await withDeadline(native.restartApplicationLocaleActivity());
+    if (selection && session && native.restartApplicationLocaleActivityWithSession) {
+      await withDeadline(native.restartApplicationLocaleActivityWithSession(selection, session));
+    } else {
+      await withDeadline(native.restartApplicationLocaleActivity());
+    }
     return 'admitted';
   } catch (error) {
     return (error as { code?: string } | null)?.code === 'E_LOCALE_RESTART_REJECTED' ? 'rejected' : 'uncertain';

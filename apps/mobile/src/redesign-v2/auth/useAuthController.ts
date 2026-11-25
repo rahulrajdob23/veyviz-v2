@@ -5,6 +5,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 
 import { mobileLocalFailure, type MobileApiResult } from '../../services/mobileApiClient';
 import { getOrCreateMobileDeviceInfo } from '../../services/mobileDeviceIdentity';
+import { hasPendingMobileAuthorityCleanup, registerMobileServerSessionClear, resolveMobileApiBaseUrl } from '../../services/mobileServerEndpoints';
 import {
   NativeMobileSessionRuntime,
   createExpoSecureSessionStorage,
@@ -18,6 +19,7 @@ import {
   type VeyvizApiPorts,
 } from '../../services/veyvizPorts';
 import { registerDeviceForPush, unregisterDeviceForPush } from '../push/registerDeviceForPush';
+import { consumeLocaleSession, discardLocaleSession, registerLocaleSessionSource } from '../i18n/localeSession';
 import {
   clearSelectedAccount,
   createSelectedAccount,
@@ -157,8 +159,11 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const passwordDialog = useRef<{ backgroundTransitions: number } | null>(null);
   const unlockInFlight = useRef<number | null>(null);
   const authPhase = useRef<UnlockState['phase']>('prompting');
-  const invalidateUnlock = useCallback(() => {
+  const localeSessionAllowed = useRef(false);
+  const invalidateUnlock = useCallback((reason?: 'background') => {
     unlockGeneration.current += 1;
+    localeSessionAllowed.current = false;
+    if (reason !== 'background') discardLocaleSession();
     unlockedRefreshContext.current = null;
     runtime.sessions.cancelPendingAuthority();
     void runtime.biometric.cancel().catch(() => undefined);
@@ -211,6 +216,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
   const [canRetryFingerprint, setCanRetryFingerprint] = useState(false);
 
   const setSession = useCallback((next: AuthSession | null) => {
+    localeSessionAllowed.current = next !== null;
     // Nothing has changed for anybody if the session that came back says exactly what the one
     // in hand already said, so it is not published as a change. Every caller routes through
     // here - coming back to the app, a renewal, an unlock - which is why the guard lives here
@@ -219,6 +225,29 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     sessionRef.current = next;
     setSessionState(next);
   }, []);
+
+  useEffect(() => registerMobileServerSessionClear(() => {
+    localeSessionAllowed.current = false;
+    discardLocaleSession();
+  }), []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || destination?.route !== 'Tabs') return;
+    return registerLocaleSessionSource(async () => {
+      const selected = accountRef.current;
+      const session = sessionRef.current;
+      const generation = unlockGeneration.current;
+      const server = resolveMobileApiBaseUrl();
+      const current = () => localeSessionAllowed.current && generation === unlockGeneration.current &&
+        selected === accountRef.current && session === sessionRef.current && server === resolveMobileApiBaseUrl() &&
+        !pendingReauth.current && !passwordDialog.current && AppState.currentState === 'active';
+      if (!selected || !session || session.authMode === 'pkce' || !sessionMatchesAccount(session, selected) || !current() ||
+          await runtime.biometric.isEnabledOrAssumed() || await hasPendingMobileAuthorityCleanup(runtime.secureStorage) ||
+          !sameSession(await runtime.sessions.loadSession(), session) ||
+          !current() || !(Date.parse(session.expiresAt ?? '') > now())) return null;
+      return JSON.stringify({ server, email: selected.email, session });
+    });
+  }, [destination?.route, now, runtime]);
 
   const deviceInfo = useCallback(() => {
     if (dependencies.deviceInfo) return dependencies.deviceInfo();
@@ -491,7 +520,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       ])
         .then(([hasHardware, isEnrolled]) => ({ hasHardware, isEnrolled }))
         .catch(() => ({ hasHardware: false, isEnrolled: false }));
-      const [bootstrap, enabled, biometricCapability, storedAccount, signInHint, deviceLockAvailable, usesScreenLock] = await Promise.all([
+      const [ordinaryBootstrap, enabled, biometricCapability, storedAccount, signInHint, deviceLockAvailable, usesScreenLock] = await Promise.all([
         runtime.sessions.bootstrapForLaunch(),
         runtime.biometric.isEnabled(),
         capability,
@@ -501,6 +530,25 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         runtime.biometric.usesScreenLock(),
       ]);
       if (cancelled) return;
+      let bootstrap = ordinaryBootstrap;
+      if (!bootstrap.session) {
+        const generation = unlockGeneration.current;
+        const server = resolveMobileApiBaseUrl();
+        const handoff = await consumeLocaleSession(storedAccount, server, now,
+          async () => enabled || await runtime.biometric.isEnabledOrAssumed() ||
+            await hasPendingMobileAuthorityCleanup(runtime.secureStorage));
+        if (cancelled) return;
+        if (handoff && generation === unlockGeneration.current && server === resolveMobileApiBaseUrl()) {
+          try {
+            await runtime.sessions.saveSession(handoff);
+            const restored = await runtime.sessions.bootstrapForLaunch();
+            if (restored.status === 'authenticated' && generation === unlockGeneration.current &&
+                server === resolveMobileApiBaseUrl() && !cancelled) bootstrap = restored;
+            else await runtime.sessions.clearLocalState();
+          } catch { await runtime.sessions.clearLocalState().catch(() => undefined); }
+          if (cancelled) return;
+        }
+      }
 
       const nextAvailability = resolveAvailability(biometricCapability);
       const storedLabel = storedAccount?.tenantLabel.trim() || null;
@@ -615,7 +663,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
       subscribeToAppState((status) => {
         if (status === 'inactive' || status === 'background') {
           if (passwordDialog.current) passwordDialog.current.backgroundTransitions += 1;
-          invalidateUnlock();
+          invalidateUnlock('background');
           backgroundedAt.current = now();
           if (biometricEnabledRef.current) void runtime.sessions.clearLocalState();
           return;
@@ -933,6 +981,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     void runtime.biometric.disable().then(() => {
       if (sessionRef.current !== current) return;
       biometricEnabledRef.current = false;
+      localeSessionAllowed.current = true;
       setDestination({ route: 'Tabs' });
     });
   }, [invalidateUnlock, runtime.biometric]);

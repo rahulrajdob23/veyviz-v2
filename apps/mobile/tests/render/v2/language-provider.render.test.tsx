@@ -6,6 +6,7 @@ import { getLocales } from 'expo-localization';
 import { reloadAppAsync } from 'expo';
 import { LanguageProvider, useAppLanguage } from '../../../src/redesign-v2/i18n/LanguageProvider';
 import { DIRECTION_RESTART_KEY, LANGUAGE_SELECTION_KEY } from '../../../src/redesign-v2/i18n/language';
+import { registerLocaleSessionSource } from '../../../src/redesign-v2/i18n/localeSession';
 import { getNativeApplicationLocale, setNativeApplicationLocale, restartNativeApplicationLocale, NATIVE_LOCALE_SYNC_KEY, type NativeApplicationLocale } from '../../../src/redesign-v2/i18n/nativeLocale';
 
 import { ar as arabicCopy } from '../../../src/redesign-v2/i18n/catalogs/common';
@@ -45,6 +46,24 @@ function SessionContent() {
   </View>;
 }
 const mount = () => render(<LanguageProvider><SessionContent /></LanguageProvider>);
+
+it.each([true, false])('offers the signed-in Settings → Arabic handoff before native recreation or reload (%s)', async (recreate) => {
+  const unregister = registerLocaleSessionSource(async () => 'in-memory-test-session');
+  const view = mount();
+  try {
+    await view.findByText('en/system');
+    (setNativeApplicationLocale as jest.Mock).mockResolvedValueOnce({
+      ...nativeLocale, selection: 'ar', localeOverride: 'ar', languageTag: 'ar', isRTL: true,
+      changed: true, activityRecreationExpected: recreate, requiresReload: !recreate,
+    });
+    (restartNativeApplicationLocale as jest.Mock).mockResolvedValue('admitted');
+    await act(async () => { await requestSelection('ar'); });
+    expect(setNativeApplicationLocale).toHaveBeenCalledWith('ar', 'in-memory-test-session');
+    if (recreate) expect(restartNativeApplicationLocale).not.toHaveBeenCalled();
+    else expect(restartNativeApplicationLocale).toHaveBeenCalledWith('ar', 'in-memory-test-session');
+    expect([...mockPreferences.values()]).not.toContain('in-memory-test-session');
+  } finally { unregister(); view.unmount(); }
+});
 
 it('uses the centered Veyviz loader while waiting for the initial locale', async () => {
   let finishRead!: (value: string | null) => void;
