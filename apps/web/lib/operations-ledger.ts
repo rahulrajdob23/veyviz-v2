@@ -1,6 +1,7 @@
 import { AlertTriageEventSchema, type AlertTriageEvent } from '@veyviz/contracts/dist/alerts-workspace';
 import { z } from 'zod';
 import { authenticatedFetch } from './authenticated-fetch';
+import { AUTHENTICATED_SCOPE_HEADER } from './authenticated-scope';
 import {OperationsGenericAlertSourceSchema} from '@veyviz/shared/dist/domain/operations-ledger';
 
 export class OperationsAlertTriageReadError extends Error {
@@ -181,16 +182,20 @@ export class OperationsLedgerRequestError extends Error {
   constructor(public readonly status: number) { super(`Operations Ledger request failed: ${status}`); }
 }
 
-async function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(input, {
+async function requestJson<T>(input: string, init?: RequestInit, scope?: string): Promise<T> {
+  const options: RequestInit = {
     ...init,
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...(init?.headers ?? {}),
     },
-  });
+  };
+  const response = scope ? await authenticatedFetch(scope, input, options) : await fetch(input, options);
   if (!response.ok) {
+    if (scope && response.status === 409 && response.headers?.get(AUTHENTICATED_SCOPE_HEADER) === 'changed') {
+      throw new OperationsLedgerRequestError(401);
+    }
     throw new OperationsLedgerRequestError(response.status);
   }
   return (await response.json()) as T;
@@ -301,18 +306,36 @@ export function clearOperationsDecision(event: OperationsLedgerEvent) {
 export type OperationsTaskAction = 'assign' | 'accept' | 'attend' | 'resolve' | 'verify' | 'reopen';
 export type OperationsTaskPolicy = { revision: string; attendanceDueMs: number; acceptanceDueMs?: number; reminderMs?: number; escalationRoleId: string;
   transitionRoles: Record<OperationsTaskAction, string[]>; evidenceKinds: Record<OperationsTaskAction, string[]> };
-export function readOperationsTaskPolicy() {
-  return requestJson<{ policy: OperationsTaskPolicy | null }>('/web-api/operations-ledger/v1/task-policy');
+export type OperationsTaskWorkflow = { id: string; name: string; cameraIds: string[] };
+type OperationsTaskPolicyBody = { commandId: string; expectedRevision: string | null; policy: OperationsTaskPolicy }
+  & Partial<{ workflowId: string; name: string; cameraIds: string[] }>;
+const taskPolicyPath = '/web-api/operations-ledger/v1/task-policy';
+export function readOperationsTaskPolicy(scope?: string, workflowId?: string, signal?: AbortSignal) {
+  return requestJson<{ policy: OperationsTaskPolicy | null; workflow?: OperationsTaskWorkflow }>(
+    taskPolicyPath + queryString({ workflowId }), { signal }, scope,
+  );
 }
-export function readOperationsTenantRoles() {
-  return requestJson<{ data: Array<{ id: string; name: string; status: string }> }>('/web-api/iam/roles');
+export function readOperationsTenantRoles(scope?: string, signal?: AbortSignal) {
+  return requestJson<{ data: Array<{ id: string; name: string; status: string }> }>('/web-api/iam/roles', { signal }, scope);
 }
-export function saveOperationsTaskPolicy(body: { commandId: string; expectedRevision: string | null; policy: OperationsTaskPolicy }) {
-  return requestJson('/web-api/operations-ledger/v1/task-policy', { method: 'PUT', body: JSON.stringify(body) });
+export async function saveOperationsTaskPolicy(body: OperationsTaskPolicyBody, scope?: string) {
+  const result = await requestJson<{ policy?: OperationsTaskPolicy; workflow?: OperationsTaskWorkflow }>(
+    taskPolicyPath, { method: 'PUT', body: JSON.stringify(body) }, scope,
+  );
+  const saved = result?.workflow;
+  if (body.workflowId && (!saved || saved.id !== body.workflowId || saved.name !== body.name ||
+      JSON.stringify(saved.cameraIds) !== JSON.stringify(body.cameraIds) ||
+      result.policy?.revision !== body.policy.revision)) throw new OperationsLedgerRequestError(503);
+  return result;
 }
-export function prepareOperationsTaskPolicy(key: string, expectedRevision: string | null, policy: Omit<OperationsTaskPolicy, 'revision'>) {
+export function prepareOperationsTaskPolicy(key: string, expectedRevision: string | null,
+  policy: Omit<OperationsTaskPolicy, 'revision'>, workflow?: OperationsTaskWorkflow) {
   if (sessionStorage.getItem(key)) throw new Error('Retry the pending policy change first.');
-  const raw = JSON.stringify({ commandId: crypto.randomUUID(), expectedRevision, policy: { ...policy, revision: crypto.randomUUID() } });
+  if (workflow && !expectedRevision) throw new Error('The current workflow revision is unavailable.');
+  const raw = JSON.stringify({
+    commandId: crypto.randomUUID(), expectedRevision, policy: { ...policy, revision: crypto.randomUUID() },
+    ...(workflow ? { workflowId: workflow.id, name: workflow.name, cameraIds: workflow.cameraIds } : {}),
+  });
   sessionStorage.setItem(key, raw);
   return raw;
 }

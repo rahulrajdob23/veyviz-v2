@@ -53,6 +53,7 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
 import { buildGlobalSiteHref } from '@/store/filters';
 import { useMenuConfig } from '@/components/providers/menu-config-provider';
+import { resolveLiveTicketingScreens, TICKETING_PATH, type EnabledTicketingNavigation } from '@/lib/ticketing-navigation';
 
 export interface NavItem {
   menuId: TopLevelMenuId;
@@ -361,9 +362,10 @@ function SignOutButton({ expanded }: { expanded: boolean }) {
 interface SidebarProps {
   expanded: boolean;
   onNavigate?: () => void;
+  ticketingNavigation?: EnabledTicketingNavigation;
 }
 
-export function Sidebar({ expanded, onNavigate }: SidebarProps) {
+export function Sidebar({ expanded, onNavigate, ticketingNavigation }: SidebarProps) {
   const pathname = usePathname();
   const { siteId } = useGlobalSiteScope();
   const normalizedPathname = stripLocaleFromPathname(pathname);
@@ -371,6 +373,11 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
   const menuConfig = useMenuConfig();
   const { resolvedTheme } = useTheme();
   const { access, loading: accessLoading } = useEffectiveAccess();
+  const ticketingRtl = isRtlLocale(useLocale());
+  const ticketingScreens = !accessLoading && access
+    ? resolveLiveTicketingScreens(ticketingNavigation, access, menuConfig.topLevel)
+    : [];
+  const ticketingLabel = ticketingRtl ? 'التذاكر' : 'Ticketing';
   const isDark = resolvedTheme === 'dark';
 
   const isDarkMode =
@@ -500,6 +507,29 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
             </li>
           ),
         )}
+        {ticketingScreens.length > 0 && <li>
+          <details className="group" open={normalizedPathname.startsWith(`${TICKETING_PATH}/`) || undefined}>
+            <summary aria-label={ticketingLabel} title={ticketingLabel}
+              className={cn('text-muted-foreground hover:bg-muted/60 flex h-11 cursor-pointer list-none items-center gap-3 rounded-lg marker:content-none',
+                expanded ? 'px-3' : 'justify-center')}>
+              <ClipboardList className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+              {expanded && <>{ticketingLabel}<span aria-hidden="true" className="ms-auto group-open:rotate-90">›</span></>}
+            </summary>
+            <ul className={cn('mt-1 space-y-1 ps-3', !expanded && 'sr-only focus-within:not-sr-only')}>
+              {ticketingScreens.map(screen => {
+                const path = `${TICKETING_PATH}/${screen.id}`;
+                const href = buildGlobalSiteHref(path, siteId) as Route;
+                const current = normalizedPathname === path;
+                return <li key={screen.id}>
+                  <Link href={href} onClick={onNavigate} aria-current={current ? 'page' : undefined}
+                    className={cn('block rounded-lg px-3 py-2 text-sm', current ? 'bg-primary/10 font-semibold text-primary' : 'hover:bg-muted/60')}>
+                    {ticketingRtl ? screen.ar : screen.en}
+                  </Link>
+                </li>;
+              })}
+            </ul>
+          </details>
+        </li>}
       </ul>
 
       <div className="flex-1" />
@@ -526,6 +556,6 @@ export function Sidebar({ expanded, onNavigate }: SidebarProps) {
   );
 }
 
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  return <Sidebar expanded={true} onNavigate={onNavigate} />;
+export function SidebarNav({ onNavigate, ticketingNavigation }: Omit<SidebarProps, 'expanded'>) {
+  return <Sidebar expanded={true} onNavigate={onNavigate} ticketingNavigation={ticketingNavigation} />;
 }

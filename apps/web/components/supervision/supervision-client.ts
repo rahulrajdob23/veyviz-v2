@@ -11,8 +11,13 @@ const roles = z.object({ data: z.array(z.object({ id: ref, name: z.string().trim
 const actions = z.enum(['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen']);
 const taskPolicy = z.object({ revision: ref, attendanceDueMs: z.number().int().positive().safe().max(31536000000), acceptanceDueMs: z.number().int().positive().safe().max(86400000).optional(), reminderMs: z.number().int().positive().safe().max(86400000).optional(), escalationRoleId: ref,
   transitionRoles: z.record(actions, z.array(ref).max(16)), evidenceKinds: z.record(actions, z.array(z.enum(['snapshotObjectId', 'clipObjectId', 'recordingId'])).max(3)) }).strict();
-const workflowResult = z.object({ policy: taskPolicy, workflow: z.object({ id: ref, name: z.string().min(1).max(100), cameraIds: z.array(ref).min(1).max(64) }).strict() }).strict();
-export type WorkflowSave = { workflowId: string; name: string; cameraIds: string[]; commandId: string; expectedRevision: null; policy: z.infer<typeof taskPolicy> };
+const ticketingClosure = z.object({ verificationRequired: z.boolean() }).strict();
+const workflowResult = z.object({
+  policy: taskPolicy,
+  workflow: z.object({ id: ref, name: z.string().min(1).max(100), cameraIds: z.array(ref).min(1).max(64) }).strict(),
+  ticketingClosure: ticketingClosure.optional(),
+}).strict();
+export type WorkflowSave = { workflowId: string; name: string; cameraIds: string[]; commandId: string; expectedRevision: null; policy: z.infer<typeof taskPolicy>; ticketingClosure?: z.infer<typeof ticketingClosure> };
 export type Configuration = z.infer<typeof config>;
 export type SupervisionPage = z.infer<typeof page>;
 export type WorkflowPage = z.infer<typeof workflows>;
@@ -29,6 +34,7 @@ export const listWorkflows = (scope: string, cursor?: string, signal?: AbortSign
 export const listRoles = (scope: string, signal?: AbortSignal) => request(scope, '/web-api/iam/roles', roles, { signal });
 export async function saveWorkflow(scope: string, body: WorkflowSave, signal?: AbortSignal) {
   const result = await request(scope, '/web-api/operations-ledger/v1/task-policy', workflowResult, { ...json(body, signal), method: 'PUT' });
-  if (result.workflow.id !== body.workflowId || result.workflow.name !== body.name || JSON.stringify(result.workflow.cameraIds) !== JSON.stringify(body.cameraIds) || JSON.stringify(result.policy) !== JSON.stringify(body.policy)) throw new Error('Workflow request unavailable');
+  if (result.workflow.id !== body.workflowId || result.workflow.name !== body.name || JSON.stringify(result.workflow.cameraIds) !== JSON.stringify(body.cameraIds) || JSON.stringify(result.policy) !== JSON.stringify(body.policy) ||
+      result.ticketingClosure?.verificationRequired !== body.ticketingClosure?.verificationRequired) throw new Error('Workflow request unavailable');
   return result;
 }

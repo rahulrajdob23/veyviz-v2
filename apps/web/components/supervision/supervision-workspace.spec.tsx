@@ -8,9 +8,9 @@ import * as policy from '@/components/alerts/response-policy/response-policy-cli
 
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
-let granted = true; let mockSiteReady = true; let mockSiteId = 'site';
+let granted = true; let mockSiteReady = true; let mockSiteId = 'site'; let mockTenant = 'tenant';
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
-jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: { tenant: 'tenant' } }) }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: { tenant: mockTenant } }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'tenant:actor' }));
 jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: mockSiteId, ready: mockSiteReady }) }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['admin'], permissions: granted ? ['topology.supervision.read', 'topology.supervision.configure', 'alerts.response_policies.read', 'operations.rules.write'] : [], scopedPermissions: [] }, loading: false, error: null }) }));
@@ -40,7 +40,7 @@ let uuid = 0;
 afterEach(() => { if (uuidDescriptor) Object.defineProperty(globalThis.crypto, 'randomUUID', uuidDescriptor); else delete (globalThis.crypto as Partial<Crypto>).randomUUID; });
 beforeEach(() => {
   uuid = 0; Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: () => `id-${++uuid}` });
-  granted = true; mockSiteReady = true; mockSiteId = 'site'; jest.clearAllMocks();
+  granted = true; mockSiteReady = true; mockSiteId = 'site'; mockTenant = 'tenant'; jest.clearAllMocks();
   jest.mocked(policy.listPolicyCameras).mockResolvedValue({ data: { items: [camera], nextCursor: null }, runtimeAvailable: false });
   jest.mocked(policy.readPolicyCatalog).mockResolvedValue({ data: { camera, drawings: [drawing] }, runtimeAvailable: false } as never);
   jest.mocked(policy.listPolicies).mockResolvedValue({ data: { policies: [{ policyId: 'policy', tenantId: 'tenant', location: { kind: 'drawing', id: 'drawing', revision: 'revision', siteId: 'site' } }], nextCursor: '' }, runtimeAvailable: false } as never);
@@ -132,6 +132,9 @@ it('creates separate named workflows with the selected role and timing', async (
     await act(async () => input(host, 'Acceptance reminder interval', '2'));
     await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Create workflow')!.click());
     expect(api.saveWorkflow).toHaveBeenCalledWith('tenant:actor', expect.objectContaining({ name: 'Day workflow', cameraIds: ['camera'], expectedRevision: null, policy: expect.objectContaining({ attendanceDueMs: 300000, acceptanceDueMs: 60000, reminderMs: 120000, escalationRoleId: 'staff' }) }), expect.any(AbortSignal));
+    const legacy = jest.mocked(api.saveWorkflow).mock.calls[0][1];
+    expect(legacy).not.toHaveProperty('ticketingClosure');
+    expect(Object.values(legacy.policy.transitionRoles)).toEqual(Array.from({ length: 6 }, () => ['staff']));
     await act(async () => input(host, 'Name', 'Night workflow'));
     await act(async () => select(host, 'Staff role', 'supervisor'));
     await act(async () => input(host, 'Attendance due', '10'));
@@ -139,6 +142,74 @@ it('creates separate named workflows with the selected role and timing', async (
     const calls = jest.mocked(api.saveWorkflow).mock.calls;
     expect(calls).toHaveLength(2); expect(calls[1][1].workflowId).not.toEqual(calls[0][1].workflowId);
     expect(calls[1][1].policy.attendanceDueMs).toBe(600000); expect(calls[1][1].policy.escalationRoleId).toBe('supervisor');
+  } finally { await act(async () => root.unmount()); }
+});
+it('saves the Rameez Ticketing closure choice with the one-minute named workflow', async () => {
+  mockTenant = 'rameez-supermarket';
+  jest.mocked(policy.readPolicyCatalog).mockRejectedValue(new Error('Drawing catalog unavailable'));
+  const host = document.createElement('div'); const root = createRoot(host);
+  jest.mocked(api.saveWorkflow).mockImplementation(async (_scope, body) => ({
+    policy: body.policy, workflow: { id: body.workflowId, name: body.name, cameraIds: body.cameraIds },
+    ...(body.ticketingClosure ? { ticketingClosure: body.ticketingClosure } : {}),
+  }));
+  try {
+    await act(async () => root.render(<SupervisionWorkspace />));
+    await act(async () => select(host, 'Camera', 'camera'));
+    await act(async () => input(host, 'Name', 'Night Security response'));
+    await act(async () => select(host, 'Staff role', 'staff'));
+    await act(async () => select(host, 'Ticket closure', 'verify'));
+    const create = [...host.querySelectorAll('button')].find(button => button.textContent === 'Create workflow')!;
+    expect(create.disabled).toBe(true);
+    await act(async () => input(host, 'Acceptance due', '1'));
+    expect(create.disabled).toBe(true);
+    const supervisor = [...host.querySelectorAll('label')].find(item => item.textContent?.startsWith('Supervisor role'))?.querySelector('select');
+    expect(supervisor?.querySelector('option[value="staff"]')).toBeNull();
+    await act(async () => select(host, 'Supervisor role', 'supervisor'));
+    await act(async () => create.click());
+    expect(api.saveWorkflow).toHaveBeenCalledWith('tenant:actor', expect.objectContaining({
+      cameraIds: ['camera'], ticketingClosure: { verificationRequired: true },
+      policy: expect.objectContaining({ acceptanceDueMs: 60000, escalationRoleId: 'supervisor',
+        transitionRoles: { assign: ['supervisor'], accept: ['staff'], attend: ['staff'], resolve: ['staff'], verify: ['supervisor'], reopen: ['supervisor'] },
+      }),
+    }), expect.any(AbortSignal));
+  } finally { await act(async () => root.unmount()); }
+});
+
+it('rechecks both saved Ticketing roles and retries the exact workflow body', async () => {
+  mockTenant = 'rameez-supermarket';
+  const roles = [
+    { id: 'staff', name: 'Staff', status: 'active' },
+    { id: 'supervisor', name: 'Supervisor', status: 'active' },
+  ];
+  const ownerRoles = jest.mocked(api.listRoles);
+  const save = jest.mocked(api.saveWorkflow);
+  ownerRoles.mockResolvedValueOnce({ data: roles })
+    .mockResolvedValueOnce({ data: [roles[0], { ...roles[1], status: 'inactive' }] })
+    .mockResolvedValueOnce({ data: roles })
+    .mockResolvedValueOnce({ data: [roles[1]] });
+  save.mockRejectedValueOnce(new Error('Reply unavailable')).mockImplementation(async (_scope, body) => ({
+    policy: body.policy, workflow: { id: body.workflowId, name: body.name, cameraIds: body.cameraIds }, ticketingClosure: body.ticketingClosure,
+  }));
+  const host = document.createElement('div'); const root = createRoot(host);
+  const click = async (label: string) => act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === label)!.click());
+  try {
+    await act(async () => root.render(<SupervisionWorkspace />));
+    await act(async () => select(host, 'Camera', 'camera'));
+    await act(async () => input(host, 'Name', 'Night Security response'));
+    await act(async () => select(host, 'Staff role', 'staff'));
+    await act(async () => select(host, 'Ticket closure', 'resolve'));
+    await act(async () => select(host, 'Supervisor role', 'supervisor'));
+    await act(async () => input(host, 'Acceptance due', '1'));
+    await click('Create workflow');
+    expect(save).not.toHaveBeenCalled();
+    await click('Retry workflow save');
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0][1]).toMatchObject({ ticketingClosure: { verificationRequired: false } });
+    await click('Retry workflow save');
+    expect(save).toHaveBeenCalledTimes(1);
+    await click('Retry workflow save');
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1][1]).toEqual(save.mock.calls[0][1]);
   } finally { await act(async () => root.unmount()); }
 });
 it('refuses a save when the selected drawing revision is no longer current', async () => {
@@ -279,7 +350,37 @@ it('does not load a supervision workspace while all-sites authority is unresolve
     expect(api.listConfigurations).not.toHaveBeenCalled(); expect(policy.listPolicyCameras).not.toHaveBeenCalled();
     mockSiteReady = true; await act(async () => root.render(<SupervisionWorkspace />));
     expect(api.listConfigurations).toHaveBeenCalled();
+    expect(policy.listPolicyCameras).toHaveBeenLastCalledWith('tenant:actor', null, expect.any(AbortSignal), 'all');
     mockSiteReady = false; await act(async () => root.render(<SupervisionWorkspace />));
     expect(host.textContent).not.toContain('Scoped live view');
+  } finally { await act(async () => root.unmount()); }
+});
+
+it('uses the selected site on page one and drops the previous site cursor and response', async () => {
+  type CameraPage = Awaited<ReturnType<typeof policy.listPolicyCameras>>;
+  let finish!: (value: CameraPage) => void;
+  let oldSignal: AbortSignal | undefined;
+  const page = (siteId: string, name: string, nextCursor: string | null): CameraPage => ({ data: {
+    items: [{ registryId: camera.registryId, siteId, name }], nextCursor,
+  }, runtimeAvailable: false });
+  jest.mocked(policy.listPolicyCameras).mockImplementation(async (_scope, cursor, signal, siteId) => {
+    if (siteId === 'site-b') return page('site-b', 'Current entrance', null);
+    if (!cursor) return page('site', 'Old entrance', 'old-site-cursor');
+    oldSignal = signal;
+    return new Promise(resolve => { finish = resolve; });
+  });
+  const host = document.createElement('div'); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<SupervisionWorkspace />));
+    expect(policy.listPolicyCameras).toHaveBeenLastCalledWith('tenant:actor', null, expect.any(AbortSignal), 'site');
+    await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'More cameras')!.click());
+    expect(policy.listPolicyCameras).toHaveBeenLastCalledWith('tenant:actor', 'old-site-cursor', expect.any(AbortSignal), 'site');
+    mockSiteId = 'site-b';
+    await act(async () => root.render(<SupervisionWorkspace />));
+    expect(oldSignal?.aborted).toBe(true);
+    expect(policy.listPolicyCameras).toHaveBeenLastCalledWith('tenant:actor', null, expect.any(AbortSignal), 'site-b');
+    await act(async () => finish(page('site', 'Late entrance', null)));
+    expect(host.textContent).toContain('Current entrance');
+    expect(host.textContent).not.toContain('Late entrance');
   } finally { await act(async () => root.unmount()); }
 });

@@ -7,7 +7,8 @@ jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [r
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 jest.mock('next-intl', () => ({ useLocale: () => 'en' }));
 let mockSearch = '';
-jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(mockSearch) }));
+jest.mock('next/navigation', () => ({ usePathname: () => '/en/alerts', useSearchParams: () => new URLSearchParams(mockSearch) }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'policy-only:session' }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: { roles: ['viewer'], permissions: ['alerts.response_policies.read'], scopedPermissions: [] }, loading: false, error: null }) }));
 jest.mock('@/lib/pwa/indexed-db', () => ({ getKv: async () => null, setKv: async () => {}, deleteKv: async () => {} }));

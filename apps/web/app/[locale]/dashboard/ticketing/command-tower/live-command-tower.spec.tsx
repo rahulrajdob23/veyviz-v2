@@ -1,0 +1,137 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { IncidentTaskStatusV3Result } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
+import { LiveCommandTower, type CommandTowerReader } from './live-command-tower';
+
+jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
+jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
+jest.mock('next-intl', () => ({ useLocale: () => mockLocale }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: {
+  tenant: 'tenant-a', subject: 'actor-a',
+} }) }));
+jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'scope-a' }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: {
+  tenant: { realm: 'tenant-a' }, principalType: 'user', principalIds: ['actor-a'], permissions: [],
+  scopedPermissions: ['operations.ledger.read'],
+}, loading: false }) }));
+jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({
+  ready: true, requestSiteId: mockSiteId, sites: [{ id: 'site-a', name: 'North' }, { id: 'site-b', name: 'South' }],
+}) }));
+
+const selection = { tenantId: 'tenant-a', siteId: 'site-a', registryId: 'camera-a',
+  eventId: 'event-a', incidentId: 'incident-a', cycleId: 'cycle-a' };
+const status: Extract<IncidentTaskStatusV3Result, { available: true }> = {
+  available: true, tenantId: selection.tenantId, siteId: selection.siteId,
+  registryId: selection.registryId, eventId: selection.eventId, incidentId: selection.incidentId,
+  task: { cycleId: selection.cycleId, eventVersion: 1, state: 'unclaimed', severity: 'critical', assigneeId: null,
+    assignedGroupId: 'team-a', staffGroupRevision: 3, workflowId: 'workflow-a', policyRevision: 'policy-a',
+    verificationRequired: false, acceptanceDueAt: Date.UTC(2025, 0, 1) },
+  actions: [{ action: 'claim', evidenceRefs: {} }],
+};
+
+let mockLocale = 'en';
+let mockSiteId: string | undefined;
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+
+const drilldown = () => jest.fn<ReturnType<CommandTowerReader['readDrilldown']>, Parameters<CommandTowerReader['readDrilldown']>>();
+const read = () => jest.fn<ReturnType<CommandTowerReader['read']>, Parameters<CommandTowerReader['read']>>();
+const render = (reader?: CommandTowerReader) =>
+  act(async () => root.render(<LiveCommandTower tenantId="tenant-a" actorId="actor-a" reader={reader} />));
+
+beforeEach(() => {
+  mockLocale = 'en';
+  mockSiteId = undefined;
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+});
+
+it('shows unavailable in Arabic without an adapter and waits for a chosen site before requests', async () => {
+  mockLocale = 'ar';
+  await render();
+  expect(host.querySelector('section')?.dir).toBe('rtl');
+  expect(host.textContent).toContain('خدمة التذاكر المباشرة غير متاحة.');
+  const readDrilldown = drilldown();
+  await render({ readDrilldown, read: read() });
+  expect(host.textContent).toContain('اختر موقعًا متاحًا');
+  expect(readDrilldown).not.toHaveBeenCalled();
+});
+
+it('reads only the selected site and opens its exact ticket with no mutation controls', async () => {
+  mockSiteId = 'site-a';
+  const readDrilldown = drilldown().mockImplementation(async query => ({
+    status: 'tickets', tenantId: selection.tenantId, query, tickets: [status],
+  }));
+  const readTicket = read().mockResolvedValue({ status, timeline: [] });
+  await render({ readDrilldown, read: readTicket });
+  expect(readDrilldown).toHaveBeenCalledTimes(1);
+  expect(readDrilldown).toHaveBeenCalledWith(expect.objectContaining({ level: 'tickets', siteId: 'site-a' }), expect.any(AbortSignal));
+  expect(Array.from(host.querySelectorAll('dl dd'), value => value.textContent)).toEqual(Array(4).fill('Unavailable'));
+  expect(host.textContent).toContain('Portfolio ranking is unavailable.');
+  expect(host.textContent).toContain('Unattended ticket past acceptance due');
+  expect(host.textContent).toContain('Owner · Unassigned');
+  expect(host.textContent).toContain('Acceptance due');
+  expect(host.querySelector('button[aria-label="Open ticket event-a"]')).not.toBeNull();
+  const open = Array.from(host.querySelectorAll('button')).find(button => button.textContent?.trim() === 'Inspect ticket');
+  if (!open) throw new Error('Expected selected-site ticket');
+  await act(async () => open.click());
+  expect(readTicket).toHaveBeenCalledWith(selection, expect.any(AbortSignal));
+  const detail = document.querySelector('[role="dialog"]');
+  expect(detail?.textContent).toContain('Ticket reference');
+  expect(detail?.textContent).not.toContain('Claim');
+});
+
+it('rejects a cross-site result without exposing a ticket from the previous site', async () => {
+  mockSiteId = 'site-a';
+  const readDrilldown = drilldown().mockImplementation(async query => ({
+    status: 'tickets', tenantId: selection.tenantId, query, tickets: [status],
+  }));
+  const reader = { readDrilldown, read: read() };
+  await render(reader);
+  expect(host.textContent).toContain(selection.eventId);
+  mockSiteId = 'site-b';
+  await render(reader);
+  expect(host.textContent).toContain('This site is unavailable for your access.');
+  expect(host.textContent).not.toContain(selection.eventId);
+  expect(reader.read).not.toHaveBeenCalled();
+});
+
+it('mounts the authenticated browser reader when the server enables Gateway reads', async () => {
+  mockSiteId = 'site-a';
+  const previousFetch = globalThis.fetch;
+  const fetcher = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+  const needsAbortCheck = typeof AbortSignal.prototype.throwIfAborted !== 'function';
+  if (needsAbortCheck) {
+    // Jest's jsdom supplies AbortSignal without the browser's synchronous abort check.
+    Object.defineProperty(AbortSignal.prototype, 'throwIfAborted', {
+      configurable: true,
+      value(this: AbortSignal) {
+        if (this.aborted) throw this.reason;
+      },
+    });
+  }
+  globalThis.fetch = fetcher;
+  try {
+    await act(async () => root.render(<LiveCommandTower tenantId="tenant-a" actorId="actor-a" gatewayReadsEnabled />));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(
+      /^\/web-api\/ticketing\/command-tower\/v3\/site-tickets\?siteId=site-a&/,
+    ), expect.objectContaining({ cache: 'no-store', headers: { [AUTHENTICATED_SCOPE_HEADER]: 'scope-a' } }));
+    expect(host.textContent).toContain('Site tickets could not be read.');
+    const tables = host.querySelectorAll('tbody');
+    expect(tables).toHaveLength(1);
+    expect(tables[0]?.textContent).toContain('Inspect site');
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (needsAbortCheck) Reflect.deleteProperty(AbortSignal.prototype, 'throwIfAborted');
+  }
+});

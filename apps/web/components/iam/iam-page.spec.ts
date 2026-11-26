@@ -10,7 +10,7 @@ const mockTranslate = (key: string) => key;
 const mockToast = jest.fn();
 jest.mock('@/hooks/use-toast', () => ({ toast: (...args: unknown[]) => mockToast(...args) }));
 let mockAccess: EffectiveAccessSummary;
-jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate }));
+jest.mock('next-intl', () => ({ useTranslations: () => mockTranslate, useLocale: () => 'en' }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: { roles: mockAccess.roles } }) }));
 jest.mock('@/components/providers/effective-access-provider', () => ({ useEffectiveAccessContext: () => ({ access: mockAccess }) }));
 jest.mock('@/hooks/use-mock-data', () => ({
@@ -78,8 +78,14 @@ describe('IAM section permissions', () => {
 
   const openRole = async (name: string) => {
     mockAccess.permissions = ['iam.roles.read', 'iam.permissions.read', 'iam.roles.write'];
+    const role = { id: 'new', name: name.trim(), permissionIds: ['camera.streams.read'] };
+    let saved = false;
     globalThis.fetch = jest.fn(async (url, init) => {
-      if (init?.method === 'POST') return { ok: true, json: async () => ({}) } as Response;
+      if (init?.method === 'POST') {
+        saved = true;
+        return { ok: true, json: async () => role } as Response;
+      }
+      if (String(url).endsWith('/roles')) return { ok: true, json: async () => ({ data: saved ? [role] : [] }) } as Response;
       const data = String(url).includes('/permissions') ? [{ key: 'camera.streams.read' }] : [];
       return { ok: true, json: async () => data } as Response;
     });
@@ -119,6 +125,27 @@ describe('IAM section permissions', () => {
       expect(mockToast).toHaveBeenCalledWith({ title: 'toasts.roleCreated' });
     },
   );
+
+  it.each([
+    ['empty receipt', {}, []],
+    ['missing role', { id: 'new' }, []],
+    ['different ID', { id: 'new' }, [{ id: 'other' }]],
+    ['different name', { id: 'new' }, [{ id: 'new', name: 'other' }]],
+    ['extra permission', { id: 'new' }, [{ id: 'new', permissionIds: ['camera.streams.read', 'other'] }]],
+  ] as const)('keeps the draft open after an unconfirmed save (%s)', async (_case, receipt, rows) => {
+    await openRole('live-viewer');
+    const draft = { name: 'live-viewer', permissionIds: ['camera.streams.read'] };
+    globalThis.fetch = jest.fn(async (_url, init) => ({
+      ok: true, json: async () => init?.method === 'POST'
+        ? { ...draft, ...receipt } : { data: rows.map(row => ({ ...draft, ...row })) },
+    } as Response));
+    await clickButton('common.actions.saveRole');
+    expect((globalThis.fetch as jest.Mock).mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'toasts.roleSaveFailed', description: expect.stringContaining('before saving again'),
+    }));
+    expect(container.querySelector('input[aria-label="roleDialog.placeholders.roleName"]')).not.toBeNull();
+  });
 
   it('shows a rejected save reason and keeps the role draft open', async () => {
     await openRole('live-viewer');

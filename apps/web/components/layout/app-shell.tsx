@@ -23,6 +23,7 @@ import { useShellStore } from '@/store/shell';
 import { sessionRecoveryLogin } from '@/lib/auth/session-recovery';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { useGlobalSiteScope } from '@/hooks/use-global-site-scope';
+import type { EnabledTicketingNavigation } from '@/lib/ticketing-navigation';
 
 // `/billing` joins these because a lapsed customer has no enabled menus: rendering the sidebar
 // and top bar around them would offer navigation to screens their subscription no longer buys.
@@ -40,7 +41,10 @@ function isAuthRoute(pathname?: string | null) {
   return AUTH_ROUTES.some((route) => pathname.startsWith(route));
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, ticketingNavigation }: {
+  children: React.ReactNode;
+  ticketingNavigation?: EnabledTicketingNavigation;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const locale = useLocale();
@@ -245,7 +249,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <div className="sticky top-0 flex h-dvh w-full flex-col overflow-hidden">
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <Sidebar expanded={expanded} />
+              <Sidebar expanded={expanded} ticketingNavigation={ticketingNavigation} />
             </div>
           </div>
         </aside>
@@ -253,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className={cn('flex min-w-0 flex-1 flex-col', scrollWithinViewport && 'min-h-0')}>
           <TopBar
             routeContext={routeContext}
-            sidebarNavContent={<SidebarNav onNavigate={() => setSidebarOpen(false)} />}
+            sidebarNavContent={<SidebarNav ticketingNavigation={ticketingNavigation} onNavigate={() => setSidebarOpen(false)} />}
           />
           <main className={cn('flex-1 overflow-y-auto overflow-x-hidden', scrollWithinViewport && 'min-h-0')}>
             <div className={cn('app-page-padding safe-px', viewportAlerts && 'h-full min-h-0')}>

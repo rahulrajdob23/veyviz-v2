@@ -37,6 +37,8 @@ import {
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
+import { listWorkflows, type WorkflowPage } from '@/components/supervision/supervision-client';
 import {
   OPERATIONS_CAMERA_CAPABILITY_WRITE_ACCESS,
   OPERATIONS_CONTEXT_WRITE_ACCESS,
@@ -88,6 +90,7 @@ import {
   type OperationsTaskAction,
   type OperationsTaskCapabilities,
   type OperationsTaskPolicy,
+  type OperationsTaskWorkflow,
   type OperationsReport,
   type OperationsRule,
   type OperationsRuleTemplate,
@@ -1849,9 +1852,48 @@ function RoleQueuePanel({ enabled, actor }: { enabled: boolean; actor?: string }
 }
 
 function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: string; enabled: boolean }) {
+  const scope = useAuthenticatedScope();
+  if (!enabled || !tenant || !actor || !scope) return null;
+  const storageKey = `operations-ledger-policy:${JSON.stringify([tenant, actor])}`;
+  return <TaskPolicySelection key={JSON.stringify([scope, tenant, actor])} scope={scope} storageKey={storageKey} />;
+}
+
+function TaskPolicySelection({ scope, storageKey }: { scope: string; storageKey: string }) {
+  const [workflowId, setWorkflowId] = React.useState('');
+  const [workflows, setWorkflows] = React.useState<WorkflowPage['items']>([]);
+  const [cursor, setCursor] = React.useState<string>();
+  const [nextCursor, setNextCursor] = React.useState<string | null>(null);
+  const [listError, setListError] = React.useState(false);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    void listWorkflows(scope, cursor, controller.signal).then(page => {
+      if (controller.signal.aborted) return;
+      setWorkflows(previous => cursor ? [...previous, ...page.items.filter(item =>
+        !previous.some(prior => prior.workflowId === item.workflowId))] : page.items);
+      setNextCursor(page.nextCursor);
+    }).catch(() => { if (!controller.signal.aborted) setListError(true); });
+    return () => controller.abort();
+  }, [scope, cursor]);
+
+  return <div className="space-y-3">
+    <label>Workflow<select className="ml-2 rounded border bg-background" value={workflowId}
+      onChange={event => setWorkflowId(event.target.value)}>
+      <option value="">Tenant default</option>
+      {workflows.map(item => <option key={item.workflowId} value={item.workflowId}>{item.name}</option>)}
+    </select></label>
+    {nextCursor && <Button type="button" variant="outline" disabled={nextCursor === cursor}
+      onClick={() => setCursor(nextCursor)}>More workflows</Button>}
+    {listError && <p role="status">Named workflows could not be loaded.</p>}
+    <TaskPolicyFields key={workflowId} scope={scope} workflowId={workflowId || undefined}
+      storageKey={workflowId ? `${storageKey}:${JSON.stringify(workflowId)}` : storageKey} />
+  </div>;
+}
+
+function TaskPolicyFields({ scope, workflowId, storageKey: key }: { scope: string; workflowId?: string; storageKey: string }) {
   const actions: OperationsTaskAction[] = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
   const evidence = ['snapshotObjectId', 'clipObjectId', 'recordingId'];
   const [policy, setPolicy] = React.useState<OperationsTaskPolicy | null>(null);
+  const [workflow, setWorkflow] = React.useState<OperationsTaskWorkflow>();
   const [loaded, setLoaded] = React.useState(false);
   const [roles, setRoles] = React.useState<Array<{ id: string; name: string; status: string }>>([]);
   const [dueMinutes, setDueMinutes] = React.useState('');
@@ -1863,21 +1905,30 @@ function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: 
   const [pending, setPending] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState('');
   const [saving, setSaving] = React.useState(false);
-  const key = tenant && actor ? `operations-ledger-policy:${JSON.stringify([tenant, actor])}` : '';
-  const refresh = React.useCallback(async () => {
-    const [value, available] = await Promise.all([readOperationsTaskPolicy(), readOperationsTenantRoles()]);
+  const refresh = React.useCallback(async (signal?: AbortSignal) => {
+    const [value, available] = await Promise.all([
+      readOperationsTaskPolicy(scope, workflowId, signal), readOperationsTenantRoles(scope, signal),
+    ]);
+    if (signal?.aborted) return;
+    const named = workflowId ? value.workflow : undefined;
+    if (workflowId && (!named || named.id !== workflowId || !named.name || !Array.isArray(named.cameraIds) ||
+        !named.cameraIds.length || !value.policy?.revision)) throw new Error('Named task policy is unavailable.');
+    setWorkflow(named);
     setPolicy(value.policy); setRoles(available.data.filter(item => item.status === 'active'));
     setDueMinutes(value.policy ? String(value.policy.attendanceDueMs / 60000) : '');
     setAcceptanceSeconds(value.policy?.acceptanceDueMs === undefined ? '' : String(value.policy.acceptanceDueMs / 1000));
     setReminderSeconds(value.policy?.reminderMs === undefined ? '' : String(value.policy.reminderMs / 1000));
     setRole(value.policy?.escalationRoleId ?? ''); setTransitionRoles(value.policy?.transitionRoles ?? {});
     setEvidenceKinds(value.policy?.evidenceKinds ?? {}); setLoaded(true);
-  }, []);
+  }, [scope, workflowId]);
   React.useEffect(() => {
-    if (!enabled || !key) return;
     try { setPending(sessionStorage.getItem(key)); } catch { setMessage('Policy storage is unavailable.'); return; }
-    void refresh().catch(() => setMessage('Task policy or tenant roles are unavailable.'));
-  }, [enabled, key, refresh]);
+    const controller = new AbortController();
+    void refresh(controller.signal).catch(() => {
+      if (!controller.signal.aborted) setMessage('Task policy or tenant roles are unavailable.');
+    });
+    return () => controller.abort();
+  }, [key, refresh]);
   async function save(retry = false) {
     if (!key || saving) return;
     setSaving(true); setMessage('');
@@ -1894,10 +1945,12 @@ function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: 
         const next = { attendanceDueMs: minutes * 60000, ...(acceptanceDueMs === undefined ? {} : { acceptanceDueMs }), ...(reminderMs === undefined ? {} : { reminderMs }), escalationRoleId: role,
           transitionRoles: Object.fromEntries(actions.map(action => [action, transitionRoles[action] ?? []])),
           evidenceKinds: Object.fromEntries(actions.map(action => [action, evidenceKinds[action] ?? []])) } as Omit<OperationsTaskPolicy, 'revision'>;
-        raw = prepareOperationsTaskPolicy(key, policy?.revision ?? null, next); setPending(raw);
+        raw = prepareOperationsTaskPolicy(key, policy?.revision ?? null, next, workflow); setPending(raw);
       }
       if (!raw) throw new Error('No pending policy change.');
-      await saveOperationsTaskPolicy(JSON.parse(raw));
+      const body = JSON.parse(raw);
+      if (body.workflowId !== workflowId) throw new Error('The pending policy change belongs to a different workflow.');
+      await saveOperationsTaskPolicy(body, scope);
       sessionStorage.removeItem(key); setPending(null); await refresh(); setMessage('Task policy saved.');
     } catch (error) {
       if (error instanceof OperationsLedgerRequestError && error.status === 409) {
@@ -1906,9 +1959,8 @@ function TaskPolicyPanel({ tenant, actor, enabled }: { tenant?: string; actor?: 
       } else setMessage(error instanceof Error && !error.message.startsWith('Operations Ledger request failed:') ? error.message : 'Task policy could not be saved. Retry the pending change.');
     } finally { setSaving(false); }
   }
-  if (!enabled) return null;
   return <section className="border-border bg-card rounded-md border p-4" aria-label="Task policy">
-    <h2 className="font-semibold">Task policy</h2>
+    <h2 className="font-semibold">{workflow ? `Task policy · ${workflow.name}` : 'Task policy'}</h2>
     {message && <p role="status">{message}</p>}
     {!loaded ? <p>Task policy is unavailable until tenant roles can be read.</p> : <div className="mt-3 grid gap-3">
       <label>Attendance due (minutes)<input className="ml-2 rounded border bg-transparent px-2" type="number" min="1" max="525600" value={dueMinutes} onChange={event => setDueMinutes(event.target.value)} /></label>

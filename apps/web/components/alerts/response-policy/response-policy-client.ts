@@ -73,9 +73,12 @@ export async function savePolicyProducerTime(scope:string,input:z.input<typeof P
     saved.enabled!==body.enabled||JSON.stringify(saved.assumptions)!==JSON.stringify(body.assumptions))throw new Error('Producer timing save readback mismatch');
   return result;
 }
-export function listPolicyCameras(scope: string, cursor: string | null, signal?: AbortSignal) {
-  return request(scope, `${base}/cameras`, camerasSchema, { method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 10, ...(cursor ? { cursor } : {}) }) });
+export async function listPolicyCameras(scope: string, cursor: string | null, signal?: AbortSignal, selectedSiteId?: string) {
+  const siteId = selectedSiteId === undefined || selectedSiteId === 'all' ? undefined : ref.parse(selectedSiteId);
+  const result = await request(scope, `${base}/cameras`, camerasSchema, { method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 10, ...(cursor ? { cursor } : {}), ...(siteId ? { siteId } : {}) }) });
+  if (siteId && result.data.items.some(camera => camera.siteId !== siteId)) throw new Error('Camera site binding mismatch');
+  return result;
 }
 export function readPolicy(scope: string, policyId: string, revision?: number, signal?: AbortSignal) {
   return request(scope, `${base}/read`, readSchema, { method: 'POST', signal,

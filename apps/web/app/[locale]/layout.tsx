@@ -14,6 +14,7 @@ import { BRAND_ASSETS, getMetadataIcons } from '@/lib/brand-assets';
 import { LOCALES, isLocale, isRtlLocale } from '@/lib/i18n';
 import { resolveTenantMenuConfig } from '@/lib/menu-config.server';
 import { PWA_INSTALL_PROMPT_SCRIPT } from '@/lib/pwa/install-prompt';
+import type { EnabledTicketingNavigation } from '@/lib/ticketing-navigation';
 
 const geistSans = localFont({
   src: '../fonts/GeistVF.woff',
@@ -82,6 +83,17 @@ export default async function LocaleLayout({
     tenant,
   );
   const messages = await getMessages();
+  const signedInTenant = typeof token?.tenant === 'string' ? token.tenant.trim() : '';
+  const ticketingNavigation: EnabledTicketingNavigation | undefined = signedInTenant
+    ? {
+        tenant: signedInTenant,
+        screens: ([
+          ['command-tower', process.env.VEYVIZ_COMMAND_TOWER_WEB_ENABLED === 'true' ? signedInTenant : undefined],
+          ['routing-matrix', process.env.VEYVIZ_TICKETING_ROUTING_MATRIX_WEB_TENANT],
+          ['staff-groups', process.env.VEYVIZ_STAFF_GROUPS_WEB_TENANT],
+        ] as const).filter(([, realm]) => realm?.trim() === signedInTenant).map(([screen]) => screen),
+      }
+    : undefined;
 
   return (
     <html lang={locale} dir={isRtlLocale(locale) ? 'rtl' : 'ltr'} suppressHydrationWarning>
@@ -89,7 +101,7 @@ export default async function LocaleLayout({
         <script id="veyviz-pwa-install" dangerouslySetInnerHTML={{ __html: PWA_INSTALL_PROMPT_SCRIPT }} />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AppProviders menuConfig={menuConfig}>
-            <AppShell>{children}</AppShell>
+            <AppShell ticketingNavigation={ticketingNavigation}>{children}</AppShell>
           </AppProviders>
         </NextIntlClientProvider>
       </body>

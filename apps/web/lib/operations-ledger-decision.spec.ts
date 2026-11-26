@@ -1,4 +1,8 @@
-import { clearOperationsDecision, decideOperationsException, prepareOperationsDecision, prepareOperationsTask, prepareOperationsTaskPolicy, prepareRoleQueueAck, readPendingOperationsTask, readOperationsAlertTriage, type OperationsLedgerEvent, type OperationsTaskPolicy } from './operations-ledger';
+import { clearOperationsDecision, decideOperationsException, prepareOperationsDecision, prepareOperationsTask,
+  prepareOperationsTaskPolicy, prepareRoleQueueAck, readPendingOperationsTask, readOperationsAlertTriage,
+  readOperationsTaskPolicy, saveOperationsTaskPolicy, type OperationsLedgerEvent, type OperationsTaskPolicy,
+} from './operations-ledger';
+import { AUTHENTICATED_SCOPE_HEADER } from './authenticated-scope';
 
 describe('versioned Ledger decisions', () => {
   const event = { id: 'event/1', tenantId: 'tenant-a', version: 4 } as OperationsLedgerEvent;
@@ -46,8 +50,38 @@ describe('versioned Ledger decisions', () => {
     const policy = { attendanceDueMs: 60000, acceptanceDueMs: 1001, reminderMs: 2000, escalationRoleId: 'role-a', transitionRoles: {}, evidenceKinds: {} } as Omit<OperationsTaskPolicy, 'revision'>;
     const raw = prepareOperationsTaskPolicy('tenant-and-actor', 'previous', policy);
     expect(JSON.parse(raw)).toMatchObject({ expectedRevision: 'previous', policy, commandId: '00112233-4455-4677-8899-aabbccddeeff' });
+    expect(JSON.parse(raw)).not.toHaveProperty('workflowId');
     expect(sessionStorage.getItem('tenant-and-actor')).toBe(raw);
     expect(() => prepareOperationsTaskPolicy('tenant-and-actor', 'newer', policy)).toThrow('pending');
+  });
+
+  it('reads and updates only the named workflow under the same authenticated scope and revision', async () => {
+    const workflow = { id: 'front/desk', name: 'Front desk', cameraIds: ['camera-a'] };
+    const policy = { attendanceDueMs: 60000, escalationRoleId: 'lead',
+      transitionRoles: { accept: ['guard'], attend: ['guard'], resolve: ['lead'], assign: ['dispatcher'] },
+      evidenceKinds: {} } as Omit<OperationsTaskPolicy, 'revision'>;
+    const key = 'tenant-and-actor:front-desk';
+    expect(() => prepareOperationsTaskPolicy(key, null, policy, workflow)).toThrow('revision');
+    const body = JSON.parse(prepareOperationsTaskPolicy(key, 'revision-4', policy, workflow));
+    expect(body).toMatchObject({ expectedRevision: 'revision-4', workflowId: workflow.id,
+      name: workflow.name, cameraIds: workflow.cameraIds, policy });
+    const originalFetch = global.fetch;
+    const result = (data: object) => ({ ok: true, status: 200, json: async () => data });
+    try {
+      const fetcher = jest.fn()
+        .mockResolvedValueOnce(result({ workflow, policy: { ...policy, revision: 'revision-4' } }))
+        .mockResolvedValueOnce(result({ workflow, policy: body.policy }))
+        .mockResolvedValueOnce(result({ workflow: { ...workflow, id: 'foreign' }, policy: body.policy }));
+      global.fetch = fetcher;
+      await expect(readOperationsTaskPolicy('scope-a', workflow.id)).resolves.toMatchObject({ workflow });
+      expect(fetcher).toHaveBeenNthCalledWith(1, '/web-api/operations-ledger/v1/task-policy?workflowId=front%2Fdesk',
+        expect.objectContaining({ headers: expect.objectContaining({ [AUTHENTICATED_SCOPE_HEADER]: 'scope-a' }) }));
+      await expect(saveOperationsTaskPolicy(body, 'scope-a')).resolves.toMatchObject({ workflow });
+      expect(fetcher).toHaveBeenNthCalledWith(2, '/web-api/operations-ledger/v1/task-policy', expect.objectContaining({
+        method: 'PUT', body: JSON.stringify(body), headers: expect.objectContaining({ [AUTHENTICATED_SCOPE_HEADER]: 'scope-a' }),
+      }));
+      await expect(saveOperationsTaskPolicy(body, 'scope-a')).rejects.toMatchObject({ status: 503 });
+    } finally { global.fetch = originalFetch; }
   });
 });
 

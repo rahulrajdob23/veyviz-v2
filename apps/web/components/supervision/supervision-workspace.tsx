@@ -19,6 +19,7 @@ function describePolicy(catalog: ResponsePolicyCatalog, policy: Policies['polici
   return policy.schemaVersion === 'responsePolicyV2' ? describeCameraV2Policy(catalog, policy) : describeCameraPolicy(catalog, policy);
 }
 const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'] as const;
+const supervisorActions = new Set(['assign', 'verify', 'reopen']);
 export function SupervisionWorkspace() {
   const scope = useAuthenticatedScope(); const { data: session, status } = useSession(); const tenantId = status === 'authenticated' ? session?.tenant?.trim() : undefined; const { access, loading, error } = useEffectiveAccess(); const site = useGlobalSiteScope(); const ar = useLocale().startsWith('ar');
   const allowed = Boolean(scope && tenantId && !loading && !error && site.ready && hasAccess(access, { all: ['topology.supervision.read'] }));
@@ -57,19 +58,27 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
   const [cameras, setCameras] = useState<Cameras>(); const [workflows, setWorkflows] = useState<WorkflowPage>(); const [configs, setConfigs] = useState<SupervisionPage>(); const [policies, setPolicies] = useState<Policies>(); const [roles, setRoles] = useState<Roles>();
   const [cameraId, setCameraId] = useState(''); const [catalog, setCatalog] = useState<ResponsePolicyCatalog>(); const [drawing, setDrawing] = useState(''); const [policyId, setPolicyId] = useState(''); const [workflowId, setWorkflowId] = useState('');
   const [opened, setOpened] = useState<SupervisionPage['items'][number]>(); const [opening, setOpening] = useState(false);
-  const [name, setName] = useState(''); const [workflowName, setWorkflowName] = useState(''); const [roleId, setRoleId] = useState(''); const [minutes, setMinutes] = useState('5');
+  const [name, setName] = useState(''); const [workflowName, setWorkflowName] = useState(''); const [roleId, setRoleId] = useState(''); const [supervisorRoleId, setSupervisorRoleId] = useState(''); const [minutes, setMinutes] = useState('5');
   const [acceptanceMinutes, setAcceptanceMinutes] = useState(''); const [reminderMinutes, setReminderMinutes] = useState('');
+  const ticketingTrial = tenantId === 'rameez-supermarket';
+  const [closureMode, setClosureMode] = useState<'legacy' | 'resolve' | 'verify'>('legacy');
+  const ticketingClosure = ticketingTrial && closureMode !== 'legacy' ? { verificationRequired: closureMode === 'verify' } : undefined;
+  const missingClaimDeadline = Boolean(ticketingClosure && !acceptanceMinutes.trim());
+  const activeRoles = roles?.filter(role => role.status === 'active') ?? [];
+  const staffRole = activeRoles.find(role => role.id === roleId);
+  const supervisorRole = ticketingClosure ? activeRoles.find(role => role.id === supervisorRoleId && role.id !== roleId) : staffRole;
+  const missingTicketingRoles = Boolean(ticketingClosure && (!staffRole || !supervisorRole));
   const [refresh, setRefresh] = useState(0); const [error, setError] = useState(false); const [busy, setBusy] = useState(false); const [loadingPolicies, setLoadingPolicies] = useState(false);
   const pending = useRef<{ kind: 'workflow'; body: WorkflowSave } | { kind: 'configuration'; body: { configuration: Configuration; expectedRevision: number; commandId: string } }>();
   const live = useRef(true); const request = useRef<AbortController>(); const policyRequest = useRef<AbortController>(); const openRequest = useRef<AbortController>();
   useEffect(() => { live.current = true; return () => { live.current = false; request.current?.abort(); policyRequest.current?.abort(); openRequest.current?.abort(); }; }, []);
   useEffect(() => {
     const controller = new AbortController(); policyRequest.current?.abort(); setLoadingPolicies(false); setError(false); setCameras(undefined); setWorkflows(undefined); setConfigs(undefined); setPolicies(undefined); setRoles(undefined);
-    Promise.all([listPolicyCameras(scope, cameraCursor ?? null, controller.signal), listWorkflows(scope, workflowCursor, controller.signal), listConfigurations(scope, configCursor, controller.signal), listPolicies(scope, controller.signal), listRoles(scope, controller.signal)])
+    Promise.all([listPolicyCameras(scope, cameraCursor ?? null, controller.signal, siteId), listWorkflows(scope, workflowCursor, controller.signal), listConfigurations(scope, configCursor, controller.signal), listPolicies(scope, controller.signal), listRoles(scope, controller.signal)])
       .then(([c, w, s, p, r]) => { if (!controller.signal.aborted) { setCameras(c.data); setWorkflows(w); setConfigs(s); setPolicies(p.data); setRoles(r.data); } })
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
-  }, [scope, cameraCursor, workflowCursor, configCursor, refresh]);
+  }, [scope, siteId, cameraCursor, workflowCursor, configCursor, refresh]);
   async function morePolicies() {
     if (!policies?.nextCursor || busy || loadingPolicies || pending.current) return;
     const cursor = policies.nextCursor; const controller = new AbortController(); policyRequest.current = controller; setLoadingPolicies(true); setError(false);
@@ -124,13 +133,19 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
     if (busy || !configure || !selectedCamera || ((opening || viewingMulti) && attempt.kind === 'configuration') || (pending.current && JSON.stringify(pending.current) !== JSON.stringify(attempt))) return;
     pending.current = attempt; setBusy(true); setError(false); const controller = new AbortController(); request.current = controller;
     try {
-      // Re-read owner-authorized selections immediately before the write.
-      const [freshCameras, freshCatalog, freshWorkflows] = await Promise.all([
-        listPolicyCameras(scope, cameraCursor ?? null, controller.signal), readPolicyCatalog(scope, selectedCamera.registryId, controller.signal), listWorkflows(scope, workflowCursor, controller.signal),
-      ]);
-      if (!live.current || controller.signal.aborted || !freshCameras.data.items.some(item => item.registryId === selectedCamera.registryId && item.siteId === selectedCamera.siteId) || freshCatalog.data.camera.registryId !== selectedCamera.registryId || freshCatalog.data.camera.siteId !== selectedCamera.siteId) throw new Error('Selection unavailable');
+      const freshCameras = await listPolicyCameras(scope, cameraCursor ?? null, controller.signal, siteId);
+      if (!live.current || controller.signal.aborted || !freshCameras.data.items.some(
+        item => item.registryId === selectedCamera.registryId && item.siteId === selectedCamera.siteId,
+      )) throw new Error('Selection unavailable');
       if (attempt.kind === 'configuration') {
-        const body = attempt.body; const freshPolicy = await readPolicy(scope, body.configuration.policyId, undefined, controller.signal);
+        const body = attempt.body;
+        const [freshCatalog, freshWorkflows, freshPolicy] = await Promise.all([
+          readPolicyCatalog(scope, selectedCamera.registryId, controller.signal),
+          listWorkflows(scope, workflowCursor, controller.signal),
+          readPolicy(scope, body.configuration.policyId, undefined, controller.signal),
+        ]);
+        if (freshCatalog.data.camera.registryId !== selectedCamera.registryId ||
+          freshCatalog.data.camera.siteId !== selectedCamera.siteId) throw new Error('Selection unavailable');
         const matches = freshCatalog.data.drawings.filter(item => item.geometryRevisionId === body.configuration.cameras[0].geometryRevisionId);
         const policy = freshPolicy.data;
         if (!live.current || controller.signal.aborted || matches.length !== 1 || !policy || policy.policyId !== body.configuration.policyId || policy.tenantId !== tenantId || !describePolicy(freshCatalog.data, policy) || policy.location.kind !== 'drawing' || policy.location.revision !== matches[0].geometryRevisionId || !freshWorkflows.items.some(item => item.workflowId === body.configuration.workflowId && item.cameraIds.includes(selectedCamera.registryId))) throw new Error('Selection unavailable');
@@ -138,18 +153,23 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
         if (JSON.stringify(result.configuration) !== JSON.stringify(body.configuration) || result.revision !== body.expectedRevision + 1) throw new Error('Result unavailable');
       } else {
         const freshRoles = await listRoles(scope, controller.signal);
-        if (!live.current || controller.signal.aborted || !freshRoles.data.some(item => item.id === attempt.body.policy.escalationRoleId && item.status === 'active')) throw new Error('Selection unavailable');
+        const { escalationRoleId, transitionRoles } = attempt.body.policy;
+        const roleIds = new Set([escalationRoleId, ...Object.values(transitionRoles).flat()]);
+        if (!live.current || controller.signal.aborted || [...roleIds].some(id => !freshRoles.data.some(role => role.id === id && role.status === 'active'))) throw new Error('Selection unavailable');
         await saveWorkflow(scope, attempt.body, controller.signal);
       }
       if (live.current && !controller.signal.aborted) { pending.current = undefined; setRefresh(value => value + 1); }
     } catch { if (live.current && !controller.signal.aborted) setError(true); } finally { if (live.current && !controller.signal.aborted) setBusy(false); }
-  }  function createWorkflow() {
-    const duration = Number(minutes) * 60000; const role = roles?.find(item => item.id === roleId && item.status === 'active');
+  }
+  function createWorkflow() {
+    if (pending.current?.kind === 'workflow') { void send(pending.current); return; }
+    const duration = Number(minutes) * 60000;
     const acceptanceDueMs = acceptanceMinutes.trim() ? Number(acceptanceMinutes) * 60000 : undefined, reminderMs = reminderMinutes.trim() ? Number(reminderMinutes) * 60000 : undefined;
-    if (!selectedCamera || !role || !workflowName.trim() || !Number.isSafeInteger(duration) || duration < 60000 || duration > 31536000000 ||
+    if (!selectedCamera || !staffRole || !supervisorRole || !workflowName.trim() || missingClaimDeadline || !Number.isSafeInteger(duration) || duration < 60000 || duration > 31536000000 ||
       [acceptanceDueMs, reminderMs].some(value => value !== undefined && (!Number.isSafeInteger(value) || value < 60000 || value > 86400000)) || reminderMs !== undefined && acceptanceDueMs === undefined) return;
-    const body = pending.current?.kind === 'workflow' ? pending.current.body : { workflowId: crypto.randomUUID(), name: workflowName.trim(), cameraIds: [selectedCamera.registryId], commandId: crypto.randomUUID(), expectedRevision: null,
-      policy: { revision: crypto.randomUUID(), attendanceDueMs: duration, ...(acceptanceDueMs === undefined ? {} : { acceptanceDueMs }), ...(reminderMs === undefined ? {} : { reminderMs }), escalationRoleId: role.id, transitionRoles: Object.fromEntries(actions.map(action => [action, [role.id]])), evidenceKinds: Object.fromEntries(actions.map(action => [action, action === 'resolve' || action === 'verify' ? ['recordingId'] : []])) } };
+    const body = { workflowId: crypto.randomUUID(), name: workflowName.trim(), cameraIds: [selectedCamera.registryId], commandId: crypto.randomUUID(), expectedRevision: null,
+      ...(ticketingClosure ? { ticketingClosure } : {}),
+      policy: { revision: crypto.randomUUID(), attendanceDueMs: duration, ...(acceptanceDueMs === undefined ? {} : { acceptanceDueMs }), ...(reminderMs === undefined ? {} : { reminderMs }), escalationRoleId: supervisorRole.id, transitionRoles: Object.fromEntries(actions.map(action => [action, [supervisorActions.has(action) ? supervisorRole.id : staffRole.id]])), evidenceKinds: Object.fromEntries(actions.map(action => [action, action === 'resolve' || action === 'verify' ? ['recordingId'] : []])) } };
     void send({ kind: 'workflow', body: body as WorkflowSave });
   }
   function createConfig() {
@@ -178,8 +198,35 @@ function Workspace({ scope, tenantId, siteId, configure, ar }: { scope: string; 
       </fieldset>}
       {workflows.nextCursor && <button disabled={busy || Boolean(pending.current)} onClick={() => { setWorkflowId(''); setWorkflowCursor(workflows.nextCursor ?? undefined); }}>{ar ? 'المزيد من مسارات العمل' : 'More workflows'}</button>}
       {policies.nextCursor && <button disabled={busy || loadingPolicies || Boolean(pending.current)} onClick={morePolicies}>{ar ? 'المزيد من سياسات الاستجابة' : 'More response policies'}</button>}
-      {selectedCamera && <fieldset disabled={busy || !configure || Boolean(pending.current)}><legend>{ar ? 'إنشاء سير عمل مسمى' : 'Create named workflow'}</legend><label>{ar ? 'الاسم' : 'Name'} <input value={workflowName} maxLength={100} onChange={event => setWorkflowName(event.target.value)} /></label><label>{ar ? 'دور الموظف' : 'Staff role'} <select value={roleId} onChange={event => setRoleId(event.target.value)}><option value="">{ar ? 'اختر الدور' : 'Select role'}</option>{roles.filter(role => role.status === 'active').map((role, i) => <option key={role.id} value={role.id}>{role.name} ({i + 1})</option>)}</select></label><label>{ar ? 'موعد الحضور (دقائق)' : 'Attendance due (minutes)'} <input type="number" min="1" value={minutes} onChange={event => setMinutes(event.target.value)} /></label><label>{ar ? "موعد القبول (دقائق، اختياري)" : "Acceptance due (minutes, optional)"} <input type="number" min="1" max="1440" value={acceptanceMinutes} onChange={event => setAcceptanceMinutes(event.target.value)} /></label><label>{ar ? "فترة تذكير القبول (دقائق، اختياري)" : "Acceptance reminder interval (minutes, optional)"} <input type="number" min="1" max="1440" value={reminderMinutes} onChange={event => setReminderMinutes(event.target.value)} /></label><p>{ar ? 'يستخدم سير العمل الدور المحدد لجميع إجراءات المهام والتصعيد؛ يتطلب الحل والتحقق تسجيلاً.' : 'This workflow uses the selected role for every task action and escalation; resolve and verify require a recording.'}</p></fieldset>}
-      <button disabled={!configure || !selectedCamera || busy || Boolean(pending.current && pending.current.kind !== 'workflow')} onClick={createWorkflow}>{ar ? (pending.current?.kind === 'workflow' ? 'إعادة حفظ سير العمل' : 'إنشاء سير عمل') : (pending.current?.kind === 'workflow' ? 'Retry workflow save' : 'Create workflow')}</button>
+      {selectedCamera && <fieldset disabled={busy || !configure || Boolean(pending.current)}><legend>{ar ? 'إنشاء سير عمل مسمى' : 'Create named workflow'}</legend>
+        <label>{ar ? 'الاسم' : 'Name'} <input value={workflowName} maxLength={100} onChange={event => setWorkflowName(event.target.value)} /></label>
+        <label>{ar ? 'دور الموظف' : 'Staff role'} <select value={roleId} onChange={event => {
+          const next = event.target.value;
+          setRoleId(next);
+          if (next === supervisorRoleId) setSupervisorRoleId('');
+        }}><option value="">{ar ? 'اختر الدور' : 'Select role'}</option>{activeRoles.map((role, i) => <option key={role.id} value={role.id}>{role.name} ({i + 1})</option>)}</select></label>
+        <label>{ar ? 'موعد الحضور (دقائق)' : 'Attendance due (minutes)'} <input type="number" min="1" value={minutes} onChange={event => setMinutes(event.target.value)} /></label>
+        <label>{ar ? 'موعد القبول (دقائق، اختياري)' : 'Acceptance due (minutes, optional)'} <input type="number" min="1" max="1440" value={acceptanceMinutes} onChange={event => setAcceptanceMinutes(event.target.value)} /></label>
+        <label>{ar ? 'فترة تذكير القبول (دقائق، اختياري)' : 'Acceptance reminder interval (minutes, optional)'} <input type="number" min="1" max="1440" value={reminderMinutes} onChange={event => setReminderMinutes(event.target.value)} /></label>
+        {ticketingTrial && <label>{ar ? 'إغلاق التذكرة' : 'Ticket closure'}
+          <select value={closureMode} onChange={event => {
+            const value = event.target.value;
+            if (value === 'legacy' || value === 'resolve' || value === 'verify') setClosureMode(value);
+          }}>
+            <option value="legacy">{ar ? 'سير العمل فقط' : 'Workflow only'}</option>
+            <option value="resolve">{ar ? 'الإغلاق عند الحل' : 'Close when resolved'}</option>
+            <option value="verify">{ar ? 'يتحقق شخص آخر من الحل' : 'Another person verifies resolution'}</option>
+          </select>
+        </label>}
+        {ticketingClosure && <label>{ar ? 'دور المشرف' : 'Supervisor role'} <select value={supervisorRole?.id ?? ''} onChange={event => setSupervisorRoleId(event.target.value)}>
+          <option value="">{ar ? 'اختر الدور' : 'Select role'}</option>{activeRoles.filter(role => role.id !== roleId).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+        </select></label>}
+        <p>{ticketingClosure ? (ar ? 'يقبل الموظف التذكرة ويحضرها ويحلها. يعيّن المشرف التذكرة ويتحقق من الحل ويعيد فتحها ويتولى التصعيد. يتطلب الحل والتحقق تسجيلاً.' : 'Staff accept, attend and resolve. Supervisors assign, verify, reopen and handle escalation. Resolve and verify require a recording.') :
+          (ar ? 'يستخدم سير العمل الدور المحدد لجميع إجراءات المهام والتصعيد؛ يتطلب الحل والتحقق تسجيلاً.' : 'This workflow uses the selected role for every task action and escalation; resolve and verify require a recording.')}</p>
+        {missingClaimDeadline && <p role="status">{ar ? 'حدد موعد القبول لاستخدام سير العمل في التذاكر.' : 'Set an acceptance deadline to use this workflow for Ticketing.'}</p>}
+        {missingTicketingRoles && <p role="status">{ar ? 'اختر دورين نشطين مختلفين للموظف والمشرف.' : 'Select two distinct active roles for staff and supervision.'}</p>}
+      </fieldset>}
+      <button disabled={!configure || !selectedCamera || busy || (pending.current ? pending.current.kind !== 'workflow' : missingClaimDeadline || missingTicketingRoles)} onClick={createWorkflow}>{ar ? (pending.current?.kind === 'workflow' ? 'إعادة حفظ سير العمل' : 'إنشاء سير عمل') : (pending.current?.kind === 'workflow' ? 'Retry workflow save' : 'Create workflow')}</button>
       <button disabled={!canSave || busy || Boolean(pending.current && pending.current.kind !== 'configuration')} onClick={createConfig}>{ar ? (pending.current?.kind === 'configuration' ? 'إعادة حفظ الإعداد' : 'حفظ إعداد جديد') : (pending.current?.kind === 'configuration' ? 'Retry configuration save' : 'Save new configuration')}</button>
     </>}
   </section>;

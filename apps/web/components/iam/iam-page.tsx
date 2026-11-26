@@ -35,14 +35,18 @@ import {
 } from '@/lib/iam-bindings';
 import { invalidateEffectiveAccessAfterIamMutation } from '@/components/providers/effective-access-cache';
 import { useEffectiveAccessContext } from '@/components/providers/effective-access-provider';
-import { canRevokeIamBindings, hasAccess, IAM_NAV_ACCESS } from '@/lib/access-control';
+import { canRevokeIamBindings, hasAccess, hasDirectAccess, IAM_NAV_ACCESS } from '@/lib/access-control';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { authenticatedScope } from '@/lib/authenticated-scope';
+import { StaffGroupsPanel } from './staff-groups-panel';
+import { staffGroupsApi } from './staff-groups-api';
 import {
   buildServiceClientMachinePrincipalOptions,
   normalizeServiceClientCollection,
   type ServiceClientSummary,
 } from '@/lib/service-clients';
 import { cn } from '@/lib/utils';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CANONICAL_PERMISSION_CATALOG } from '@veyviz/shared';
 import { isExplicitOnlyPermission } from '@veyviz/shared/dist/domain/explicit-permission-policy';
 
@@ -94,7 +98,7 @@ type UserSessionRow = {
   lastAccess?: string;
   clients?: string[];
 };
-type TabId = 'users' | 'roles' | 'sessionSecurity';
+type TabId = 'users' | 'roles' | 'sessionSecurity' | 'staffGroups';
 type BindingScope = 'global' | 'site' | 'camera' | 'zone';
 type MachinePrincipalType = 'client' | 'device';
 
@@ -131,8 +135,9 @@ const asArray = <T,>(value: unknown): T[] => {
   return [];
 };
 
-async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { cache: 'no-store', ...init });
+async function readJson<T>(url: string, init?: RequestInit, scope?: string): Promise<T> {
+  const options = { cache: 'no-store' as const, ...init };
+  const response = scope ? await authenticatedFetch(scope, url, options) : await fetch(url, options);
   if (!response.ok) {
     let detail = (await response.text()).trim();
     if (detail.startsWith('{')) {
@@ -156,17 +161,30 @@ async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function IamPage() {
+type IamPageProps = {
+  /** Set only by the deployment boundary after the matching Gateway and owner are enabled. */
+  staffGroupsDeployment?: { enabled: boolean; tenantId: string; allowManagement?: boolean };
+  staffGroupsOnly?: boolean;
+};
+
+function StaffGroupsTabLabel() {
+  return <span>{useLocale().startsWith('ar') ? 'مجموعات الموظفين' : 'Staff Groups'}</span>;
+}
+
+export function IamPage({ staffGroupsDeployment, staffGroupsOnly = false }: IamPageProps = {}) {
+  const rtl = useLocale().startsWith('ar');
   const t = useTranslations('iam');
   const tServiceClients = useTranslations('settings.serviceClients');
-  const { data: session } = useSession();
-  const { access } = useEffectiveAccessContext();
+  const { data: session, status } = useSession();
+  const { access, scope: accessScope, loading: accessLoading, error: accessError } = useEffectiveAccessContext();
   const { cameras: inventoryCameras } = useInventoryCameras();
   const { sites } = useSites();
   const { zones } = useZonesRegistry();
-  const [activeTab, setActiveTab] = useState<TabId>('users');
+  const [activeTab, setActiveTab] = useState<TabId>(staffGroupsOnly ? 'staffGroups' : 'users');
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [groupsPreloadedFor, setGroupsPreloadedFor] = useState<string | null>(null);
+  const preloadRun = useRef(0);
 
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -226,17 +244,31 @@ export function IamPage() {
   const canReadUsers = canAccessIam && hasAccess(access, { any: ['iam.bindings.read'] });
   const canReadRoles = canAccessIam && hasAccess(access, { any: ['iam.roles.read', 'iam.permissions.read'] });
   const canReadSecurity = canAccessIam && hasAccess(access, { any: ['iam.revocations.read', 'iam.audit.read'] });
+  const tenantId = session?.tenant?.trim();
+  const configuredGroupsScope = staffGroupsDeployment?.enabled === true && staffGroupsDeployment.tenantId === tenantId
+    ? authenticatedScope(session, status) : null;
+  const canReadStaffGroups = Boolean(configuredGroupsScope && accessScope && !accessLoading && !accessError &&
+    access?.tenant?.realm === tenantId && access?.principalType === 'user' &&
+    access.principalIds.includes(session?.subject?.trim() ?? '') && canAccessIam &&
+    hasDirectAccess(access, { all: ['iam.bindings.read'] }));
+  const canWriteStaffGroups = canReadStaffGroups && (!staffGroupsOnly || staffGroupsDeployment?.allowManagement === true) &&
+    hasDirectAccess(access, { all: ['iam.roles.write'] });
+  const groupsAuthority = canReadStaffGroups ? JSON.stringify([configuredGroupsScope, accessScope,
+    [...(access?.permissions ?? [])].sort(), [...(access?.scopedPermissions ?? [])].sort(), [...(access?.roles ?? [])].sort()]) : null;
+  const currentGroupsAuthority = useRef(groupsAuthority);
+  currentGroupsAuthority.current = groupsAuthority;
 
   useEffect(() => {
-    if ((activeTab === 'users' && canReadUsers) ||
+    if (staffGroupsOnly || (activeTab === 'users' && canReadUsers) ||
       (activeTab === 'roles' && canReadRoles) ||
-      (activeTab === 'sessionSecurity' && canReadSecurity)) return;
+      (activeTab === 'sessionSecurity' && canReadSecurity) ||
+      (activeTab === 'staffGroups' && (canReadStaffGroups || (configuredGroupsScope && accessLoading)))) return;
     setActiveTab(canReadUsers ? 'users' : canReadRoles ? 'roles' : 'sessionSecurity');
-  }, [activeTab, canReadUsers, canReadRoles, canReadSecurity]);
+  }, [activeTab, canReadUsers, canReadRoles, canReadSecurity, canReadStaffGroups, configuredGroupsScope, accessLoading, staffGroupsOnly]);
 
   const readApiJson = useCallback(
     <T,>(url: string, init?: RequestInit): Promise<T> => {
-      return readJson<T>(url, init).catch((error) => {
+      return readJson<T>(url, init, configuredGroupsScope ?? undefined).catch((error) => {
         if (error instanceof Error && /^Request failed \(\d+\)$/.test(error.message)) {
           const status = Number(error.message.match(/\d+/)?.[0] ?? 0);
           throw new Error(t('errors.requestFailed', { status }));
@@ -244,7 +276,7 @@ export function IamPage() {
         throw error;
       });
     },
-    [t],
+    [t, configuredGroupsScope],
   );
 
   const scopeLabel = useCallback((scope: BindingScope) => t(`scopes.${scope}`), [t]);
@@ -255,6 +287,8 @@ export function IamPage() {
   );
 
   const loadAll = useCallback(async () => {
+    const run = ++preloadRun.current;
+    const isCurrent = () => preloadRun.current === run && currentGroupsAuthority.current === groupsAuthority;
     setLoading(true);
     setErrorMessage(null);
     try {
@@ -308,11 +342,13 @@ export function IamPage() {
       ] as const;
 
       const authorizedSections = sections.filter((section) => {
-        const allowed = canAccessIam && hasAccess(access, { any: [section.permission] });
+        if (staffGroupsOnly && !['roles', 'bindings', 'users'].includes(section.key)) return false;
+        const allowed = canAccessIam && (!staffGroupsOnly || canReadStaffGroups) && hasAccess(access, { any: [section.permission] });
         if (!allowed) section.apply(undefined);
         return allowed;
       });
       const results = await Promise.allSettled(authorizedSections.map((section) => section.load()));
+      if (!isCurrent()) return;
       const failedSections: string[] = [];
       results.forEach((result, index) => {
         const section = authorizedSections[index];
@@ -321,15 +357,16 @@ export function IamPage() {
           failedSections.push(t(`page.sections.${section.key}`));
         }
       });
+      setGroupsPreloadedFor(groupsAuthority);
       if (failedSections.length > 0) {
         setErrorMessage(t('page.errors.sectionsFailed', { sections: failedSections.join(', ') }));
       }
     } catch {
-      setErrorMessage(t('page.errors.loadFailed'));
+      if (isCurrent()) setErrorMessage(t('page.errors.loadFailed'));
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [access, canAccessIam, readApiJson, t]);
+  }, [access, canAccessIam, readApiJson, t, groupsAuthority, staffGroupsOnly, canReadStaffGroups]);
 
   useEffect(() => {
     void loadAll();
@@ -636,7 +673,7 @@ export function IamPage() {
       return;
     }
     try {
-      await readApiJson('/web-api/iam/roles', {
+      const saved = await readApiJson<Role>('/web-api/iam/roles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -648,6 +685,19 @@ export function IamPage() {
         }),
       });
       invalidateEffectiveAccessAfterIamMutation();
+      const unconfirmed = rtl
+        ? 'تعذر تأكيد حفظ الدور. حدّث قائمة الأدوار وتحقق من الأذونات قبل الحفظ مجددًا.'
+        : 'Role save could not be confirmed. Refresh Roles and check its permissions before saving again.';
+      const matchesDraft = (role: Role | null | undefined) => {
+        const permissions = role?.permissionIds;
+        return typeof role?.id === 'string' && Boolean(role.id.trim()) &&
+          role.name === roleName.trim() && (!editingRole || role.id === editingRole.id) &&
+          Array.isArray(permissions) && permissions.length === rolePermissionIds.length &&
+          rolePermissionIds.every(permission => permissions.includes(permission));
+      };
+      if (!matchesDraft(saved)) throw new Error(unconfirmed);
+      const listed = await readApiJson<unknown>('/web-api/iam/roles').catch(() => { throw new Error(unconfirmed); });
+      if (!matchesDraft(asArray<Role>(listed).find(role => role?.id === saved.id))) throw new Error(unconfirmed);
       toast({ title: editingRole ? t('toasts.roleUpdated') : t('toasts.roleCreated') });
       setIsRoleModalOpen(false);
       await loadAll();
@@ -1073,6 +1123,43 @@ export function IamPage() {
     return counts;
   }, [bindings]);
 
+  const staffGroupsPanel = activeTab === 'staffGroups' && groupsAuthority && groupsPreloadedFor === groupsAuthority && configuredGroupsScope && tenantId && accessScope && (
+    <StaffGroupsPanel
+      tenantId={tenantId}
+      authorityKey={groupsAuthority}
+      canRead
+      canWrite={canWriteStaffGroups}
+      ticketingPane={staffGroupsOnly}
+      users={users.filter(user => user.sub && user.id === user.sub).map(user => ({
+        id: user.sub,
+        label: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.username || user.email || user.sub,
+        enabled: user.enabled,
+        roleLabels: [...new Set(bindings.filter(binding => binding.principalType === 'user' && binding.principalId === user.sub)
+          .map(binding => roleNameById.get(binding.roleId)).filter((label): label is string => Boolean(label)))],
+      }))}
+      sites={siteOptions.map(site => ({ id: site.id, label: site.name }))}
+      areas={[]}
+      cameras={inventoryCameras.filter(camera => camera.id && camera.site && camera.permitted !== false)
+        .map(camera => ({ id: camera.id, label: camera.name || camera.id, siteId: camera.site }))}
+      {...staffGroupsApi(configuredGroupsScope, tenantId, accessScope)}
+    />
+  );
+
+  if (staffGroupsOnly) {
+    const title = rtl ? 'مجموعات الموظفين وجاهزية الاستجابة' : 'IAM Staff Groups & Readiness';
+    if (status === 'loading' || accessLoading || (canReadStaffGroups && loading)) {
+      return <p role="status">{rtl ? 'جارٍ تحميل مجموعات الموظفين…' : 'Loading staff groups…'}</p>;
+    }
+    if (!canReadStaffGroups) {
+      return <p role="alert">{rtl ? 'الوصول إلى مجموعات الموظفين غير متاح.' : 'Staff groups access is unavailable.'}</p>;
+    }
+    return <div className="mx-auto w-full max-w-[1600px] space-y-5 p-4 lg:p-6">
+      <h1 className="truncate text-lg font-bold text-foreground">{title}</h1>
+      {errorMessage && <p role="status" className="text-muted-foreground text-sm">{errorMessage}</p>}
+      {staffGroupsPanel || <p role="status">{rtl ? 'جارٍ تحميل مجموعات الموظفين…' : 'Loading staff groups…'}</p>}
+    </div>;
+  }
+
   if (!canAccessIam) return null;
   if (loading) {
     return (
@@ -1129,6 +1216,18 @@ export function IamPage() {
             <Shield size={18} />
             <span>{t('tabs.rolesPermissions')}</span>
           </button>}
+          {canReadStaffGroups && <button
+            type="button"
+            aria-pressed={activeTab === 'staffGroups'}
+            onClick={() => setActiveTab('staffGroups')}
+            className={cn(
+              'flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
+              activeTab === 'staffGroups' ? 'border-primary text-primary' : 'text-muted-foreground hover:text-foreground hover:border-border border-transparent',
+            )}
+          >
+            <Users size={18} aria-hidden="true" />
+            <StaffGroupsTabLabel />
+          </button>}
           {canReadSecurity && <button
             onClick={() => setActiveTab('sessionSecurity')}
             className={cn(
@@ -1142,6 +1241,8 @@ export function IamPage() {
             <span>{t('tabs.sessionSecurity')}</span>
           </button>}
         </div>
+
+        {staffGroupsPanel}
 
         {activeTab === 'users' && (
           <div className="bg-card border-border overflow-hidden rounded-xl border shadow-sm">

@@ -96,6 +96,18 @@ it('requests one policy-scoped camera page at a time and validates its envelope'
   await expect(listPolicyCameras('scope', null)).rejects.toThrow();
 });
 
+it('sends the chosen site on the first camera request and rejects an owner page from another site', async () => {
+  const data = { items: [{ registryId: 'camera', name: 'Entrance', siteId: 'site' }], nextCursor: 'next' };
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false }));
+  expect((await listPolicyCameras('scope', null, undefined, 'site')).data).toEqual(data);
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/cameras', expect.objectContaining({ body: JSON.stringify({ limit: 10, siteId: 'site' }) }));
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false }));
+  await expect(listPolicyCameras('scope', 'prior-site-cursor', undefined, 'different')).rejects.toThrow('Camera site binding mismatch');
+  fetch.mockResolvedValueOnce(response({ data, runtimeAvailable: false }));
+  await listPolicyCameras('scope', null, undefined, 'all');
+  expect(fetch).toHaveBeenLastCalledWith('scope', '/web-api/alerts/response-policies/cameras', expect.objectContaining({ body: JSON.stringify({ limit: 10 }) }));
+});
+
 it('keeps all valid path-sensitive identifiers in strict JSON bodies', async () => {
   for (const policyId of ['.', '..', '/', '?', '#']) {
     const selected = { ...policy, policyId };
