@@ -13,6 +13,7 @@ export const TicketingPublishedListQueryV3Schema = z.object({
   registryIds: z.array(exactRef).min(1).max(64).refine(ids => new Set(ids).size === ids.length),
   limit: z.number().int().min(1).max(20).default(20),
   cursor: cursor.optional(),
+  includeBindingDigest: z.literal(true).optional(),
 }).strict();
 
 export const TicketingPublishedListRequestV3Schema = TicketingPublishedListQueryV3Schema.extend({
@@ -32,6 +33,7 @@ export const TicketingPublishedListResultV3Schema = z.discriminatedUnion('status
     status: z.literal('available'),
     items: z.array(z.object({
       registryId: exactRef,
+      bindingDigest: digest.optional(),
       published: z.object({
         tenantId: exactRef,
         siteId: exactRef,

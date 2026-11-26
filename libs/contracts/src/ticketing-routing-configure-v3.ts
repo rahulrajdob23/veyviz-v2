@@ -17,15 +17,22 @@ export const TICKETING_ROUTING_CONFIGURE_V3 = 'alerts.ticketing.routing.configur
 const custody = TicketingGroupRoutingReadinessV3RequestSchema.shape.draft;
 const draftSave = TicketingGroupRoutingDraftSaveV3RequestSchema;
 const bindingDigest = custody.shape.digest;
-const bindingRequest = custody.pick({ tenantId: true, siteId: true }).extend({
+const bindingScope = custody.pick({ tenantId: true, siteId: true }).extend({
   registryId: TicketingGroupRoutingCameraSelectionsV3Schema.innerType().element.shape.registryId,
   areaId: TicketingGroupRoutingRuleV3Schema.shape.areaId,
   alertTypeKey: TicketingGroupRoutingRuleV3Schema.shape.alertTypeKey,
   published: custody,
-  expectedBindingDigest: bindingDigest.nullable(),
-}).strict().refine(request => request.published.tenantId === request.tenantId && request.published.siteId === request.siteId,
-  { path: ['published'], message: 'The published policy must belong to the same tenant and site' });
-
+}).strict();
+const samePublishedScope = (request: z.infer<typeof bindingScope>) =>
+  request.published.tenantId === request.tenantId && request.published.siteId === request.siteId;
+const publicationScopeIssue = { path: ['published'], message: 'The published policy must belong to the same tenant and site' };
+const bindingRequest = bindingScope.extend({ expectedBindingDigest: bindingDigest.nullable() })
+  .refine(samePublishedScope, publicationScopeIssue);
+const advanceStaffGroupRequest = bindingScope.extend({
+  expectedBindingDigest: bindingDigest,
+  staffGroupRevision: TicketingGroupRoutingRuleV3Schema.shape.staffGroupRevision,
+  commandId: ref,
+}).refine(samePublishedScope, publicationScopeIssue);
 
 export const TicketingRoutingConfigureV3RequestSchema = z.discriminatedUnion('operation', [
   z.object({
@@ -36,6 +43,7 @@ export const TicketingRoutingConfigureV3RequestSchema = z.discriminatedUnion('op
   z.object({ operation: z.literal('readiness'), request: TicketingGroupRoutingScopedReadinessV3RequestSchema }).strict(),
   z.object({ operation: z.literal('publish'), request: TicketingGroupRoutingScopedPublishV3RequestSchema }).strict(),
   z.object({ operation: z.literal('bindSource'), request: bindingRequest }).strict(),
+  z.object({ operation: z.literal('advanceStaffGroup'), request: advanceStaffGroupRequest }).strict(),
 ]).superRefine((value, ctx) => {
   if (value.operation !== 'saveDraft') return;
   const ruleIds = new Set(value.request.policy.rules.map(rule => rule.ruleId));
@@ -48,7 +56,7 @@ export const TicketingRoutingConfigureV3RequestSchema = z.discriminatedUnion('op
 export type TicketingRoutingConfigureV3Request = z.infer<typeof TicketingRoutingConfigureV3RequestSchema>;
 
 export function ticketingRoutingConfigureV3Target(value: TicketingRoutingConfigureV3Request) {
-  if (value.operation === 'bindSource') {
+  if (value.operation === 'bindSource' || value.operation === 'advanceStaffGroup') {
     const { tenantId, siteId, registryId, published } = value.request;
     return { tenantId, siteId, policyId: published.policyId, revision: published.revision, registryIds: [registryId] };
   }
@@ -89,10 +97,34 @@ const bindingResult = z.union([
   }).strict(),
 ]);
 
+const advanceStaffGroupResult = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('advanced'), published: custody, bindingDigest, commandId: ref }).strict(),
+  z.object({
+    status: z.literal('blocked'),
+    code: z.enum([
+      'feature_disabled', 'selector_invalid', 'scope_denied', 'draft_conflict', 'command_conflict',
+      'selector_conflict', 'source_binding_conflict', 'authority_unavailable',
+    ]),
+  }).strict(),
+]);
+
 export function parseTicketingRoutingConfigureV3Result(body: TicketingRoutingConfigureV3Request, raw: unknown) {
   if (body.operation === 'bindSource') {
     const parsed = bindingResult.safeParse(raw);
     return parsed.success ? parsed.data : null;
+  }
+  if (body.operation === 'advanceStaffGroup') {
+    const parsed = advanceStaffGroupResult.safeParse(raw);
+    if (!parsed.success) return null;
+    const result = parsed.data;
+    if (result.status === 'blocked') return result;
+    const { request } = body;
+    const previous = request.published;
+    const next = result.published;
+    return result.commandId === request.commandId && next.tenantId === previous.tenantId &&
+      next.siteId === previous.siteId && next.policyId === previous.policyId &&
+      next.revision === previous.revision + 1 && next.digest !== previous.digest &&
+      result.bindingDigest !== request.expectedBindingDigest ? result : null;
   }
   const schema = body.operation === 'saveDraft' ? draftResult :
     body.operation === 'readiness' ? TicketingGroupRoutingReadinessV3ResultSchema : TicketingGroupRoutingPublishV3ResultSchema;

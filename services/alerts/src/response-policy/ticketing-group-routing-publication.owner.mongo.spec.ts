@@ -419,6 +419,45 @@ const seed = (policyId = 'policy-a'): TicketingGroupRoutingPolicyV3 => ({
     await expect(list()).resolves.toEqual({ status: 'unavailable' });
   });
 
+  it('atomically advances one scoped group revision and refuses stale authority or another binding', async () => {
+    const policy = seed();
+    await confirmCamera(cameraSource.registryId, actor.siteId);
+    const saved = await owner.saveDraft(actor, { policy, expectedRevision: 0, commandId: 'advance-draft' });
+    if (saved.status !== 'saved') throw new Error('fixture draft expected');
+    const cameraSelections = [{ ruleId: policy.rules[0].ruleId, registryId: cameraSource.registryId }];
+    const ready = await owner.readiness(actor, { draft: saved.draft, cameraSelections });
+    if (ready.status !== 'ready') throw new Error('fixture readiness expected');
+    const publication = await owner.publish(actor, { draft: saved.draft, cameraSelections,
+      readinessDigest: ready.readinessDigest, commandId: 'advance-publish' });
+    if (publication.status !== 'published') throw new Error('fixture publication expected');
+    const sourceBinding = { ...cameraSource, areaId, published: publication.published };
+    const initial = await owner.publishSourceBinding(actor, { ...sourceBinding, expectedBindingDigest: null });
+    if (initial.status !== 'published') throw new Error('fixture binding expected');
+    const request = { ...sourceBinding, expectedBindingDigest: initial.bindingDigest, staffGroupRevision: 3, commandId: 'advance-group' };
+    expect(await owner.advanceBoundStaffGroup(actor, { ...request, tenantId: 'foreign' }))
+      .toEqual({ status: 'blocked', code: 'scope_denied' });
+    expect(await owner.advanceBoundStaffGroup(actor, { ...request, siteId: 'foreign' }))
+      .toEqual({ status: 'blocked', code: 'scope_denied' });
+    expect(await owner.advanceBoundStaffGroup(actor, { ...request, expectedBindingDigest: 'f'.repeat(64) }))
+      .toEqual({ status: 'blocked', code: 'source_binding_conflict' });
+    hasScopedFacts = false;
+    expect(await owner.advanceBoundStaffGroup(actor, request)).toEqual({ status: 'blocked', code: 'authority_unavailable' });
+    hasScopedFacts = true;
+    const other = { ...initial.binding, registryId: 'camera-b' };
+    await rows().create({ tenantId, policyId: `i4-policy-catalog:${policyHash(tenantId)}`,
+      kind: 'ticketing.v3.source-binding', key: 'other-binding', data: other });
+    expect(await owner.advanceBoundStaffGroup(actor, request)).toEqual({ status: 'blocked', code: 'selector_conflict' });
+    await rows().deleteOne({ tenantId, kind: 'ticketing.v3.source-binding', key: 'other-binding' });
+    const result = await owner.advanceBoundStaffGroup(actor, request);
+    expect(result).toMatchObject({ status: 'advanced', published: { revision: 3 } });
+    expect(await resolveCamera()).toMatchObject({ status: 'resolved', rule: { ...policy.rules[0], staffGroupRevision: 3 } });
+    expect(await owner.advanceBoundStaffGroup(actor, request)).toEqual(result);
+    expect(await owner.advanceBoundStaffGroup(actor, { ...request, staffGroupRevision: 4 }))
+      .toEqual({ status: 'blocked', code: 'command_conflict' });
+    expect(await owner.advanceBoundStaffGroup(actor, { ...request, commandId: 'new-command' }))
+      .toEqual({ status: 'blocked', code: 'draft_conflict' });
+  });
+
   it('holds camera and current area authority mismatches without binding a source', async () => {
     const published = await publishRule();
     await confirmCamera(cameraSource.registryId, 'foreign-site');

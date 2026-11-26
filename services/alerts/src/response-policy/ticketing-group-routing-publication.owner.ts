@@ -117,9 +117,10 @@ export class TicketingGroupRoutingPublicationOwner {
     const readAuthority = this.authority?.allowsReadPublishedCameras?.bind(this.authority);
     const cameras = this.cameraAuthority;
     if (!this.enabled || !parsed.success || !readAuthority || !cameras || !this.store.usesConnection(this.connection)) return unavailable;
-    const { tenantId, siteId, registryIds, cursor, limit } = parsed.data;
+    const { tenantId, siteId, registryIds, cursor, limit, includeBindingDigest } = parsed.data;
     if (actor.tenantId !== tenantId || actor.siteId !== siteId || !ref.safeParse(actor.actorId).success) return unavailable;
-    const scopeDigest = policyHash([tenantId, siteId, actor.actorId, [...registryIds].sort()]);
+    const scopeDigest = policyHash([tenantId, siteId, actor.actorId, [...registryIds].sort(),
+      ...(includeBindingDigest ? [true] : [])]);
     if (cursor && cursor.scopeDigest !== scopeDigest) return unavailable;
     try {
       if (!await readAuthority(actor, registryIds)) return unavailable;
@@ -144,7 +145,7 @@ export class TicketingGroupRoutingPublicationOwner {
         }).sort({ key: 1 }).limit(limit + 1).select({ key: 1, data: 1, _id: 0 }).maxTimeMS(3000).session(session).lean().exec();
         const requestedCameras = new Set(registryIds);
         const cameraScopes = new Map<string, CurrentCamera>();
-        const items: { registryId: string; published: Custody; rule: TicketingGroupRoutingRuleV3 }[] = [];
+        const items: { registryId: string; published: Custody; rule: TicketingGroupRoutingRuleV3; bindingDigest?: string }[] = [];
         for (const row of rows.slice(0, limit)) {
           const selected = binding.safeParse(row.data);
           if (!selected.success) return unavailable;
@@ -166,7 +167,8 @@ export class TicketingGroupRoutingPublicationOwner {
           }
           const facts = await this.readSourceRuleFacts(session, actor, source, current.rule, camera);
           if (!this.matchesRuleFacts(source, current.rule, facts)) return unavailable;
-          items.push({ registryId: source.registryId, published, rule: current.rule });
+          items.push({ registryId: source.registryId, published, rule: current.rule,
+            ...(includeBindingDigest ? { bindingDigest: policyHash(source) } : {}) });
         }
         const nextCursor = rows.length > limit ? { afterKey: rows[limit - 1].key, scopeDigest } : undefined;
         if (nextCursor && !digest.safeParse(nextCursor.afterKey).success) return unavailable;
@@ -283,6 +285,60 @@ export class TicketingGroupRoutingPublicationOwner {
         return selected ? { status: 'resolved' as const, published: custody(selected.policy), rule: selected.rule }
           : blocked('selector_conflict');
       });
+    });
+  }
+
+  /** Advance only a single-rule, single-binding policy under the tenant catalog fence. */
+  async advanceBoundStaffGroup(actor: Actor, raw: unknown) {
+    if (!this.enabled) return blocked('feature_disabled');
+    const request = bindingIdentity.extend({ expectedBindingDigest: digest, staffGroupRevision: z.number().int().positive().safe(), commandId: ref }).strict().safeParse(raw);
+    if (!request.success) return blocked('selector_invalid');
+    const { expectedBindingDigest, staffGroupRevision, commandId, published, ...source } = request.data;
+    if (published.tenantId !== source.tenantId || published.siteId !== source.siteId) return blocked('scope_denied');
+    return this.withPolicy(actor, published, async ({ tx, catalog, session }) => {
+      const hash = policyHash(['advance-bound-staff-group', actor.actorId, request.data]);
+      const receipt = await tx.get<{ hash: string; result: { status: 'advanced'; published: Custody; bindingDigest: string; commandId: string } }>(COMMAND, commandId);
+      if (receipt) return receipt.hash === hash && receipt.result?.status === 'advanced' &&
+        receipt.result.commandId === commandId ? receipt.result : blocked('command_conflict');
+      const head = await tx.get<Head>(HEAD, HEAD_KEY);
+      if (!head || head.revision !== published.revision || head.publishedRevision !== published.revision || !head.cameraSelectionsRequired)
+        return blocked('draft_conflict');
+      const current = await this.currentBindingRule(tx, source, published);
+      if (!current || current.policy.rules.length !== 1 || staffGroupRevision <= current.rule.staffGroupRevision ||
+          !Number.isSafeInteger(published.revision + 1)) return blocked('selector_conflict');
+      const selections = TicketingGroupRoutingCameraSelectionsV3Schema.safeParse(await tx.get(SOURCE_SELECTION, String(published.revision)));
+      if (!selections.success || selections.data.length !== 1 || selections.data[0].ruleId !== current.rule.ruleId ||
+          selections.data[0].registryId !== source.registryId) return blocked('selector_conflict');
+      const key = ticketingSourceBindingKey(source);
+      const existing = binding.safeParse(await catalog.get(TICKETING_SOURCE_BINDING_KIND, key));
+      if (!existing.success || policyHash(existing.data) !== expectedBindingDigest ||
+          policyHash(existing.data.published) !== policyHash(published) || !this.matchesSource(existing.data, source) ||
+          existing.data.areaId !== source.areaId || existing.data.ruleId !== current.rule.ruleId ||
+          existing.data.areaRevision !== current.rule.areaRevision || existing.data.alertTypeRevision !== current.rule.alertTypeRevision)
+        return blocked('source_binding_conflict');
+      const rows = await this.connection.model<ResponsePolicyRecord<unknown>>(RESPONSE_POLICY_MODEL).find({
+        tenantId: source.tenantId, policyId: policyCatalogFenceScope(source.tenantId).policyId,
+        kind: TICKETING_SOURCE_BINDING_KIND, 'data.published.policyId': published.policyId,
+      }).limit(2).select({ key: 1, _id: 0 }).maxTimeMS(3000).session(session).lean().exec();
+      if (rows.length !== 1 || rows[0].key !== key) return blocked('selector_conflict');
+      const selector = policyHash([source.siteId, source.areaId, source.alertTypeKey]);
+      const claim = selectorClaim.safeParse(await catalog.get(SELECTOR, selector));
+      if (!claim.success || claim.data.policyId !== published.policyId || claim.data.revision !== published.revision)
+        return blocked('selector_conflict');
+      const rule = { ...current.rule, staffGroupRevision };
+      const facts = await this.readSourceRuleFacts(session, actor, source, rule);
+      if (!this.matchesRuleFacts(source, rule, facts)) return blocked('authority_unavailable');
+      const next = TicketingGroupRoutingPolicyV3Schema.parse({ ...current.policy, revision: published.revision + 1, rules: [rule] });
+      const nextCustody = custody(next);
+      const nextBinding = binding.parse({ ...existing.data, published: nextCustody });
+      await tx.append(REVISION, String(next.revision), next);
+      await tx.append(SOURCE_SELECTION, String(next.revision), selections.data);
+      await tx.put(HEAD, HEAD_KEY, { ...head, revision: next.revision, publishedRevision: next.revision });
+      await catalog.put(SELECTOR, selector, { policyId: published.policyId, revision: next.revision });
+      await catalog.put(TICKETING_SOURCE_BINDING_KIND, key, nextBinding);
+      const result = { status: 'advanced' as const, published: nextCustody, bindingDigest: policyHash(nextBinding), commandId };
+      await tx.append(COMMAND, commandId, { hash, result });
+      return result;
     });
   }
 

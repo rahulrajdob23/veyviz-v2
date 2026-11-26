@@ -177,6 +177,7 @@ export class TicketingRoutingConfigureController {
     if (body.operation === 'saveDraft') return owner.saveDraft(actor, body.request);
     if (body.operation === 'readiness') return owner.readiness(actor, body.request);
     if (body.operation === 'publish') return owner.publish(actor, body.request);
+    if (body.operation === 'advanceStaffGroup') return owner.advanceBoundStaffGroup(actor, body.request);
     const result = await owner.publishSourceBinding(actor, body.request);
     return result.status === 'published'
       ? { status: 'bound' as const, bindingDigest: result.bindingDigest }
