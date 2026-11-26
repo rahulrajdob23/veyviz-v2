@@ -166,7 +166,7 @@ type PublishedRule = Extract<z.infer<typeof TicketingPublishedListResultV3Schema
 type PublishedCursor = z.infer<typeof TicketingPublishedListQueryV3Schema>['cursor'];
 
 export async function loadPublishedRoutingRules(
-  scope: string, tenantId: string, siteId: string, registryIds: readonly string[], signal: AbortSignal,
+  scope: string, tenantId: string, siteId: string, registryIds: readonly string[], signal: AbortSignal, includeBindingDigest = false,
 ) {
   const items: PublishedRule[] = [];
   const rules = new Set<string>();
@@ -178,7 +178,7 @@ export async function loadPublishedRoutingRules(
     let cursor: PublishedCursor = undefined;
     for (let page = 0; page < 20; page += 1) {
       signal.throwIfAborted();
-      const body = TicketingPublishedListQueryV3Schema.parse({ siteId, registryIds: cameraSet, limit: 20, ...(cursor ? { cursor } : {}) });
+      const body = TicketingPublishedListQueryV3Schema.parse({ siteId, registryIds: cameraSet, limit: 20, ...(includeBindingDigest ? { includeBindingDigest: true } : {}), ...(cursor ? { cursor } : {}) });
       const response = await authenticatedFetch(scope, '/web-api/alerts/response-policies/ticketing-published-list', {
         cache: 'no-store', method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -212,6 +212,7 @@ export type PublishedRoutingRow = {
   type?: string;
   group?: string;
   workflow?: string;
+  binding?: PublishedRule;
 };
 
 export async function loadPublishedRoutingRows(
@@ -219,7 +220,12 @@ export async function loadPublishedRoutingRows(
   signal: AbortSignal, canReadAreas: boolean,
 ) {
   const cameraMap = new Map(cameras.filter(camera => camera.siteId === siteId).map(camera => [camera.registryId, camera]));
-  const rules = await loadPublishedRoutingRules(scope, tenantId, siteId, [...cameraMap.keys()], signal);
+  let rules: PublishedRule[];
+  try { rules = await loadPublishedRoutingRules(scope, tenantId, siteId, [...cameraMap.keys()], signal, true); }
+  catch {
+    signal.throwIfAborted();
+    rules = await loadPublishedRoutingRules(scope, tenantId, siteId, [...cameraMap.keys()], signal);
+  }
   if (!rules.length) return [];
   const staff = loadRoutingStaffChoices(scope, tenantId, siteId, signal).catch(() => null);
   const perCamera = new Map<string, {
@@ -241,10 +247,12 @@ export async function loadPublishedRoutingRows(
   }
   const staffChoices = await staff;
   signal.throwIfAborted();
-  return rules.map(({ registryId, published, rule }): PublishedRoutingRow => {
+  return rules.map((item): PublishedRoutingRow => {
+    const { registryId, published, rule } = item;
     const choices = perCamera.get(registryId);
     return {
       id: JSON.stringify([registryId, published.policyId, rule.ruleId]),
+      binding: item.bindingDigest ? item : undefined,
       camera: cameraMap.get(registryId)?.name ?? registryId,
       area: choices?.areaAccess?.areas.find(area => area.id === rule.areaId && area.ticketingRoutingV3.revision === rule.areaRevision)?.name,
       type: choices?.types.find(type => type.alertTypeKey === rule.alertTypeKey && type.alertTypeRevision === rule.alertTypeRevision)?.label,
@@ -335,4 +343,50 @@ export async function advanceRoutingSetup(
     if (result.status === 'blocked') throw new RoutingSetupError('blocked');
     update({ bindingDigest: result.bindingDigest });
   }
+}
+
+const groupUpdateSchema = z.object({
+  actorId: ref, tenantId: ref, siteId: ref, registryId: ref, areaId: ref, alertTypeKey: ref,
+  published: custody, expectedBindingDigest: digest, groupId: ref, oldRevision: z.number().int().positive().safe(),
+  commandId: ref, staffGroupRevision: z.number().int().positive().safe().optional(),
+}).strict().refine(value => value.published.tenantId === value.tenantId && value.published.siteId === value.siteId &&
+  (value.staffGroupRevision === undefined || value.staffGroupRevision > value.oldRevision));
+export type RoutingGroupUpdate = z.infer<typeof groupUpdateSchema>;
+export function readRoutingGroupUpdate(raw: string | null, tenantId: string, actorId: string, siteId: string): RoutingGroupUpdate | null {
+  try {
+    const value = groupUpdateSchema.safeParse(JSON.parse(raw ?? 'null'));
+    return value.success && value.data.tenantId === tenantId && value.data.actorId === actorId && value.data.siteId === siteId ? value.data : null;
+  } catch { return null; }
+}
+export function captureRoutingGroupUpdate(item: PublishedRule, actorId: string): RoutingGroupUpdate {
+  if (!item.bindingDigest) throw new Error('Binding unavailable');
+  return groupUpdateSchema.parse({ actorId, tenantId: item.published.tenantId, siteId: item.published.siteId,
+    registryId: item.registryId, areaId: item.rule.areaId, alertTypeKey: item.rule.alertTypeKey,
+    published: item.published, expectedBindingDigest: item.bindingDigest, groupId: item.rule.staffGroupId,
+    oldRevision: item.rule.staffGroupRevision, commandId: crypto.randomUUID() });
+}
+export async function advanceRoutingGroup(scope: string, value: RoutingGroupUpdate, signal: AbortSignal,
+  retain: (value: RoutingGroupUpdate) => void) {
+  let current = groupUpdateSchema.parse(value);
+  if (current.staffGroupRevision === undefined) {
+    const group = await staffGroupsApi(scope, current.tenantId, scope).read({ groupId: current.groupId }, signal);
+    signal.throwIfAborted();
+    if (group.archived || (group.siteIds.length && !group.siteIds.includes(current.siteId)) || group.rev <= current.oldRevision)
+      throw new Error('Current staff group revision unavailable');
+    current = groupUpdateSchema.parse({ ...current, staffGroupRevision: group.rev });
+    retain(current);
+  }
+  signal.throwIfAborted();
+  const { actorId: _actor, groupId: _group, oldRevision: _old, ...request } = current;
+  const response = await authenticatedFetch(scope, '/web-api/alerts/response-policies/ticketing-routing', {
+    cache: 'no-store', method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ operation: 'advanceStaffGroup', request }),
+  });
+  if (!response.ok) throw new Error('Routing update unavailable');
+  const result = z.union([z.object({ status: z.literal('advanced'), published: custody, bindingDigest: digest, commandId: ref }).strict(), blocked]).parse(await response.json());
+  if (result.status !== 'advanced' || result.commandId !== current.commandId || result.published.tenantId !== current.tenantId ||
+      result.published.siteId !== current.siteId || result.published.policyId !== current.published.policyId ||
+      result.published.revision !== current.published.revision + 1 || result.published.digest === current.published.digest ||
+      result.bindingDigest === current.expectedBindingDigest) throw new Error('Routing update unconfirmed');
+  return result;
 }

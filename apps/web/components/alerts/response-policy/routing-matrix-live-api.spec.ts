@@ -2,7 +2,7 @@ import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { staffGroupsApi } from '@/components/iam/staff-groups-api';
 import { listWorkflows } from '@/components/supervision/supervision-client';
 import { listPolicyCameras } from './response-policy-client';
-import { advanceRoutingSetup, loadPublishedRoutingRules, loadRoutingAreaAccess, createRoutingArea, loadRoutingCameras, loadRoutingChoices, type RoutingSetup } from './routing-matrix-live-api';
+import { advanceRoutingGroup, captureRoutingGroupUpdate, readRoutingGroupUpdate, advanceRoutingSetup, loadPublishedRoutingRules, loadRoutingAreaAccess, createRoutingArea, loadRoutingCameras, loadRoutingChoices, type RoutingSetup } from './routing-matrix-live-api';
 
 jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
 jest.mock('@/components/iam/staff-groups-api', () => ({ staffGroupsApi: jest.fn() }));
@@ -250,4 +250,24 @@ it('keeps native type denial and unavailability closed without a catalog fallbac
       .rejects.toThrow('Native Ticketing alert types unavailable');
     expect(fetcher.mock.calls.map(([, path]) => path)).toEqual([typesPath, areasPath]);
   }
+});
+
+it('retains and retries the exact group update after an unconfirmed response', async () => {
+  const signal = new AbortController().signal;
+  const item = { registryId, published, rule: policy.rules[0], bindingDigest };
+  const captured = captureRoutingGroupUpdate(item, 'actor');
+  expect(readRoutingGroupUpdate(JSON.stringify(captured), tenantId, 'other', siteId)).toBeNull();
+  expect(readRoutingGroupUpdate(JSON.stringify(captured), tenantId, 'actor', 'other')).toBeNull();
+  const read = jest.fn().mockResolvedValue({ tenantId, groupId: 'group', siteIds: [siteId], archived: false, rev: 4 });
+  jest.mocked(staffGroupsApi).mockReturnValue({ read } as never);
+  let retained = captured;
+  fetcher.mockRejectedValueOnce(new Error('response lost'));
+  await expect(advanceRoutingGroup(scope, captured, signal, value => { retained = value; })).rejects.toThrow();
+  expect(retained.staffGroupRevision).toBe(4);
+  const first = posted()[0];
+  fetcher.mockResolvedValueOnce(response({ status: 'advanced', commandId: captured.commandId,
+    published: { ...published, revision: 3, digest: 'f'.repeat(64) }, bindingDigest: '1'.repeat(64) }));
+  await advanceRoutingGroup(scope, retained, signal, () => { throw new Error('must not reread'); });
+  expect(posted()[1]).toEqual(first);
+  expect(read).toHaveBeenCalledTimes(1);
 });

@@ -10,8 +10,8 @@ import { hasAccess, hasDirectAccess } from '@/lib/access-control';
 import { TICKETING_ROUTING_ADMIN_ACCESS } from '@/lib/ticketing-navigation';
 import { TicketingGroupRoutingDraftSaveV3RequestSchema, type TicketingGroupRoutingRuleV3 } from '@veyviz/contracts/dist/ticketing-group-routing-v3';
 import {
-  advanceRoutingSetup, createRoutingArea, loadPublishedRoutingRows, loadRoutingCameras, loadRoutingChoices, readRoutingSetup, RoutingSetupError,
-  sameCameraCohort, type PublishedRoutingRow, type RoutingCamera, type RoutingChoices, type RoutingSetup,
+  advanceRoutingGroup, captureRoutingGroupUpdate, readRoutingGroupUpdate, advanceRoutingSetup, createRoutingArea, loadPublishedRoutingRows, loadRoutingCameras, loadRoutingChoices, readRoutingSetup, RoutingSetupError,
+  sameCameraCohort, type PublishedRoutingRow, type RoutingGroupUpdate, type RoutingCamera, type RoutingChoices, type RoutingSetup,
 } from './routing-matrix-live-api';
 
 type Props = { tenantId: string; principalId: string; locale: string; dedicatedRoute?: boolean };
@@ -26,13 +26,13 @@ export function LiveTicketRoutingMatrix({ tenantId, principalId, locale, dedicat
   if (!scope || loading || error || access?.tenant?.realm !== tenantId || access.principalType !== 'user' ||
       !access.principalIds?.includes(principalId) || !hasRouteAccess) return null;
   if (!site.ready) return <p role="status">{locale === 'ar' ? 'خيارات المواقع غير متاحة.' : 'Site choices are unavailable.'}</p>;
-  return <Matrix key={JSON.stringify([scope, tenantId, principalId, site.siteId])} scope={scope} tenantId={tenantId} locale={locale}
+  return <Matrix key={JSON.stringify([scope, tenantId, principalId, site.siteId])} scope={scope} tenantId={tenantId} principalId={principalId} locale={locale}
     activeSiteId={site.siteId} siteOptions={site.sites} dedicatedRoute={dedicatedRoute}
     canCreateArea={dedicatedRoute && hasAccess(access, { rolesAll: ['admin'] })}
     canConfigure={hasAccess(access, { all: ['alerts.response_policies.configure'] })} />;
 }
 
-function Matrix({ scope, tenantId, locale, canConfigure, canCreateArea, activeSiteId, siteOptions, dedicatedRoute }: Pick<Props, 'tenantId' | 'locale' | 'dedicatedRoute'> & {
+function Matrix({ scope, tenantId, principalId, locale, canConfigure, canCreateArea, activeSiteId, siteOptions, dedicatedRoute }: Pick<Props, 'tenantId' | 'principalId' | 'locale' | 'dedicatedRoute'> & {
   scope: string; canConfigure: boolean; canCreateArea: boolean; activeSiteId: string; siteOptions: ReadonlyArray<{ id: string; name: string }>;
 }) {
   const ar = locale === 'ar';
@@ -59,10 +59,13 @@ function Matrix({ scope, tenantId, locale, canConfigure, canCreateArea, activeSi
   const [setup, setSetup] = useState<RoutingSetup | null>(null);
   const [restored, setRestored] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [groupUpdate, setGroupUpdate] = useState<RoutingGroupUpdate | null>(null);
+  const [groupMessage, setGroupMessage] = useState(false);
   const [failure, setFailure] = useState<RoutingSetupError['reason'] | null>(null);
   const mutation = useRef<AbortController | null>(null);
   const baseCacheKey = 'veyviz:ticket-routing-configuration:' + scope;
   const cacheKey = activeSiteId === 'all' ? baseCacheKey : `${baseCacheKey}:site:${encodeURIComponent(activeSiteId)}`;
+  const groupKey = `veyviz:routing-group-update:${scope}:${encodeURIComponent(tenantId)}:${encodeURIComponent(principalId)}:${encodeURIComponent(activeSiteId)}`;
   const camera = cameras.find(value => value.registryId === cameraId && value.siteId === siteId);
   const areas = choices?.areas ?? [];
   const area = areas.find(value => value.id === areaId);
@@ -81,9 +84,10 @@ function Matrix({ scope, tenantId, locale, canConfigure, canCreateArea, activeSi
         setShowEditor(true);
       }
     } catch { /* Browser storage is optional. */ }
+    try { setGroupUpdate(readRoutingGroupUpdate(sessionStorage.getItem(groupKey), tenantId, principalId, activeSiteId)); } catch { setGroupUpdate(null); }
     setRestored(true);
     return () => mutation.current?.abort();
-  }, [cacheKey, baseCacheKey, tenantId, activeSiteId]);
+  }, [cacheKey, baseCacheKey, groupKey, tenantId, principalId, activeSiteId]);
 
   useEffect(() => {
     if (!canConfigure) {
@@ -174,6 +178,28 @@ function Matrix({ scope, tenantId, locale, canConfigure, canCreateArea, activeSi
     }
   }
 
+  function captureGroup(row: PublishedRoutingRow) {
+    if (!canConfigure || !row.binding || groupUpdate || mutation.current) return;
+    try {
+      const captured = captureRoutingGroupUpdate(row.binding, principalId);
+      sessionStorage.setItem(groupKey, JSON.stringify(captured));
+      setGroupUpdate(captured); setGroupMessage(false);
+    } catch { setGroupMessage(true); }
+  }
+
+  async function updateGroup() {
+    if (!groupUpdate || mutation.current || !canConfigure) return;
+    const controller = new AbortController(); mutation.current = controller; setWaiting(true); setGroupMessage(false);
+    try {
+      await advanceRoutingGroup(scope, groupUpdate, controller.signal, value => {
+        sessionStorage.setItem(groupKey, JSON.stringify(value));
+        setGroupUpdate(value);
+      });
+      sessionStorage.removeItem(groupKey); setGroupUpdate(null); setRefresh(value => value + 1);
+    } catch { if (!controller.signal.aborted) setGroupMessage(true); }
+    finally { mutation.current = null; if (!controller.signal.aborted) setWaiting(false); }
+  }
+
   const siteLabels = new Map(siteOptions.map(site => [site.id, site.name]));
   const sites = activeSiteId === 'all' ? [...new Set([...siteLabels.keys(), ...cameras.map(value => value.siteId)])].sort() : [activeSiteId];
   const siteCameras = cameras.filter(value => value.siteId === siteId);
@@ -214,7 +240,7 @@ function Matrix({ scope, tenantId, locale, canConfigure, canCreateArea, activeSi
               <td className="px-4 py-3.5 text-xs font-bold">{row.group ?? detailsUnavailable}</td>
               <td className="px-4 py-3.5 text-xs">{row.workflow ?? detailsUnavailable}</td>
               <td className="px-4 py-3.5 text-xs text-muted-foreground">{t('See workflow', 'راجع سير العمل')}</td>
-              <td className="px-5 py-3.5 text-end text-xs">{t('Published', 'منشورة')}</td>
+              <td className="px-5 py-3.5 text-end text-xs">{row.binding?.bindingDigest ? <Button type="button" variant="outline" disabled={Boolean(groupUpdate) || waiting} onClick={() => captureGroup(row)}>{t('Prepare group update', 'تحضير تحديث المجموعة')}</Button> : t('Published', 'منشورة')}</td>
             </tr>) : <tr><td colSpan={6} className="px-5 py-8 text-sm text-muted-foreground" role="status">{listStatus}</td></tr>)
             : setup?.bindingDigest && confirmedRule ? <tr className="hover:bg-muted/40">
               <td className="px-5 py-3.5"><div className="font-semibold">{confirmedRule.area}</div><div className="text-xs text-muted-foreground">{confirmedRule.site}</div></td>
@@ -230,6 +256,16 @@ function Matrix({ scope, tenantId, locale, canConfigure, canCreateArea, activeSi
         </table>
       </div>
     </div>
+    {canConfigure && groupUpdate && <div className="space-y-2 rounded-md border p-4" role="status">
+      <p>{groupUpdate.staffGroupRevision === undefined
+        ? t('Update this staff group in Staff Groups, then return here to apply its new revision.', 'حدّث مجموعة الموظفين ثم عد لتطبيق الإصدار الجديد.')
+        : t('Retry the same routing update to confirm its result.', 'أعد محاولة تحديث التوجيه نفسه لتأكيد النتيجة.')}</p>
+      <Button type="button" disabled={waiting} onClick={() => void updateGroup()}>{t('Apply group revision', 'تطبيق إصدار المجموعة')}</Button>
+      {groupUpdate.staffGroupRevision === undefined && <Button type="button" variant="outline" disabled={waiting} onClick={() => {
+        sessionStorage.removeItem(groupKey); setGroupUpdate(null); setGroupMessage(false);
+      }}>{t('Cancel', 'إلغاء')}</Button>}
+    </div>}
+    {groupMessage && <p role="alert">{t('The group update could not be confirmed. Retry the retained update.', 'تعذر تأكيد تحديث المجموعة. أعد محاولة التحديث المحفوظ.')}</p>}
     {!canConfigure ? <p role="alert">{t('Your account cannot configure response policies.', 'لا يمكن لحسابك إعداد سياسات الاستجابة.')}</p>
       : <Dialog open={showEditor} onOpenChange={setShowEditor}>
         <DialogContent dir={ar ? 'rtl' : 'ltr'} className="max-h-[90dvh] max-w-2xl space-y-3 overflow-y-auto rounded-2xl">
