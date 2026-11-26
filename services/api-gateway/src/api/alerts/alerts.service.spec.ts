@@ -1,4 +1,5 @@
 import { ticketingRoutingConfigureV3Audience } from '@veyviz/contracts/dist/ticketing-routing-configure-v3';
+import { ticketingPublishedListV3Audience } from '@veyviz/contracts/dist/ticketing-routing-published-list-v3-audience';
 jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
 }));
@@ -1011,6 +1012,46 @@ describe('AlertsService Ticketing configuration context', () => {
     await expect(service.ticketingConfigureContext('tenant-a', selection, actor)).rejects.toMatchObject({ status: 403 });
     expect(send).not.toHaveBeenCalled();
   });
+  it('binds the complete published-list scope and rejects a foreign owner response', async () => {
+    jest.replaceProperty(process, 'env', { ...process.env, TICKETING_GROUP_ROUTING_ENABLED: 'true',
+      TICKETING_GROUP_ROUTING_TENANTS: 'tenant-a', ALERTS_TICKETING_TLS_ENABLED: 'true', ALERTS_TICKETING_TLS_PORT: '7442' });
+    const fetchIdentity = jest.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response('workload.identity.proof', { headers: { 'Metadata-Flavor': 'Google' } }),
+    );
+    try {
+      const { service, send, alertsSend } = setup();
+      const secondCamera = { ...camera, id: 'camera-b' };
+      send.mockImplementation((_pattern, input) => of({ data: [input.query.cameraRef === 'camera-a' ? camera : secondCamera] }));
+      const privateSend = jest.fn().mockReturnValue(of({ status: 'available', items: [] }));
+      const privateClient = { send: privateSend, close: jest.fn() } as never;
+      mockedCreateInternalTcpClient.mockReturnValueOnce(privateClient);
+      const body = { siteId: 'site-a', registryIds: ['camera-b', 'camera-a'], limit: 2,
+        cursor: { afterKey: 'a'.repeat(64), scopeDigest: 'b'.repeat(64) } };
+      await expect(service.ticketingPublishedList(body, 'tenant-a', actor)).resolves.toEqual({ status: 'available', items: [] });
+
+      expect(send.mock.calls.map(([, input]) => input.query.cameraRef)).toEqual(['camera-b', 'camera-a']);
+      const [[pattern, envelope]] = privateSend.mock.calls;
+      expect(pattern).toEqual({ cmd: 'alerts.ticketing.routing.published-list.read.v3' });
+      expect(envelope.command).toMatchObject({ actorId: 'owner', request: { tenantId: 'tenant-a', ...body } });
+      expect(new URL(String(fetchIdentity.mock.calls[0][0])).searchParams.get('audience'))
+        .toBe(ticketingPublishedListV3Audience(envelope.command));
+      expect(alertsSend).not.toHaveBeenCalled();
+
+      mockedCreateInternalTcpClient.mockReturnValueOnce({ send, close: jest.fn() } as never).mockReturnValueOnce(privateClient);
+      privateSend.mockReturnValue(of({ status: 'available', items: [{
+        registryId: 'camera-other',
+        published: { tenantId: 'tenant-a', siteId: 'site-a', policyId: 'policy-a', revision: 1, digest: 'a'.repeat(64) },
+        rule: { ruleId: 'rule-a', areaId: 'area-a', areaRevision: 'area-1', alertTypeKey: 'intrusion',
+          alertTypeRevision: 'c'.repeat(64), staffGroupId: 'group-a', staffGroupRevision: 1,
+          workflowId: 'workflow-a', workflowRevision: 'workflow-1', defaultPriority: 'high' },
+      }] }));
+      await expect(service.ticketingPublishedList(body, 'tenant-a', actor)).rejects.toMatchObject({ status: 503 });
+    } finally {
+      fetchIdentity.mockRestore();
+      jest.restoreAllMocks();
+    }
+  });
+
   it('binds the exact authorized actor and camera command to the workload identity audience', async () => {
     jest.replaceProperty(process, 'env', { ...process.env, TICKETING_GROUP_ROUTING_ENABLED: 'true',
       TICKETING_GROUP_ROUTING_TENANTS: 'tenant-a', ALERTS_TICKETING_TLS_ENABLED: 'true', ALERTS_TICKETING_TLS_PORT: '7442' });

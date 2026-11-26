@@ -5,6 +5,7 @@ import {
 import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
+import { TicketingPublishedListQueryV3Schema } from '@veyviz/contracts/dist/ticketing-routing-published-list-v3';
 import type { Request } from 'express';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { TicketingNativeTypeChoicesQuerySchema } from '@veyviz/contracts/dist/ticketing-routing-native-type-choices-v3';
@@ -58,6 +59,17 @@ export class ResponsePolicyController {
     @Req() req: UserRequest,
   ) {
     return this.alerts.configureTicketingRouting(body, tenantId, req.user, sourceIp(req));
+  }
+
+  @Post('ticketing-published-list')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.configure')
+  ticketingPublishedList(
+    @Body(new ZodValidationPipe(TicketingPublishedListQueryV3Schema)) body: z.infer<typeof TicketingPublishedListQueryV3Schema>,
+    @Tenant() tenantId: string,
+    @Req() req: UserRequest,
+  ) {
+    return this.alerts.ticketingPublishedList(body, tenantId, req.user, sourceIp(req));
   }
 
   @Post('ticketing-type-choices')

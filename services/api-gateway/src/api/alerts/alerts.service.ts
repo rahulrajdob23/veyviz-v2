@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import {
+  TICKETING_PUBLISHED_LIST_READ_V3,
+  TicketingPublishedListCommandV3Schema,
+  TicketingPublishedListQueryV3Schema,
+  TicketingPublishedListResultV3Schema,
+} from '@veyviz/contracts/dist/ticketing-routing-published-list-v3';
+import { ticketingPublishedListV3Audience } from '@veyviz/contracts/dist/ticketing-routing-published-list-v3-audience';
+import {
   TICKETING_NATIVE_TYPE_CHOICES_READ_V3, TicketingRoutingNativeTypeChoicesV3CommandSchema,
   TicketingRoutingNativeTypeChoicesV3ResultSchema, ticketingRoutingNativeTypeChoicesV3Audience,
   TicketingNativeTypeChoicesQuerySchema,
@@ -484,8 +491,35 @@ export class AlertsService {
     return parsed.data;
   }
 
+  async ticketingPublishedList(body: unknown, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const selection = TicketingPublishedListQueryV3Schema.parse(body);
+    const tenants = process.env.TICKETING_GROUP_ROUTING_TENANTS?.split(',').map(value => value.trim()) ?? [];
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' || !tenants.includes(tenantId))
+      throw new ForbiddenException('Ticketing routing is unavailable');
+    if (process.env.ALERTS_TICKETING_TLS_ENABLED !== 'true' || process.env.ALERTS_TICKETING_TLS_PORT !== '7442')
+      throw new ServiceUnavailableException('Ticketing routing transport unavailable');
+
+    const { siteId, registryIds } = selection;
+    const { actorId, tenantId: tenant } = await this.ticketingConfigureContext(tenantId, { siteId, registryIds }, user, sourceIp);
+    const command = TicketingPublishedListCommandV3Schema.parse({
+      version: 3,
+      actorId,
+      permissionId: 'alerts.response_policies.configure',
+      request: { ...selection, tenantId: tenant },
+      nonce: randomUUID(),
+    });
+    const response = await this.requestTicketingRoutingOwner(TICKETING_PUBLISHED_LIST_READ_V3, command, ticketingPublishedListV3Audience(command));
+    const parsed = TicketingPublishedListResultV3Schema.safeParse(response);
+    const allowedCameras = new Set(registryIds);
+    if (!parsed.success || (parsed.data.status === 'available' && (
+      parsed.data.items.length > selection.limit || parsed.data.items.some(item =>
+        !allowedCameras.has(item.registryId) || item.published.tenantId !== tenant || item.published.siteId !== siteId)
+    ))) throw new ServiceUnavailableException('Ticketing routing response unavailable');
+    return parsed.data;
+  }
+
   private async requestTicketingRoutingOwner(
-    commandName: typeof TICKETING_ROUTING_CONFIGURE_V3 | typeof TICKETING_NATIVE_TYPE_CHOICES_READ_V3,
+    commandName: typeof TICKETING_ROUTING_CONFIGURE_V3 | typeof TICKETING_NATIVE_TYPE_CHOICES_READ_V3 | typeof TICKETING_PUBLISHED_LIST_READ_V3,
     command: unknown, audience: string,
   ) {
     const metadata = new URL('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity');
@@ -512,9 +546,11 @@ export class AlertsService {
       tlsRequired: true,
     });
     try {
-      return await this.workspaceRequest(routingClient.send(
-        { cmd: commandName }, withInternalToken({ command, workloadToken }),
-      ).pipe(timeout(15000)));
+      const payload = withInternalToken({ command, workloadToken });
+      const response = commandName === TICKETING_PUBLISHED_LIST_READ_V3
+        ? routingClient.send({ cmd: 'alerts.ticketing.routing.published-list.read.v3' }, payload)
+        : routingClient.send({ cmd: commandName }, payload);
+      return await this.workspaceRequest(response.pipe(timeout(15000)));
     } finally {
       await routingClient.close();
     }

@@ -46,6 +46,7 @@ describe('ResponsePolicyController', () => {
     ['catalog', 'catalog', RequestMethod.POST, 'alerts.response_policies.read'],
     ['cameras', 'cameras', RequestMethod.POST, 'alerts.response_policies.read'],
     ['ticketingNativeTypeChoices', 'ticketing-type-choices', RequestMethod.POST, 'alerts.response_policies.configure'],
+    ['ticketingPublishedList', 'ticketing-published-list', RequestMethod.POST, 'alerts.response_policies.configure'],
     ['routeChoices','routes/choices',RequestMethod.POST,'alerts.response_policies.read'],
     ['saveRoute','routes/save',RequestMethod.POST,'alerts.response_policies.configure'],
     ['create', '/', RequestMethod.POST, 'alerts.response_policies.configure'],
