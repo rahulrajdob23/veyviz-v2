@@ -603,6 +603,80 @@ test('certificate issuance durably requests ACL projection in the same transacti
   assert.ok(f.statements.some((s) => s.values.includes('device_identity.certificate_issued.v1')));
 });
 
+test('the same valid service-client token can be recovered while active but cannot be consumed after a block', async () => {
+  let adminStatus = 'active';
+  let used = false;
+  let consumes = 0;
+  const input = { kind: 'service_client' as const, subjectId: 'client-a', tokenHash: 'fixture-hash' };
+  const query = async (sql: string, args: unknown[]) => {
+    if (sql.startsWith('select tenant_id from device_identity_bootstrap_tokens')) {
+      assert.deepEqual(args, ['service_client', 'client-a', 'fixture-hash', null]);
+      assert.match(sql, /used_at is null and expires_at > statement_timestamp\(\)/);
+      return { rows: used ? [] : [{ tenant_id: 'tenant-a' }] };
+    }
+    if (sql.startsWith('select document from device_identity_service_clients')) {
+      assert.deepEqual(args, ['tenant-a', 'client-a']);
+      assert.match(sql, /for update$/);
+      return { rows: [{ document: { adminStatus } }] };
+    }
+    assert.match(sql, /update device_identity_bootstrap_tokens/);
+    if (sql.includes('set used_at = null')) {
+      assert.deepEqual(args, ['tenant-a', 'service_client', 'client-a', 'fixture-hash']);
+      used = false;
+      return { rows: [] };
+    }
+    assert.deepEqual(args, ['service_client', 'client-a', 'fixture-hash', 'tenant-a']);
+    assert.match(sql, /used_at is null and expires_at > statement_timestamp\(\)/);
+    used = true;
+    consumes++;
+    return { rows: [{ tenant_id: 'tenant-a' }] };
+  };
+  const store = new DeviceIdentityStore({ query, transaction: (work: any) => work({ query }) } as never);
+  assert.equal(await store.consumeBootstrapTokenBySubject(input), 'tenant-a');
+  assert.equal(await store.consumeBootstrapTokenBySubject(input), null);
+  await store.restoreBootstrapToken({ ...input, tenantId: 'tenant-a' });
+  adminStatus = 'bootstrap_blocked';
+  await assert.rejects(store.consumeBootstrapTokenBySubject(input), /bootstrap issuance is blocked/);
+  assert.equal(used, false);
+  assert.equal(consumes, 1);
+});
+
+test('a block committed while bootstrap signs rolls back certificate insertion before projection', async () => {
+  let adminStatus = 'active';
+  let committed = false;
+  let saved = false;
+  let reachingRegistry!: () => void;
+  const registryReached = new Promise<void>((resolve) => { reachingRegistry = resolve; });
+  let unblockRegistry!: () => void;
+  const registryUnlocked = new Promise<void>((resolve) => { unblockRegistry = resolve; });
+  const store = new DeviceIdentityStore({ transaction: async (work: any) => {
+    let inserted = false;
+    await work({ query: async (sql: string, args: unknown[]) => {
+      if (sql.startsWith('insert into device_identity_service_client_certificates')) {
+        inserted = true;
+        return { rows: [] };
+      }
+      assert.match(sql, /where tenant_id = \$1 and client_id = \$2 for update$/);
+      assert.deepEqual(args, ['tenant-a', 'client-a']);
+      assert.equal(inserted, true);
+      reachingRegistry();
+      await registryUnlocked;
+      return { rows: [{ document: { adminStatus } }] };
+    } });
+    saved = inserted;
+    committed = true;
+  } } as never);
+  const issue = store.insertCertificate({ tenantId: 'tenant-a', kind: 'service_client', subjectId: 'client-a',
+    serial: 'fixture-serial', document: {} });
+  const blocked = assert.rejects(issue, /bootstrap issuance is blocked/);
+  await Promise.race([registryReached, issue.then(() => assert.fail('issuance committed before the registry read'))]);
+  adminStatus = 'bootstrap_blocked';
+  unblockRegistry();
+  await blocked;
+  assert.equal(saved, false);
+  assert.equal(committed, false);
+});
+
 test('purpose and status changes atomically merge into current document and schedule grant invalidation', async () => {
   const calls: Array<{ sql: string; values: unknown[] }> = [];
   let transactions = 0;

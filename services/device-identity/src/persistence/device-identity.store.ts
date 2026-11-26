@@ -1020,15 +1020,30 @@ export class DeviceIdentityStore {
     tokenHash: string;
     tenantId?: string;
   }) {
-    const result = await this.db.query<{ tenant_id: string }>(
-      `update device_identity_bootstrap_tokens set used_at = now()
-       where subject_kind = $1 and subject_id = $2 and token_hash = $3
-         and used_at is null and expires_at > now()
-         and ($4::text is null or tenant_id = $4)
-       returning tenant_id`,
-      [input.kind, input.subjectId, input.tokenHash, input.tenantId ?? null],
-    );
-    return result.rows[0]?.tenant_id ?? null;
+    const match = `where subject_kind = $1 and subject_id = $2 and token_hash = $3
+         and used_at is null and expires_at > statement_timestamp()
+         and ($4::text is null or tenant_id = $4)`;
+    const parameters = [input.kind, input.subjectId, input.tokenHash, input.tenantId ?? null];
+    const consume = async (runner: Pick<DeviceIdentityPostgresService, 'query'>, tenantId: string | null) => {
+      const result = await runner.query<{ tenant_id: string }>(
+        `update device_identity_bootstrap_tokens set used_at = statement_timestamp()
+         ${match}
+         returning tenant_id`,
+        [...parameters.slice(0, 3), tenantId],
+      );
+      return result.rows[0]?.tenant_id ?? null;
+    };
+    if (input.kind === 'device') return consume(this.db, input.tenantId ?? null);
+
+    return this.db.transaction(async (client) => {
+      const matches = await client.query<{ tenant_id: string }>(
+        `select tenant_id from device_identity_bootstrap_tokens ${match} limit 2`, parameters,
+      );
+      if (matches.rows.length !== 1) return null;
+      const tenantId = matches.rows[0].tenant_id;
+      await this.lockServiceClientBootstrapAccess(client, tenantId, input.subjectId);
+      return consume(client, tenantId);
+    });
   }
 
   async restoreBootstrapToken(input: {
@@ -1048,6 +1063,11 @@ export class DeviceIdentityStore {
   async insertCertificate(input: CertificateInsert) {
     await this.db.transaction(async (client) => {
       await this.insertCertificateWith(client, input);
+      // The admin update and issuance serialize on the same registry row.
+      // A block committed during signing rolls back the insert before publication.
+      if (input.kind === 'service_client') {
+        await this.lockServiceClientBootstrapAccess(client, input.tenantId, input.subjectId);
+      }
       await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
@@ -1055,6 +1075,17 @@ export class DeviceIdentityStore {
         'device_identity.certificate_issued.v1',
       );
     });
+  }
+
+  private async lockServiceClientBootstrapAccess(client: PoolClient, tenantId: string, subjectId: string) {
+    const result = await client.query<DocumentRow>(
+      'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
+      [tenantId, subjectId],
+    );
+    if (!result.rows[0]) throw new NotFoundException('service client not found');
+    if (result.rows[0].document.adminStatus === 'bootstrap_blocked') {
+      throw new BadRequestException('bootstrap issuance is blocked for this service client');
+    }
   }
 
   /**
