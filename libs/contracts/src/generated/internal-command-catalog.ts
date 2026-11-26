@@ -26,6 +26,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.generic-camera-authority.block.v1',
   'alerts.generic-camera-authority.confirm.v1',
   'alerts.generic-camera-authority.purge-state.v1',
+  'alerts.generic-observation-grant.block.v1',
+  'alerts.generic-observation-grant.confirm.v1',
+  'alerts.generic-observation.ingest.v1',
   'alerts.health.coverage.create.v1',
   'alerts.health.coverage.evidence.accept.v1',
   'alerts.health.coverage.transition.accept.v1',
@@ -45,6 +48,8 @@ export const INTERNAL_COMMANDS = [
   'alerts.ledger.generic-fact.accept.v1',
   'alerts.ledger.generic-task.opening.resolve.v1',
   'alerts.ledger.incident-task.opening.resolve.v1',
+  'alerts.ledger.ticket-opening.native-source.resolve.v3',
+  'alerts.ledger.ticket-opening.reservation.resolve.v3',
   'alerts.list',
   'alerts.measurement-count.reader-release.v1',
   'alerts.measurement-plan.fence.install.v1',
@@ -93,6 +98,9 @@ export const INTERNAL_COMMANDS = [
   'alerts.runtime-config.fence.install.v1',
   'alerts.stats',
   'alerts.tenant.purge',
+  'alerts.ticketing.routing.configure.v3',
+  'alerts.ticketing.routing.published-list.read.v3',
+  'alerts.ticketing.routing.type-choices.read.v3',
   'alerts.visit-follow-up.binding.choices.v1',
   'alerts.visit-follow-up.binding.read.v1',
   'alerts.visit-follow-up.create.v1',
@@ -197,6 +205,10 @@ export const INTERNAL_COMMANDS = [
   'device_identity.ai-work.resolve.v1',
   'device_identity.ai-worker.resolve',
   'device_identity.runtime-projection.intent.read.v1',
+  'device-identity.generic-observation-arm.verify.v1',
+  'device-identity.generic-observation-grant.arm.v1',
+  'device-identity.generic-observation-grant.read.v1',
+  'device-identity.generic-observation-public-ca.read.v1',
   'device-identity.references.validate',
   'device-identity.tenant.purge',
   'device.bootstrap-cert',
@@ -277,6 +289,10 @@ export const INTERNAL_COMMANDS = [
   'iam.bindings.delete',
   'iam.bindings.list',
   'iam.bindings.upsert',
+  'iam.command-tower.scope.resolve.v1',
+  'iam.generic-observation-arm.current.v1',
+  'iam.generic-observation-grant.arm.v1',
+  'iam.generic-observation-grant.read.v1',
   'iam.keycloak.ensure-clients',
   'iam.keycloak.ensure-realm',
   'iam.keycloak.ensure-realm-roles',
@@ -296,6 +312,11 @@ export const INTERNAL_COMMANDS = [
   'iam.roles.seed-built-in',
   'iam.roles.upsert',
   'iam.staff-enabled.read.v1',
+  'iam.staff-groups.archive.v1',
+  'iam.staff-groups.list.v1',
+  'iam.staff-groups.read.v1',
+  'iam.staff-groups.routing-fact.read.v3',
+  'iam.staff-groups.upsert.v1',
   'iam.staff-labels.read.v1',
   'iam.task-roles.resolve.v1',
   'iam.tenant.bootstrap-roles',
@@ -391,10 +412,14 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.analytics_events.publish',
   'operations.ledger.area_camera_mappings',
   'operations.ledger.areas',
+  'operations.ledger.areas.routing-fact.attest.v3',
+  'operations.ledger.areas.routing-fact.read.v3',
   'operations.ledger.areas.upsert',
   'operations.ledger.calibration_published',
   'operations.ledger.camera_capabilities',
   'operations.ledger.camera_capabilities.update',
+  'operations.ledger.command-tower.read.core.v3',
+  'operations.ledger.command-tower.read.v3',
   'operations.ledger.contexts',
   'operations.ledger.contexts.create',
   'operations.ledger.contexts.update',
@@ -428,11 +453,15 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.staff-task.assignment.read.v1',
   'operations.ledger.staff-task.current.read.v1',
   'operations.ledger.staff-workflow.read.v1',
+  'operations.ledger.staff-workflow.routing-fact.read.v3',
   'operations.ledger.task-policy.list.v1',
   'operations.ledger.task-policy.read.v1',
   'operations.ledger.task-policy.write.v1',
+  'operations.ledger.task-policy.write.v3',
   'operations.ledger.tasks.action.v1',
   'operations.ledger.tasks.capabilities.v1',
+  'operations.ledger.tickets.open.lookup.v3',
+  'operations.ledger.tickets.open.v3',
   'operations.ledger.visit-follow-up.binding.read.v1',
   'operations.ledger.visit-follow-up.receipt.read.v1',
   'operations.ledger.visits.choices.v1',
@@ -732,6 +761,21 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'alerts.generic-observation-grant.block.v1',
+    handlers: ['services/alerts/src/response-policy/generic-observation-grant.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.generic-observation-grant.confirm.v1',
+    handlers: ['services/alerts/src/response-policy/generic-observation-grant.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.generic-observation.ingest.v1',
+    handlers: ['services/alerts/src/response-policy/generic-observation-ingest.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/media/media.service.ts'],
+  },
+  {
     command: 'alerts.health.coverage.create.v1',
     handlers: ['services/alerts/src/notification-decisions/health-coverage-create.controller.ts'],
     gatewaySenders: [],
@@ -826,6 +870,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.ledger.incident-task.opening.resolve.v1',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ledger.ticket-opening.native-source.resolve.v3',
+    handlers: ['services/alerts/src/response-policy/generic-ledger-opening.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ledger.ticket-opening.reservation.resolve.v3',
+    handlers: ['services/alerts/src/response-policy/generic-ledger-opening.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1077,6 +1131,21 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.tenant.purge',
     handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ticketing.routing.configure.v3',
+    handlers: ['services/alerts/src/response-policy/ticketing-routing-configure.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ticketing.routing.published-list.read.v3',
+    handlers: ['services/alerts/src/response-policy/ticketing-routing-configure.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/alerts/alerts.service.ts'],
+  },
+  {
+    command: 'alerts.ticketing.routing.type-choices.read.v3',
+    handlers: ['services/alerts/src/response-policy/ticketing-routing-configure.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1510,6 +1579,7 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'cameras.list',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [
+      'services/api-gateway/src/api/alerts/alerts.service.ts',
       'services/api-gateway/src/api/cameras/cameras.service.ts',
       'services/api-gateway/src/api/live/policy-coverage-observation.service.ts',
       'services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts',
@@ -1608,6 +1678,26 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'device_identity.runtime-projection.intent.read.v1',
     handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device-identity.generic-observation-arm.verify.v1',
+    handlers: ['services/device-identity/src/domain/generic-observation-device.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device-identity.generic-observation-grant.arm.v1',
+    handlers: ['services/device-identity/src/domain/generic-observation-device.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device-identity.generic-observation-grant.read.v1',
+    handlers: ['services/device-identity/src/domain/generic-observation-device.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device-identity.generic-observation-public-ca.read.v1',
+    handlers: ['services/device-identity/src/domain/generic-observation-device.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1992,7 +2082,9 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'iam.allowed_cameras.resolve',
     handlers: ['services/iam/src/iam.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: [
+      'services/api-gateway/src/api/operations-ledger/command-tower-core-authority.provider.ts',
+    ],
   },
   {
     command: 'iam.audit.list',
@@ -2017,6 +2109,26 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'iam.bindings.upsert',
     handlers: ['services/iam/src/iam.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.command-tower.scope.resolve.v1',
+    handlers: ['services/iam/src/iam.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.generic-observation-arm.current.v1',
+    handlers: ['services/iam/src/domain/generic-observation-authorization.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.generic-observation-grant.arm.v1',
+    handlers: ['services/iam/src/domain/generic-observation-authorization.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.generic-observation-grant.read.v1',
+    handlers: ['services/iam/src/domain/generic-observation-authorization.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -2113,6 +2225,31 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'iam.staff-enabled.read.v1',
     handlers: ['services/iam/src/iam.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/iam/iam.service.ts'],
+  },
+  {
+    command: 'iam.staff-groups.archive.v1',
+    handlers: ['services/iam/src/domain/staff-groups.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.staff-groups.list.v1',
+    handlers: ['services/iam/src/domain/staff-groups.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.staff-groups.read.v1',
+    handlers: ['services/iam/src/domain/staff-groups.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.staff-groups.routing-fact.read.v3',
+    handlers: ['services/iam/src/domain/staff-groups.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'iam.staff-groups.upsert.v1',
+    handlers: ['services/iam/src/domain/staff-groups.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'iam.staff-labels.read.v1',
@@ -2605,6 +2742,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'operations.ledger.areas.routing-fact.attest.v3',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.areas.routing-fact.read.v3',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'operations.ledger.areas.upsert',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
@@ -2621,6 +2768,16 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'operations.ledger.camera_capabilities.update',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.command-tower.read.core.v3',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.command-tower.read.v3',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: [],
   },
@@ -2790,6 +2947,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'operations.ledger.staff-workflow.routing-fact.read.v3',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'operations.ledger.task-policy.list.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
@@ -2805,6 +2967,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
   },
   {
+    command: 'operations.ledger.task-policy.write.v3',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'operations.ledger.tasks.action.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
@@ -2813,6 +2980,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'operations.ledger.tasks.capabilities.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
+    command: 'operations.ledger.tickets.open.lookup.v3',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.tickets.open.v3',
+    handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
+    gatewaySenders: [],
   },
   {
     command: 'operations.ledger.visit-follow-up.binding.read.v1',
