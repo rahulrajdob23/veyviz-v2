@@ -68,6 +68,13 @@ const custody = z.object({ ...policyScope, revision, digest }).strict();
 
 export const TicketingGroupRoutingReadinessV3RequestSchema = z.object({ draft: custody }).strict();
 
+// Every rule in a scoped request is checked against a caller-selected canonical camera by the owner.
+export const TicketingGroupRoutingCameraSelectionsV3Schema = z.array(z.object({ ruleId: ref, registryId: exactSelector }).strict()).min(1).max(64)
+  .refine(items => new Set(items.map(item => item.ruleId)).size === items.length, 'Duplicate camera selection per rule');
+export const TicketingGroupRoutingScopedReadinessV3RequestSchema = TicketingGroupRoutingReadinessV3RequestSchema.extend({
+  cameraSelections: TicketingGroupRoutingCameraSelectionsV3Schema,
+}).strict();
+
 const blocked = z.object({
   status: z.literal('blocked'),
   code: z.enum(['feature_disabled', 'scope_denied', 'draft_conflict', 'authority_unavailable']),
@@ -90,6 +97,10 @@ export const TicketingGroupRoutingReadinessV3ResultSchema = z.union([
 export const TicketingGroupRoutingPublishV3RequestSchema = TicketingGroupRoutingReadinessV3RequestSchema.extend({
   readinessDigest: digest,
   commandId: ref,
+}).strict();
+
+export const TicketingGroupRoutingScopedPublishV3RequestSchema = TicketingGroupRoutingPublishV3RequestSchema.extend({
+  cameraSelections: TicketingGroupRoutingCameraSelectionsV3Schema,
 }).strict();
 
 export const TicketingGroupRoutingPublishV3ResultSchema = z.union([
