@@ -1,4 +1,6 @@
+import { ticketingFixtureEnvelopeHash, ticketingNotificationFixture, ticketingNotificationHeld } from './response-policy/ticketing-notification-isolation';
 import { AppService } from './app.service';
+import { RESPONSE_POLICY_MODEL } from './response-policy/response-policy.store';
 
 /**
  * An alert could be saved and then never sent, permanently: anything between
@@ -8,6 +10,8 @@ import { AppService } from './app.service';
  */
 describe('AppService.create re-drives notification for an already-stored alert', () => {
   const TS = 1_700_000_000_000;
+  const client = {};
+  const activeSession = () => ({ client, inTransaction: () => true });
 
   const leanExec = (value: unknown) => ({
     lean: () => ({ exec: async () => value }),
@@ -69,6 +73,11 @@ describe('AppService.create re-drives notification for an already-stored alert',
     (AlertModel as any).db = Object.assign(
       {
         collection: jest.fn(() => ({ updateOne: dailyUpdateOne })),
+        getClient: () => client,
+        model: (name: string) => {
+          if (name !== RESPONSE_POLICY_MODEL) throw new Error(`Unexpected fixture model ${name}`);
+          return { exists: () => ({ session: async () => null }) };
+        },
         ...(options.session
           ? { startSession: jest.fn(async () => options.session) }
           : {}),
@@ -165,7 +174,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
   });
 
   it('binds an admitted detection box and time offset to the verified clip transaction', async () => {
-    const session = {};
+    const session = activeSession();
     const f = buildService({ findOneResults: [null], camera: { siteId: 'site-a' },
       connection: { transaction: async (operation: (session: object) => Promise<unknown>) => operation(session) } });
     Object.assign(f.alertTypes, { resolveCatalogSelection: jest.fn().mockResolvedValue(null) });
@@ -214,8 +223,92 @@ describe('AppService.create re-drives notification for an already-stored alert',
     expect(f.saved[0].type).toBe('custom');expect(f.saved[0].category).toBe('operational');
   });
 
-  it('rejects a conflicting generic replay before changing media or redriving effects',async()=>{
-    const f=buildService({findOneResults:[storedAlert({type:'custom',siteId:'site-a'})],camera:{siteId:'site-a'}});
+  it('isolates the reserved source at normal ingest and returns its durable receipt on retry', async () => {
+    const session = activeSession();
+    const retained = [null] as unknown[];
+    const f = buildService({ findOneResults: retained, camera: { siteId: 'site-a' },
+      connection: { transaction: async (operation: (session: object) => Promise<unknown>) => operation(session) } });
+    const input = { ...(dto() as any), ...ownerMedia, type: 'custom', alertTypeKey: 'custom' };
+    const selection = {
+      definition: { id: 'catalog-item', key: 'custom', label: 'Custom', category: 'operational', defaultSeverity: 'high' },
+      revision: 'a'.repeat(64), context: { cameraId: 'cam-1', siteId: 'site-a' },
+    };
+    Object.assign(f.alertTypes, { resolveCatalogSelection: jest.fn().mockResolvedValue(selection) });
+    const preflight = await f.service.preflightAlertIngestCamera('tenant-a', input, 'c'.repeat(64));
+    const admission = { ...preflight, principalType: 'client' as const, principalId: 'fixture-principal' };
+    const body = { alertId: 'alert-1', type: 'custom', severity: 'high', category: 'operational', timestamp: TS,
+      camera: { id: 'cam-1' }, floor: { id: 'agent-1' }, zone: { id: 'zone-1' },
+      snapshot: { ...ownerMedia.snapshotUpload, sizeBytes: 3 } };
+    const envelopeHash = ticketingFixtureEnvelopeHash('tenant-a', body);
+    expect(envelopeHash).toMatch(/^[a-f0-9]{64}$/);
+    const scope = { tenantId: 'tenant-a', siteId: 'site-a', registryId: 'cam-1', principalId: admission.principalId,
+      eventId: 'alert-1', alertTypeRevision: selection.revision, bindingDigest: 'b'.repeat(64), expiresAtMs: Date.now() + 60_000 };
+    const permit = { ...scope, envelopeHash, snapshotMd5Base64: 'kAFQmDzST7DWlj99KOF/cg==' };
+    const link = jest.spyOn(f.service as any, 'linkAlertToIncident').mockResolvedValue({
+      id: 'incident-1', status: 'active', groupOpened: true, shouldNotify: false,
+    });
+    const isolation = { principalId: admission.principalId, inputHash: preflight.inputHash,
+      cameraIdentityHash: preflight.resolutionIdentityHash, incidentId: 'incident-1', decisionId: 'decision-1', originDigest: 'd'.repeat(64) };
+    const capture = jest.fn(async () => {
+      Object.assign(f.saved[0], { tenantId: permit.tenantId, incidentId: isolation.incidentId, ticketingNotificationIsolation: isolation });
+      return { digest: isolation.originDigest };
+    });
+    const configured = { captureInSession: jest.fn(), process: jest.fn() };
+    Object.assign(f.service, { ticketingNativeOpening: { capture }, notificationSourceCapture: configured });
+    const workflow = jest.spyOn(f.service as any, 'ensureAlertWorkflowEvents').mockResolvedValue(undefined);
+    const prior = process.env.ALERTS_TICKETING_NOTIFICATION_FIXTURE;
+    try {
+      process.env.ALERTS_TICKETING_NOTIFICATION_FIXTURE = JSON.stringify(permit);
+      const ordinaryEffect = { exists: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) };
+      const alerts = ordinaryEffect as unknown as Parameters<typeof ticketingNotificationHeld>[0];
+      expect(ticketingNotificationFixture(permit.eventId, permit.principalId, 'tenant-b')).toBeUndefined();
+      await expect(ticketingNotificationHeld(alerts, 'tenant-b', permit.eventId)).resolves.toBe(false);
+      expect(ordinaryEffect.exists).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-b', id: permit.eventId }));
+      await expect(ticketingNotificationHeld(alerts, 'tenant-a', permit.eventId)).resolves.toBe(true);
+      await expect(f.service.create(input, 'tenant-a', undefined, 'external', undefined,
+        { ...admission, principalId: 'wrong-principal' })).rejects.toThrow('ticketing_notification_fixture_scope_conflict');
+      await expect(f.service.create({ ...input, id: 'different-event' }, 'tenant-a', undefined, 'external', undefined, admission))
+        .rejects.toThrow('ticketing_notification_fixture_scope_conflict');
+      await expect(f.service.create(input, 'tenant-a', undefined, 'external', undefined, admission,
+        { ...body, snapshot: { ...body.snapshot, uploadGrantId: '00000000-0000-4000-8000-000000000002' } }))
+        .rejects.toThrow('ticketing_notification_fixture_upload_conflict');
+      await expect(f.service.create(input, 'tenant-a', undefined, 'external', undefined, admission, { ...body, severity: 'medium' }))
+        .rejects.toThrow('ticketing_notification_fixture_upload_conflict');
+      expect(f.saved).toHaveLength(0);
+      await expect(f.service.create(input, 'tenant-a', undefined, 'external', undefined, admission, body))
+        .resolves.toEqual({ id: 'alert-1', incidentId: 'incident-1' });
+      expect(link).toHaveBeenCalledWith(expect.anything(), 'alert-1', expect.anything(),
+        expect.objectContaining({ suppressNotifications: true }), session);
+      expect(capture).toHaveBeenCalledWith(session, expect.objectContaining({ principalId: admission.principalId }),
+        selection, 'incident-1', { ...scope, inputHash: preflight.inputHash });
+      delete process.env.ALERTS_TICKETING_NOTIFICATION_FIXTURE;
+      retained.push(f.saved[0], f.saved[0]);
+      await expect(f.service.create(input, 'tenant-a', undefined, 'external', undefined,
+        { ...admission, principalId: 'wrong-principal' })).rejects.toThrow('ticketing_notification_fixture_replay_conflict');
+      await expect(f.service.create(input, 'tenant-a', undefined, 'external', undefined, admission))
+        .resolves.toEqual({ id: 'alert-1', incidentId: 'incident-1' });
+      expect(capture).toHaveBeenCalledTimes(1);
+      expect(f.dailyUpdateOne).toHaveBeenCalledTimes(1);
+      expect(workflow).not.toHaveBeenCalled();
+      expect(f.handleAlert).not.toHaveBeenCalled();
+      expect(configured.captureInSession).not.toHaveBeenCalled();
+      expect(configured.process).not.toHaveBeenCalled();
+    } finally {
+      if (prior === undefined) delete process.env.ALERTS_TICKETING_NOTIFICATION_FIXTURE;
+      else process.env.ALERTS_TICKETING_NOTIFICATION_FIXTURE = prior;
+    }
+  });
+
+  it.each([
+    {catalogEligible:true,lostInsertRace:false},
+    {catalogEligible:false,lostInsertRace:false},
+    {catalogEligible:false,lostInsertRace:true},
+  ])('rejects a conflicting generic replay (catalog eligible: $catalogEligible, lost insert race: $lostInsertRace)',async({catalogEligible,lostInsertRace})=>{
+    const existing=storedAlert({type:'custom',siteId:'site-a'});
+    const f=buildService({findOneResults:lostInsertRace?[null,existing]:[existing],camera:{siteId:'site-a'},
+      connection:{transaction:async(operation:(session:object)=>Promise<unknown>)=>operation({})},
+      saveError:lostInsertRace?Object.assign(new Error('E11000'),{code:11000}):undefined,
+    });
     Object.assign(f.alertTypes,{resolveCatalogSelection:jest.fn().mockResolvedValue({
       definition:{id:'custom-id',tenantId:'tenant-a',key:'custom',category:'operational',defaultSeverity:'high'},
       revision:'a'.repeat(64),context:{cameraId:'cam-1',siteId:'site-a'},
@@ -223,10 +316,14 @@ describe('AppService.create re-drives notification for an already-stored alert',
     const capture={classifyReplay:jest.fn().mockResolvedValue({status:'unavailable'}),process:jest.fn()};
     (f.service as any).notificationSourceCapture=capture;
     const media=jest.spyOn(f.service as any,'fillMissingAlertMedia');
-    const input={...(dto() as any),...ownerMedia,type:'custom',alertTypeKey:'custom'};
+    const input={...(dto() as any),...ownerMedia,type:'custom',alertTypeKey:'custom',
+      ...(!catalogEligible?{payload:{measurementRuleCounts:{}}}:{})};
     const preflight=await f.service.preflightAlertIngestCamera('tenant-a',input,'a'.repeat(64));
     await expect(f.service.create(input,'tenant-a',undefined,'external',undefined,{...preflight,principalType:'client',principalId:'client-a'}))
       .rejects.toThrow('generic_event_admission_replay_unavailable');
+    expect(capture.classifyReplay).toHaveBeenCalledWith('tenant-a','alert-1','cam-1',expect.objectContaining({
+      principalId:'client-a',inputHash:preflight.inputHash,
+    }));
     expect(media).not.toHaveBeenCalled();expect(f.findOneAndUpdate).not.toHaveBeenCalled();
     expect(capture.process).not.toHaveBeenCalled();expect(f.handleAlert).not.toHaveBeenCalled();
     expect(f.dailyUpdateOne).not.toHaveBeenCalled();expect(f.saved).toHaveLength(0);
@@ -242,7 +339,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
   });
 
   it.each([undefined, 'external'] as const)('does not let a new %s create body classify itself as a queue incident', async source => {
-    const f = buildService({ findOneResults: [null], ...(source === 'external' ? { camera: { siteId: 'site-a' }, connection: { transaction: async (operation: (session: object) => Promise<unknown>) => operation({}) } } : {}) });
+    const f = buildService({ findOneResults: [null], ...(source === 'external' ? { camera: { siteId: 'site-a' }, connection: { transaction: async (operation: (session: object) => Promise<unknown>) => operation(activeSession()) } } : {}) });
     await f.service.create({ ...(dto() as any), ...(source === 'external' ? ownerMedia : {}), type: 'ai_rule_queue_threshold', payload: {
       aiRule: { thresholdType: 'ai_rule_queue_threshold', metrics: { queueDepth: 6 } },
       queueProvenance: { version: 1, classification: 'verified_queue', evidenceSource: 'legacy_marker' },
@@ -254,7 +351,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
   });
 
   it('begins the empty owner epoch before saving the source, in the same create transaction', async () => {
-    const session = {}, connection = { transaction: async (fn: (session: unknown) => Promise<unknown>) => fn(session) };
+    const session = activeSession(), connection = { transaction: async (fn: (session: unknown) => Promise<unknown>) => fn(session) };
     const { service, saved } = buildService({ findOneResults: [null], connection });
     const beginNewHistoryInSession = jest.fn(async (tenantId: string, value: unknown) => {
       expect(tenantId).toBe('tenant-a'); expect(value).toBe(session); expect(saved).toHaveLength(0);
@@ -356,7 +453,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
       name: 'MongoServerError',
       code: 11000,
     });
-    const session = {};
+    const session = activeSession();
     const connection = {
       transaction: jest.fn(
         async (operation: (value: unknown) => Promise<unknown>) =>
@@ -388,6 +485,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
     let transactionCommitted = false;
     let transactionAborted = false;
     const session = {
+      ...activeSession(),
       withTransaction: jest.fn(async (operation: () => Promise<unknown>) => {
         try {
           const result = await operation();
@@ -475,6 +573,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
       },
     });
     const session = {
+      ...activeSession(),
       withTransaction: jest.fn(async (operation: () => Promise<unknown>) => {
         try {
           return await operation();
@@ -542,7 +641,7 @@ describe('AppService.create re-drives notification for an already-stored alert',
   });
 
   it('keeps one admitted alert, counter and SOURCE after a controlled transaction retry',async()=>{
-    const failure=Object.assign(new Error('fixture retry'),{hasErrorLabel:(label:string)=>label==='TransientTransactionError'}),session={withTransaction:jest.fn(async(operation:()=>Promise<unknown>)=>{try{return await operation();}catch(error){if((error as {hasErrorLabel?:(label:string)=>boolean}).hasErrorLabel?.('TransientTransactionError'))return operation();throw error;}})};
+    const failure=Object.assign(new Error('fixture retry'),{hasErrorLabel:(label:string)=>label==='TransientTransactionError'}),session={...activeSession(),withTransaction:jest.fn(async(operation:()=>Promise<unknown>)=>{try{return await operation();}catch(error){if((error as {hasErrorLabel?:(label:string)=>boolean}).hasErrorLabel?.('TransientTransactionError'))return operation();throw error;}})};
     let saved:Array<Record<string,any>>=[],operations:string[]=[],committed=0;const connection={transaction:jest.fn(async(operation:(session:unknown)=>Promise<unknown>)=>session.withTransaction(async()=>{const first=saved.length,start=operations.length;try{const value=await operation(session);committed+=operations.slice(start).filter(value=>value==='insert').length;return value;}catch(error){for(const doc of saved.slice(first))doc.isNew=true;throw error;}}))};
     const f=buildService({findOneResults:[null],connection,camera:{siteId:'site-a'}});saved=f.saveDocuments;operations=f.saveOperations;let counterAttempts=0;f.dailyUpdateOne.mockImplementation(async()=>{if(++counterAttempts===1)throw failure;});
     const selection={definition:{tenantId:'tenant-a',key:'intrusion',label:'Intrusion',category:'suspicious',defaultSeverity:'high',

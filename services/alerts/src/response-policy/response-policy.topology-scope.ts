@@ -1,6 +1,7 @@
 import {GENERIC_CAMERA_AUTHORITY_COMMANDS,GenericCameraAuthorityEnrollV1Schema,GenericCameraAuthorityAckV1Schema} from '@veyviz/contracts/dist/generic-camera-authority-v1';
 import {PolicyLocationMembershipResultV1Schema,PolicyLocationV1Schema} from '@veyviz/contracts/dist/policy-location-v1';
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import { z } from 'zod';
@@ -64,6 +65,27 @@ export class ResponsePolicyTopologyScope {
     return {tenantId,registryId,siteId:camera.siteId,cameraId:camera.cameraId,
       ...(typeof camera.agentId==='string'?{agentId:camera.agentId}:{}),...(typeof camera.zoneId==='string'?{zoneId:camera.zoneId}:{}),
       ...(typeof camera.floorId==='string'?{floorId:camera.floorId}:{})};
+  }
+
+  async cameraIdsForSite(tenantId: string, siteId: string, allowedIds: ReadonlySet<string>): Promise<string[]> {
+    if (!allowedIds.size) return [];
+    const limit = 200;
+    const identity = CameraMetadata.pick({id:true,tenantId:true,siteId:true});
+    const seen = new Set<string>();
+    const selected: string[] = [];
+
+    for (let page = 1; ; page += 1) {
+      const raw = await this.read('cameras.list', { tenantId, query: { siteId, page, limit } });
+      const result = z.object({data: z.array(identity).max(limit)}).safeParse(raw);
+      if (!result.success) throw new Error('response_policy_unavailable');
+      for (const camera of result.data.data) {
+        if (camera.tenantId !== tenantId || camera.siteId !== siteId || seen.has(camera.id))
+          throw new Error('response_policy_unavailable');
+        seen.add(camera.id);
+        if (allowedIds.has(camera.id)) selected.push(camera.id);
+      }
+      if (result.data.data.length < limit || selected.length === allowedIds.size) return selected;
+    }
   }
 
   /** The caller supplies a page already selected from the Gateway-verified camera scope. */
@@ -134,7 +156,10 @@ export class ResponsePolicyTopologyScope {
     });
     if (new Set(drawings.map(drawing => JSON.stringify([drawing.geometryId, drawing.geometryRevisionId]))).size !== drawings.length)
       throw new Error('response_policy_unavailable');
-    if (JSON.stringify(await projectionRead()) !== JSON.stringify(projection)) throw new Error('response_policy_unavailable');
+    // Topology stamps every projection read with its observation time.
+    const { projectedAt: _observedAt, ...initialContent } = projection;
+    const { projectedAt: _recheckedAt, ...currentContent } = await projectionRead();
+    if (!isDeepStrictEqual(currentContent, initialContent)) throw new Error('response_policy_unavailable');
     return { camera: { registryId, name: camera.name, siteId: projection.siteId }, drawings };
   }
 

@@ -2,6 +2,7 @@ import {LEGACY_CUTOVER_INDEX,LEGACY_CUTOVER_KEYS} from '../notification-decision
 import type { I4DeliveryReference } from '../notification-decisions/notification-recipient-authority';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
+import { TICKET_ESCALATION_JOB_STATUS, type TicketEscalationJobV3 } from '../services/ticket-escalation-native';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -24,6 +25,8 @@ import {
   timestamps: true,
 })
 export class DeliveryJobEntity {
+  @Prop({ type: Object })
+  ticketV3?: TicketEscalationJobV3;
   @Prop({ type: Object })
   i4Reference?: I4DeliveryReference;
   @Prop({ type: Object })
@@ -57,11 +60,12 @@ export class DeliveryJobEntity {
 
   @Prop({
     required: true,
-    enum: DELIVERY_JOB_STATUSES,
+    type: String,
+    enum: [...DELIVERY_JOB_STATUSES, TICKET_ESCALATION_JOB_STATUS],
     default: 'queued',
     index: true,
   })
-  status!: DeliveryJobStatus;
+  status!: DeliveryJobStatus | typeof TICKET_ESCALATION_JOB_STATUS;
 
   @Prop({ index: true })
   providerMessageId?: string;

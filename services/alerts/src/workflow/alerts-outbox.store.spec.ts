@@ -162,16 +162,14 @@ describe('AlertsOutboxStore', () => {
     expect(findOneAndUpdate).toHaveBeenCalledTimes(2);
   });
 
-  it('claims only due alert-created rows for the acknowledged projection dispatcher', async () => {
+  it('claims only due alert-created rows and holds an isolated fixture before Mobile projection', async () => {
+    const ordinary = { _id: 'outbox-alert-1', tenantId: 'tenant-a', aggregateId: 'ordinary-event' };
+    const fixture = { _id: 'outbox-alert-2', tenantId: 'tenant-a', aggregateId: 'isolated-event' };
+    const exists = jest.fn((filter: {id: string}) => ({ exec: async () => filter.id === fixture.aggregateId ? {_id:'fixture'} : null }));
     const exec = jest
       .fn()
-      .mockResolvedValueOnce({
-        _id: 'outbox-alert-1',
-        tenantId: 'tenant-a',
-        eventType: {
-          $in: ['alerts.alert.created.v1', 'alerts.alert.created'],
-        },
-      })
+      .mockResolvedValueOnce(fixture)
+      .mockResolvedValueOnce(ordinary)
       .mockResolvedValueOnce(null);
     const findOneAndUpdate = jest.fn(() => ({ exec }));
     const moduleRef = await Test.createTestingModule({
@@ -179,7 +177,7 @@ describe('AlertsOutboxStore', () => {
         AlertsOutboxStore,
         {
           provide: getModelToken(ALERTS_OUTBOX_MODEL),
-          useValue: { findOneAndUpdate },
+          useValue: { findOneAndUpdate, db: { model: () => ({ exists }) } },
         },
       ],
     }).compile();
@@ -187,7 +185,9 @@ describe('AlertsOutboxStore', () => {
 
     await expect(
       moduleRef.get(AlertsOutboxStore).claimDueAlertCreated(5, now),
-    ).resolves.toHaveLength(1);
+    ).resolves.toEqual([ordinary]);
+    expect(exists).toHaveBeenCalledWith({ tenantId: fixture.tenantId, id: fixture.aggregateId,
+      ticketingNotificationIsolation: { $exists: true } });
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       {
         tenantId: { $type: 'string', $ne: '' },

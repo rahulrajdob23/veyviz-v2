@@ -84,10 +84,27 @@ export class GenericCameraScopeProjection {
     }
     return GenericCameraAuthorityAckV1Schema.parse({version:1,tenantId:input.tenantId,commandId:input.commandId,requestHash:input.requestHash,cohortDigest:input.cohortDigest,members:results});
   }
+  private async confirmedScope(session:ClientSession,tenantId:string,registryId:string,maxTimeMs?:number){
+    if(!session.inTransaction()||Reflect.get(session,'client')!==this.connection.getClient())throw unavailable();
+    const identity=this.scope(tenantId,registryId);
+    const query=this.rows.findOne(identity).session(session).lean();
+    if(maxTimeMs!==undefined)query.maxTimeMS(maxTimeMs);
+    const row=await query.exec();
+    const parsed=rowSchema.safeParse(row?.data);
+    if(!row||!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.registryId!==registryId||
+      parsed.data.state!=='confirmed'||!parsed.data.enabled||!parsed.data.canonicalScope||
+      parsed.data.semanticHash!==policyHash(genericCameraSemanticState(tenantId,registryId,parsed.data.canonicalScope,parsed.data.enabled)))throw unavailable();
+    return {row,identity,scope:parsed.data.canonicalScope};
+  }
+  async readCurrentScopeInSession(session:ClientSession,tenantId:string,registryId:string){
+    return (await this.confirmedScope(session,tenantId,registryId,3000)).scope;
+  }
   async currentScopeInSession(session:ClientSession,tenantId:string,registryId:string){
-    await this.check(session,tenantId);const identity=this.scope(tenantId,registryId),row=await this.rows.findOne(identity).session(session).lean().exec(),parsed=rowSchema.safeParse(row?.data);
-    if(!parsed.success||parsed.data.tenantId!==tenantId||parsed.data.registryId!==registryId||parsed.data.state!=='confirmed'||!parsed.data.enabled||!parsed.data.canonicalScope||parsed.data.semanticHash!==policyHash(genericCameraSemanticState(tenantId,registryId,parsed.data.canonicalScope,parsed.data.enabled)))throw unavailable();
-    const changed=await this.rows.updateOne({...identity,_id:row!._id,data:{$eq:row!.data}},{$inc:{fence:1}},{session}).exec();if(changed.modifiedCount!==1)throw unavailable();return parsed.data.canonicalScope;
+    await this.check(session,tenantId);
+    const {row,identity,scope}=await this.confirmedScope(session,tenantId,registryId);
+    const changed=await this.rows.updateOne({...identity,_id:row._id,data:{$eq:row.data}},{$inc:{fence:1}},{session}).exec();
+    if(changed.modifiedCount!==1)throw unavailable();
+    return scope;
   }
   async usePolicyInSession(session:ClientSession,tenantId:string,registryId:string,siteId:string,revision:string){
     await this.check(session,tenantId);const identity=this.scope(tenantId,registryId);

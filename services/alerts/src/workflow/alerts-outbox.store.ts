@@ -1,5 +1,6 @@
 import {AlertsIncidentJournalEntity} from '../models/alerts-incident-journal.model';
 import {policyHash} from '../response-policy/response-policy.contract';
+import {ticketingNotificationHeld} from '../response-policy/ticketing-notification-isolation';
 import {isIssuedWatchlistReceipt} from '../services/watchlist-events.service';
 import {touchActiveAlertsTenant} from '../notification-decisions/alerts-tenant-fence';
 import {AlertEntity} from '../models/alert.model';
@@ -190,7 +191,7 @@ export class AlertsOutboxStore {
     };
   }
 
-  async claimDueByEventType(eventType: string, limit = 25, now = new Date()) {
+  async claimDueByEventType(eventType: string, limit = 25, now = new Date(), tenantId?: string) {
     const boundedLimit = Math.max(1, Math.min(limit, 100));
     const claimed: ClaimedAlertCreatedWorkflowEvent[] = [];
     for (let index = 0; index < boundedLimit; index += 1) {
@@ -198,7 +199,7 @@ export class AlertsOutboxStore {
       const event = await this.outboxModel
         .findOneAndUpdate(
           {
-            tenantId: { $type: 'string', $ne: '' },
+            tenantId: tenantId ?? { $type: 'string', $ne: '' },
             eventType,
             status: 'pending',
             $or: [
@@ -228,10 +229,12 @@ export class AlertsOutboxStore {
     eventType: string,
     now = new Date(),
     claimLeaseMs = 60_000,
+    tenantId?: string,
   ) {
     const boundedLeaseMs = Math.max(5_000, Math.min(claimLeaseMs, 300_000));
     return this.outboxModel.updateMany(
       {
+        ...(tenantId === undefined ? {} : { tenantId }),
         eventType,
         status: 'claimed',
         $or: [
@@ -329,6 +332,9 @@ export class AlertsOutboxStore {
         )
         .exec();
       if (!event) break;
+      // Hold recovered rows before transferring notification authority to Mobile.
+      const alerts = this.outboxModel.db.model<AlertEntity>(AlertEntity.name);
+      if (await ticketingNotificationHeld(alerts, event.tenantId, event.aggregateId)) continue;
       claimed.push(event as ClaimedAlertCreatedWorkflowEvent);
     }
     return claimed;

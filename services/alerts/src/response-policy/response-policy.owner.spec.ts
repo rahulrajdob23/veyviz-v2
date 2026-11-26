@@ -85,6 +85,23 @@ describe('response policy owner boundary', () => {
     expect(choices).toHaveBeenCalledTimes(2);
   });
 
+  it('binds the camera cursor and revalidated owner choices to the selected site', async () => {
+    const f = setup();
+    f.topology.cameraIdsForSite = jest.fn().mockResolvedValue(['target-b', 'target-a']);
+    f.topology.cameraChoices = jest.fn(async (_tenant: string, ids: string[]) =>
+      ids.map(registryId => ({registryId, name: registryId, siteId: 'site-a'})));
+    const request = {...f.read, siteId: 'site-a', limit: 1, allowedCameraIds: ['other', 'target-a', 'target-b']};
+    const first = await f.owner.cameras(request);
+    expect(first.data.items).toEqual([{registryId: 'target-a', name: 'target-a', siteId: 'site-a'}]);
+    expect(f.topology.cameraIdsForSite).toHaveBeenCalledWith('tenant', 'site-a', new Set(request.allowedCameraIds));
+    expect(first.data.nextCursor).toEqual(expect.any(String));
+    const cursor = first.data.nextCursor!;
+    await expect(f.owner.cameras({...request, cursor, siteId: 'site-b'})).rejects.toThrow('response_policy_denied');
+    await expect(f.owner.cameras({...request, cursor})).resolves.toMatchObject({data:{items:[{registryId:'target-b'}]}});
+    jest.mocked(f.topology.cameraChoices).mockResolvedValueOnce([{registryId:'target-a',name:'Moved',siteId:'site-b'}]);
+    await expect(f.owner.cameras(request)).rejects.toThrow('response_policy_unavailable');
+  });
+
   it('reauthorizes the stored revision for read, update and preview without changing preview state', async () => {
     const f = setup(), first = { ...policy(), state: 'draft' as const };
     await f.owner.save({ ...f.write, policy: first, expectedRevision: 0, commandId: 'create' });

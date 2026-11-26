@@ -1,4 +1,5 @@
 import {policyHash} from './response-policy.contract';
+import { TICKETING_NATIVE_OPENING_EVENT } from './ticketing-native-opening.producer';
 import { beginStaffDecision, readCurrentStaffDecision, ResponsePolicyStaffOutboxDispatcher } from './response-policy-staff-outbox-dispatcher';
 import { externalFact, policy, T0 } from './response-policy.test-fixtures';
 import {createHash} from 'node:crypto';
@@ -108,4 +109,38 @@ it('dispatches a committed verified opening and acknowledges only after the Ledg
     commandId:`staff-task:${createHash('sha256').update(JSON.stringify([tenantId,decisionId])).digest('hex')}`,status:'unavailable'} as never));
   await expect(dispatcher.dispatchDue()).resolves.toMatchObject({publishedCount:0,failedCount:1});
   expect(assign).not.toHaveBeenCalled();expect(workspace.changed).toHaveBeenCalledTimes(1);
+});
+
+
+it('polls only native work for the allowed tenant with legacy staff dispatch off and defers an unknown receipt', async () => {
+  const env = process.env;
+  process.env = { ...env, RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: 'false',
+    TICKETING_GROUP_ROUTING_ENABLED: 'true', TICKETING_GROUP_ROUTING_TENANTS: 'tenant, tenant' };
+  try {
+    const payload = { version: 3, tenantId: 'tenant', incidentId: 'incident', decisionId: 'decision',
+      originDigest: 'a'.repeat(64) };
+    const row = { tenantId: 'tenant', aggregateId: 'decision', payload };
+    const foreign = { ...row, payload: { ...payload, tenantId: 'foreign' } };
+    const outbox = {
+      recoverStaleClaimsByEventType: jest.fn().mockResolvedValue(undefined),
+      claimDueByEventType: jest.fn().mockResolvedValue([foreign, row]),
+      deferClaim: jest.fn(), markFailed: jest.fn(), markPublished: jest.fn(),
+    };
+    const native = { processNative: jest.fn().mockResolvedValue('held') };
+    const dispatcher = new ResponsePolicyStaffOutboxDispatcher(outbox as never, {} as never,
+      { model: () => ({}) } as never, {} as never, undefined, undefined, undefined, native as never);
+    const now = new Date();
+    await expect(dispatcher.dispatchNativeDue(now)).resolves.toBe(true);
+    expect(outbox.claimDueByEventType.mock.calls).toEqual([[TICKETING_NATIVE_OPENING_EVENT, 1, now, 'tenant']]);
+    expect(outbox.recoverStaleClaimsByEventType.mock.calls).toEqual([[TICKETING_NATIVE_OPENING_EVENT, now, 60_000, 'tenant']]);
+    expect(native.processNative.mock.calls).toEqual([[payload]]);
+    expect(outbox.markFailed).toHaveBeenCalledWith(foreign, expect.any(Error), now);
+    expect(outbox.deferClaim).toHaveBeenCalledWith(row, now);
+    expect(outbox.markPublished).not.toHaveBeenCalled();
+    process.env.TICKETING_GROUP_ROUTING_TENANTS = '';
+    await expect(dispatcher.dispatchNativeDue(now)).resolves.toBe(false);
+    expect(outbox.claimDueByEventType).toHaveBeenCalledTimes(1);
+  } finally {
+    process.env = env;
+  }
 });

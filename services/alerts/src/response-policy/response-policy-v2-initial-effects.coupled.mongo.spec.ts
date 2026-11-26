@@ -18,6 +18,7 @@ import {GenericProducerTimeOwner} from './response-policy-v2-producer-time.owner
 import {ResponsePolicyV2SourceEnrollment} from './response-policy-v2-source-enrollment';
 import {GenericProducerTimeAccess} from './response-policy-v2-producer-time-access';
 import {GENERIC_HTTP_TIME_CONTRACT,GENERIC_EVENT_ADMISSION_KIND} from './response-policy-v2-generic-admission';
+import {CATALOG_EVENT_BINDING_KIND,CatalogEventBindingSchema} from '../notification-decisions/source-owner/catalog-event-binding';
 import {isV2GenericOrdered} from './response-policy-v2-generic-capability';
 import {AlertTriageGenerationEntity,AlertTriageGenerationSchema} from '../models/alert-triage.model';
 import {RESPONSE_POLICY_MODEL,ResponsePolicyRecordSchema,type ResponsePolicyRecord} from './response-policy.store';
@@ -443,6 +444,13 @@ describe('generic Initial effects through real owners',()=>{
         if(task?.task?.cycleId)break;await new Promise(resolve=>setTimeout(resolve,20));
       }
       if(!task?.task?.cycleId)throw new Error('fixture_real_staff_assignment_unavailable');
+      const openingScope={tenantId,incidentId:task.genericSource.incidentId,sourceActionableId:task.genericSource.sourceActionableId,allowedCameraIds:[registryId]};
+      const row=await records.findOne({tenantId,policyId:sourceControlPolicyId(tenantId),kind:CATALOG_EVENT_BINDING_KIND,key:openingScope.sourceActionableId}).lean().exec();
+      const catalog=CatalogEventBindingSchema.parse(row?.data);
+      const routing=await workspace.transaction(tenantId,session=>openingOwner.resolveRoutingSourceInSession(session,openingScope));
+      expect(routing.source).toEqual({tenantId,siteId,registryId,principalId:'mock-service-client',
+        alertTypeKey:catalog.catalogKey,alertTypeRevision:catalog.catalogSemanticRevision});
+      expect(await openingOwner.resolve(openingScope)).toEqual(routing.result);
       expect(await ledger.model(OperationsLedgerEventEntity.name).countDocuments({tenantId,sourceKind:'generic_alert'})).toBe(1);
       const sameAdmission=await app.preflightAlertIngestCamera(tenantId,captured[1].input,ruleEpisodeHash(captured[1].input));
       await app.create(captured[1].input,tenantId,undefined,'external',undefined,{...sameAdmission,principalType:'client',principalId:'mock-service-client'});

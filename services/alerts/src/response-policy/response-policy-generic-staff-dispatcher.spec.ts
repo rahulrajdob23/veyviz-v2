@@ -1,6 +1,7 @@
 import {ResponsePolicyStaffOutboxDispatcher,RESPONSE_POLICY_STAFF_EVENT} from './response-policy-staff-outbox-dispatcher';
 import * as generic from './response-policy-generic-staff-dispatch';
 import {createHash} from 'node:crypto';
+import { ServiceUnavailableException } from '@nestjs/common';
 
 // Orchestration doubles; real Mongo, owner RPC, revocation and restart remain separate qualification.
 it('does not assign a second task when a different SOURCE triggers a later stage in the same case',async()=>{
@@ -30,4 +31,30 @@ it('does not assign a second task when a different SOURCE triggers a later stage
     current.mockResolvedValueOnce({available:false});expect(await owner.dispatchDue()).toMatchObject({publishedCount:0,failedCount:1});
     expect(assign).toHaveBeenCalledTimes(1);expect(project).toHaveBeenCalledTimes(2);expect(outbox.markPublished).toHaveBeenCalledTimes(2);
   }finally{read.mockRestore();authorize.mockRestore();project.mockRestore();}
+});
+
+
+it('defers selected V3 work and resumes its claimed event without a V2 assignment', async () => {
+  const event: generic.GenericStaffEvent = { version: 2, tenantId: 'tenant', policyId: 'policy', policyRevision: 1,
+    caseId: 'case', decisionId: 'decision', factId: 'source', incidentId: 'incident', registryId: 'camera', sourceFactHash: 'a'.repeat(64) };
+  const row = { tenantId: event.tenantId, aggregateId: event.decisionId, payload: event };
+  const outbox = { recoverStaleClaimsByEventType: jest.fn(), claimDueByEventType: jest.fn(async type => type === RESPONSE_POLICY_STAFF_EVENT ? [row] : []),
+    markPublished: jest.fn().mockResolvedValue({ modifiedCount: 1 }), markFailed: jest.fn(), deferClaim: jest.fn() };
+  const process = jest.fn().mockResolvedValueOnce('unselected').mockResolvedValueOnce('held').mockResolvedValueOnce('linked');
+  const owner = new ResponsePolicyStaffOutboxDispatcher(outbox as never, {} as never, { model: () => ({}) } as never,
+    {} as never, undefined, {} as never, undefined, { process } as never);
+  const read = jest.spyOn(generic, 'readGenericStaffCase').mockResolvedValue(null);
+  const authorize = jest.spyOn(generic, 'authorizeGenericStaffStage')
+    .mockRejectedValue(new ServiceUnavailableException('ticketing_v3_opening_required'));
+  const assignV2 = jest.fn();
+  Object.assign(owner, { dispatcher: { assignV2 } });
+  try {
+    expect(await owner.dispatchDue()).toMatchObject({ publishedCount: 0, failedCount: 1 });
+    expect(await owner.dispatchDue()).toMatchObject({ publishedCount: 1, failedCount: 0 });
+    expect(process.mock.calls).toEqual([[event, false], [event, true], [event, false]]);
+    expect(outbox.deferClaim).toHaveBeenCalledTimes(1);
+    expect(outbox.markPublished).toHaveBeenCalledTimes(1);
+    expect(outbox.markFailed).not.toHaveBeenCalled();
+    expect(assignV2).not.toHaveBeenCalled();
+  } finally { read.mockRestore(); authorize.mockRestore(); }
 });

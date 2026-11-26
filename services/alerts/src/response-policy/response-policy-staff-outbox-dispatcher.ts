@@ -1,6 +1,6 @@
 import {staffSourceAnchor} from '../notification-decisions/staff-source-anchor';
 import {NotificationRuntime} from '../notification-decisions/notification-runtime';
-import { Injectable, Logger, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, Optional, ServiceUnavailableException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import type { Connection, Model } from 'mongoose';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import { StaffTaskAssignResultSchema, StaffTaskAssignV2BodySchema, type StaffTas
 import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
 import { createHash } from 'node:crypto';
 import { AppService } from '../app.service';
-import { AlertsOutboxStore, ALERTS_OUTBOX_MODEL, type AlertsWorkflowOutboxEntity } from '../workflow/alerts-outbox.store';
+import { AlertsOutboxStore, ALERTS_OUTBOX_MODEL, type AlertsWorkflowOutboxEntity, type ClaimedAlertsWorkflowEvent } from '../workflow/alerts-outbox.store';
 import { AlertTriageGenerationEntity } from '../models/alert-triage.model';
 import { assertWorkspaceActive } from '../services/alerts-workspace.store';
 import { MongoResponsePolicyStore } from './response-policy.store';
@@ -22,6 +22,9 @@ import {ResponsePolicyV2GenericLedgerOpening} from './response-policy-v2-generic
 import {GenericStaffEventSchema,authorizeGenericStaffStage,authorizeGenericStaffStageInSession,readGenericStaffCase,recordGenericStaffStage,type GenericStaffEvent} from './response-policy-generic-staff-dispatch';
 import {GENERIC_TASK_CLOSURE_EVENT} from './response-policy-generic-ledger-fact.owner';
 import {ResponsePolicyGenericTaskClosureOwner} from './response-policy-generic-task-closure.owner';
+
+import { TicketingOpeningOutbox } from './ticketing-opening-outbox';
+import { TICKETING_NATIVE_OPENING_EVENT, TicketingNativeOpeningWorkSchema } from './ticketing-native-opening.producer';
 
 export { RESPONSE_POLICY_STAFF_EVENT };
 const staffEvent = z.object({ version: z.literal(1), tenantId: ref, policyId: ref, policyRevision: z.number().int().positive().safe(), decisionId: ref, caseId: ref,
@@ -161,8 +164,11 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
   private readonly generations: Model<AlertTriageGenerationEntity>;
   private readonly outboxModel: Model<AlertsWorkflowOutboxEntity>;
   private poller?: AdaptivePoller;
+  private nativePoller?: AdaptivePoller;
+  private nativeDraining = false;
   private draining = false;
-  constructor(private readonly outbox: AlertsOutboxStore, private readonly app: AppService, @InjectConnection() private readonly connection: Connection, private readonly handoff: ResponsePolicyRuntimeAdmission,private readonly runtime?:NotificationRuntime,@Optional() private readonly genericOpening?:ResponsePolicyV2GenericLedgerOpening,@Optional() private readonly genericClosure?:ResponsePolicyGenericTaskClosureOwner) {
+  constructor(private readonly outbox: AlertsOutboxStore, private readonly app: AppService, @InjectConnection() private readonly connection: Connection, private readonly handoff: ResponsePolicyRuntimeAdmission,private readonly runtime?:NotificationRuntime,@Optional() private readonly genericOpening?:ResponsePolicyV2GenericLedgerOpening,@Optional() private readonly genericClosure?:ResponsePolicyGenericTaskClosureOwner,
+    @Optional() private readonly ticketingOpening?: TicketingOpeningOutbox) {
     this.store = new MongoResponsePolicyStore(connection);
     this.generations = connection.model<AlertTriageGenerationEntity>(AlertTriageGenerationEntity.name);
     this.outboxModel = connection.model<AlertsWorkflowOutboxEntity>(ALERTS_OUTBOX_MODEL);
@@ -188,12 +194,65 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
     },
   };
   onModuleInit() {
+    if (this.ticketingOpening && this.nativeTenants().length) {
+      this.nativePoller = startAdaptivePoller({ activeIntervalMs: 5000, maxIdleIntervalMs: 15000 }, async () => {
+        try { return await this.dispatchNativeDue(); }
+        catch { this.logger.warn('Native Ticketing opening dispatch unavailable'); return false; }
+      });
+    }
     if (process.env.RESPONSE_POLICY_STAFF_DISPATCH_ENABLED?.trim().toLowerCase() !== 'true') return;
     this.poller = startAdaptivePoller({ activeIntervalMs: 5000, maxIdleIntervalMs: 15000 }, async () => {
       try { return (await this.dispatchDue()).claimedCount > 0; } catch { this.logger.warn('Staff follow-up dispatch unavailable'); return false; }
     });
   }
-  onModuleDestroy() { this.poller?.stop();this.poller=undefined; }
+  onModuleDestroy() {
+    this.poller?.stop();
+    this.poller = undefined;
+    this.nativePoller?.stop();
+    this.nativePoller = undefined;
+  }
+
+  private nativeTenants() {
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return [];
+    return [...new Set(process.env.TICKETING_GROUP_ROUTING_TENANTS?.split(',').map(value => value.trim()).filter(Boolean))];
+  }
+
+  async dispatchNativeDue(now = new Date()) {
+    if (this.nativeDraining || !this.ticketingOpening) return false;
+    this.nativeDraining = true;
+    try {
+      let claimed = false;
+      for (const tenantId of this.nativeTenants()) {
+        await this.outbox.recoverStaleClaimsByEventType(TICKETING_NATIVE_OPENING_EVENT, now, 60_000, tenantId);
+        const rows = await this.outbox.claimDueByEventType(TICKETING_NATIVE_OPENING_EVENT, 1, now, tenantId);
+        for (const row of rows) {
+          claimed = true;
+          const work = TicketingNativeOpeningWorkSchema.safeParse(row.payload);
+          if (!work.success || row.tenantId !== tenantId || work.data.tenantId !== tenantId ||
+              work.data.decisionId !== row.aggregateId) {
+            await this.outbox.markFailed(row, new Error('ticketing_native_opening_invalid'), now);
+            continue;
+          }
+          try {
+            if (await this.ticketingOpening.processNative(work.data) === 'linked' &&
+                (await this.outbox.markPublished(row, now)).modifiedCount === 1) continue;
+          } catch { /* Unknown outcomes remain available for exact lookup on retry. */ }
+          await this.outbox.deferClaim(row, now);
+        }
+      }
+      return claimed;
+    } finally { this.nativeDraining = false; }
+  }
+  private async settleTicketingOpening(row: ClaimedAlertsWorkflowEvent, event: GenericStaffEvent, bindingSelected: boolean) {
+    const outcome = await this.ticketingOpening?.process(event, bindingSelected);
+    if (outcome === 'linked') {
+      const published = await this.outbox.markPublished(row, new Date());
+      if (Number(published.modifiedCount ?? 0) === 1) return 'published';
+    } else if (!bindingSelected && (!outcome || outcome === 'unselected')) return 'unselected';
+
+    await this.outbox.deferClaim(row, new Date());
+    return 'held';
+  }
   async dispatchDue(now = new Date()) {
     if (this.draining) return { claimedCount: 0, publishedCount: 0, failedCount: 0 };
     this.draining = true;
@@ -218,6 +277,12 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
         const generic=GenericStaffEventSchema.safeParse(row.payload);
         if(generic.success){
           const event=generic.data;if(event.tenantId!==row.tenantId||event.decisionId!==row.aggregateId||!this.genericOpening)throw new Error('staff_decision_unavailable');
+          const recovery = await this.settleTicketingOpening(row, event, false);
+          if (recovery !== 'unselected') {
+            if (recovery === 'published') publishedCount += 1;
+            else failedCount += 1;
+            continue;
+          }
           let anchor=await readGenericStaffCase(this.store,event,this.workspace);
           if(!anchor)anchor=await authorizeGenericStaffStage(this.store,event,this.workspace,this.genericOpening,this.handoff,this.authority);
           if(anchor.firstDecisionId!==event.decisionId){
@@ -264,7 +329,24 @@ export class ResponsePolicyStaffOutboxDispatcher implements OnModuleInit, OnModu
         const result = await this.outbox.markPublished(row, new Date());
         if (Number(result.modifiedCount ?? 0) !== 1) throw new Error('staff_receipt_unavailable');
         publishedCount += 1;
-      } catch { failedCount += 1; await this.outbox.markFailed(row, new Error('staff_follow_up_unavailable'), new Date()); }
+      } catch (error) {
+        if (error instanceof ServiceUnavailableException && error.message === 'ticketing_v3_opening_required') {
+          const generic = GenericStaffEventSchema.safeParse(row.payload);
+          if (generic.success && generic.data.tenantId === row.tenantId && generic.data.decisionId === row.aggregateId) {
+            try {
+              const outcome = await this.settleTicketingOpening(row, generic.data, true);
+              if (outcome === 'published') publishedCount += 1;
+              else failedCount += 1;
+            } catch {
+              failedCount += 1;
+              await this.outbox.deferClaim(row, new Date());
+            }
+            continue;
+          }
+        }
+        failedCount += 1;
+        await this.outbox.markFailed(row, new Error('staff_follow_up_unavailable'), new Date());
+      }
       return { claimedCount: rows.length+closures.length, publishedCount, failedCount };
     } finally { this.draining = false; }
   }

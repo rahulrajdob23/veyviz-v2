@@ -1,5 +1,6 @@
 import {LEGACY_INVENTORY_INDEX,LEGACY_INVENTORY_KEYS} from '../notification-decisions/source-owner/source-cutover-indexes';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { TicketingNotificationIsolation } from '../response-policy/ticketing-notification-isolation';
 import type { QueueProvenance } from '../queue-provenance';
 import type { StoredRecordingObject } from '@veyviz/data-authority/dist/storage/object-storage';
 import type { CatalogOccurrence } from '@veyviz/contracts/dist/recording-catalog';
@@ -36,6 +37,9 @@ export class AlertEntity {
 
   @Prop()
   incidentNotification?: boolean;
+
+  @Prop({ type: Object })
+  ticketingNotificationIsolation?: TicketingNotificationIsolation;
 
   @Prop()
   incidentJournalRevision?: number;

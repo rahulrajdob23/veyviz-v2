@@ -230,14 +230,33 @@ describe('response policy Topology scope', () => {
     await expect(scope.cameraChoices('tenant', Array(11).fill('camera-a'))).rejects.toThrow('response_policy_unavailable');
   });
 
+  it('intersects the selected site with authorized cameras before paging choices', async () => {
+    const cameras = Array.from({length: 200}, (_, index) => ({id: `camera-${index}`, tenantId: 'tenant', siteId: 'site'}));
+    let lastSite = 'site';
+    const send = jest.fn((_message, payload: {query: {page: number}}) => of({data: payload.query.page === 1
+      ? cameras : [{id: 'target', tenantId: 'tenant', siteId: lastSite}]}));
+    jest.mocked(createInternalTcpClient).mockReturnValue({send, close: jest.fn()} as never);
+    const scope = new ResponsePolicyTopologyScope();
+    const allowed = new Set(['target', 'outside-the-site']);
+    await expect(scope.cameraIdsForSite('tenant', 'site', allowed)).resolves.toEqual(['target']);
+    expect(send).toHaveBeenNthCalledWith(1, {cmd: 'cameras.list'},
+      expect.objectContaining({tenantId: 'tenant', query: {siteId: 'site', page: 1, limit: 200}}));
+    expect(send).toHaveBeenNthCalledWith(2, {cmd: 'cameras.list'},
+      expect.objectContaining({tenantId: 'tenant', query: {siteId: 'site', page: 2, limit: 200}}));
+    lastSite = 'foreign';
+    await expect(scope.cameraIdsForSite('tenant', 'site', allowed)).rejects.toThrow('response_policy_unavailable');
+  });
+
   it('returns only owner-labelled current choices for the exact camera and checks projection drift', async () => {
     const presentation = { tenantId: 'tenant', items: [{ registryId: 'camera-a', siteId: 'site', rules: [],
       geometries: [{ geometryId: 'drawing-a', name: 'Queue drawing' }] }] };
     const cameraRecord = { tenantId: 'tenant', id: 'camera-a', cameraId: 'local-a', siteId: 'site', name: 'Entrance' };
-    let latestProjection = projection();
+    let latestProjection: ReturnType<typeof projection> | null = projection();
     let cameraData: unknown[] = [cameraRecord];
     let names = presentation;
-    const send = jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'measurement-config-projection.read' ? { data: latestProjection } :
+    let observationTime = Date.parse(at);
+    const send = jest.fn(({ cmd }: { cmd: string }) => of(cmd === 'measurement-config-projection.read' ?
+      { data: latestProjection && { ...latestProjection, projectedAt: new Date(observationTime++).toISOString() } } :
       cmd === 'cameras.list' ? { data: cameraData } : names));
     jest.mocked(createInternalTcpClient).mockReturnValue({ send, close: jest.fn() } as never);
     const scope = new ResponsePolicyTopologyScope();
@@ -250,6 +269,8 @@ describe('response policy Topology scope', () => {
     expect(send).toHaveBeenCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({ tenantId: 'tenant', query: { cameraRef: 'camera-a', limit: 2 } }));
     latestProjection = { ...projection(), calibrationVersion: 2 };
     expect(await scope.catalog('tenant', 'camera-a')).toMatchObject({ drawings: [{ calibrationVersion: 2 }] });
+    latestProjection = null;
+    await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
     latestProjection = { ...projection(), calibrationVersion: 0 };
     await expect(scope.catalog('tenant', 'camera-a')).rejects.toThrow('response_policy_unavailable');
     latestProjection = projection();

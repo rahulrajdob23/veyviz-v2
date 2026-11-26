@@ -34,6 +34,7 @@
     "@veyviz/data-authority": "workspace:*",
     "@veyviz/shared": "workspace:*",
     "ioredis": "^5.4.1",
+    "jose": "^5.9.6",
     "mongoose": "^8.8.1",
     "nodemailer": "^8.0.3",
     "reflect-metadata": "^0.2.2",

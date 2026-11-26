@@ -1,3 +1,8 @@
+import { createTicketingPublicationOwner, tenantRoutingEnabled, TicketingRoutingConfigureController } from '../response-policy/ticketing-routing-configure.controller';
+import { TicketingOpeningReservationOwner } from '../response-policy/ticketing-opening-reservation.owner';
+import { createTicketingOpeningReservationOwner } from '../response-policy/ticketing-opening-reservation.composition';
+import { TicketingOpeningOutbox } from '../response-policy/ticketing-opening-outbox';
+import { TicketingNativeOpeningProducer } from '../response-policy/ticketing-native-opening.producer';
 import {GenericObservationReceiver} from '../response-policy/generic-observation-receiver';
 import {GenericObservationSignatureOwner} from '../response-policy/generic-observation-signature.owner';
 import {GenericObservationIngestController} from '../response-policy/generic-observation-ingest.controller';
@@ -93,6 +98,7 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
   controllers: [
+    TicketingRoutingConfigureController,
     GenericLedgerOpeningController,
     GenericLedgerFactController,
     GenericCameraAuthorityController,
@@ -115,6 +121,19 @@ import {ResponsePolicyRouteOwnerController} from '../response-policy/response-po
     ResponsePolicyRouteOwnerController,
   ],
   providers: [
+    {provide: TicketingNativeOpeningProducer, inject: [getConnectionToken(), GenericCameraScopeProjection],
+      useFactory: (connection: Connection, camera: GenericCameraScopeProjection) => {
+        const store = new MongoResponsePolicyStore(connection);
+        return new TicketingNativeOpeningProducer(connection, store,
+          createTicketingPublicationOwner(connection, store, camera), tenantRoutingEnabled);
+      }},
+    {provide: TicketingOpeningReservationOwner, inject: [getConnectionToken(), ResponsePolicyV2GenericLedgerOpening, GenericCameraScopeProjection],
+      useFactory: (connection: Connection, opening: ResponsePolicyV2GenericLedgerOpening, camera: GenericCameraScopeProjection) => {
+        const store = new MongoResponsePolicyStore(connection);
+        return createTicketingOpeningReservationOwner(connection, store, opening, createTicketingPublicationOwner(connection, store, camera));
+      }},
+    {provide: TicketingOpeningOutbox, inject: [TicketingOpeningReservationOwner],
+      useFactory: (owner: TicketingOpeningReservationOwner) => new TicketingOpeningOutbox(owner)},
     {provide:GenericObservationReceiver,inject:[NotificationRuntime],useFactory:(runtime:NotificationRuntime)=>runtime.genericObservationReceiver()??null},
     {provide:GenericObservationSignatureOwner,inject:[NotificationRuntime],useFactory:(runtime:NotificationRuntime)=>runtime.genericObservationSignature()??null},
     {provide:GenericObservationGrantProjection,inject:[getConnectionToken()],useFactory:(connection:Connection)=>new GenericObservationGrantProjection(connection)},

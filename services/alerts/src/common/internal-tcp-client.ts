@@ -13,6 +13,7 @@ type InternalTcpClientConfig = {
   defaultPort?: number;
   tlsServername?: string;
   tlsEnabledEnvKeys?: string[];
+  tlsCaCertFile?: string;
 };
 
 const DEFAULT_CA_CERT_FILE =
@@ -48,17 +49,18 @@ function buildInternalServiceTlsOptions(
     return undefined;
   }
 
-  if (!existsSync(DEFAULT_CA_CERT_FILE)) {
-    if (process.env.NODE_ENV === 'test') {
+  const caFile = config.tlsCaCertFile ?? DEFAULT_CA_CERT_FILE;
+  if (!existsSync(caFile)) {
+    if (!config.tlsCaCertFile && process.env.NODE_ENV === 'test') {
       return undefined;
     }
     throw new Error(
-      `INTERNAL_SERVICE_CA_CERT_FILE is missing or unreadable: ${DEFAULT_CA_CERT_FILE}`,
+      `Internal service CA file is missing or unreadable: ${caFile}`,
     );
   }
 
   return {
-    ca: [readFileSync(DEFAULT_CA_CERT_FILE)],
+    ca: [readFileSync(caFile)],
     minVersion: 'TLSv1.2',
     rejectUnauthorized: true,
     servername,

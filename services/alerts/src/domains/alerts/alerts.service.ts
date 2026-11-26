@@ -626,7 +626,7 @@ export class AlertsDomainService {
 
   async notify(payload: NotifyMessage) {
     requireInternalServiceToken(payload);
-    return this.appService.handleAlert(payload);
+    return this.appService.handleAlert(payload, { verifyPersistedIsolation: true });
   }
 
   private alertIngestInput(body: AlertIngestInput) {
@@ -724,7 +724,7 @@ export class AlertsDomainService {
     const request=AlertIngestRequestSchema.parse(raw);this.assertReferenceOnlyMachineMedia(request.body);this.mediaOwner.assertIngestAllowed(request.body);
     const inputHash=ruleEpisodeHash(['alert-ingest-camera.v1',tenantId,request.body]);
     if(!request.cameraAdmission||request.cameraAdmission.inputHash!==inputHash)throw new ForbiddenException('alert_ingest_camera_admission_unavailable');
-    return this.appService.create(this.alertIngestInput(request.body),tenantId,undefined,'external',undefined,request.cameraAdmission);
+    return this.appService.create(this.alertIngestInput(request.body),tenantId,undefined,'external',undefined,request.cameraAdmission,request.body);
   }
 
   async mediaMetadata(payload: AlertMediaMetadataMessage) {

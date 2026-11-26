@@ -47,6 +47,21 @@ const dbName=`veyviz_generic_camera_${randomUUID().replaceAll('-','')}`;
     await transact(s=>projection.confirmInSession(s,{...newer,outcome:'applied',members:[{...newer.members[0],canonicalScope:null,enabled:false,semanticHash:policyHash({tenantId:camera.tenantId,registryId:camera.registryId,enabled:false})}]}));
     await expect(transact(use)).rejects.toThrow();
   });
+  it('reads only the confirmed native camera snapshot without moving owner fences',async()=>{
+    await transact(s=>projection.blockInSession(s,block));
+    await transact(s=>projection.confirmInSession(s,confirmation));
+    const identity={tenantId:camera.tenantId,kind:'i3.generic-camera-scope'};
+    const rows=connection.model(RESPONSE_POLICY_MODEL);
+    const generations=connection.model(AlertTriageGenerationEntity.name);
+    const before=await rows.findOne(identity).lean().exec();
+    const beforeWorkspace=await generations.findOne({tenantId:camera.tenantId}).lean().exec();
+    await expect(transact(s=>projection.readCurrentScopeInSession(s,camera.tenantId,camera.registryId))).resolves.toEqual(camera);
+    await expect(transact(s=>projection.readCurrentScopeInSession(s,'other-tenant',camera.registryId))).rejects.toThrow('generic_camera_scope_unavailable');
+    expect(await rows.findOne(identity).lean().exec()).toEqual(before);
+    expect(await generations.findOne({tenantId:camera.tenantId}).lean().exec()).toEqual(beforeWorkspace);
+    await transact(s=>projection.blockInSession(s,{...block,commandId:'new-block',members:[{...block.members[0],generation:2}]}));
+    await expect(transact(s=>projection.readCurrentScopeInSession(s,camera.tenantId,camera.registryId))).rejects.toThrow('generic_camera_scope_unavailable');
+  });
   it('rolls back an aborted block and rejects a stale transaction snapshot',async()=>{
     await expect(transact(async s=>{await projection.blockInSession(s,block);throw new Error('abort');})).rejects.toThrow('abort');
     expect(await connection.model(RESPONSE_POLICY_MODEL).countDocuments({})).toBe(0);

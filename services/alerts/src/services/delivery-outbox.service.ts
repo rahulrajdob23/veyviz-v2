@@ -12,6 +12,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ClientSession, Model } from 'mongoose';
+import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -49,6 +50,13 @@ import type { MetaDeliveryStatus } from './meta-delivery-callback';
 import { DeliveryJobEntity } from '../models/delivery-job.model';
 import {I4DeliveryReferenceSchema,type I4DeliveryReference} from '../notification-decisions/notification-recipient-authority';
 import {ruleEpisodeHash} from '../dto/rule-episode.dto';
+import type { buildTicketTransitionDelivery } from '../notification-decisions/ticket-transition-delivery';
+import { touchActiveAlertsTenant } from '../notification-decisions/alerts-tenant-fence';
+import type { PolicyTransaction } from '../response-policy/response-policy.contract';
+import {
+  TICKET_ESCALATION_ATTEMPT_KIND, TICKET_ESCALATION_JOB_STATUS, smtpRejectionCode,
+  type TicketEscalationJobV3, type TicketEscalationNativeAttempt, type TicketEscalationSmtpEvidence,
+} from './ticket-escalation-native';
 import {
   type AlertDeliveryProvider,
   type AlertDeliveryProviderAdapter,
@@ -66,6 +74,18 @@ export type EnqueueDeliveryJobInput = {
   payload: Record<string, unknown> | DeliveryMessagePayload;
   maxAttempts?: number;
 };
+
+export type PreparedTicketTransitionDelivery =
+  Extract<ReturnType<typeof buildTicketTransitionDelivery>, { status: 'ready' }>['input'];
+
+export type TicketTransitionOutboxIntentV3 =
+  Omit<PreparedTicketTransitionDelivery, 'targetPrincipalIds'> & {
+    readonly version: 3;
+    readonly kind: 'alerts.ticket-transition.intent.v3';
+    readonly targetPrincipalId: string;
+    readonly intentKey: string;
+    readonly bindingHash: string;
+  };
 
 export type RetryDeliveryJobsInput = {
   tenantId: string;
@@ -100,6 +120,13 @@ export type ResendDeliveryJobInput = {
 };
 
 type DeliveryJobRecord = DeliveryJobEntity & { _id?: unknown };
+const ticketJobKind = 'ticketing.v3.native-job';
+type TicketJobLink = { jobId: string; bindingHash: string };
+type TicketClaim = { status: 'ticket_claimed'; jobId: string; attemptKey: string };
+type TicketOutcome = {
+  state: 'retry' | 'accepted' | 'failed' | 'unknown';
+  providerMessageId?: string;
+};
 
 /** Private owner wrapper around the actual claimed-job call and its outcome persistence. */
 export interface I4ProviderExecutionOwner {
@@ -129,6 +156,9 @@ const INDETERMINATE_FAILURE =
 export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DeliveryOutboxService.name);
   private readonly adapters = new Map<string, RegisteredAdapter>();
+  private readonly ticketClaims = new WeakMap<TicketClaim, {
+    job: DeliveryJobRecord; attempt: TicketEscalationNativeAttempt; registration: RegisteredAdapter;
+  }>();
   private readonly workerId = randomUUID();
   private readonly workerIntervalMs = this.positiveEnv(
     'NOTIFICATION_DELIVERY_WORKER_INTERVAL_MS',
@@ -250,6 +280,185 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     return (await this.enqueue(input,now,reference,session)).record;
   }
 
+  /** Builds the native outbox handoff only. Current job rows require an executable provider and retry state. */
+  prepareTicketTransitionIntentsInSession(
+    input: PreparedTicketTransitionDelivery, session: ClientSession,
+  ): readonly TicketTransitionOutboxIntentV3[] {
+    if (!session.inTransaction() || Reflect.get(session, 'client') !== this.jobModel.db.getClient()) {
+      throw new ServiceUnavailableException('Ticket transition outbox transaction required');
+    }
+    const { targetPrincipalIds, ...transition } = input;
+    const media = transition.ownerMedia;
+    if (media?.version !== 1 || media.tenantId !== transition.tenantId ||
+      media.alertId !== transition.parentAlertId || media.cameraId !== transition.registryId) {
+      throw new BadRequestException('Invalid ticket transition outbox media identity');
+    }
+    if (transition.sourceDomain !== 'alerts' || !Array.isArray(targetPrincipalIds) ||
+      targetPrincipalIds.length < 1 || targetPrincipalIds.length > 500 ||
+      (transition.notificationKind === 'ticket_direct_assign' && targetPrincipalIds.length !== 1) ||
+      new Set(targetPrincipalIds).size !== targetPrincipalIds.length ||
+      !targetPrincipalIds.every(target => ref.safeParse(target).success)) {
+      throw new BadRequestException('Invalid ticket transition outbox targets');
+    }
+
+    const kind = 'alerts.ticket-transition.intent.v3';
+    const { tenantId, siteId, registryId, incidentId, assignedGroupId, staffGroupRevision, policyRevision,
+      sourceDomain, sourceId, parentAlertId, sourceEventId, eventId, cycleId, eventVersion, commandId,
+      action, severity, notificationKind, pushEligible } = transition;
+    return [...targetPrincipalIds].sort().map(targetPrincipalId => {
+      const binding = {
+        version: 3, kind, tenantId, siteId, registryId, incidentId, assignedGroupId, staffGroupRevision, policyRevision,
+        sourceDomain, sourceId, parentAlertId, sourceEventId, eventId, cycleId, eventVersion, commandId,
+        action, severity, notificationKind, pushEligible, targetPrincipalId,
+        ownerMedia: { version: 1, tenantId, alertId: parentAlertId, cameraId: registryId },
+      } as const;
+      const intentKey = ruleEpisodeHash([kind, tenantId, sourceId, targetPrincipalId]);
+      return { ...binding, intentKey, bindingHash: ruleEpisodeHash(binding) };
+    });
+  }
+
+  async claimTicketEscalationInSession(attempt: TicketEscalationNativeAttempt, tx: PolicyTransaction, now = new Date()) {
+    if (!this.ticketEscalationEnabled()) return { status: 'held', reason: 'feature_disabled' } as const;
+    const session = tx.session;
+    if (!session?.inTransaction() || Reflect.get(session, 'client') !== this.jobModel.db.getClient()) {
+      throw new ServiceUnavailableException('Ticket escalation outbox transaction required');
+    }
+    if (attempt.kind !== TICKET_ESCALATION_ATTEMPT_KIND || attempt.version !== 3 ||
+      attempt.provider !== 'smtp' || attempt.channel !== 'email' || attempt.sourceDomain !== 'alerts' ||
+      !/^[a-f0-9]{64}$/.test(attempt.attemptKey) || !/^[a-f0-9]{64}$/.test(attempt.bindingHash)) {
+      throw new BadRequestException('Invalid ticket escalation attempt');
+    }
+    const registration = this.ticketSmtpRegistration(attempt.providerConfigRevision);
+    if (!registration) return { status: 'held', reason: 'provider_configuration_unavailable' } as const;
+    const { tenantId, attemptKey, bindingHash, sourceId, parentAlertId } = attempt;
+    const idempotencyKey = `ticket-v3:${attemptKey}`;
+    const scope = { tenantId, idempotencyKey, status: TICKET_ESCALATION_JOB_STATUS };
+    const link = await tx.get<TicketJobLink>(ticketJobKind, attemptKey);
+    if (link && link.bindingHash !== bindingHash) return { status: 'held', reason: 'attempt_binding_changed' } as const;
+    const retained = await this.jobModel.findOne(scope).session(session).lean().exec();
+    if ((link && (!retained || String(retained._id) !== link.jobId)) || (!link && retained)) {
+      return { status: 'held', reason: 'attempt_custody_unavailable' } as const;
+    }
+    if (retained) {
+      const fact = retained.ticketV3;
+      if (!fact || fact.version !== 3 || fact.attemptKey !== attemptKey || fact.bindingHash !== bindingHash) {
+        return { status: 'held', reason: 'attempt_custody_unavailable' } as const;
+      }
+      if (fact.state === 'invoking' && retained.claimExpiresAt && retained.claimExpiresAt <= now) {
+        await this.settleTicketEscalationInSession(retained, { state: 'unknown' }, now, session);
+        return { status: 'unknown' } as const;
+      }
+      if (fact.state !== 'retry' || !retained.retryAfter || retained.retryAfter > now) {
+        return { status: fact.state } as const;
+      }
+    }
+
+    const claimToken = `${this.workerId}:${randomUUID()}`;
+    const attemptNumber = (retained?.attemptCount ?? 0) + 1;
+    const expiresAt = deliveryExpiresAt(now);
+    const lease = {
+      claimToken, claimedAt: now, claimExpiresAt: new Date(now.getTime() + this.workerLeaseMs),
+      providerAcceptanceState: 'pending', attemptCount: attemptNumber,
+    };
+    const ticketV3: TicketEscalationJobV3 = {
+      version: 3, kind: TICKET_ESCALATION_ATTEMPT_KIND, attemptKey, bindingHash, parentAlertId, state: 'invoking',
+    };
+    const job = retained
+      ? await this.jobModel.findOneAndUpdate({ ...scope, _id: retained._id, 'ticketV3.state': 'retry' },
+        { $set: { ...lease, ticketV3 } }, { new: true, session }).lean().exec()
+      : (await this.jobModel.create([{
+        ...scope, ...lease, ticketV3, sourceDomain: 'alerts', sourceId, channel: 'email', provider: 'smtp',
+        recipientHash: hashDeliveryRecipient(attempt.payload.to), recipientMasked: maskDeliveryRecipient(attempt.payload.to),
+        recipientLabel: 'Email recipient', recipientResolvedAt: now, providerRequestKey: this.providerRequestKey(idempotencyKey),
+        // Never persist an executable payload readable by a previous worker image.
+        payload: { kind: TICKET_ESCALATION_ATTEMPT_KIND }, maxAttempts: 5, expiresAt,
+      }], { session }))[0];
+    if (!job) throw new ServiceUnavailableException('Ticket escalation claim changed');
+    const record = this.toPlain(job);
+    const jobId = String(record._id);
+    if (!link) await tx.append(ticketJobKind, attemptKey, { jobId, bindingHash });
+    await this.attemptModel.create([{
+      ...buildDeliveryAttemptRecord({ job: { ...record, provider: 'smtp' }, attemptNumber, status: 'sending', expiresAt, now }),
+      deliveryJobId: jobId, attemptNumber, claimToken, providerAcceptanceState: 'pending',
+    }], { session });
+    const claim: TicketClaim = { status: 'ticket_claimed', jobId, attemptKey };
+    this.ticketClaims.set(claim, { job: record, attempt, registration });
+    return claim;
+  }
+
+  async executeTicketEscalationClaim(claim: TicketClaim) {
+    const prepared = this.ticketClaims.get(claim);
+    if (!prepared) return { status: 'held', reason: 'claim_unavailable' } as const;
+    this.ticketClaims.delete(claim);
+    const { job, attempt, registration } = prepared;
+    if (!this.ticketEscalationEnabled() ||
+      this.ticketSmtpRegistration(attempt.providerConfigRevision) !== registration ||
+      !job.claimExpiresAt || job.claimExpiresAt.getTime() <= Date.now()) {
+      return { status: 'held', reason: 'claim_unavailable' } as const;
+    }
+    const durable = await this.jobModel.findOne({
+      _id: job._id, tenantId: job.tenantId, status: TICKET_ESCALATION_JOB_STATUS,
+      claimToken: job.claimToken, 'ticketV3.state': 'invoking', 'ticketV3.bindingHash': attempt.bindingHash,
+      claimExpiresAt: { $gt: new Date() },
+    }).select({ _id: 1 }).readConcern('majority').lean().exec();
+    if (!durable || !this.ticketEscalationEnabled() ||
+      this.ticketSmtpRegistration(attempt.providerConfigRevision) !== registration ||
+      job.claimExpiresAt.getTime() <= Date.now()) {
+      return { status: 'held', reason: 'claim_unavailable' } as const;
+    }
+    let outcome: TicketOutcome;
+    try {
+      const returned = await registration.adapter.send(attempt.payload) as TicketEscalationSmtpEvidence;
+      const accepted = returned?.smtpAcceptedRecipient;
+      outcome = typeof accepted === 'string' && hashDeliveryRecipient(accepted) === job.recipientHash
+        ? { state: 'accepted', providerMessageId: returned.providerMessageId } : { state: 'unknown' };
+    } catch (error) {
+      const code = smtpRejectionCode(error);
+      outcome = { state: code === undefined ? 'unknown' : code < 500 && job.attemptCount < job.maxAttempts ? 'retry' : 'failed' };
+    }
+    const finishedAt = new Date();
+    const session = await this.jobModel.db.startSession();
+    try {
+      const complete = await session.withTransaction(async () => {
+        await touchActiveAlertsTenant(this.jobModel.db, session, job.tenantId);
+        await this.settleTicketEscalationInSession(job, outcome, finishedAt, session);
+        return true;
+      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10_000 });
+      if (complete !== true) throw new ServiceUnavailableException('Ticket escalation outcome unconfirmed');
+      return { status: outcome.state } as const;
+    } finally { await session.endSession(); }
+  }
+
+  private ticketSmtpRegistration(revision: string) {
+    const registration = this.adapters.get(this.adapterKey('email', 'smtp'));
+    return revision && registration && Reflect.get(registration.adapter, 'ticketEscalationSmtpConfigRevision') === revision ? registration : undefined;
+  }
+
+  private ticketEscalationEnabled() {
+    return process.env.TICKETING_GROUP_ROUTING_ENABLED === 'true' &&
+      process.env.ALERTS_NOTIFICATION_NO_SEND_ENABLED !== 'true' &&
+      process.env.ALERTS_NOTIFICATION_PROVIDER_MODE === 'live';
+  }
+
+  private async settleTicketEscalationInSession(job: DeliveryJobRecord, outcome: TicketOutcome, now: Date, session: ClientSession) {
+    const { state, providerMessageId } = outcome;
+    const providerAcceptanceState = state === 'accepted' ? 'accepted' : state === 'unknown' ? 'indeterminate' : 'rejected';
+    const matching = { tenantId: job.tenantId, claimToken: job.claimToken };
+    const attempt = await this.attemptModel.updateOne({
+      ...matching, deliveryJobId: String(job._id), attemptNumber: job.attemptCount, status: 'sending',
+    }, { $set: { status: state === 'accepted' ? 'sent' : 'failed', providerAcceptanceState,
+      ...(providerMessageId ? { providerMessageId } : {}) } }, { session }).exec();
+    if (attempt.matchedCount !== 1) throw new ServiceUnavailableException('Ticket escalation attempt changed');
+    const changed = await this.jobModel.updateOne({
+      ...matching, _id: job._id, status: TICKET_ESCALATION_JOB_STATUS, 'ticketV3.state': 'invoking',
+    }, { $set: { 'ticketV3.state': state, providerAcceptanceState,
+      ...(providerMessageId ? { providerMessageId } : {}),
+      ...(state === 'retry' ? { retryAfter: deliveryRetryAfter(job.attemptCount, now) } : {}),
+      ...(state === 'accepted' ? { acceptedAt: now } : {}) },
+    $unset: { claimToken: '', claimedAt: '', claimExpiresAt: '' } }, { session }).exec();
+    if (changed.matchedCount !== 1) throw new ServiceUnavailableException('Ticket escalation claim changed');
+  }
+
   async retryForTenant(input: RetryDeliveryJobsInput) {
     const tenantId = this.requireNonEmpty(input.tenantId, 'tenantId');
     const retryAfter = input.retryAfter ?? new Date();
@@ -270,7 +479,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         $unset: {failureReason:'',providerMessageId:'',providerCallbackAt:'',providerCallbackState:'',providerCallbackAuthenticated:'',
           providerCallbackKeyId:'',providerDeliveredAt:'',providerReadAt:'',deliveryState:'',failedAt:'',claimToken:'',claimedAt:'',claimExpiresAt:''},
       });return this.exec(session?update.session(session):update);
-    });
+    }, input.sourceId?.trim());
     this.requestDrain();
     return result;
   }
@@ -295,7 +504,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
     if (input.provider) query.provider = input.provider;
     const records = await this.exec(this.jobModel.find(query));
     return Array.isArray(records)
-      ? records.map((record) => this.toDeliveryProof(this.toPlain(record)))
+      ? records.map(record => this.toPlain(record)).filter(record => record.status !== TICKET_ESCALATION_JOB_STATUS)
+        .map(record => this.toDeliveryProof(record))
       : [];
   }
 
@@ -339,6 +549,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       const records = await query.exec();
       for (const raw of records) {
         const record = this.toPlain(raw);
+        if (record.status === TICKET_ESCALATION_JOB_STATUS) continue;
         const state = toCustomerDeliveryState(record);
         counts[state]++;
         deliveryJobs++;
@@ -375,7 +586,8 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
         'delivery job not found for tenant or retry payload expired',
       );
     }
-    const snapshot = this.toPlain(record) as unknown as Record<string, unknown>;
+    const retained = this.toPlain(record);
+    const snapshot = retained as unknown as Record<string, unknown>;
     const callbackFields = [
       'providerCallbackAt',
       'providerCallbackState',
@@ -394,15 +606,17 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
       retryFilter[field] =
         snapshot[field] === undefined ? { $exists: false } : snapshot[field];
     }
-    const updated = (await this.withLegacyGate(tenantId,'retry',async(session,allowed)=>{
+    const matchedCount = await this.withLegacyGate(tenantId, 'retry', async (session, allowed) => {
       if(!allowed&&snapshot.sourceDomain==='alerts'&&!snapshot.i4Reference)throw new ServiceUnavailableException('legacy_cutover_retry_held');
       const update=this.jobModel.updateOne(retryFilter, {
         $set:{status:'queued',retryAfter:now,providerAcceptanceState:'not_started',updatedAt:now},
         $unset:{failureReason:'',providerMessageId:'',providerCallbackAt:'',providerCallbackState:'',providerCallbackAuthenticated:'',
           providerCallbackKeyId:'',providerDeliveredAt:'',providerReadAt:'',deliveryState:'',failedAt:'',claimToken:'',claimedAt:'',claimExpiresAt:''},
-      });return this.exec(session?update.session(session):update);
-    })) as {matchedCount?:number}|null;
-    if (updated?.matchedCount !== 1) {
+      });
+      const result = await this.exec(session ? update.session(session) : update);
+      return result && 'matchedCount' in result ? result.matchedCount : undefined;
+    }, retained.sourceId);
+    if (matchedCount !== 1) {
       throw new ConflictException(
         'delivery state changed; refresh before retrying',
       );
@@ -900,7 +1114,7 @@ export class DeliveryOutboxService implements OnModuleInit, OnModuleDestroy {
           if(!allowed)return false;
           if(session)await this.attemptModel.create([attempt],{session});else await this.attemptModel.create(attempt);
           return true;
-        });
+        }, job.sourceId);
         if(!admitted){await this.releaseClaimBeforeSend(job,now,'legacy_cutover_attempt_held');return;}
       }else await this.attemptModel.create(attempt);
     } catch (error) {

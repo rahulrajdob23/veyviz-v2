@@ -34,6 +34,20 @@ export async function authorizeGenericStaffStage(store:PolicyStore,event:Generic
 export async function authorizeGenericStaffStageInSession(tx:PolicyTransaction,event:GenericStaffEvent,workspace:Workspace,openingOwner:ResponsePolicyV2GenericLedgerOpening,
   handoff:ResponsePolicyRuntimeAdmission,authority:ResponsePolicyFollowUpAuthorizer){
     await workspace.fence(tx,event);if(!tx.session?.inTransaction())throw unavailable();
+    const committed = await readCommittedGenericStaffStage(tx, event);
+    if (!committed) throw unavailable();
+    const { state, policy, origin, follow } = committed;
+    const opening=await openingOwner.resolveLegacyStaffOpeningInSession(tx.session,{tenantId:event.tenantId,incidentId:event.incidentId,sourceActionableId:event.factId,allowedCameraIds:[event.registryId]});
+    if(opening.opening.sourceActionableHash!==event.sourceFactHash||opening.opening.registryId!==event.registryId||
+      origin.causalActionId!==sourceCausalActionId(event.tenantId,event.registryId,opening.opening.openingAlertId))throw unavailable();
+    const allowed=new Set(policy.selectors.flatMap(selector=>selector.registryIds));
+    if(!allowed.has(event.registryId)||!await handoff.currentForGenericStaffHandoff(event.tenantId,policy,tx,allowed)||!await authority.validate(policy))throw unavailable();
+    const body=StaffTaskAssignV2BodySchema.parse({decisionId:event.decisionId,opening:opening.opening,
+      workflowId:follow.workflowId,revision:follow.taskPolicyRevision,ownerId:follow.ownerId,...(follow.backupId?{backupId:follow.backupId}:{})});
+    return reserveGenericStaffAnchor(tx,state,body);
+}
+
+export async function readCommittedGenericStaffStage(tx: PolicyTransaction, event: GenericStaffEvent) {
     const head=await tx.get<Head>('head','head'),state=await tx.get<CaseState>('case',event.caseId),policy=ResponsePolicyV2Schema.safeParse(await tx.get('revision',String(event.policyRevision)));
     const actionable=ActionableFactSchema.safeParse(await tx.get('actionable',event.decisionId)),decision=ResponsePolicyResultV1Schema.safeParse(await tx.get('response-result-decision',event.decisionId));
     const origin=await tx.get<{version:number;tenantId:string;policyId:string;policyRevision:number;policyHash:string;caseId:string;stageId:string;causalActionId:string;sourceFactId:string;sourceFactHash:string;actionableHash:string}>('i3.generic-actionable-origin',event.decisionId);
@@ -44,18 +58,11 @@ export async function authorizeGenericStaffStageInSession(tx:PolicyTransaction,e
       !decision.success||decision.data.state!=='active'||decision.data.tenantId!==event.tenantId||decision.data.policyId!==event.policyId||decision.data.policyRevision!==event.policyRevision||
       decision.data.decisionId!==event.decisionId||decision.data.caseId!==event.caseId||decision.data.stageId!==actionable.data.stageId||!decision.data.incidentIds.includes(event.incidentId)||
       !origin||origin.version!==1||origin.tenantId!==event.tenantId||origin.policyId!==event.policyId||origin.policyRevision!==event.policyRevision||origin.policyHash!==policyHash(policy.data)||
-      origin.caseId!==event.caseId||origin.stageId!==actionable.data.stageId||origin.sourceFactId!==event.factId||origin.sourceFactHash!==event.sourceFactHash||origin.actionableHash!==policyHash(actionable.data))throw unavailable();
+      origin.caseId!==event.caseId||origin.stageId!==actionable.data.stageId||origin.sourceFactId!==event.factId||origin.sourceFactHash!==event.sourceFactHash||origin.actionableHash!==policyHash(actionable.data))return null;
     const witness=state.v2?.committedStages[actionable.data.stageId];
     if(!witness||state.v2?.policyHash!==policyHash(policy.data)||state.v2?.contestedStages.includes(actionable.data.stageId)||!state.v2?.acceptedFacts.some(item=>item.id===event.factId&&item.payloadHash===event.sourceFactHash)||
-      !witness.factIds.some((id,index)=>id===event.factId&&witness.factHashes[index]===event.sourceFactHash)||policyHash([...new Set(witness.factIds)].sort())!==policyHash([...actionable.data.factIds].sort()))throw unavailable();
-    const opening=await openingOwner.resolveInSession(tx.session,{tenantId:event.tenantId,incidentId:event.incidentId,sourceActionableId:event.factId,allowedCameraIds:[event.registryId]});
-    if(opening.opening.sourceActionableHash!==event.sourceFactHash||opening.opening.registryId!==event.registryId||
-      origin.causalActionId!==sourceCausalActionId(event.tenantId,event.registryId,opening.opening.openingAlertId))throw unavailable();
-    const allowed=new Set(policy.data.selectors.flatMap(selector=>selector.registryIds));
-    if(!allowed.has(event.registryId)||!await handoff.currentForGenericStaffHandoff(event.tenantId,policy.data,tx,allowed)||!await authority.validate(policy.data))throw unavailable();
-    const follow=policy.data.followUp,body=StaffTaskAssignV2BodySchema.parse({decisionId:event.decisionId,opening:opening.opening,
-      workflowId:follow.workflowId,revision:follow.taskPolicyRevision,ownerId:follow.ownerId,...(follow.backupId?{backupId:follow.backupId}:{})});
-    return reserveGenericStaffAnchor(tx,state,body);
+      !witness.factIds.some((id,index)=>id===event.factId&&witness.factHashes[index]===event.sourceFactHash)||policyHash([...new Set(witness.factIds)].sort())!==policyHash([...actionable.data.factIds].sort()))return null;
+    return { state, policy: policy.data, follow: policy.data.followUp, origin, decision: decision.data };
 }
 
 /** Projects only a committed original receipt, never a newly synthesized task. */

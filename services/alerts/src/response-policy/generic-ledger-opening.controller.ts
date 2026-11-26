@@ -1,4 +1,9 @@
-import {BadRequestException,Controller,ServiceUnavailableException} from '@nestjs/common';
+import {BadRequestException,Controller,ForbiddenException,Optional,ServiceUnavailableException} from '@nestjs/common';
+import {readFileSync} from 'node:fs';
+import {
+  isTicketingNativeOpeningV3, parseTicketingNativeOpenSourceV3, parseTicketingOpenReservationReadV3,TICKETING_OPEN_RESERVATION_V3,verifyTicketingOpenReadV3,
+} from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
+import {TicketingOpeningReservationOwner} from './ticketing-opening-reservation.owner';
 import {MessagePattern,Payload} from '@nestjs/microservices';
 import {ResolveGenericLedgerOpeningPayloadSchema,ResolveGenericLedgerOpeningResultSchema} from '@veyviz/contracts/dist/generic-staff-opening-v1';
 import {AlertsLedgerFactsService} from '../services/alerts-ledger-facts.service';
@@ -9,7 +14,40 @@ import {policyHash} from './response-policy.contract';
 
 @Controller()
 export class GenericLedgerOpeningController {
-  constructor(private readonly owner:ResponsePolicyV2GenericLedgerOpening,private readonly authority:AlertsLedgerFactsService){}
+  constructor(private readonly owner:ResponsePolicyV2GenericLedgerOpening,private readonly authority:AlertsLedgerFactsService,
+    @Optional() private readonly ticketingReservation?:TicketingOpeningReservationOwner){}
+
+  @MessagePattern({cmd:'alerts.ledger.ticket-opening.reservation.resolve.v3'})
+  async resolveTicketingReservation(@Payload() raw:unknown){
+    const path=process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
+    if(process.env.TICKETING_GROUP_ROUTING_ENABLED!=='true'||process.env.ALERTS_TICKETING_TLS_PORT!=='7442'||!path)
+      throw new ForbiddenException('TICKETING_RESERVATION_READ_DENIED');
+    let key='';
+    try{ key=readFileSync(path,'utf8').trim(); }catch{ /* fail closed */ }
+    const lookup=verifyTicketingOpenReadV3(raw,TICKETING_OPEN_RESERVATION_V3.readReservation.command,key);
+    const tenants = process.env.TICKETING_GROUP_ROUTING_TENANTS?.split(',').map(tenant => tenant.trim()) ?? [];
+    if(!lookup || !tenants.includes(lookup.tenantId))throw new ForbiddenException('TICKETING_RESERVATION_READ_DENIED');
+    if(!this.ticketingReservation)return {status:'unavailable' as const,lookup};
+    const result=parseTicketingOpenReservationReadV3(lookup,await this.ticketingReservation.readCurrent(lookup));
+    return result??{status:'unavailable' as const,lookup};
+  }
+  @MessagePattern({cmd:'alerts.ledger.ticket-opening.native-source.resolve.v3'})
+  async resolveTicketingNativeSource(@Payload() raw:unknown) {
+    const denied = () => new ForbiddenException('TICKETING_NATIVE_SOURCE_READ_DENIED');
+    const path = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' || process.env.ALERTS_TICKETING_TLS_PORT !== '7442' || !path)
+      throw denied();
+    let key: string;
+    try { key = readFileSync(path, 'utf8').trim(); } catch { throw denied(); }
+    const lookup = verifyTicketingOpenReadV3(raw, TICKETING_OPEN_RESERVATION_V3.readNativeSource.command, key);
+    const tenants = process.env.TICKETING_GROUP_ROUTING_TENANTS?.split(',').map(tenant => tenant.trim()) ?? [];
+    if (!lookup || !isTicketingNativeOpeningV3(lookup) || !tenants.includes(lookup.tenantId)) throw denied();
+
+    const unavailable = { status: 'unavailable' as const, lookup };
+    const source = await this.ticketingReservation?.readNativeSource(lookup);
+    return source ? parseTicketingNativeOpenSourceV3(lookup, { status: 'available', lookup, source }) ?? unavailable : unavailable;
+  }
+
   @MessagePattern({cmd:'alerts.ledger.generic-task.opening.resolve.v1'})
   async resolve(@Payload() raw:unknown){
     const input=ResolveGenericLedgerOpeningPayloadSchema.safeParse(raw);

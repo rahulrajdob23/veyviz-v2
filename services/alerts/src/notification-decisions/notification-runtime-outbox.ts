@@ -6,13 +6,15 @@ import type {NotificationRoutingService} from '../services/notification-routing.
 import type {DeliveryOutboxService,EnqueueDeliveryJobInput} from '../services/delivery-outbox.service';
 import {actionableReference,reasonFact,type ClosedOccurrence,type DispatchAuthorityReference,type NotificationDecision,type NotificationDeliveryOutbox,type SourceActionableReference} from './notification-decisions.contract';
 import type {MongoNotificationSourceOwner} from './source-owner/notification-source-owner';
+import type { TicketEscalationAttemptTemplate, TicketTransitionOutboxOwner } from './ticket-transition-outbox.owner';
 
 type Prepared={identity:string;input:EnqueueDeliveryJobInput;reference:unknown};
 /** SOURCE-only durable admission; provider execution remains guarded separately. */
 export class RuntimeSourceOutbox implements NotificationDeliveryOutbox {
   private readonly prepared=new WeakMap<object,Prepared>();
   constructor(private readonly jobs:Model<any>,private readonly outbox:DeliveryOutboxService,private readonly routing:NotificationRoutingService,
-    private readonly source:MongoNotificationSourceOwner,private readonly notification:NotificationService){}
+    private readonly source:MongoNotificationSourceOwner,private readonly notification:NotificationService,
+    private readonly ticketTemplates?: TicketEscalationAttemptTemplate){}
   async prepareIntent({decision,cut}:{decision:NotificationDecision;cut:ClosedOccurrence}){
     return this.prepareSourceIntent({decision,cut});
   }
@@ -40,6 +42,16 @@ export class RuntimeSourceOutbox implements NotificationDeliveryOutbox {
     return this.receipt(job,request.decision.key);
   }
   async enqueueIntent():Promise<never>{throw new Error('notification_atomic_admission_required');}
+  async adoptTicketEscalation(owner: TicketTransitionOutboxOwner, request: unknown, batchHash: unknown) {
+    return owner.adoptEscalation(request, batchHash, this.routing);
+  }
+  async prepareTicketEscalationAttempt(owner: TicketTransitionOutboxOwner, request: unknown, target: unknown) {
+    return owner.prepareEscalationAttempt(request, target, this.routing, this.ticketTemplates);
+  }
+  async dispatchTicketEscalation(owner: TicketTransitionOutboxOwner, request: unknown, target: unknown) {
+    const claim = await owner.claimEscalationAttempt(request, target, this.routing, this.ticketTemplates, this.outbox);
+    return claim.status === 'ticket_claimed' ? this.outbox.executeTicketEscalationClaim(claim) : claim;
+  }
   async lookupIntent(request:{tenantId:string;decisionKey:string}){
     const job=await this.jobs.findOne({tenantId:request.tenantId,sourceDomain:'alerts',sourceId:request.decisionKey,'i4Reference.decisionKey':request.decisionKey}).lean().exec();
     return job?this.receipt(job,request.decisionKey):null;

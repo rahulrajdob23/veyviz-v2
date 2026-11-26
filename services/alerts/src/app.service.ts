@@ -77,6 +77,9 @@ import { ZoneEntity } from './models/zone.model';
 import { AgentEntity } from './models/agent.model';
 import { AlertAcknowledgementAudit, AlertEntity } from './models/alert.model';
 import { AlertIncidentEntity } from './models/alert-incident.model';
+import { TicketingNativeOpeningProducer } from './response-policy/ticketing-native-opening.producer';
+import { assertTicketingFixtureSource, bindTicketingFixtureUpload, ticketingNotificationFixture, ticketingNotificationHeld,
+  verifyTicketingFixtureReplay } from './response-policy/ticketing-notification-isolation';
 import { assertWorkspaceActive } from './services/alerts-workspace.store';
 import { AlertTriageGenerationEntity } from './models/alert-triage.model';
 import {
@@ -639,6 +642,7 @@ export class AppService {
     },
     @Optional() private readonly manualWorkspace?: AlertsWorkspaceStore,
     @Optional() private readonly mediaUploads?: AlertMediaUploadGrantService,
+    @Optional() private readonly ticketingNativeOpening?: TicketingNativeOpeningProducer,
   ) {
     this.topologyClient = createInternalTcpClient({
       hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
@@ -1199,7 +1203,11 @@ export class AppService {
     source?: 'external',
     healthAdmission?: (session: ClientSession, existing?: AlertEntity) => Promise<void>,
     cameraAdmission?: AlertIngestCameraAdmission,
+    fixtureEnvelope?: unknown,
   ) {
+    const fixture = ticketingNotificationFixture(dto.id, cameraAdmission?.principalId, tenantId);
+    if (fixture && (source !== 'external' || !cameraAdmission || canonical || healthAdmission))
+      throw new ConflictException('ticketing_notification_fixture_scope_conflict');
     if (healthAdmission && !this.notificationSourceCapture)
       throw new ServiceUnavailableException('health_source_capture_required');
     if (source === 'external' && !dto.snapshotUpload) throw new BadRequestException('external alert media requires an owner upload reference');
@@ -1209,8 +1217,10 @@ export class AppService {
         .findOne({ tenantId, id: dto.id })
         .lean()
         .exec();
-      if (committed)
+      if (committed) {
+        verifyTicketingFixtureReplay(committed, undefined, fixture);
         return this.replayRuleEpisodeDetection(committed, canonical);
+      }
     }
     const { recordingFrame, ...payload } = dto.payload ?? {};
     if (dto.snapshotUrl && !payload.snapshotUrl) {
@@ -1458,6 +1468,7 @@ export class AppService {
       catalogCapture={eligible:true,selection};
       if(selection)alertType=selection.definition;
     }
+    if (fixture) assertTicketingFixtureSource(fixture, genericAdmission, cameraSiteId, catalogCapture?.selection?.revision);
     if (!alertType) {
       if (normalizedWatchlistId && BUILT_IN_ALERT_TYPES.has(normalizedType)) {
         return this.suppressAlert({
@@ -1580,6 +1591,7 @@ export class AppService {
         [dto.ts, normalizedType, normalizedFloorId ?? context.floorId, normalizedZoneId ?? context.zoneId,
           ...(kind === 'alertRecording' && frame ? [frame] : [])]);
     }
+    const boundFixture = fixture && bindTicketingFixtureUpload(fixture, genericAdmission, fixtureEnvelope, verifiedMedia.snapshot);
     const uploadedClip = verifiedMedia.alertRecording;
     const recordingFrameEvidence = frame && uploadedClip?.reference.version
       ? { grantId: uploadedClip.grant.id, objectVersion: uploadedClip.reference.version, frame }
@@ -1593,6 +1605,8 @@ export class AppService {
       .exec()) as (AlertEntity & { _id?: { toString?: () => string } }) | null;
     if (existing) {
       if (existing.cameraId !== resolvedCameraId) throw new ConflictException('alert_camera_conflict');
+      const isolated = verifyTicketingFixtureReplay(existing, genericAdmission, fixture);
+      if (isolated) return isolated;
       if (healthAdmission) {
         await this.withMongoTransaction(async session => {
           if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
@@ -1671,6 +1685,7 @@ export class AppService {
     }
     let doc = new this.alertModel({
       ...dto,
+      ticketingNotificationIsolation: undefined,
       tenantId,
       dedupeKey,
       ...context,
@@ -1734,6 +1749,7 @@ export class AppService {
     const alertId = dto.id ?? doc._id?.toString?.() ?? `alert-${randomUUID()}`;
     doc.id = alertId;
     let incident: Awaited<ReturnType<AppService['linkAlertToIncident']>>;
+    let notificationIsolated = false;
     let sourceResult:{status:'captured';trigger:unknown}|{status:'legacy';admissionEventId?:string}|{status:'held';reason:string}|undefined;
     const persistAlertFacts = () =>
       this.withMongoTransaction(async (session) => {
@@ -1775,13 +1791,13 @@ export class AppService {
           payload,
           {
             canonical,
-            suppressNotifications: canonical?.operation === 'observe',
+            suppressNotifications: fixture !== undefined || canonical?.operation === 'observe',
           },
           session,
         );
         const captureInput=linked?{tenantId,eventId:alertId,incidentId:linked.id,groupOpened:linked.groupOpened===true}:undefined;
         // Unlinked or unmounted SOURCE cannot silently cross an active observation frontier.
-        if (session && (!captureInput || !this.notificationSourceCapture)) {
+        if (session && (fixture || !captureInput || !this.notificationSourceCapture)) {
           const connection = this.alertModel.db;
           if (!connection) {
             throw new ServiceUnavailableException('generic_observation_completeness_unavailable');
@@ -1791,6 +1807,14 @@ export class AppService {
             registryId: resolvedCameraId,
             sourceId: normalizedType,
           });
+        }
+        if (fixture) {
+          if (!session || !linked?.groupOpened || linked.status !== 'active' || !genericAdmission || !catalogCapture?.selection || !boundFixture)
+            throw new ConflictException('ticketing_notification_fixture_opening_required');
+          const origin = await this.ticketingNativeOpening?.capture(session, genericAdmission, catalogCapture.selection, linked.id, boundFixture);
+          if (!origin || Date.now() >= fixture.expiresAtMs)
+            throw new ConflictException('ticketing_notification_fixture_opening_unverified');
+          return { linked, source: undefined, isolated: true };
         }
         let source:typeof sourceResult;
         if(this.notificationSourceCapture){
@@ -1803,10 +1827,13 @@ export class AppService {
           throw new ServiceUnavailableException('health_source_capture_unavailable');
         if(source?.status==='held'&&source.reason!=='notification_test_replay'&&source.reason!=='notification_historical_count_projection')
           throw new ServiceUnavailableException('notification_source_cutover_unavailable');
-        return {linked,source};
+        if (linked?.groupOpened && linked.status === 'active' && genericAdmission && catalogCapture?.selection) {
+          await this.ticketingNativeOpening?.capture(session, genericAdmission, catalogCapture.selection, linked.id);
+        }
+        return {linked,source,isolated:false};
       });
     try {
-      ({linked:incident,source:sourceResult}=await persistAlertFacts());
+      ({linked:incident,source:sourceResult,isolated:notificationIsolated}=await persistAlertFacts());
     } catch (error) {
       const maybeMongo = error as { name?: string; code?: number };
       if (maybeMongo?.code === 11000) {
@@ -1821,9 +1848,11 @@ export class AppService {
           // our read. The aborted transaction removed this alert too; retry it
           // from a fresh Mongoose document so the row and counters are restored.
           doc = new this.alertModel(doc.toObject());
-          ({linked:incident,source:sourceResult}=await persistAlertFacts());
+          ({linked:incident,source:sourceResult,isolated:notificationIsolated}=await persistAlertFacts());
         } else {
           if (duplicate.cameraId !== resolvedCameraId) throw new ConflictException('alert_camera_conflict');
+          const isolated = verifyTicketingFixtureReplay(duplicate, genericAdmission, fixture);
+          if (isolated) return isolated;
           if (healthAdmission) {
             await this.withMongoTransaction(async session => {
               if (!session) throw new ServiceUnavailableException('health_source_transaction_required');
@@ -1896,6 +1925,7 @@ export class AppService {
       if (maybeMongo?.code !== 11000) throw error;
     }
     if (verifiedMedia.snapshot) this.prewarmSnapshotThumbnail(doc as unknown as AlertEntity);
+    if (notificationIsolated) return { id: alertId, incidentId: incident?.id };
     const event = this.withIncidentSummary(
       await this.toAlertEvent(doc as unknown as AlertEntity, alertId, payload),
       incident,
@@ -4850,7 +4880,7 @@ export class AppService {
 
   async handleAlert(
     payload: AlertEvent | Record<string, unknown>,
-    options: { notify?: boolean } = {},
+    options: { notify?: boolean; verifyPersistedIsolation?: boolean } = {},
   ) {
     const parsed = this.parseIncomingAlert(payload);
     if (!parsed) {
@@ -4859,6 +4889,8 @@ export class AppService {
     }
 
     const { tenantId, event } = parsed;
+    if (options.verifyPersistedIsolation && await ticketingNotificationHeld(this.alertModel, tenantId, event.id))
+      return { acknowledged: true, alertId: event.id };
     const ts = this.parseEventTs(event);
     const watchlistPayload = toPlainPayload(event.payload);
     const isWatchlist =

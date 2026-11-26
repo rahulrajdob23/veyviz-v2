@@ -113,12 +113,18 @@ export class ResponsePolicyOwner {
       catalogAlertTypesAvailable:Boolean(this.sources)},runtimeAvailable:await this.runtime?.current(scope.tenantId)??false,supportedPolicySchemas:this.supportedPolicySchemas};
   }
 
-  async cameras(payload: PolicyRequest & { cursor?: string; limit?: number }) {
+  async cameras(payload: PolicyRequest & { cursor?: string; limit?: number; siteId?: string }) {
     const scope = this.actor(payload, 'alerts.response_policies.read');
-    const ids = [...scope.allowedCameraIds].sort();
     const limit = payload.limit ?? 10;
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) throw new ForbiddenException('response_policy_denied');
-    const scopeHash = createHash('sha256').update(JSON.stringify([scope.tenantId, scope.actorRef, ids])).digest('hex');
+    const site = ref.optional().safeParse(payload.siteId);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10 || !site.success)
+      throw new ForbiddenException('response_policy_denied');
+    const siteId = site.data;
+    const ids = (siteId
+      ? await this.topology.cameraIdsForSite(scope.tenantId, siteId, scope.allowedCameraIds)
+      : [...scope.allowedCameraIds]).sort();
+    const scopeKey = [scope.tenantId, scope.actorRef, ids, ...(siteId ? [siteId] : [])];
+    const scopeHash = createHash('sha256').update(JSON.stringify(scopeKey)).digest('hex');
     const sign = (body: string) => createHmac('sha256', payload.internalToken!.trim())
       .update('response-policy-cameras-cursor-v1\0').update(body).digest();
     let offset = 0;
@@ -142,6 +148,7 @@ export class ResponsePolicyOwner {
     }
     const page = ids.slice(offset, offset + limit);
     const items = page.length ? await this.topology.cameraChoices(scope.tenantId, page) : [];
+    if (siteId && items.some(item => item.siteId !== siteId)) throw new Error('response_policy_unavailable');
     const nextOffset = offset + page.length;
     let nextCursor: string | null = null;
     if (nextOffset < ids.length) {

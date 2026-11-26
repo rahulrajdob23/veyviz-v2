@@ -1,9 +1,10 @@
 import { Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import type { MicroserviceOptions } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
 import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
+import { AlertsTicketingTcpServer } from './ticketing-alerts-transport';
 
 type BootstrapOptions = {
   serviceLabel: string;
@@ -28,20 +29,15 @@ export async function bootstrapMicroservice(
   const port =
     readFirstNumberEnv(options.portEnvKeys) ?? options.defaultPort ?? 7001;
 
-  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
-    moduleClass,
-    {
-      transport: Transport.TCP,
-      options: {
-        host,
-        port,
-        tlsOptions: buildInternalServiceServerTlsOptions(
-          options.tlsCertName,
-          options.tlsEnabledEnvKeys,
-        ),
-      },
-    },
-  );
+  const primary = { host, port, tlsOptions: buildInternalServiceServerTlsOptions(options.tlsCertName, options.tlsEnabledEnvKeys) };
+  const ticketingPort = process.env.ALERTS_TICKETING_TLS_PORT?.trim();
+  if (ticketingPort && ticketingPort !== '7442') throw new Error('Invalid Alerts Ticketing TLS port');
+  const ticketing = ticketingPort ? {
+    host, port: Number(ticketingPort), tlsOptions: buildInternalServiceServerTlsOptions(options.tlsCertName, [], true),
+  } : undefined;
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(moduleClass, {
+    strategy: new AlertsTicketingTcpServer(primary, ticketing),
+  });
   app.useGlobalFilters(new HttpRpcExceptionFilter());
 
   await app.listen();
@@ -50,8 +46,9 @@ export async function bootstrapMicroservice(
 function buildInternalServiceServerTlsOptions(
   certName: string,
   tlsEnabledEnvKeys: string[] = [],
+  required = false,
 ): ConnectionOptions | undefined {
-  if (!isTlsEnabled(tlsEnabledEnvKeys)) {
+  if (!required && !isTlsEnabled(tlsEnabledEnvKeys)) {
     return undefined;
   }
 

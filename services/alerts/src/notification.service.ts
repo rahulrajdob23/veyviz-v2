@@ -23,6 +23,7 @@ import { lookup } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { resolve } from 'node:path';
+import type { TicketEscalationSmtpEvidence } from './services/ticket-escalation-native';
 import { createAlertI18n } from './i18n/alert-i18n';
 import {
   errorMessage,
@@ -1290,10 +1291,14 @@ export class NotificationService {
     };
   }
 
-  private createEmailAdapter(): DeliveryProviderAdapter {
+  private createEmailAdapter(): DeliveryProviderAdapter & {
+    readonly ticketEscalationSmtpConfigRevision?: string;
+    send(payload: Parameters<DeliveryProviderAdapter['send']>[0]): Promise<TicketEscalationSmtpEvidence>;
+  } {
     return {
       channel: 'email',
       provider: 'smtp',
+      ticketEscalationSmtpConfigRevision: this.config.get<string>('ALERTS_SMTP_CONFIG_REVISION')?.trim(),
       send: async (payload) => {
         const message = payload as OwnerEmailPayload;
         const to = message.to?.trim();
@@ -1346,13 +1351,20 @@ export class NotificationService {
           const rejected = typeof responseCode === 'number' && responseCode >= 400 && responseCode <= 599;
           // Nodemailer labels socket timeouts CONN even after DATA; command alone cannot prove nonacceptance.
           const preSend = smtp?.code === 'EAUTH' || smtp?.code === 'EENVELOPE';
-          throw new DeliveryProviderError(`SMTP send failed ${sanitizeLogError(error)}`, {
+          const failure = new DeliveryProviderError(`SMTP send failed ${sanitizeLogError(error)}`, {
             retryable: rejected ? responseCode < 500 : !preSend,
             acceptanceIndeterminate: !rejected && !preSend,
           });
+          if (rejected) Object.defineProperty(failure, 'smtpResponseCode', { value: responseCode });
+          throw failure;
         }
+        const accepted = (result as { accepted?: unknown } | undefined)?.accepted;
+        const acceptedRecipient = Array.isArray(accepted) && accepted.length === 1 &&
+          typeof accepted[0] === 'string' && accepted[0].trim().toLowerCase() === to.toLowerCase()
+          ? to : undefined;
         return {
           providerMessageId: this.providerMessageId(result),
+          ...(acceptedRecipient ? { smtpAcceptedRecipient: acceptedRecipient } : {}),
         };
       },
     };
