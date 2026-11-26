@@ -1092,4 +1092,40 @@ describe('AlertsService Ticketing configuration context', () => {
       jest.restoreAllMocks();
     }
   });
+
+  it('binds the Staff Group revision update to its camera scope and original command', async () => {
+    jest.replaceProperty(process, 'env', { ...process.env, TICKETING_GROUP_ROUTING_ENABLED: 'true',
+      TICKETING_GROUP_ROUTING_TENANTS: 'tenant-a', ALERTS_TICKETING_TLS_ENABLED: 'true', ALERTS_TICKETING_TLS_PORT: '7442' });
+    const fetchIdentity = jest.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response('workload.identity.proof', { headers: { 'Metadata-Flavor': 'Google' } }),
+    );
+    try {
+      const { service, send } = setup();
+      const published = { tenantId: 'tenant-a', siteId: 'site-a', policyId: 'policy-a', revision: 2, digest: 'a'.repeat(64) };
+      const body = { operation: 'advanceStaffGroup' as const, request: {
+        tenantId: 'tenant-a', siteId: 'site-a', registryId: 'camera-a', areaId: 'area-a', alertTypeKey: 'intrusion',
+        published, expectedBindingDigest: 'b'.repeat(64), staffGroupRevision: 3, commandId: 'command-a',
+      } };
+      const result = { status: 'advanced', published: { ...published, revision: 3, digest: 'c'.repeat(64) },
+        bindingDigest: 'd'.repeat(64), commandId: 'command-a' };
+      const privateSend = jest.fn().mockReturnValue(of(result));
+      const routingClient = { send: privateSend, close: jest.fn() } as never;
+      mockedCreateInternalTcpClient.mockReturnValueOnce(routingClient);
+
+      await expect(service.configureTicketingRouting(body, 'tenant-a', actor)).resolves.toEqual(result);
+      expect(send.mock.calls.map(([, input]) => input.query.cameraRef)).toEqual(['camera-a']);
+      const [[pattern, envelope]] = privateSend.mock.calls;
+      expect(pattern).toEqual({ cmd: 'alerts.ticketing.routing.configure.v3' });
+      expect(envelope.command).toMatchObject({ actorId: 'owner', body });
+      expect(new URL(String(fetchIdentity.mock.calls[0][0])).searchParams.get('audience'))
+        .toBe(ticketingRoutingConfigureV3Audience(envelope.command));
+
+      privateSend.mockReturnValue(of({ ...result, commandId: 'command-b' }));
+      mockedCreateInternalTcpClient.mockReturnValueOnce({ send, close: jest.fn() } as never).mockReturnValueOnce(routingClient);
+      await expect(service.configureTicketingRouting(body, 'tenant-a', actor)).rejects.toMatchObject({ status: 503 });
+    } finally {
+      fetchIdentity.mockRestore();
+      jest.restoreAllMocks();
+    }
+  });
 });

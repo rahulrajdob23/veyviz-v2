@@ -513,7 +513,8 @@ export class AlertsService {
     const allowedCameras = new Set(registryIds);
     if (!parsed.success || (parsed.data.status === 'available' && (
       parsed.data.items.length > selection.limit || parsed.data.items.some(item =>
-        !allowedCameras.has(item.registryId) || item.published.tenantId !== tenant || item.published.siteId !== siteId)
+        !allowedCameras.has(item.registryId) || item.published.tenantId !== tenant || item.published.siteId !== siteId ||
+        (item.bindingDigest !== undefined) !== (selection.includeBindingDigest === true))
     ))) throw new ServiceUnavailableException('Ticketing routing response unavailable');
     return parsed.data;
   }
