@@ -10,8 +10,21 @@ export type OperationsLedgerIncidentTaskContextResult = z.infer<typeof Operation
 
 export const OperationsLedgerTaskPolicyListBodySchema = z.object({ cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict();
 export type OperationsLedgerTaskPolicyListBody = z.infer<typeof OperationsLedgerTaskPolicyListBodySchema>;
-export const OperationsLedgerTaskPolicyBodySchema = z.object({ commandId: z.string().trim().min(1).max(200),
-  expectedRevision: z.string().trim().min(1).max(200).nullable(), policy: OperationsLedgerTaskPolicySchema, workflowId: z.string().trim().min(1).max(200).optional(), name: z.string().trim().min(1).max(100).optional(), cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64).optional() }).strict().refine(body => body.workflowId ? Boolean(body.name && body.cameraIds?.length && new Set(body.cameraIds).size === body.cameraIds.length) : body.name === undefined && body.cameraIds === undefined);
+export const OperationsLedgerTaskPolicyBodySchema = z.object({
+  commandId: z.string().trim().min(1).max(200),
+  expectedRevision: z.string().trim().min(1).max(200).nullable(),
+  policy: OperationsLedgerTaskPolicySchema,
+  workflowId: z.string().trim().min(1).max(200).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
+  cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64).optional(),
+  ticketingClosure: z.object({ verificationRequired: z.boolean() }).strict().optional(),
+}).strict().refine(body => body.workflowId
+  ? Boolean(body.name && body.cameraIds?.length && new Set(body.cameraIds).size === body.cameraIds.length)
+  : body.name === undefined && body.cameraIds === undefined
+).refine(({ ticketingClosure, workflowId, policy }) => !ticketingClosure ||
+  Boolean(workflowId && policy.acceptanceDueMs && (!ticketingClosure.verificationRequired || policy.transitionRoles.verify?.length)),
+  { path: ['ticketingClosure'], message: 'Ticketing requires a named workflow, an acceptance deadline and a role for any required verification' },
+);
 export type OperationsLedgerTaskPolicyBody = z.infer<typeof OperationsLedgerTaskPolicyBodySchema>;
 
 export const ManualGuestChoicesQuerySchema = ManualGuestChoicesBodySchema.extend({ limit: z.coerce.number().int().min(1).max(100), includeCameras:z.literal('1').optional() }).strict();
@@ -71,6 +84,26 @@ export const OperationsLedgerReportDataQuerySchema = z.object({
   }
 });
 export type OperationsLedgerReportDataQuery = z.infer<typeof OperationsLedgerReportDataQuerySchema>;
+
+const exactRoutingAreaId = z.string().trim().min(1).max(160).refine(id => !/[*?]/.test(id) && !/^(all|any)$/i.test(id));
+export const OperationsLedgerRoutingAreaCreateBodySchema = z.object({
+  id: exactRoutingAreaId, siteId: exactRoutingAreaId,
+  name: z.string().trim().min(1).max(160), registryId: exactRoutingAreaId,
+}).strict();
+export type OperationsLedgerRoutingAreaCreateBody = z.infer<typeof OperationsLedgerRoutingAreaCreateBodySchema>;
+const routingAreaRevision = z.string().regex(/^ledger-area:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+export const OperationsLedgerRoutingAreaCreateResultSchema = OperationsLedgerRoutingAreaCreateBodySchema.omit({ registryId: true }).extend({
+  cameraIds: z.tuple([exactRoutingAreaId]), enabled: z.literal(true), routingRevision: routingAreaRevision,
+}).strict();
+const routingAreaReadId = z.string().refine(id => id === id.trim()).pipe(exactRoutingAreaId);
+export const OperationsLedgerRoutingAreaReadResultSchema = z.array(z.object({
+  id: routingAreaReadId, name: OperationsLedgerRoutingAreaCreateBodySchema.shape.name,
+  tenantId: routingAreaReadId, siteId: routingAreaReadId,
+  ticketingRoutingV3: z.object({
+    revision: routingAreaRevision,
+    registryIds: z.array(routingAreaReadId).min(1).max(64).refine(ids => new Set(ids).size === ids.length),
+  }).strict(),
+}).strict()).max(64);
 
 export const OperationsLedgerAreaBodySchema = z.object({
   id: z.string().trim().min(1).max(160),

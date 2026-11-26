@@ -15,5 +15,7 @@ export type RequestUser = {
   permissions: string[];
   sid?: string;
   jti?: string;
+  // Set by OidcGuard after bearer verification and tenant admission.
+  verifiedOidcIssuer?: string;
   raw: JWTPayload;
 };

@@ -1,3 +1,4 @@
+import { ticketingRoutingConfigureV3Audience } from '@veyviz/contracts/dist/ticketing-routing-configure-v3';
 jest.mock('../../common/internal-tcp-client', () => ({
   createInternalTcpClient: jest.fn(),
 }));
@@ -5,6 +6,7 @@ jest.mock('../../common/internal-tcp-client', () => ({
 import { of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { AlertsService } from './alerts.service';
+import { tenantCapabilityAccess } from '../../auth/tenant-capability-access';
 import { AlertsListQuerySchema } from '../../dto/common';
 import { HttpException, UnauthorizedException } from '@nestjs/common';
 import { ServiceUnavailableException } from '@nestjs/common';
@@ -935,5 +937,118 @@ describe('I4 notification recipient binding forwarding', () => {
     await expect(service.setI4Binding('tenant-a',body,user)).rejects.toThrow('Notification routing authority unavailable');expect(send).not.toHaveBeenCalled();
     resolver.resolvePermissions.mockRejectedValue(new Error('IAM unavailable'));
     await expect(service.setI4Binding('tenant-a',body,user)).rejects.toThrow();expect(send).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('AlertsService Ticketing configuration context', () => {
+  const permission = 'alerts.response_policies.configure';
+  const actor: RequestUser = { sub: 'owner', tenantId: 'tenant-a', principalType: 'user', authnMethod: 'bearer',
+    roles: [], permissions: [], raw: {} };
+  const selection = { siteId: 'site-a', registryIds: ['camera-a'] };
+  const camera = { id: 'camera-a', tenantId: 'tenant-a', siteId: 'site-a', permitted: true };
+  let previousToken: string | undefined;
+  let enabled: jest.SpyInstance;
+
+  beforeEach(() => {
+    previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    mockedCreateInternalTcpClient.mockReset();
+    enabled = jest.spyOn(tenantCapabilityAccess, 'filterPermissions').mockResolvedValue([permission]);
+  });
+  afterEach(() => {
+    enabled.mockRestore();
+    if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+    else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+  });
+
+  function setup(data = [camera], grants = [permission], allowed = ['camera-a', 'camera-b']) {
+    const send = jest.fn().mockReturnValue(of({ data }));
+    const close = jest.fn();
+    const alertsSend = jest.fn();
+    mockedCreateInternalTcpClient.mockReturnValueOnce({ send: alertsSend } as never)
+      .mockReturnValueOnce({ send, close } as never);
+    const resolvePermissions = jest.fn().mockResolvedValue(grants);
+    const resolveAllowedCameraIds = jest.fn().mockResolvedValue(allowed);
+    const service = new AlertsService({ resolvePermissions, resolveAllowedCameraIds } as never, {} as never, {} as never);
+    return { service, send, close, alertsSend, resolvePermissions };
+  }
+
+  it('proves the site independently and returns only the selected canonical camera scope', async () => {
+    const { service, send, close, alertsSend, resolvePermissions } = setup();
+    await expect(service.ticketingConfigureContext('tenant-a', selection, actor, '10.0.0.8')).resolves.toEqual({
+      tenantId: 'tenant-a', siteId: 'site-a', actorId: 'owner', actorType: 'user', permissionId: permission, allowedCameraIds: ['camera-a'],
+    });
+    expect(resolvePermissions).toHaveBeenCalledWith('tenant-a', 'user', 'owner',
+      { siteId: 'site-a', sourceIp: '10.0.0.8' }, undefined, { operation: 'admin' });
+    expect(send).toHaveBeenCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({
+      tenantId: 'tenant-a', query: { cameraRef: 'camera-a', limit: 2 },
+    }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(alertsSend).not.toHaveBeenCalled();
+  });
+
+  it('refuses when a camera grant lacks site-wide configure authorization', async () => {
+    const { service, send } = setup([camera], []);
+    await expect(service.ticketingConfigureContext('tenant-a', selection, actor)).rejects.toMatchObject({ status: 403 });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('refuses aliased, foreign, unavailable and ambiguous owner cameras', async () => {
+    for (const rows of [[{ ...camera, id: 'other-camera' }], [{ ...camera, siteId: 'other-site' }],
+      [{ ...camera, tenantId: 'other-tenant' }], [{ ...camera, permitted: false }], [{ ...camera, siteArchived: true }],
+      [camera, camera], []]) {
+      const { service } = setup(rows);
+      await expect(service.ticketingConfigureContext('tenant-a', selection, actor)).rejects.toMatchObject({ status: 403 });
+    }
+  });
+
+  it('refuses machine principals, foreign tenants and disallowed camera selections', async () => {
+    const { service, send } = setup([camera], [permission], ['camera-b']);
+    await expect(service.ticketingConfigureContext('tenant-a', selection, { ...actor, principalType: 'client' }))
+      .rejects.toMatchObject({ status: 401 });
+    await expect(service.ticketingConfigureContext('tenant-b', selection, actor)).rejects.toMatchObject({ status: 401 });
+    await expect(service.ticketingConfigureContext('tenant-a', selection, actor)).rejects.toMatchObject({ status: 403 });
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('binds the exact authorized actor and camera command to the workload identity audience', async () => {
+    jest.replaceProperty(process, 'env', { ...process.env, TICKETING_GROUP_ROUTING_ENABLED: 'true',
+      TICKETING_GROUP_ROUTING_TENANTS: 'tenant-a', ALERTS_TICKETING_TLS_ENABLED: 'true', ALERTS_TICKETING_TLS_PORT: '7442' });
+    const fetchIdentity = jest.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response('workload.identity.proof', { headers: { 'Metadata-Flavor': 'Google' } }),
+    );
+    try {
+      const { service, alertsSend: legacyAlertsSend } = setup();
+      const alertsSend = jest.fn();
+      const close = jest.fn();
+      const routingClient = { send: alertsSend, close } as never;
+      mockedCreateInternalTcpClient.mockReturnValueOnce(routingClient);
+      const draft = { tenantId: 'tenant-a', siteId: 'site-a', policyId: 'policy-a', revision: 1, digest: '0'.repeat(64) };
+      const body = { operation: 'readiness' as const, request: { draft, cameraSelections: [{ ruleId: 'rule-a', registryId: 'camera-a' }] } };
+      const result = { status: 'ready', draft, readinessDigest: '1'.repeat(64) };
+      alertsSend.mockReturnValue(of(result));
+      await expect(service.configureTicketingRouting(body, 'tenant-a', actor)).resolves.toEqual(result);
+      const [[rpc, envelope]] = alertsSend.mock.calls;
+      expect(rpc.cmd).toBe('alerts.ticketing.routing.configure.v3');
+      expect(envelope.command).toMatchObject({ actorId: 'owner', body });
+      expect(envelope.workloadToken).toBe('workload.identity.proof');
+      const [[metadata, init]] = fetchIdentity.mock.calls;
+      const audience = new URL(String(metadata)).searchParams.get('audience');
+      expect(audience).toBe(ticketingRoutingConfigureV3Audience(envelope.command));
+      expect(init).toMatchObject({ redirect: 'error', headers: { 'Metadata-Flavor': 'Google' } });
+      expect(mockedCreateInternalTcpClient).toHaveBeenLastCalledWith(expect.objectContaining({
+        portEnvKeys: ['ALERTS_TICKETING_TLS_PORT'], tlsRequired: true,
+      }));
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(legacyAlertsSend).not.toHaveBeenCalled();
+
+      alertsSend.mockReturnValue(of({ ...result, draft: { ...draft, tenantId: 'tenant-b' } }));
+      // Use a new topology client for the second verified call.
+      mockedCreateInternalTcpClient.mockReturnValueOnce({ send: jest.fn().mockReturnValue(of({ data: [camera] })), close: jest.fn() } as never).mockReturnValueOnce(routingClient);
+      await expect(service.configureTicketingRouting(body, 'tenant-a', actor)).rejects.toMatchObject({ status: 503 });
+    } finally {
+      fetchIdentity.mockRestore();
+      jest.restoreAllMocks();
+    }
   });
 });

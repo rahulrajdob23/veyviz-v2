@@ -53,4 +53,14 @@ describe('credential-bearing internal TCP client TLS', () => {
       host: 'owner-service', port: 7013, tlsOptions: { ca: [Buffer.from('fixture-ca')],
         minVersion: 'TLSv1.2', rejectUnauthorized: true, servername: 'owner-service' } } });
   });
+
+  it('reads only the scoped CA when one is supplied and refuses a missing scoped file', () => {
+    const tlsCaFile = '/run/ledger-ticketing-trust/ca.crt';
+    jest.mocked(existsSync).mockImplementation(path => path === tlsCaFile);
+    createInternalTcpClient({ ...config, tlsCaFile });
+    expect(readFileSync).toHaveBeenCalledWith(tlsCaFile);
+    jest.mocked(existsSync).mockImplementation(path => path !== tlsCaFile);
+    expect(() => createInternalTcpClient({ ...config, tlsCaFile })).toThrow('missing or unreadable');
+    expect(ClientProxyFactory.create).toHaveBeenCalledTimes(1);
+  });
 });

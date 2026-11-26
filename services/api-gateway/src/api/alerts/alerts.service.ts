@@ -1,11 +1,26 @@
+import { randomUUID } from 'node:crypto';
+import {
+  TICKETING_NATIVE_TYPE_CHOICES_READ_V3, TicketingRoutingNativeTypeChoicesV3CommandSchema,
+  TicketingRoutingNativeTypeChoicesV3ResultSchema, ticketingRoutingNativeTypeChoicesV3Audience,
+  TicketingNativeTypeChoicesQuerySchema,
+} from '@veyviz/contracts/dist/ticketing-routing-native-type-choices-v3';
+import {
+  parseTicketingRoutingConfigureV3Result,
+  TICKETING_ROUTING_CONFIGURE_V3,
+  ticketingRoutingConfigureV3Audience,
+  ticketingRoutingConfigureV3Target,
+  TicketingRoutingConfigureV3CommandSchema,
+  type TicketingRoutingConfigureV3Request,
+} from '@veyviz/contracts/dist/ticketing-routing-configure-v3';
 import { ForbiddenException, HttpException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { z } from 'zod';
 import {POLICY_ROUTE_COMMANDS} from '@veyviz/contracts/dist/response-policy-route-v1';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, type Observable } from 'rxjs';
+import { firstValueFrom, timeout, type Observable } from 'rxjs';
 import { AlertCreateInput, AlertsListQuery } from '../../dto/common';
 import type { RequestUser } from '../../auth/types';
+import { tenantCapabilityAccess } from '../../auth/tenant-capability-access';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { AppI18nService } from '../../i18n/app-i18n.service';
 import type { AlertTaxonomyEntry } from '@veyviz/shared';
@@ -46,6 +61,16 @@ const incidentDeliverySourcesSchema = z.object({
   sourceEvents: z.array(z.object({ id: deliverySourceIdSchema })),
   notificationEventId: deliverySourceIdSchema.optional(),
 });
+
+const ticketingScopeId = z.string().min(1).max(200)
+  .refine(value => value.trim() === value && !/[?*\x00-\x1f\x7f]/.test(value) && !/^(all|any)$/i.test(value));
+const ticketingConfigureSelection = z.object({
+  siteId: ticketingScopeId,
+  registryIds: z.array(ticketingScopeId).min(1).max(64).refine(ids => new Set(ids).size === ids.length),
+}).strict();
+const ticketingCameraReply = z.object({ data: z.tuple([z.object({
+  tenantId: z.string(), id: z.string(), siteId: z.string(), permitted: z.boolean().optional(), siteArchived: z.boolean().optional(),
+})]) });
 
 export type NotificationRoutingRecipient = {
   id: string;
@@ -338,7 +363,7 @@ export class AlertsService {
     return this.workspaceRequest(this.alertsClient.send({cmd:'alerts.response-policy.producer-time.save.v1'},withInternalToken({body,...context})));
   }
 
-  async responsePolicyCameras(query: { cursor?: string; limit?: number }, tenantId: string, user?: RequestUser, sourceIp?: string) {
+  async responsePolicyCameras(query: { cursor?: string; limit?: number; siteId?: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.cameras.v1' }, withInternalToken({ ...query, ...context })));
   }
@@ -369,6 +394,130 @@ export class AlertsService {
   async readResponsePolicy(policyId: string, revision: number | undefined, tenantId: string, user?: RequestUser, sourceIp?: string) {
     const context = await this.responsePolicyContext(tenantId, 'alerts.response_policies.read', user, sourceIp);
     return this.workspaceRequest(this.alertsClient.send({ cmd: 'alerts.response-policy.read.v1' }, withInternalToken({ policyId, revision, ...context })));
+  }
+
+  /** Builds same-site authority for scoped Ticketing configuration. The Alerts owner rechecks current camera facts. */
+  async ticketingConfigureContext(tenantId: string, rawSelection: unknown, user?: RequestUser, sourceIp?: string) {
+    if (user?.authnMethod !== 'bearer' || user.principalType !== 'user')
+      throw new UnauthorizedException('An authenticated tenant user is required');
+    const selection = ticketingConfigureSelection.safeParse(rawSelection);
+    const permission = 'alerts.response_policies.configure';
+    if (!selection.success) throw new ForbiddenException('Ticketing configuration scope denied');
+    const { siteId, registryIds } = selection.data;
+    const context = await this.responsePolicyContext(tenantId, permission, user, sourceIp);
+    const tenant = context.tenantId;
+    if (!(await tenantCapabilityAccess.filterPermissions(tenant, 'user', [permission])).includes(permission) ||
+        registryIds.some(id => !context.allowedCameraIds.includes(id))) throw new ForbiddenException('Ticketing configuration scope denied');
+
+    // Site-only authorization deliberately excludes a camera or zone from the IAM context.
+    const sitePermissions = await Promise.all(getPrincipalIds(user).map(id => this.permissionsResolver.resolvePermissions(
+      tenant, 'user', id, { siteId, sourceIp: sourceIp?.trim() || undefined }, undefined, { operation: 'admin' },
+    )));
+    if (!sitePermissions.some(grants => grants.includes(permission))) throw new ForbiddenException('Ticketing configuration scope denied');
+
+    const topology = createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'], defaultHost: 'topology-service' });
+    try {
+      const replies = await Promise.all(registryIds.map(registryId => firstValueFrom(topology.send<unknown>({ cmd: 'cameras.list' },
+        withInternalToken({ tenantId: tenant, query: { cameraRef: registryId, limit: 2 } })).pipe(timeout(5000)))));
+      for (const [index, reply] of replies.entries()) {
+        const parsed = ticketingCameraReply.safeParse(reply);
+        const camera = parsed.success ? parsed.data.data[0] : null;
+        if (!camera || camera.tenantId !== tenant || camera.id !== registryIds[index] || camera.siteId !== siteId ||
+            camera.permitted === false || camera.siteArchived === true) throw new ForbiddenException('Ticketing configuration scope denied');
+      }
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
+      throw new ServiceUnavailableException('Ticketing configuration scope unavailable');
+    } finally {
+      await topology.close();
+    }
+    return { ...context, siteId, allowedCameraIds: registryIds };
+  }
+
+  async configureTicketingRouting(
+    body: TicketingRoutingConfigureV3Request, tenantId: string, user?: RequestUser, sourceIp?: string,
+  ) {
+    const target = ticketingRoutingConfigureV3Target(body);
+    const tenants = process.env.TICKETING_GROUP_ROUTING_TENANTS?.split(',').map(value => value.trim()) ?? [];
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' || target.tenantId !== tenantId ||
+        !tenants.includes(tenantId)) throw new ForbiddenException('Ticketing routing is unavailable');
+
+    if (process.env.ALERTS_TICKETING_TLS_ENABLED !== 'true' || process.env.ALERTS_TICKETING_TLS_PORT !== '7442')
+      throw new ServiceUnavailableException('Ticketing routing transport unavailable');
+
+    const context = await this.ticketingConfigureContext(tenantId, {
+      siteId: target.siteId, registryIds: target.registryIds,
+    }, user, sourceIp);
+    const command = TicketingRoutingConfigureV3CommandSchema.parse({ actorId: context.actorId, nonce: randomUUID(), body });
+    const response = await this.requestTicketingRoutingOwner(
+      TICKETING_ROUTING_CONFIGURE_V3, command, ticketingRoutingConfigureV3Audience(command),
+    );
+    const result = parseTicketingRoutingConfigureV3Result(command.body, response);
+    if (!result) throw new ServiceUnavailableException('Ticketing routing response unavailable');
+    return result;
+  }
+
+  async ticketingNativeTypeChoices(body: unknown, tenantId: string, user?: RequestUser, sourceIp?: string) {
+    const selection = TicketingNativeTypeChoicesQuerySchema.parse(body);
+    const tenants = process.env.TICKETING_GROUP_ROUTING_TENANTS?.split(',').map(value => value.trim()) ?? [];
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' || !tenants.includes(tenantId))
+      throw new ForbiddenException('Ticketing routing is unavailable');
+
+    if (process.env.ALERTS_TICKETING_TLS_ENABLED !== 'true' || process.env.ALERTS_TICKETING_TLS_PORT !== '7442')
+      throw new ServiceUnavailableException('Ticketing routing transport unavailable');
+
+    const { siteId, registryId } = selection;
+    const { actorId } = await this.ticketingConfigureContext(tenantId, { siteId, registryIds: [registryId] }, user, sourceIp);
+    const command = TicketingRoutingNativeTypeChoicesV3CommandSchema.parse({
+      version: 3, tenantId, siteId, registryId, actorId,
+      permissionId: 'alerts.response_policies.configure', nonce: randomUUID(),
+    });
+    const response = await this.requestTicketingRoutingOwner(
+      TICKETING_NATIVE_TYPE_CHOICES_READ_V3, command, ticketingRoutingNativeTypeChoicesV3Audience(command),
+    );
+    const parsed = TicketingRoutingNativeTypeChoicesV3ResultSchema.safeParse(response);
+    if (!parsed.success || parsed.data.tenantId !== tenantId || parsed.data.siteId !== siteId ||
+        parsed.data.registryId !== registryId ||
+        new Set(parsed.data.types.map(type => type.alertTypeKey)).size !== parsed.data.types.length)
+      throw new ServiceUnavailableException('Ticketing routing response unavailable');
+    return parsed.data;
+  }
+
+  private async requestTicketingRoutingOwner(
+    commandName: typeof TICKETING_ROUTING_CONFIGURE_V3 | typeof TICKETING_NATIVE_TYPE_CHOICES_READ_V3,
+    command: unknown, audience: string,
+  ) {
+    const metadata = new URL('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity');
+    metadata.searchParams.set('audience', audience);
+
+    let workloadToken: string;
+    try {
+      const response = await fetch(metadata, {
+        headers: { 'Metadata-Flavor': 'Google' }, redirect: 'error', signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok || response.headers.get('Metadata-Flavor') !== 'Google') throw new Error('identity unavailable');
+      workloadToken = (await response.text()).trim();
+      if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(workloadToken) ||
+          workloadToken.length > 8192) throw new Error('invalid identity');
+    } catch {
+      throw new ServiceUnavailableException('Ticketing routing authorization unavailable');
+    }
+
+    const routingClient = createInternalTcpClient({
+      hostEnvKeys: ['ALERTS_SERVICE_HOST', 'ALERTS_HOST'],
+      portEnvKeys: ['ALERTS_TICKETING_TLS_PORT'],
+      defaultHost: 'alerts-service',
+      tlsEnabledEnvKeys: ['ALERTS_TICKETING_TLS_ENABLED'],
+      tlsRequired: true,
+    });
+    try {
+      return await this.workspaceRequest(routingClient.send(
+        { cmd: commandName }, withInternalToken({ command, workloadToken }),
+      ).pipe(timeout(15000)));
+    } finally {
+      await routingClient.close();
+    }
   }
 
   async saveResponsePolicy(body: { policy: unknown; expectedRevision: number; commandId: string }, tenantId: string, user?: RequestUser, sourceIp?: string) {

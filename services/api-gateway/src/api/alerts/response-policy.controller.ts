@@ -1,8 +1,13 @@
+import {
+  TicketingRoutingConfigureV3RequestSchema,
+  type TicketingRoutingConfigureV3Request,
+} from '@veyviz/contracts/dist/ticketing-routing-configure-v3';
 import { BadRequestException, Body, Controller, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { Request } from 'express';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
+import { TicketingNativeTypeChoicesQuerySchema } from '@veyviz/contracts/dist/ticketing-routing-native-type-choices-v3';
 import { ResponsePolicySchema } from '@veyviz/contracts/dist/response-policy-v2';
 import { ResponsePolicySimulationV2Schema } from '@veyviz/contracts/dist/response-policy-simulation-v2';
 import { Tenant } from '../../auth/tenant.decorator';
@@ -16,7 +21,7 @@ import {PolicyProducerTimeReadRequestSchema,PolicyProducerTimeSaveRequestSchema}
 
 export const ResponsePolicyListQuerySchema = z.object({ cursor: z.string().max(2048).optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict();
 export const ResponsePolicyReadQuerySchema = z.object({ revision: z.coerce.number().int().positive().safe().optional() }).strict();
-export const ResponsePolicyCamerasSchema = z.object({ cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional() }).strict();
+export const ResponsePolicyCamerasSchema = z.object({ cursor: z.string().min(1).max(1024).optional(), limit: z.number().int().min(1).max(10).optional(), siteId: ref.optional() }).strict();
 export const ResponsePolicyCatalogSchema = z.object({ registryId: ref }).strict();
 export const ResponsePolicyLookupSchema = z.object({ policyId: ref, revision: z.number().int().positive().safe().optional() }).strict();
 export const ResponsePolicySaveSchema = z.object({ policy: ResponsePolicySchema, expectedRevision: z.number().int().nonnegative().safe(), commandId: ref }).strict();
@@ -44,6 +49,28 @@ export class ResponsePolicyController {
   producerTimeSave(@Body(new ZodValidationPipe(PolicyProducerTimeSaveRequestSchema)) body:z.infer<typeof PolicyProducerTimeSaveRequestSchema>,@Tenant() tenantId:string,@Req() req:UserRequest){
     return this.alerts.saveResponsePolicyProducerTime(body,tenantId,req.user,sourceIp(req));
   }
+  @Post('ticketing-routing')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.configure')
+  configureTicketingRouting(
+    @Body(new ZodValidationPipe(TicketingRoutingConfigureV3RequestSchema)) body: TicketingRoutingConfigureV3Request,
+    @Tenant() tenantId: string,
+    @Req() req: UserRequest,
+  ) {
+    return this.alerts.configureTicketingRouting(body, tenantId, req.user, sourceIp(req));
+  }
+
+  @Post('ticketing-type-choices')
+  @Roles('admin', 'viewer')
+  @RequirePermission('alerts.response_policies.configure')
+  ticketingNativeTypeChoices(
+    @Body(new ZodValidationPipe(TicketingNativeTypeChoicesQuerySchema)) body: z.infer<typeof TicketingNativeTypeChoicesQuerySchema>,
+    @Tenant() tenantId: string,
+    @Req() req: UserRequest,
+  ) {
+    return this.alerts.ticketingNativeTypeChoices(body, tenantId, req.user, sourceIp(req));
+  }
+
   @Post('routes/choices')
   @Roles('admin','viewer')
   @RequirePermission('alerts.response_policies.read')

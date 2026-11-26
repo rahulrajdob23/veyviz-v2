@@ -47,7 +47,7 @@ describe('AlertsService response-policy owner boundary', () => {
   ] as const)('binds %s to the exact owner command and scoped principal', async (action, command, permission) => {
     const { service, send, resolveAllowedCameraIds } = setup();
     const result = action === 'list' ? await service.listResponsePolicies({ limit: 5 }, 'tenant-a', user, '10.0.0.8')
-      : action === 'cameras' ? await service.responsePolicyCameras({ limit: 10 }, 'tenant-a', user, '10.0.0.8')
+      : action === 'cameras' ? await service.responsePolicyCameras({ limit: 10, cursor: 'owner-page', siteId: 'site-a' }, 'tenant-a', user, '10.0.0.8')
       : action === 'catalog' ? await service.responsePolicyCatalog('camera-a', 'tenant-a', user, '10.0.0.8')
       : action === 'read' ? await service.readResponsePolicy('policy-a', 2, 'tenant-a', user, '10.0.0.8')
       : action === 'save' ? await service.saveResponsePolicy({ policy: {}, expectedRevision: 0, commandId: 'cmd-a' }, 'tenant-a', user, '10.0.0.8')
@@ -58,6 +58,7 @@ describe('AlertsService response-policy owner boundary', () => {
     expect(result).toEqual(ownerResult);
     expect(resolveAllowedCameraIds).toHaveBeenCalledWith('tenant-a', 'user', ['user-a'], permission, '10.0.0.8');
     expect(send).toHaveBeenCalledWith({ cmd: command }, expect.objectContaining({ tenantId: 'tenant-a', actorId: 'user-a', actorType: 'user', permissionId: permission, allowedCameraIds: ['camera-a'], internalToken: 'fixture-only' }));
+    if (action === 'cameras') expect(send).toHaveBeenCalledWith({ cmd: command }, expect.objectContaining({ limit: 10, cursor: 'owner-page', siteId: 'site-a', allowedCameraIds: ['camera-a'] }));
   });
 
   it('forwards ledger choices only for configuring admins and actual camera scope',async()=>{

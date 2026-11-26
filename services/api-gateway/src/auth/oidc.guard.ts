@@ -530,6 +530,7 @@ export class OidcGuard implements CanActivate {
       permissions: await tenantCapabilityAccess.filterPermissions(tenantId, principalType, permissions),
       sid,
       jti,
+      verifiedOidcIssuer: oidcTarget.issuer,
       raw: payload as JWTRawClaims,
     };
     return true;

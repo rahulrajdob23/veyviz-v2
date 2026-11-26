@@ -5,6 +5,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Post,
   Put,
@@ -26,6 +27,8 @@ import {
   ManualGuestTransitionBody, ManualGuestTransitionBodySchema,
   OperationsLedgerAreaBody,
   OperationsLedgerAreaBodySchema,
+  OperationsLedgerRoutingAreaCreateBody,
+  OperationsLedgerRoutingAreaCreateBodySchema,
   OperationsLedgerAlertTriageQuery,
   OperationsLedgerAlertTriageQuerySchema,
   OperationsLedgerCameraCapabilityBody,
@@ -377,6 +380,31 @@ export class OperationsLedgerController {
       user: req.user,
       sourceIp: this.sourceIp(req),
     });
+  }
+
+  @Get('v1/routing-areas')
+  @Roles('admin')
+  @RequirePermission('operations.context.write')
+  @Header('Cache-Control', 'private, no-store')
+  routingAreaCapability(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query(new ZodValidationPipe(OperationsLedgerRoutingAreaCreateBodySchema.pick({ siteId: true })
+      .extend({ cameraId: OperationsLedgerRoutingAreaCreateBodySchema.shape.registryId }).strict()))
+    query: { siteId: string; cameraId: string },
+  ) {
+    return this.operationsLedger.routingAreaCapability({ tenantId, user: req.user, sourceIp: this.sourceIp(req) }, query);
+  }
+
+  @Post('v1/routing-areas')
+  @Roles('admin')
+  @RequirePermission('operations.context.write')
+  createRoutingArea(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(OperationsLedgerRoutingAreaCreateBodySchema)) body: OperationsLedgerRoutingAreaCreateBody,
+  ) {
+    return this.operationsLedger.createRoutingArea({ tenantId, body, user: req.user, sourceIp: this.sourceIp(req) });
   }
 
   @Get('rules')

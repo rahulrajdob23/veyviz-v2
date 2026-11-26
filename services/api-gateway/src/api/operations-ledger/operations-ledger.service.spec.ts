@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { OperationsLedgerService } from './operations-ledger.service';
+import { OperationsLedgerRoutingAreaCreateBodySchema, OperationsLedgerTaskPolicyBodySchema } from './operations-ledger.schemas';
 
 const mockedCreateInternalTcpClient =
   createInternalTcpClient as jest.MockedFunction<
@@ -53,6 +54,41 @@ describe('OperationsLedgerService', () => {
     await expect(service.taskPolicyWrite(input as never)).rejects.toThrow('Tenant-wide policy permission');
     iam.resolveTaskRoles.mockResolvedValueOnce({ activeRoleIds: [] });
     await expect(service.taskPolicyWrite(input as never)).rejects.toThrow('active tenant roles');
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('accepts explicit Ticketing closure only with a complete authorized named workflow', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const send = jest.fn().mockReturnValue(of({}));
+    mockedCreateInternalTcpClient.mockReturnValue({ send } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue(['cam-a']) };
+    const iam = { resolveTaskRoles: jest.fn().mockResolvedValue({ activeRoleIds: ['role-a'] }) };
+    const resolver = { resolvePermissions: jest.fn().mockResolvedValue(['operations.rules.write']) };
+    const service = new OperationsLedgerService(objectAuth as never, iam as never, resolver as never);
+    const user = { sub: 'admin', tenantId: 'tenant-a', roles: ['admin'], permissions: ['operations.rules.write'], raw: {} };
+    const actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+    const policy = { revision: 'new', attendanceDueMs: 60000, acceptanceDueMs: 60000, escalationRoleId: 'role-a',
+      transitionRoles: Object.fromEntries(actions.map(action => [action, ['role-a']])),
+      evidenceKinds: Object.fromEntries(actions.map(action => [action, ['recordingId']])) };
+    const ticketingClosure = { verificationRequired: true };
+    const legacy = { commandId: 'command', expectedRevision: null, policy };
+    const named = { ...legacy, workflowId: 'test-workflow', name: 'Test workflow', cameraIds: ['cam-a'], ticketingClosure };
+    const parsed = OperationsLedgerTaskPolicyBodySchema.parse(named);
+    expect(OperationsLedgerTaskPolicyBodySchema.safeParse(legacy).success).toBe(true);
+    expect(OperationsLedgerTaskPolicyBodySchema.safeParse({ ...legacy, ticketingClosure }).success).toBe(false);
+    expect(OperationsLedgerTaskPolicyBodySchema.safeParse({ ...named, policy: { ...policy, acceptanceDueMs: undefined } }).success).toBe(false);
+    expect(OperationsLedgerTaskPolicyBodySchema.safeParse({
+      ...named, policy: { ...policy, transitionRoles: { ...policy.transitionRoles, verify: [] } },
+    }).success).toBe(false);
+    expect(OperationsLedgerTaskPolicyBodySchema.safeParse({
+      ...named, ticketingClosure: { ...ticketingClosure, tenantId: 'foreign' },
+    }).success).toBe(false);
+    await service.taskPolicyWrite({ tenantId: 'tenant-a', user, body: parsed });
+    expect(send).toHaveBeenCalledWith({ cmd: 'operations.ledger.task-policy.write.v3' }, expect.objectContaining({
+      tenantId: 'tenant-a', allowedCameraIds: ['cam-a'],
+      body: expect.objectContaining({ actorId: 'admin', workflowId: 'test-workflow', ticketingClosure }),
+    }));
+    objectAuth.resolveAllowedCameraIds.mockResolvedValueOnce(['foreign']);
+    await expect(service.taskPolicyWrite({ tenantId: 'tenant-a', user, body: parsed })).rejects.toThrow('Task policy is unavailable');
     expect(send).toHaveBeenCalledTimes(1);
   });
   it('lists named workflow choices only for the current tenant administrator and camera scope', async () => {
@@ -666,4 +702,130 @@ describe('OperationsLedgerService', () => {
     expect(reads).toBe(1);
   });
 
+});
+
+
+describe('Ticketing routing area creation Gateway boundary', () => {
+  const actor = { sub: 'admin-1', jti: 'request-1', tenantId: 'tenant-a', roles: ['admin'],
+    principalType: 'user' as const, authnMethod: 'bearer' as const, permissions: ['operations.context.write'], raw: {} };
+  const body = { id: 'area-a', siteId: 'site-a', name: 'Entrance', registryId: 'camera-a' };
+  const camera = { tenantId: 'tenant-a', siteId: body.siteId, id: body.registryId, permitted: true };
+  const success = { id: body.id, siteId: body.siteId, name: body.name, cameraIds: [body.registryId], enabled: true,
+    routingRevision: 'ledger-area:11111111-1111-4111-8111-111111111111' };
+  const readback = { id: body.id, siteId: body.siteId, name: body.name, tenantId: actor.tenantId,
+    ticketingRoutingV3: { revision: success.routingRevision, registryIds: [body.registryId, 'camera-b'] } };
+  const input = { tenantId: actor.tenantId, user: actor, body, sourceIp: '192.0.2.4' };
+  const keys = ['INTERNAL_SERVICE_TOKEN', 'TICKETING_GROUP_ROUTING_ENABLED', 'TICKETING_STAFF_GROUPS_TENANT_ID'] as const;
+  let previous: Array<string | undefined>;
+  beforeEach(() => {
+    previous = keys.map(key => process.env[key]);
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    process.env.TICKETING_GROUP_ROUTING_ENABLED = 'true';
+    process.env.TICKETING_STAFF_GROUPS_TENANT_ID = actor.tenantId;
+  });
+  afterEach(() => {
+    keys.forEach((key, index) => {
+      const value = previous[index];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    });
+  });
+  function fixture() {
+    const ledger = jest.fn().mockReturnValue(of(success));
+    const topology = jest.fn().mockReturnValue(of({ data: [camera] }));
+    mockedCreateInternalTcpClient.mockReset().mockReturnValueOnce({ send: ledger } as never)
+      .mockReturnValueOnce({ send: topology } as never);
+    const objectAuth = { resolveAllowedCameraIds: jest.fn().mockResolvedValue([body.registryId, 'camera-b']) };
+    return { ledger, topology, objectAuth, service: new OperationsLedgerService(objectAuth as never) };
+  }
+
+  it('reads the exact routing area for an authorized camera without writing to Ledger', async () => {
+    const f = fixture();
+    const query = { siteId: body.siteId, cameraId: body.registryId };
+    f.ledger.mockReturnValueOnce(of([readback]));
+    await expect(f.service.routingAreaCapability(input, query)).resolves.toEqual({ ...query, allowed: true, areas: [readback] });
+    expect(f.ledger).toHaveBeenCalledWith({ cmd: 'operations.ledger.areas' }, expect.objectContaining({
+      tenantId: actor.tenantId, siteId: body.siteId, allowedCameraIds: [body.registryId, 'camera-b'],
+      ticketingRoutingCameraId: body.registryId, internalToken: 'test-token',
+    }));
+    await expect(f.service.routingAreaCapability(input, { ...query, cameraId: 'other' })).rejects.toMatchObject({ status: 403 });
+    expect(f.topology).toHaveBeenCalledTimes(1);
+    await expect(f.service.routingAreaCapability(input, { ...query, siteId: 'other' })).rejects.toMatchObject({ status: 403 });
+    expect(f.ledger).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds malformed or foreign routing area evidence and accepts an exact empty readback', async () => {
+    const f = fixture();
+    const query = { siteId: body.siteId, cameraId: body.registryId };
+    const binding = readback.ticketingRoutingV3;
+    for (const rows of [[readback, readback], [{ ...readback, tenantId: 'foreign' }], [{ ...readback, siteId: 'other' }],
+      [{ ...readback, siteId: ` ${body.siteId}` }], [{ ...readback, drawingRefs: [] }],
+      [{ ...readback, ticketingRoutingV3: { ...binding, revision: 'invalid' } }],
+      ...[['camera-b'], [body.registryId, 'forbidden'], [body.registryId, body.registryId]].map(registryIds =>
+        [{ ...readback, ticketingRoutingV3: { ...binding, registryIds } }])]) {
+      f.ledger.mockReturnValueOnce(of(rows));
+      await expect(f.service.routingAreaCapability(input, query)).rejects.toMatchObject({ status: 503 });
+    }
+    f.ledger.mockReturnValueOnce(of([]));
+    await expect(f.service.routingAreaCapability(input, query)).resolves.toEqual({ ...query, allowed: true, areas: [] });
+  });
+
+  it('sends only the canonical singleton and authenticated actor to the routing area owner', async () => {
+    const f = fixture();
+    await expect(f.service.createRoutingArea(input)).resolves.toEqual(success);
+    expect(f.objectAuth.resolveAllowedCameraIds).toHaveBeenCalledWith({ tenantId: input.tenantId,
+      permissionId: 'operations.context.write', user: actor, sourceIp: input.sourceIp, requireExplicitCameraIds: true });
+    expect(f.topology).toHaveBeenCalledWith({ cmd: 'cameras.list' }, expect.objectContaining({
+      tenantId: input.tenantId, query: { cameraRef: body.registryId, limit: 2 }, internalToken: 'test-token',
+    }));
+    expect(f.ledger).toHaveBeenCalledWith({ cmd: 'operations.ledger.areas.upsert' }, expect.objectContaining({
+      tenantId: input.tenantId, allowedCameraIds: [body.registryId], internalToken: 'test-token',
+      body: { mode: 'ticketing-routing-create', id: body.id, siteId: body.siteId, name: body.name,
+        cameraIds: [body.registryId], actorId: actor.sub, actorRole: 'admin', requestId: actor.jti },
+    }));
+  });
+
+  it('refuses spoofed routing area fields, disabled routing and nonmatching human authority before owners', async () => {
+    const f = fixture();
+    for (const spoofed of [{ tenantId: 'foreign' }, { actorId: 'other' }, { allowedCameraIds: ['camera-a'] },
+      { mode: 'ticketing-routing-create' }, { drawingRefs: [] }, { cameraIds: ['camera-b'] }, { registryId: '*' }]) {
+      const supplied = { ...body, ...spoofed };
+      expect(OperationsLedgerRoutingAreaCreateBodySchema.safeParse(supplied).success).toBe(false);
+      await expect(f.service.createRoutingArea({ ...input, body: supplied })).rejects.toThrow();
+    }
+    await expect(f.service.createRoutingArea({ ...input, user: { ...actor, tenantId: 'foreign' } })).rejects.toThrow('tenant administrator');
+    await expect(f.service.createRoutingArea({ ...input, user: { ...actor, roles: ['viewer'] } })).rejects.toThrow('tenant administrator');
+    await expect(f.service.createRoutingArea({ ...input, user: { ...actor, authnMethod: 'dashboard-ticket' } })).rejects.toThrow('tenant administrator');
+    process.env.TICKETING_STAFF_GROUPS_TENANT_ID = 'different';
+    await expect(f.service.createRoutingArea(input)).rejects.toThrow('creation is unavailable');
+    process.env.TICKETING_STAFF_GROUPS_TENANT_ID = actor.tenantId;
+    delete process.env.TICKETING_GROUP_ROUTING_ENABLED;
+    await expect(f.service.createRoutingArea(input)).rejects.toThrow('creation is unavailable');
+    expect(f.objectAuth.resolveAllowedCameraIds).not.toHaveBeenCalled();
+    expect(f.topology).not.toHaveBeenCalled();
+    expect(f.ledger).not.toHaveBeenCalled();
+  });
+
+  it('requires current camera permission and exactly one active matching Topology identity', async () => {
+    const f = fixture();
+    f.objectAuth.resolveAllowedCameraIds.mockResolvedValueOnce(['camera-b']);
+    await expect(f.service.createRoutingArea(input)).rejects.toThrow('camera scope denied');
+    expect(f.topology).not.toHaveBeenCalled();
+    for (const data of [[], [camera, camera], [{ ...camera, id: 'alias' }], [{ ...camera, tenantId: 'foreign' }],
+      [{ ...camera, siteId: 'foreign' }], [{ ...camera, permitted: false }], [{ ...camera, siteArchived: true }]]) {
+      f.topology.mockReturnValueOnce(of({ data }));
+      await expect(f.service.createRoutingArea(input)).rejects.toThrow('camera scope denied');
+    }
+    f.topology.mockReturnValueOnce(throwError(() => new Error('fixture outage')));
+    await expect(f.service.createRoutingArea(input)).rejects.toThrow('camera could not be verified');
+    expect(f.ledger).not.toHaveBeenCalled();
+  });
+
+  it('preserves Ledger create conflicts and rejects unverifiable routing area results', async () => {
+    const f = fixture();
+    f.ledger.mockReturnValueOnce(throwError(() => ({ statusCode: 409, code: 'TICKETING_ROUTING_AREA_CONFLICT' })));
+    await expect(f.service.createRoutingArea(input)).rejects.toBeInstanceOf(ConflictException);
+    f.ledger.mockReturnValueOnce(of({ ...success, cameraIds: ['foreign'] }));
+    await expect(f.service.createRoutingArea(input)).rejects.toThrow('area could not be verified');
+  });
 });

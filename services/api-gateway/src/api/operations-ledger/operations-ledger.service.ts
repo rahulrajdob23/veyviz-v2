@@ -47,7 +47,11 @@ import type {
 } from './operations-ledger.schemas';
 import { withInternalToken } from '../../common/internal-payload';
 import { ManualGuestChoicesResultSchema, ManualGuestExtendedChoicesResultSchema, ManualGuestOwnerChoicesResultSchema, ManualGuestCreateBodySchema, ManualGuestListBodySchema, ManualGuestTransitionBodySchema, ManualGuestVisitSchema, ManualGuestMutationResultSchema } from '@veyviz/contracts/dist/manual-guest-v1';
-import { ManualGuestChoicesQuerySchema } from './operations-ledger.schemas';
+import {
+  ManualGuestChoicesQuerySchema, OperationsLedgerRoutingAreaCreateBodySchema, OperationsLedgerRoutingAreaCreateResultSchema,
+  OperationsLedgerRoutingAreaReadResultSchema,
+  type OperationsLedgerRoutingAreaCreateBody,
+} from './operations-ledger.schemas';
 import type { ManualGuestChoicesQuery, ManualGuestListQuery, ManualGuestCreateBody, ManualGuestTransitionBody } from './operations-ledger.schemas';
 import {
   OWNER_VALIDATION_MESSAGE_PATTERN,
@@ -56,6 +60,11 @@ import {
   extractRpcStatusCode,
   throwRpcHttpException,
 } from '../../common/rpc-http-error';
+
+const currentRoutingCameraReply = z.object({ data: z.tuple([z.object({
+  id: z.string(), siteId: z.string(), tenantId: z.string(), permitted: z.literal(true),
+  siteArchived: z.literal(false).optional(),
+}).passthrough()]) }).passthrough();
 
 type InternalMessage = {
   tenantId: string;
@@ -73,7 +82,7 @@ type ScopedInput = {
 @Injectable()
 export class OperationsLedgerService {
   private readonly analyticsClient: ClientProxy;
-  private visitTopologyClient?: ClientProxy;
+  private topologyClient?: ClientProxy;
   private visitAlertsClient?: ClientProxy;
 
   constructor(private readonly objectAuth: OperationsLedgerObjectAuth, @Optional() private readonly iam?: IamService,
@@ -96,7 +105,7 @@ export class OperationsLedgerService {
     });
   }
 
-  onModuleDestroy(){this.visitTopologyClient?.close();this.visitAlertsClient?.close();this.analyticsClient.close();}
+  onModuleDestroy(){this.topologyClient?.close();this.visitAlertsClient?.close();this.analyticsClient.close();}
 
   private async sendVisit(cmd: InternalCommandName, payload: InternalMessage) {
     try {
@@ -162,9 +171,9 @@ export class OperationsLedgerService {
     try{const writable=await this.visitScope(input,'operations.ledger_visits.write');writeAllowed=new Set(writable.allowedCameraIds);}catch{/* Read-only callers retain area and camera labels. */}
     let names=new Map<string,string>(),cameraChoicesAvailable=parsed.data.cameraBindingAvailable!==undefined&&ids.length<=64&&parsed.data.choices.every(choice=>(choice.cameraIds?.length??0)>0);
     if(cameraChoicesAvailable&&ids.length)try{
-      this.visitTopologyClient??=createInternalTcpClient({hostEnvKeys:['TOPOLOGY_SERVICE_HOST','TOPOLOGY_HOST'],portEnvKeys:['TOPOLOGY_SERVICE_PORT','TOPOLOGY_PORT'],defaultHost:'topology-service'});
+      this.topologyClient??=createInternalTcpClient({hostEnvKeys:['TOPOLOGY_SERVICE_HOST','TOPOLOGY_HOST'],portEnvKeys:['TOPOLOGY_SERVICE_PORT','TOPOLOGY_PORT'],defaultHost:'topology-service'});
       const entries=await Promise.all(ids.map(async id=>{
-        const value=await firstValueFrom(this.visitTopologyClient!.send<unknown>({cmd:'cameras.list'},withInternalToken({tenantId,query:{cameraRef:id,limit:2}})).pipe(timeout(5000)));
+        const value=await firstValueFrom(this.topologyClient!.send<unknown>({cmd:'cameras.list'},withInternalToken({tenantId,query:{cameraRef:id,limit:2}})).pipe(timeout(5000)));
         const response=z.object({data:z.array(z.object({id:z.string(),tenantId:z.string(),siteId:z.string(),name:z.string().trim().min(1).max(200),permitted:z.boolean().optional(),siteArchived:z.boolean().optional()}).passthrough()).length(1)}).passthrough().parse(value);
         const camera=response.data[0];if(camera.id!==id||camera.tenantId!==tenantId||camera.siteId!==query.siteId||camera.permitted===false||camera.siteArchived===true)throw new Error('camera_scope_changed');
         return [id,camera.name] as const;
@@ -644,7 +653,11 @@ export class OperationsLedgerService {
     const cameraScope = input.body.workflowId ? await this.scope(input, 'operations.rules.write', true) : undefined;
     const cameraIds = cameraScope?.allowedCameraIds;
     if (input.body.workflowId && (!Array.isArray(cameraIds) || input.body.cameraIds?.some(id => !cameraIds.includes(id)))) throw new ForbiddenException('Task policy is unavailable.');
-    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite, { tenantId, ...(cameraScope ? { allowedCameraIds: cameraScope.allowedCameraIds } : {}), body: { ...input.body, ...actor } });
+    const payload = { tenantId, ...(cameraScope ? { allowedCameraIds: cameraScope.allowedCameraIds } : {}), body: { ...input.body, ...actor } };
+    if (input.body.ticketingClosure) {
+      return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWriteV3, payload);
+    }
+    return this.send(API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite, payload);
   }
 
   async listAreas(
@@ -681,6 +694,62 @@ export class OperationsLedgerService {
       },
       sourceIp: input.sourceIp,
     });
+  }
+
+  async routingAreaCapability(input: ScopedInput, query: { siteId: string; cameraId: string }) {
+    const { siteId, cameraId } = query;
+    const { tenantId, allowedCameraIds } = await this.authorizeRoutingAreaCamera(input, siteId, cameraId);
+    const result = OperationsLedgerRoutingAreaReadResultSchema.safeParse(await this.send('operations.ledger.areas', {
+      tenantId, siteId, allowedCameraIds, ticketingRoutingCameraId: cameraId,
+    }));
+    const permitted = new Set(allowedCameraIds);
+    if (!result.success || new Set(result.data.map(area => area.id)).size !== result.data.length ||
+        result.data.some(area => area.tenantId !== tenantId || area.siteId !== siteId ||
+          !area.ticketingRoutingV3.registryIds.includes(cameraId) ||
+          area.ticketingRoutingV3.registryIds.some(id => !permitted.has(id)))) {
+      throw new ServiceUnavailableException('Routing areas could not be verified');
+    }
+    return { siteId, cameraId, allowed: true as const, areas: result.data };
+  }
+
+  private async authorizeRoutingAreaCamera(input: ScopedInput, siteId: string, registryId: string) {
+    const tenantId = this.requireTenant(input.tenantId);
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' || tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID)
+      throw new ForbiddenException('Ticketing routing area creation is unavailable');
+    const { user } = input;
+    if (user?.principalType !== 'user' || user.authnMethod !== 'bearer' || user.tenantId !== tenantId || !user.roles.includes('admin'))
+      throw new ForbiddenException('A tenant administrator is required');
+    const actor = this.actor(user);
+    const { allowedCameraIds } = await this.scope(input, 'operations.context.write', true);
+    if (!allowedCameraIds?.includes(registryId)) throw new ForbiddenException('Routing area camera scope denied');
+
+    this.topologyClient ??= createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST', 'TOPOLOGY_HOST'],
+      portEnvKeys: ['TOPOLOGY_SERVICE_PORT', 'TOPOLOGY_PORT'], defaultHost: 'topology-service' });
+    let cameraResponse: unknown;
+    try {
+      cameraResponse = await firstValueFrom(this.topologyClient.send<unknown>({ cmd: 'cameras.list' },
+        withInternalToken({ tenantId, query: { cameraRef: registryId, limit: 2 } })).pipe(timeout(5000)));
+    } catch {
+      throw new ServiceUnavailableException('Routing area camera could not be verified');
+    }
+    const topology = currentRoutingCameraReply.safeParse(cameraResponse);
+    const camera = topology.success ? topology.data.data[0] : undefined;
+    if (!camera || camera.tenantId !== tenantId || camera.siteId !== siteId || camera.id !== registryId)
+      throw new ForbiddenException('Routing area camera scope denied');
+
+    return { tenantId, actor, allowedCameraIds };
+  }
+
+  async createRoutingArea(input: ScopedInput & { body: OperationsLedgerRoutingAreaCreateBody }) {
+    const { id, siteId, name, registryId } = OperationsLedgerRoutingAreaCreateBodySchema.parse(input.body);
+    const { tenantId, actor } = await this.authorizeRoutingAreaCamera(input, siteId, registryId);
+    const result = OperationsLedgerRoutingAreaCreateResultSchema.safeParse(await this.send('operations.ledger.areas.upsert', {
+      tenantId, allowedCameraIds: [registryId],
+      body: { mode: 'ticketing-routing-create', id, siteId, name, cameraIds: [registryId], ...actor },
+    }));
+    if (!result.success || result.data.id !== id || result.data.siteId !== siteId || result.data.name !== name ||
+        result.data.cameraIds[0] !== registryId) throw new ServiceUnavailableException('Routing area could not be verified');
+    return result.data;
   }
 
   async listRules(

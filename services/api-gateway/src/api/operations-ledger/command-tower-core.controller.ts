@@ -1,0 +1,186 @@
+import {
+  Controller, ForbiddenException, Get, Header, Inject, Logger, NotFoundException, Optional, Query, Req,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { isDeepStrictEqual } from 'node:util';
+import { firstValueFrom, timeout } from 'rxjs';
+import { z } from 'zod';
+import {
+  COMMAND_TOWER_READ_PURPOSE_V3, CommandTowerReadResourceV3Schema,
+  type CommandTowerCoreReadRequestV3, type CommandTowerReadAuthorityRequestV3,
+} from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
+import {
+  IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTransitionV3Schema,
+} from '@veyviz/contracts/dist/incident-task-context-v3';
+import { ref } from '@veyviz/contracts/dist/response-policy-v1';
+import { RequirePermission } from '../../auth/permissions.decorator';
+import { Tenant } from '../../auth/tenant.decorator';
+import type { RequestUser } from '../../auth/types';
+import { withInternalToken } from '../../common/internal-payload';
+import { createInternalTcpClient } from '../../common/internal-tcp-client';
+import { ZodValidationPipe } from '../../common/zod.pipe';
+import { prepareCommandTowerCoreReadV3, type CommandTowerCorePreflightDependencies } from './command-tower-core-preflight';
+import {
+  COMMAND_TOWER_LEDGER_CORE_READ_V3, commandTowerLedgerCoreEnabled, prepareCommandTowerLedgerCoreReadV3,
+  type CommandTowerPreflightRefusal,
+} from './command-tower-read-preflight';
+
+export const COMMAND_TOWER_CORE_HTTP_AUTHORITY_V3 = Symbol('COMMAND_TOWER_CORE_HTTP_AUTHORITY_V3');
+const ticketQuery = CommandTowerReadResourceV3Schema.options[1].shape.selection;
+const siteQuery = TicketDrilldownQuerySchema.innerType()
+  .pick({ state: true, severity: true, from: true, to: true, cursor: true, limit: true })
+  .extend({ siteId: ref, limit: z.coerce.number().int().min(1).max(50).default(50) })
+  .strict().refine(query => query.from < query.to);
+const cursorToken = z.string().regex(/^[A-Za-z0-9_-]{1,1024}$/);
+const cursorAnchor = z.object({
+  version: z.literal(3), scopeDigest: z.string().regex(/^[a-f0-9]{64}$/),
+  occurredAt: z.number().int().nonnegative().safe(), eventId: ref,
+}).strict();
+const sitePage = z.object({
+  status: z.literal('tickets'), tenantId: ref,
+  query: siteQuery.innerType().extend({ level: z.literal('tickets') }).strict(),
+  tickets: z.array(IncidentTaskStatusV3ResultSchema.options[1]).max(50),
+  nextCursor: cursorToken.optional(),
+}).strict();
+const detailResult = z.object({
+  status: IncidentTaskStatusV3ResultSchema.options[1],
+  timeline: z.array(TicketTransitionV3Schema).max(50).nullable(),
+}).strict();
+
+type TicketQuery = z.infer<typeof ticketQuery>;
+type SiteQuery = z.infer<typeof siteQuery>;
+type GuardedRequest = Pick<Request, 'headers' | 'ip'> & { user?: RequestUser };
+
+function matchesPageCursor(token: string, eventId: string, query: SiteQuery) {
+  try {
+    const bytes = Buffer.from(token, 'base64url');
+    if (bytes.toString('base64url') !== token) return false;
+    const cursor = cursorAnchor.parse(JSON.parse(bytes.toString('utf8')));
+    return cursor.eventId === eventId && cursor.occurredAt >= query.from && cursor.occurredAt < query.to;
+  } catch {
+    return false;
+  }
+}
+
+@ApiTags('operations-ledger')
+@Controller('api/ticketing/command-tower/v3')
+export class CommandTowerCoreController {
+  private readonly logger = new Logger(CommandTowerCoreController.name);
+  private ledger?: ReturnType<typeof createInternalTcpClient>;
+  private directLedger?: ReturnType<typeof createInternalTcpClient>;
+
+  constructor(@Optional() @Inject(COMMAND_TOWER_CORE_HTTP_AUTHORITY_V3)
+    private readonly authority?: CommandTowerCorePreflightDependencies) {}
+
+  onModuleDestroy() {
+    this.ledger?.close();
+    this.directLedger?.close();
+  }
+
+  @Get('site-tickets')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('operations.ledger.read')
+  async listSiteTickets(@Tenant() tenantId: string, @Req() request: GuardedRequest,
+    @Query(new ZodValidationPipe(siteQuery)) query: SiteQuery) {
+    const resource = { kind: 'drilldown' as const, query: { level: 'tickets' as const, ...query } };
+    const { raw, read } = await this.readScoped(tenantId, request, resource);
+    const checked = sitePage.safeParse(raw);
+    if (!checked.success) throw new ServiceUnavailableException('COMMAND_TOWER_SITE_READ_UNAVAILABLE');
+    const { tickets, nextCursor } = checked.data;
+    if (checked.data.tenantId !== tenantId || !isDeepStrictEqual(checked.data.query, resource.query) ||
+        tickets.some(row => row.tenantId !== tenantId || row.siteId !== query.siteId ||
+          !read.siteCameraIds.includes(row.registryId) || (query.severity && row.task.severity !== query.severity)) ||
+        new Set(tickets.map(row => row.eventId)).size !== tickets.length) throw new NotFoundException();
+    const last = tickets[tickets.length - 1];
+    if (tickets.length > query.limit || (nextCursor !== undefined && (
+      tickets.length !== query.limit || !last || nextCursor === query.cursor ||
+      !matchesPageCursor(nextCursor, last.eventId, query)
+    ))) throw new ServiceUnavailableException('COMMAND_TOWER_SITE_READ_UNAVAILABLE');
+    return { ...checked.data, query: TicketDrilldownQuerySchema.parse(resource.query) };
+  }
+
+  @Get('ticket')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('operations.ledger.read')
+  async readTicket(@Tenant() tenantId: string, @Req() request: GuardedRequest,
+    @Query(new ZodValidationPipe(ticketQuery)) query: TicketQuery) {
+    const { raw, read } = await this.readScoped(tenantId, request, { kind: 'ticket', selection: query });
+    if (read.request.resource.kind !== 'ticket') throw new NotFoundException();
+    const selection = read.request.resource.selection;
+    const checked = detailResult.safeParse(raw);
+    if (!checked.success) throw new ServiceUnavailableException('COMMAND_TOWER_TICKET_READ_UNAVAILABLE');
+    const { status, timeline } = checked.data;
+    const matches = (record: Pick<typeof status, 'tenantId' | 'siteId' | 'registryId' | 'incidentId' | 'eventId'>) =>
+      record.tenantId === tenantId && record.siteId === selection.siteId && record.registryId === selection.registryId &&
+      record.incidentId === selection.incidentId && record.eventId === selection.eventId;
+    if (!matches(status) || status.task.cycleId !== selection.cycleId ||
+        timeline?.some(row => !matches(row) || row.cycleId !== selection.cycleId || row.eventVersion > status.task.eventVersion)) {
+      throw new NotFoundException();
+    }
+    return checked.data;
+  }
+
+  private async readScoped(tenantId: string, request: GuardedRequest, resource: CommandTowerReadAuthorityRequestV3['resource']) {
+    if (request.user?.principalType !== 'user' || request.user.authnMethod !== 'bearer' ||
+        request.user.tenantId !== tenantId) throw new ForbiddenException();
+    const directRead = commandTowerLedgerCoreEnabled();
+    if (!directRead && !request.user.roles.some(role => role === 'admin' || role === 'viewer')) {
+      throw new ForbiddenException('insufficient role');
+    }
+    if (this.authority?.enabled !== true || !this.authority.topology || (!directRead &&
+        (!this.authority.authority || !this.authority.sender?.proofSource || !this.authority.sender.privateIssuerOrigin))) {
+      throw new ServiceUnavailableException('COMMAND_TOWER_AUTHORITY_UNAVAILABLE');
+    }
+    let refusal: CommandTowerPreflightRefusal | 'preflight-scope-binding' = 'preflight-scope-binding';
+    const read = directRead
+      ? await prepareCommandTowerLedgerCoreReadV3({
+        tenantId, user: request.user, resource, sourceIp: request.ip, authorization: request.headers.authorization,
+      }, this.authority, reason => { refusal = reason; })
+      : await prepareCommandTowerCoreReadV3(request, resource, this.authority);
+    if (!read || read.request.tenantId !== tenantId || !isDeepStrictEqual(read.request.resource, resource)) {
+      return this.refuseRead(directRead, refusal);
+    }
+    const raw = await this.requestLedger(
+      directRead ? COMMAND_TOWER_LEDGER_CORE_READ_V3 : COMMAND_TOWER_READ_PURPOSE_V3, read.request,
+    );
+    if (raw === null) return this.refuseRead(directRead, 'ledger-null');
+    if (!await read.recheckBeforeReadout()) return this.refuseRead(directRead, 'postread-drift');
+    return { raw, read };
+  }
+
+  private refuseRead(direct: boolean, reason: CommandTowerPreflightRefusal | 'preflight-scope-binding' | 'ledger-null' | 'postread-drift'): never {
+    if (direct) this.logger.warn({ event: 'command_tower_core_read_refused', reason });
+    throw new NotFoundException();
+  }
+
+  private async requestLedger(
+    cmd: typeof COMMAND_TOWER_LEDGER_CORE_READ_V3 | typeof COMMAND_TOWER_READ_PURPOSE_V3,
+    body: CommandTowerCoreReadRequestV3 | CommandTowerReadAuthorityRequestV3,
+  ) {
+    try {
+      const ledger = cmd === COMMAND_TOWER_LEDGER_CORE_READ_V3
+        ? this.directLedger ??= createInternalTcpClient({
+          hostEnvKeys: [],
+          portEnvKeys: [],
+          defaultHost: 'operations-ledger-service',
+          defaultPort: 7441,
+          tlsServername: 'operations-ledger-service',
+          tlsEnabledEnvKeys: ['OPERATIONS_LEDGER_TICKETING_TLS_ENABLED'],
+          tlsRequired: true,
+          tlsCaFile: '/run/ledger-ticketing-trust/ca.crt',
+        })
+        : this.ledger ??= createInternalTcpClient({
+          hostEnvKeys: ['OPERATIONS_LEDGER_SERVICE_HOST', 'OPERATIONS_LEDGER_HOST'],
+          portEnvKeys: ['OPERATIONS_LEDGER_SERVICE_PORT', 'OPERATIONS_LEDGER_PORT'],
+          defaultHost: 'operations-ledger-service',
+          defaultPort: 7001,
+        });
+      return await firstValueFrom(ledger.send<unknown>({ cmd },
+        withInternalToken({ tenantId: body.tenantId, body })).pipe(timeout(5000)));
+    } catch {
+      throw new ServiceUnavailableException('COMMAND_TOWER_OWNER_READ_UNAVAILABLE');
+    }
+  }
+}

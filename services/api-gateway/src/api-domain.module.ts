@@ -60,6 +60,8 @@ import { AnalyticsController } from './api/analytics/analytics.controller';
 import { LprController } from './api/lpr/lpr.controller';
 import { LprAuthorityRoutingService } from './api/lpr/lpr-authority-routing.service';
 import { OperationsLedgerController } from './api/operations-ledger/operations-ledger.controller';
+import { CommandTowerCoreController } from './api/operations-ledger/command-tower-core.controller';
+import { CommandTowerTopologyScope, commandTowerCoreAuthorityProvider } from './api/operations-ledger/command-tower-core-authority.provider';
 import { OperationsLedgerObjectAuth } from './api/operations-ledger/operations-ledger.object-auth';
 import { OperationsLedgerService as OperationsLedgerApiService } from './api/operations-ledger/operations-ledger.service';
 import { FeaturesController } from './api/features/features.controller';
@@ -174,6 +176,7 @@ const CORE_BUNDLE: RouteBundle = {
     HealthController,
     PolicyCoverageObservationController,
     DashboardController,
+    CommandTowerCoreController,
     LegalController,
     WsTicketController,
     InternalAuditController,
@@ -503,6 +506,7 @@ export function buildHistoricalGrantIssuerProviders(groups: readonly string[]) {
     },
     ...buildMobileLivePreviewTicketProviders(ROUTE_GROUPS),
     ...buildHistoricalGrantIssuerProviders(ROUTE_GROUPS),
+    ...(ROUTE_GROUPS.includes('core') ? [CommandTowerTopologyScope, commandTowerCoreAuthorityProvider] : []),
     PermissionsResolverService,
     IamAuthorizationRevocationSubscriber,
     MtlsCertificateStatusService,

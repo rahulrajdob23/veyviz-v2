@@ -1,8 +1,10 @@
 import { StaffLabelReadBodySchema } from '@veyviz/contracts/dist/staff-label-read-v1';
+import { STAFF_GROUP_COMMANDS } from '@veyviz/contracts/dist/staff-group-v1';
 import {StaffEnabledReadBodySchema} from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { createHash } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -28,6 +30,18 @@ type IamCommandMessage = {
   query?: Record<string, unknown>;
   body?: Record<string, unknown>;
   actionPrefixes?: string[];
+  principalType?: 'user';
+  authorizationContext?: StaffGroupActor['authorizationContext'];
+  sourceIp?: string;
+};
+
+type StaffGroupCommand = (typeof STAFF_GROUP_COMMANDS)['list' | 'read' | 'upsert' | 'archive'];
+type StaffGroupActor = {
+  tenantId: string;
+  actorId: string;
+  principalType: 'user';
+  authorizationContext: { sessionId: string; sessionKind: 'sid' | 'jti'; sessionVersion: number };
+  sourceIp?: string;
 };
 
 type UserDisplayNameHints = {
@@ -76,6 +90,10 @@ export class IamService {
 
   listRoles(tenantId: string) {
     return this.sendIam('iam.roles.list', { tenantId });
+  }
+
+  staffGroups(cmd: StaffGroupCommand, actor: StaffGroupActor, body: Record<string, unknown>) {
+    return this.sendIam(cmd, { ...actor, body });
   }
 
   readStaffLabels(tenantId: string, ids: string[]) {
@@ -410,11 +428,11 @@ export class IamService {
         client.send({ cmd }, this.withInternalToken(payload, token)),
       );
     } catch (error) {
-      this.mapRpcError(error);
+      this.mapRpcError(error, cmd);
     }
   }
 
-  private mapRpcError(error: unknown): never {
+  private mapRpcError(error: unknown, cmd?: string): never {
     const statusCode = this.extractRpcStatusCode(error);
     const message = this.extractRpcErrorMessage(error);
     if (statusCode === 400)
@@ -424,6 +442,10 @@ export class IamService {
     if (statusCode === 403)
       throw new ForbiddenException(message ?? 'forbidden');
     if (statusCode === 404) throw new NotFoundException(message ?? 'not found');
+    if (cmd?.startsWith('iam.staff-groups.')) {
+      if (statusCode === 409) throw new ConflictException(message ?? 'staff group conflict');
+      if (statusCode === 503) throw new ServiceUnavailableException(message ?? 'staff groups unavailable');
+    }
     if (
       message &&
       /(unknown canonical permission|unknown permission|invalid|required|unsupported|must be|not found)/i.test(

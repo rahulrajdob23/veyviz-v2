@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -11,6 +13,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import {
+  STAFF_GROUP_COMMANDS,
+  StaffGroupArchiveBodySchema,
+  StaffGroupListBodySchema,
+  StaffGroupListResultSchema,
+  StaffGroupReadBodySchema,
+  StaffGroupRecordSchema,
+  StaffGroupUpsertBodySchema,
+} from '@veyviz/contracts/dist/staff-group-v1';
 import { z } from 'zod';
 import type { Request } from 'express';
 import { Roles } from '../../auth/roles.decorator';
@@ -89,6 +100,11 @@ const UI_SCOPED_PERMISSION_KEYS = [
   'report.template_data.read',
   'report.uploads.write',
 ] as const;
+
+const StaffGroupListQuerySchema = StaffGroupListBodySchema.extend({
+  limit: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(StaffGroupListBodySchema.shape.limit).optional(),
+});
+const StaffGroupArchiveInputSchema = StaffGroupArchiveBodySchema.omit({ groupId: true });
 
 @ApiTags('iam')
 @Controller('api/iam')
@@ -209,6 +225,109 @@ export class IamController {
         ...(sdTicket ? { sdTicket } : {}),
       },
     };
+  }
+
+  @Get('staff-groups')
+  @RequirePermission('iam.bindings.read')
+  async listStaffGroups(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Query() query: unknown,
+  ) {
+    const actor = this.staffGroupActor(tenantId, req);
+    const body = StaffGroupListBodySchema.parse(StaffGroupListQuerySchema.parse(query ?? {}));
+    const result = StaffGroupListResultSchema.parse(
+      await this.iamService.staffGroups(STAFF_GROUP_COMMANDS.list, actor, body),
+    );
+    for (const group of result.groups) this.requireStaffGroupTenant(group.tenantId, tenantId);
+    return result;
+  }
+
+  @Get('staff-groups/:groupId')
+  @RequirePermission('iam.bindings.read')
+  async readStaffGroup(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('groupId') groupId: string,
+  ) {
+    const actor = this.staffGroupActor(tenantId, req);
+    const body = StaffGroupReadBodySchema.parse({ groupId });
+    const result = StaffGroupRecordSchema.parse(
+      await this.iamService.staffGroups(STAFF_GROUP_COMMANDS.read, actor, body),
+    );
+    this.requireStaffGroupTenant(result.tenantId, tenantId);
+    return result;
+  }
+
+  @Post('staff-groups')
+  @HttpCode(200)
+  @RequirePermission('iam.roles.write')
+  async upsertStaffGroup(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Body() raw: unknown,
+  ) {
+    const actor = this.staffGroupActor(tenantId, req);
+    const body = StaffGroupUpsertBodySchema.parse(raw);
+    const result = StaffGroupRecordSchema.parse(
+      await this.iamService.staffGroups(STAFF_GROUP_COMMANDS.upsert, actor, body),
+    );
+    this.requireStaffGroupTenant(result.tenantId, tenantId);
+    return result;
+  }
+
+  @Post('staff-groups/:groupId/archive')
+  @HttpCode(200)
+  @RequirePermission('iam.roles.write')
+  async archiveStaffGroup(
+    @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser },
+    @Param('groupId') groupId: string,
+    @Body() raw: unknown,
+  ) {
+    const actor = this.staffGroupActor(tenantId, req);
+    const body = StaffGroupArchiveBodySchema.parse({ ...StaffGroupArchiveInputSchema.parse(raw), groupId });
+    const result = StaffGroupRecordSchema.parse(
+      await this.iamService.staffGroups(STAFF_GROUP_COMMANDS.archive, actor, body),
+    );
+    this.requireStaffGroupTenant(result.tenantId, tenantId);
+    return result;
+  }
+
+  private staffGroupActor(tenantId: string, req: Request & { user?: RequestUser }) {
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') {
+      throw new NotFoundException('Staff groups unavailable');
+    }
+    const user = req.user;
+    if (
+      user?.principalType !== 'user' || user.authnMethod !== 'bearer' ||
+      !tenantId || tenantId !== user.tenantId || !user.sub || user.raw.sub !== user.sub
+    ) {
+      throw new UnauthorizedException('Staff group session required');
+    }
+    if (process.env.TICKETING_STAFF_GROUPS_TENANT_ID !== tenantId) {
+      throw new NotFoundException('Staff groups unavailable');
+    }
+    const sid = user.sid?.trim();
+    const sessionKind = sid ? 'sid' as const : 'jti' as const;
+    const sessionId = sid || user.jti?.trim();
+    const sessionVersion = [user.raw.session_version, user.raw.auth_time, user.raw.iat].find(
+      (value): value is number => Number.isSafeInteger(value) && (value as number) >= 0,
+    );
+    if (!sessionId || sessionVersion === undefined) {
+      throw new UnauthorizedException('Staff group session required');
+    }
+    return {
+      tenantId,
+      actorId: user.sub,
+      principalType: 'user' as const,
+      authorizationContext: { sessionId, sessionKind, sessionVersion },
+      sourceIp: resolveRequestSourceIp(req, 'auth'),
+    };
+  }
+
+  private requireStaffGroupTenant(actualTenant: string, tenantId: string) {
+    if (actualTenant !== tenantId) throw new NotFoundException('Staff group unavailable');
   }
 
   @Get('roles')

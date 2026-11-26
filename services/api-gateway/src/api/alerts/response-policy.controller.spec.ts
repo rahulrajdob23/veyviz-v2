@@ -8,6 +8,7 @@ import { CAPABILITY_PACK_CATALOG_BY_ID } from '@veyviz/shared/dist/domain/capabi
 import { ResponsePolicyController, ResponsePolicyListQuerySchema, ResponsePolicyReadQuerySchema, ResponsePolicyCamerasSchema, ResponsePolicyCatalogSchema, ResponsePolicyLookupSchema, ResponsePolicySaveSchema, ResponsePolicyPreviewSchema } from './response-policy.controller';
 import {FollowUpChoicesRequestSchema} from './response-policy-follow-up.controller';
 import {PolicyProducerTimeReadRequestSchema,PolicyProducerTimeSaveRequestSchema} from '@veyviz/contracts/dist/response-policy-producer-time-v1';
+import { TicketingNativeTypeChoicesQuerySchema } from '@veyviz/contracts/dist/ticketing-routing-native-type-choices-v3';
 
 describe('ResponsePolicyController', () => {
   it.each([
@@ -44,6 +45,7 @@ describe('ResponsePolicyController', () => {
     ['lookup', 'read', RequestMethod.POST, 'alerts.response_policies.read'],
     ['catalog', 'catalog', RequestMethod.POST, 'alerts.response_policies.read'],
     ['cameras', 'cameras', RequestMethod.POST, 'alerts.response_policies.read'],
+    ['ticketingNativeTypeChoices', 'ticketing-type-choices', RequestMethod.POST, 'alerts.response_policies.configure'],
     ['routeChoices','routes/choices',RequestMethod.POST,'alerts.response_policies.read'],
     ['saveRoute','routes/save',RequestMethod.POST,'alerts.response_policies.configure'],
     ['create', '/', RequestMethod.POST, 'alerts.response_policies.configure'],
@@ -57,6 +59,14 @@ describe('ResponsePolicyController', () => {
     expect(Reflect.getMetadata(PERMISSIONS_KEY, handler)).toEqual([permission]);
     expect(flattenCanonicalPermissionCatalog()).toContain(permission);
     expect(CAPABILITY_PACK_CATALOG_BY_ID.alerts.permissions).toContain(permission);
+  });
+
+  it('binds native type choices to an exact site and camera without browser authority fields', () => {
+    const body = { siteId: 'site-a', registryId: 'camera-a' };
+    expect(TicketingNativeTypeChoicesQuerySchema.parse(body)).toEqual(body);
+    expect(TicketingNativeTypeChoicesQuerySchema.safeParse({ ...body, tenantId: 'tenant-b' }).success).toBe(false);
+    expect(TicketingNativeTypeChoicesQuerySchema.safeParse({ ...body, actorId: 'someone-else' }).success).toBe(false);
+    expect(TicketingNativeTypeChoicesQuerySchema.safeParse({ siteId: 'site-a' }).success).toBe(false);
   });
 
   it('limits deadline choice read to configuring admins',()=>{
@@ -122,13 +132,15 @@ describe('ResponsePolicyController', () => {
     expect(ResponsePolicyPreviewSchema.safeParse({ facts: [], now: 1, allowedCameraIds: ['spoofed'] }).success).toBe(false);
   });
 
-  it('forwards only bounded camera-choice pagination to the scoped owner', () => {
-    const body = ResponsePolicyCamerasSchema.parse({ limit: 10 });
+  it('forwards bounded camera-choice pagination and an optional exact site to the scoped owner', () => {
+    const body = ResponsePolicyCamerasSchema.parse({ limit: 10, cursor: 'owner-page', siteId: 'site-a' });
     const service = { responsePolicyCameras: jest.fn().mockReturnValue('camera-result') };
     const controller = new ResponsePolicyController(service as never);
     const request = { user: { sub: 'user-a' }, ip: '10.0.0.8' };
     expect(controller.cameras(body, 'tenant-a', request as never)).toBe('camera-result');
     expect(service.responsePolicyCameras).toHaveBeenCalledWith(body, 'tenant-a', request.user, '10.0.0.8');
+    expect(ResponsePolicyCamerasSchema.parse({ limit: 10 })).toEqual({ limit: 10 });
+    expect(ResponsePolicyCamerasSchema.safeParse({ ...body, siteId: '' }).success).toBe(false);
     const oversized = ResponsePolicyCamerasSchema.safeParse({ ...body, limit: 11 });
     expect(oversized.success).toBe(false);
     if (!oversized.success) expect(oversized.error.issues).toEqual(expect.arrayContaining([
