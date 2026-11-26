@@ -507,6 +507,9 @@ importers:
       ioredis:
         specifier: ^5.4.1
         version: 5.8.2
+      jose:
+        specifier: ^5.9.6
+        version: 5.10.0
       mongoose:
         specifier: 8.24.3
         version: 8.24.3(socks@2.8.7)
@@ -1358,6 +1361,9 @@ importers:
       '@veyviz/shared':
         specifier: workspace:*
         version: link:../../libs/shared
+      jose:
+        specifier: ^5.9.6
+        version: 5.10.0
       mongodb:
         specifier: ^6.18.0
         version: 6.20.0(socks@2.8.7)
