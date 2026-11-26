@@ -27,6 +27,7 @@ export const OPERATIONS_LEDGER_COMMANDS = [
   'operations.ledger.task-policy.list.v1',
   'operations.ledger.task-policy.read.v1',
   'operations.ledger.task-policy.write.v1',
+  'operations.ledger.task-policy.write.v3',
   'operations.ledger.exceptions.get',
   'operations.ledger.exceptions.decision',
   'operations.ledger.exceptions.decision.v2',

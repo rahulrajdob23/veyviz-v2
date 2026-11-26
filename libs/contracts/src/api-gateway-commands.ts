@@ -367,6 +367,23 @@ export const OperationsLedgerTaskPolicyReadPayloadSchema = scopedEnvelopeSchema.
 export const OperationsLedgerTaskPolicyWritePayloadSchema = scopedEnvelopeSchema.extend({ body: z.object({ ...ledgerActor,
   commandId: z.string().trim().min(1).max(200), expectedRevision: z.string().trim().min(1).max(200).nullable(),
   policy: OperationsLedgerTaskPolicySchema, workflowId: z.string().trim().min(1).max(200).optional(), name: z.string().trim().min(1).max(100).optional(), cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64).optional() }).strict().refine(body => body.workflowId ? Boolean(body.name && body.cameraIds?.length && new Set(body.cameraIds).size === body.cameraIds.length) : body.name === undefined && body.cameraIds === undefined) }).strict();
+export const OperationsLedgerTaskPolicyWriteV3PayloadSchema = scopedEnvelopeSchema.extend({
+  allowedCameraIds: z.array(nonEmptyStringSchema).min(1).max(500),
+  body: z.object({
+    ...ledgerActor,
+    commandId: z.string().trim().min(1).max(200),
+    expectedRevision: z.string().trim().min(1).max(200).nullable(),
+    policy: OperationsLedgerTaskPolicySchema,
+    workflowId: z.string().trim().min(1).max(200),
+    name: z.string().trim().min(1).max(100),
+    cameraIds: z.array(z.string().trim().min(1).max(200)).min(1).max(64)
+      .refine(ids => new Set(ids).size === ids.length),
+    ticketingClosure: z.object({ verificationRequired: z.boolean() }).strict(),
+  }).strict().refine(({ policy, ticketingClosure }) =>
+    Boolean(policy.acceptanceDueMs && (!ticketingClosure.verificationRequired || policy.transitionRoles.verify?.length)),
+    { path: ['ticketingClosure'], message: 'Ticketing requires an acceptance deadline and a role for any required verification' },
+  ),
+}).strict();
 export const OperationsLedgerRoleQueueListPayloadSchema = scopedEnvelopeSchema.extend({ roleId: z.string().trim().min(1).max(200), workflowId: z.string().trim().min(1).max(200).optional(),
   allowedCameraIds: z.array(nonEmptyStringSchema).max(500) }).strict();
 export const OperationsLedgerRoleQueueAckPayloadSchema = ledgerMutationEnvelope.extend({ eventId: nonEmptyStringSchema,
@@ -770,6 +787,7 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     taskPolicyList: 'operations.ledger.task-policy.list.v1',
     taskPolicyRead: 'operations.ledger.task-policy.read.v1',
     taskPolicyWrite: 'operations.ledger.task-policy.write.v1',
+    taskPolicyWriteV3: 'operations.ledger.task-policy.write.v3',
     calibrationPublished: 'operations.ledger.calibration_published',
   },
   forensics: {
@@ -1075,6 +1093,7 @@ const payloadSchemas = {
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyList]: OperationsLedgerTaskPolicyListPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyRead]: OperationsLedgerTaskPolicyReadPayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWrite]: OperationsLedgerTaskPolicyWritePayloadSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.taskPolicyWriteV3]: OperationsLedgerTaskPolicyWriteV3PayloadSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.operationsLedger.calibrationPublished]:
     operationCalibrationPublishedSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.forensics.searchesStart]: forensicsStartSchema,
