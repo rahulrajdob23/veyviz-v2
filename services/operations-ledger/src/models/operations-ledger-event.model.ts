@@ -1,5 +1,16 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { OperationsGenericAlertSourceSchema } from '@veyviz/shared/dist/domain/operations-ledger';
+import { IncidentTaskStatusV3ResultSchema, TicketTransitionV3Schema } from '@veyviz/contracts/dist/incident-task-context-v3';
+import type { z } from 'zod';
+
+const opening = TicketTransitionV3Schema.innerType().shape;
+export const OperationsLedgerTicketV3Schema = IncidentTaskStatusV3ResultSchema.options[1].shape.task
+  .omit({ eventVersion: true }).extend({
+    incidentId: opening.incidentId,
+    openingAlertId: opening.openingAlertId,
+    sourceEventId: opening.sourceEventId,
+  }).strict().refine(ticket => (ticket.state === 'unclaimed') === (ticket.assigneeId === null));
+export type OperationsLedgerTicketV3 = z.infer<typeof OperationsLedgerTicketV3Schema>;
 
 @Schema({ collection: 'operations_ledger_events', versionKey: false, timestamps: true })
 export class OperationsLedgerEventEntity {
@@ -129,6 +140,9 @@ export class OperationsLedgerEventEntity {
 
   @Prop({ type: Object })
   task?: Record<string, unknown>;
+
+  @Prop({ type: Object, select: false })
+  ticketV3?: OperationsLedgerTicketV3;
 }
 
 export const OperationsLedgerEventSchema = SchemaFactory.createForClass(

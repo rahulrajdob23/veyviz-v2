@@ -1,10 +1,11 @@
 import { RpcException } from '@nestjs/microservices';
+import { OperationsLedgerCommandController } from './operations-ledger-command.controller';
 import { OperationsLedgerService } from './operations-ledger.service';
 
 const payload = { tenantId: 'tenant-a', internalToken: 'fixture-token', eventId: 'event-a', allowedCameraIds: ['cam-a'],
   body: { status: 'reviewing', actorId: 'supervisor-a', actorRole: 'supervisor', commandId: 'command-a', expectedVersion: 0 } };
 function fixture() {
-  const domain = { resolveCommittedIncidentTaskContext:jest.fn().mockResolvedValue({available:false}), reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), readStaffWorkflow: jest.fn(), assignStaffTask: jest.fn(), writeTaskPolicy: jest.fn(),
+  const domain = { listAreas: jest.fn(), listTicketingRoutingAreasV3: jest.fn(), createTicketingRoutingAreaV3: jest.fn(), upsertArea: jest.fn(), resolveCommittedIncidentTaskContext:jest.fn().mockResolvedValue({available:false}), reviewEvent: jest.fn().mockResolvedValue({ id: 'event-a' }), decideException: jest.fn(), taskAction: jest.fn(), taskCapabilities: jest.fn(), readTaskPolicy: jest.fn(), readStaffWorkflow: jest.fn(), assignStaffTask: jest.fn(), writeTaskPolicy: jest.fn(),
     listDueTenants: jest.fn().mockResolvedValue([]), runDueTasks: jest.fn().mockResolvedValue({ scanned: 10, emitted: 10 }), runAcceptanceDueTasks: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }),
     runDueVisitFollowUps: jest.fn().mockResolvedValue({ scanned: 0, emitted: 0 }), replayOperationsLedgerOutbox: jest.fn() };
   return { domain, service: new OperationsLedgerService(domain as never) };
@@ -19,6 +20,51 @@ describe('I5 internal mutations and due scheduler', () => {
     expect(() => f.service.handleCommand('operations.ledger.events.review.v2', { ...payload, internalToken: 'wrong' })).toThrow(RpcException);
     expect(f.domain.reviewEvent).not.toHaveBeenCalled();
   });
+  it('accepts only the authenticated exact routing area create and preserves the ordinary area command', () => {
+    const f = fixture();
+    const body = { mode: 'ticketing-routing-create', id: 'area-a', siteId: 'site-a', name: 'Area A',
+      cameraIds: ['cam-a'], actorId: 'admin-a', actorRole: 'admin' };
+    const request = { tenantId: 'tenant-a', internalToken: 'fixture-token', allowedCameraIds: ['cam-a'], body };
+    const controller = new OperationsLedgerCommandController(f.service, {} as never);
+    controller.upsertArea(request);
+    expect(f.domain.createTicketingRoutingAreaV3).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: 'area-a', siteId: 'site-a',
+      name: 'Area A', registryId: 'cam-a', actorId: 'admin-a', actorRole: 'admin', requestId: undefined });
+    for (const invalid of [
+      { ...request, internalToken: 'wrong' }, { ...request, allowedCameraIds: undefined },
+      { ...request, allowedCameraIds: ['cam-b'] }, { ...request, allowedCameraIds: ['cam-a', 'cam-b'] },
+      { ...request, body: { ...body, cameraIds: ['cam-a', 'cam-b'] } },
+      { ...request, body: { ...body, siteId: '*' } },
+      { ...request, body: { ...body, drawingRefs: [] } },
+      { ...request, body: { ...body, mode: 'unknown' } },
+    ]) expect(() => controller.upsertArea(invalid)).toThrow(RpcException);
+    expect(f.domain.createTicketingRoutingAreaV3).toHaveBeenCalledTimes(1);
+    expect(f.domain.upsertArea).not.toHaveBeenCalled();
+    const { mode: _mode, ...legacy } = body;
+    controller.upsertArea({ ...request, body: legacy });
+    expect(f.domain.upsertArea).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', body: legacy }));
+  });
+
+  it('requires an authenticated site and explicit camera scope for routing area reads', () => {
+    const f = fixture();
+    const ordinary = { tenantId: 'tenant-a', internalToken: 'fixture-token', siteId: 'site-a', allowedCameraIds: ['cam-a'] };
+    const scoped = { ...ordinary, ticketingRoutingCameraId: 'cam-a' };
+    f.service.handleCommand('operations.ledger.areas', ordinary);
+    expect(f.domain.listAreas).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-a', siteId: 'site-a', allowedCameraIds: ['cam-a'],
+    }));
+    f.service.handleCommand('operations.ledger.areas', scoped);
+    expect(f.domain.listTicketingRoutingAreasV3).toHaveBeenCalledWith({
+      tenantId: 'tenant-a', siteId: 'site-a', registryId: 'cam-a', allowedCameraIds: ['cam-a'],
+    });
+    for (const invalid of [
+      { ...scoped, internalToken: 'wrong' }, { ...scoped, siteId: undefined }, { ...scoped, siteId: '*' },
+      { ...scoped, allowedCameraIds: undefined }, { ...scoped, allowedCameraIds: ['cam-b'] },
+      { ...scoped, ticketingRoutingCameraId: null }, { ...scoped, areaId: 'foreign-area' },
+    ]) expect(() => f.service.handleCommand('operations.ledger.areas', invalid)).toThrow(RpcException);
+    expect(f.domain.listAreas).toHaveBeenCalledTimes(1);
+    expect(f.domain.listTicketingRoutingAreasV3).toHaveBeenCalledTimes(1);
+  });
+
   it('authenticates and strictly parses incident task context without accepting body overrides',async()=>{
     const f=fixture(),input={tenantId:'tenant-a',internalToken:'fixture-token',allowedCameraIds:['cam-a'],body:{incidentId:'incident-a',commandId:'command-a',actorId:'human-a',actorRole:'viewer'}};
     await expect(f.service.handleCommand('operations.ledger.incidents.task-context.v1',input)).resolves.toEqual({available:false});
@@ -62,6 +108,34 @@ describe('I5 internal mutations and due scheduler', () => {
     expect(f.domain.writeTaskPolicy).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', actorId: 'user-a', expectedRevision: null, policy }));
     expect(() => f.service.handleCommand('operations.ledger.task-policy.write.v1', { ...request, internalToken: 'wrong' })).toThrow();
     expect(() => f.service.handleCommand('operations.ledger.task-policy.write.v1', { ...request, body: { ...request.body, policy: { ...policy, escalationRoleId: '' } } })).toThrow();
+    expect(f.domain.writeTaskPolicy).toHaveBeenCalledTimes(1);
+  });
+  it('uses the authenticated V3 command for strict named Ticketing closure settings', () => {
+    const f = fixture(), actions = ['assign', 'accept', 'attend', 'resolve', 'verify', 'reopen'];
+    const policy = { revision: 'named-closure', acceptanceDueMs: 60000, attendanceDueMs: 60000, escalationRoleId: 'role-a',
+      transitionRoles: Object.fromEntries(actions.map(action => [action, ['role-a']])),
+      evidenceKinds: Object.fromEntries(actions.map(action => [action, ['recordingId']])) };
+    const body = { actorId: 'user-a', actorRole: 'admin', commandId: 'command', expectedRevision: null, policy };
+    const named = { ...body, workflowId: 'workflow-a', name: 'Workflow A', cameraIds: ['cam-a'] };
+    const request = { tenantId: 'tenant-a', internalToken: 'fixture-token', allowedCameraIds: ['cam-a'],
+      body: { ...named, ticketingClosure: { verificationRequired: false } } };
+    const controller = new OperationsLedgerCommandController(f.service, {} as never);
+    controller.taskPolicyWriteV3(request);
+    expect(f.domain.writeTaskPolicy).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId: 'tenant-a', actorId: body.actorId, allowedCameraIds: ['cam-a'], ticketingClosure: { verificationRequired: false },
+    }));
+    expect(() => f.service.handleCommand('operations.ledger.task-policy.write.v1', request)).toThrow(RpcException);
+    for (const invalid of [
+      { ...request, internalToken: 'wrong' },
+      { ...request, allowedCameraIds: undefined },
+      { ...request, body: named },
+      { ...request, body: { ...request.body, policy: { ...policy, acceptanceDueMs: undefined } } },
+      { ...request, body: { ...request.body, ticketingClosure: { verificationRequired: true },
+        policy: { ...policy, transitionRoles: { ...policy.transitionRoles, verify: [] } } } },
+      { ...request, body: { ...body, ticketingClosure: request.body.ticketingClosure } },
+      { ...request, body: { ...request.body, ticketingClosure: { verificationRequired: true, evidenceKinds: [] } } },
+      { ...request, body: { ...request.body, cameraIds: ['cam-a', 'cam-a'] } },
+    ]) expect(() => controller.taskPolicyWriteV3(invalid)).toThrow(RpcException);
     expect(f.domain.writeTaskPolicy).toHaveBeenCalledTimes(1);
   });
   it('forwards the exact versioned identity/current camera scope to the same domain writer', async () => {

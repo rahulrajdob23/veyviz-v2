@@ -25,6 +25,9 @@ export class OperationsAreaCameraMappingEntity {
 
   @Prop({ required: true, default: true })
   enabled!: boolean;
+
+  @Prop({ type: Number, select: false })
+  ticketingRoutingFence?: number;
 }
 
 export const OperationsAreaCameraMappingSchema = SchemaFactory.createForClass(

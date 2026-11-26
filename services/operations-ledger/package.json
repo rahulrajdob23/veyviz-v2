@@ -19,6 +19,7 @@
     "@nestjs/platform-express": "^10.4.5",
     "@veyviz/contracts": "workspace:*",
     "@veyviz/shared": "workspace:*",
+    "jose": "^5.9.6",
     "mongodb": "^6.18.0",
     "mongoose": "^8.18.2",
     "reflect-metadata": "^0.2.2",

@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { TicketingWorkflowClosurePolicyV3 } from '@veyviz/contracts/dist/ticketing-workflow-closure-v3';
 import type { OperationsLedgerSettingsEntity } from './operations-ledger-settings.model';
 
 /** Named policy heads are distinct from the legacy tenant singleton. */
@@ -9,6 +10,7 @@ export class OperationsTaskWorkflowEntity {
   @Prop({ required: true }) name!: string;
   @Prop({ type: [String], required: true }) cameraIds!: string[];
   @Prop({ type: Object, required: true }) policy!: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>;
+  @Prop({ type: Object, select: false }) ticketClosurePolicyV3?: TicketingWorkflowClosurePolicyV3;
   @Prop({ default: 0 }) policyFence!: number;
   @Prop({ required: true }) updatedBy!: string;
 }

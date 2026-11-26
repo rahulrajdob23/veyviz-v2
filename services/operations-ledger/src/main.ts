@@ -1,9 +1,10 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
-import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
+import type { MicroserviceOptions } from '@nestjs/microservices';
 import { OperationsLedgerModule } from './operations-ledger.module';
 import { HttpRpcExceptionFilter } from './http-rpc-exception.filter';
+import { LedgerTicketingTcpServer, resolveLedgerTicketingTlsPort } from './ticketing-ledger-transport';
 import { readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
 
@@ -34,7 +35,13 @@ export function resolveOperationsLedgerTlsOptions(env: NodeJS.ProcessEnv = proce
   const flag = [env.OPERATIONS_LEDGER_SERVICE_TLS_ENABLED, env.OPERATIONS_LEDGER_TLS_ENABLED, env.INTERNAL_SERVICE_TLS_ENABLED]
     .map(value => value?.trim().toLowerCase()).find(Boolean) ?? 'false';
   if (['false', '0', 'off'].includes(flag)) return undefined;
-  const directory = env.INTERNAL_SERVICE_CERT_DIR?.trim() || '/run/internal-http-pki';
+  return readLedgerTlsAssets(env);
+}
+
+function readLedgerTlsAssets(
+  env: NodeJS.ProcessEnv,
+  directory = env.INTERNAL_SERVICE_CERT_DIR?.trim() || '/run/internal-http-pki',
+): ConnectionOptions {
   return {
     cert: readFileSync(`${directory}/operations-ledger-service.crt`),
     key: readFileSync(`${directory}/operations-ledger-service.key`),
@@ -47,18 +54,23 @@ export async function bootstrapOperationsLedgerService(
 ): Promise<INestApplication> {
   const { host, port } = resolveOperationsLedgerHttpBinding(env);
   const tcp = resolveOperationsLedgerTcpBinding(env);
+  const tlsOptions = resolveOperationsLedgerTlsOptions(env);
+  const ticketingPort = resolveLedgerTicketingTlsPort(env.OPERATIONS_LEDGER_TICKETING_TLS_PORT, tcp.port, port);
+  const ticketing = ticketingPort === undefined ? undefined : new LedgerTicketingTcpServer({
+    host: tcp.host, port: ticketingPort,
+    tlsOptions: readLedgerTlsAssets(env, env.OPERATIONS_LEDGER_TICKETING_TLS_CERT_DIR?.trim() || undefined),
+  }, 'ticketing');
   const app = await NestFactory.create(OperationsLedgerModule, {
     logger: ['error', 'warn', 'log'],
   });
+  const primaryOptions = { ...tcp, tlsOptions };
   const rpc = app.connectMicroservice<MicroserviceOptions>({
-    transport: Transport.TCP,
-    options: {
-      host: tcp.host,
-      port: tcp.port,
-      tlsOptions: resolveOperationsLedgerTlsOptions(env),
-    },
+    strategy: new LedgerTicketingTcpServer(primaryOptions, 'existing'),
   });
   rpc.useGlobalFilters(new HttpRpcExceptionFilter());
+  if (ticketing) {
+    app.connectMicroservice<MicroserviceOptions>({ strategy: ticketing }).useGlobalFilters(new HttpRpcExceptionFilter());
+  }
 
   await app.startAllMicroservices();
   await app.listen(port, host);

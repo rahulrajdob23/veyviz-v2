@@ -28,6 +28,9 @@ export class OperationsAreaEntity {
 
   @Prop({ required: true, default: true, index: true })
   enabled!: boolean;
+
+  @Prop({ type: Object, select: false })
+  ticketingRoutingV3?: { revision: string; registryIds: string[]; membershipDigest: string };
 }
 
 export const OperationsAreaSchema = SchemaFactory.createForClass(OperationsAreaEntity);

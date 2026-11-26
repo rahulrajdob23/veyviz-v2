@@ -27,6 +27,43 @@ describe('accountable ledger decisions', () => {
     expect(bootstrapSettingsFromEnv).toHaveBeenCalledTimes(1);
   });
 
+  it('restricts optional settings bootstrap to exactly one configured realm before owner access', async () => {
+    const service = Object.create(OperationsLedgerDomainService.prototype) as any;
+    const db = {};
+    const read = jest.fn(async () => null);
+    const write = jest.fn(async (_filter: { tenantId: string }) => undefined);
+    const session = {};
+    const touchFence = jest.fn(async (_tenantId: string, run: (session: object) => Promise<unknown>) => run(session));
+    Object.assign(service, {
+      eventModel: { db },
+      settingsModel: { db, collection: { findOne: read }, updateOne: write },
+      withActiveTenantFence: touchFence,
+    });
+    const env = {
+      OPERATIONS_LEDGER_BOOTSTRAP_ENABLED: 'true',
+      OPERATIONS_LEDGER_TENANT_CONFIG_JSON: JSON.stringify({ first: { enabled: true }, second: { enabled: true } }),
+    };
+    for (const selector of ['', 'not-configured']) {
+      await expect(service.bootstrapSettingsFromEnv({ ...env, OPERATIONS_LEDGER_BOOTSTRAP_TENANT_ID: selector }))
+        .rejects.toThrow('must match exactly one configured realm');
+    }
+    expect(touchFence).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+
+    await service.bootstrapSettingsFromEnv({ ...env, OPERATIONS_LEDGER_BOOTSTRAP_TENANT_ID: 'second' });
+    expect(touchFence).toHaveBeenCalledTimes(1);
+    expect(touchFence).toHaveBeenCalledWith('second', expect.any(Function));
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith({ tenantId: 'second' }, { session });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith({ tenantId: 'second' }, expect.any(Object), { upsert: true, session });
+
+    write.mockClear();
+    await service.bootstrapSettingsFromEnv(env);
+    expect(write.mock.calls.map(call => call[0])).toEqual([{ tenantId: 'first' }, { tenantId: 'second' }]);
+  });
+
   function fixture() {
     let event: any = { id: 'event', tenantId: 'tenant', cameraId: 'camera', version: 1, evidenceRefs: { recordingId: 'recording' } };
     const receipts: any[] = [];

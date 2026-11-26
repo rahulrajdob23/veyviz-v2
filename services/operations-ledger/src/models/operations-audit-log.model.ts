@@ -35,8 +35,15 @@ export class OperationsAuditLogEntity {
   @Prop({ enum: [1, 2] })
   assignmentVersion?: number;
 
+  @Prop()
+  reasonCode?: string;
+
   @Prop({ type: Object })
   commandOutcome?: Record<string, unknown>;
+
+  // Ordered by the tenant-fenced acceptance commit, independently of wall-clock order.
+  @Prop()
+  ticketRotationSequence?: number;
 
   @Prop({ type: Object })
   evidenceRefs?: Record<string, string>;
@@ -50,4 +57,16 @@ OperationsAuditLogSchema.index({ tenantId: 1, entityType: 1, entityId: 1, create
 OperationsAuditLogSchema.index({ tenantId: 1, entityType: 1, entityId: 1, action: 1, 'commandOutcome.policy.revision': 1 });
 OperationsAuditLogSchema.index({ tenantId: 1, commandId: 1 }, {
   unique: true, partialFilterExpression: { commandId: { $type: 'string' } },
+});
+
+OperationsAuditLogSchema.index({
+  tenantId: 1,
+  action: 1,
+  'commandOutcome.transition.siteId': 1,
+  'commandOutcome.transition.assignedGroupId': 1,
+  'commandOutcome.transition.staffGroupRevision': 1,
+  ticketRotationSequence: -1,
+}, {
+  name: 'operations_ticket_group_rotation',
+  partialFilterExpression: { action: 'ticket.acceptance_escalation', 'commandOutcome.decision.roundRobinAfterPrincipalId': { $type: 'string' } },
 });

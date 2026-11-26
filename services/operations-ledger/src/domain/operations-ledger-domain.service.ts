@@ -1,9 +1,16 @@
 import {readAlertsIncidentTaskOpening,readAlertsGenericIncidentTaskOpening} from '../services/incident-task-opening.client';
-import {ResolveGenericLedgerOpeningResultSchema} from '@veyviz/contracts/dist/generic-staff-opening-v1';
+import {GenericStaffTaskOpeningSchema, ResolveGenericLedgerOpeningResultSchema} from '@veyviz/contracts/dist/generic-staff-opening-v1';
 import {GenericLedgerTaskTransitionFactSchema} from '@veyviz/contracts/dist/generic-ledger-fact-v1';
 import {OperationsGenericAlertSourceSchema} from '@veyviz/shared/dist/domain/operations-ledger';
 import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
-import { StaffTaskAssignV2BodySchema, StaffTaskAssignResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
+import { TicketingLedgerRoutingAreaBodyV3Schema, TicketingLedgerRoutingWorkflowBodyV3Schema } from '@veyviz/contracts/dist/ticketing-ledger-admission-v3';
+import {
+  parseTicketingLedgerOpenLookupResultV3, parseTicketingOpenReservationReadV3, TicketingOpenLookupV3Schema,
+  TicketingOpenReservationV3Schema, ticketingOpenCommandIdV3, ticketingOpenLookupV3,
+  type TicketingOpenLookupV3, type TicketingOpenReservationV3,
+} from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
+import { TicketingWorkflowClosurePolicyV3Schema, type TicketingWorkflowClosurePolicyV3 } from '@veyviz/contracts/dist/ticketing-workflow-closure-v3';
+import { StaffTaskAssignV2BodySchema, StaffTaskAssignResultSchema, StaffWorkflowReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
 import {StaffTaskCurrentReadResultSchema} from '@veyviz/contracts/dist/staff-follow-up-v1';
 import { z } from 'zod';
 import {VisitFollowUpBindingResultSchema,VisitFollowUpReceiptSchema,type VisitFollowUpBinding} from '@veyviz/contracts/dist/visit-follow-up-v1';
@@ -39,7 +46,7 @@ import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-ale
 import { IncidentTaskOpeningSchema, ResolveLedgerOpeningBodySchema, IncidentTaskCommittedTransitionSchema, IncidentTaskStatusV2OwnerBodySchema, IncidentTaskStatusV2ResultSchema, type IncidentTaskOpening } from '@veyviz/contracts/dist/incident-task-context-v1';
 import { isDeepStrictEqual } from 'node:util';
 import { StaffEnabledReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
-import { assertOperationsLedgerEnabled } from './operations-ledger-module-gate';
+import { assertOperationsLedgerEnabled, isOperationsLedgerEnabledForSite } from './operations-ledger-module-gate';
 import { computeOperationsEvidenceHealth } from './operations-ledger-evidence';
 import {
   evaluateOperationsRules,
@@ -61,7 +68,18 @@ import { OperationsEvidenceHealthSnapshotEntity } from '../models/operations-evi
 import { OperationsFinancialBasisEntity } from '../models/operations-financial-basis.model';
 import { OperationsIdentityEnableRequestEntity } from '../models/operations-identity-enable-request.model';
 import { OperationsIngestionCheckpointEntity } from '../models/operations-ingestion-checkpoint.model';
-import { OperationsLedgerEventEntity } from '../models/operations-ledger-event.model';
+import { OperationsLedgerEventEntity, OperationsLedgerTicketV3Schema } from '../models/operations-ledger-event.model';
+import { TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema, TicketTransitionV3Schema, TICKET_TRANSITION_EVENT_V3,
+  type TicketDrilldownQuery, type TicketTaskActionV3Body, type TicketTransitionV3 } from '@veyviz/contracts/dist/incident-task-context-v3';
+import {
+  ResolvedGroupMemberSchema, StaffGroupResolveMembersBodySchema, StaffGroupResolveMembersResultSchema,
+} from '@veyviz/contracts/dist/staff-group-v1';
+import { ref } from '@veyviz/contracts/dist/response-policy-v1';
+import {
+  commandTowerPortfolioRowLimit, commandTowerReadScopeV3, commandTowerSitePageLimit, commandTowerTicketBucketsV3,
+  commandTowerTicketSelectionV3, commandTowerTimelineRowLimit, encodeCommandTowerSiteCursorV3,
+  projectCommandTowerTicketV3, readCommandTowerSiteCursorV3, type CommandTowerReadScopeV3,
+} from './ticket-command-tower-read';
 import {
   OperationsLedgerOutboxEventEntity,
   type OperationsLedgerOutboxStatus,
@@ -380,6 +398,127 @@ function resolveBootstrapTenantConfigs(
   }));
 }
 
+const ticketActionAuthoritySchema = z.object({
+  tenantId: ref, siteId: ref, registryId: ref, actorId: ref, actorRole: ref,
+  groupId: ref, groupRevision: z.number().int().positive().safe(), workflowId: ref, policyRevision: ref,
+}).strict();
+type TicketActionAuthority = z.infer<typeof ticketActionAuthoritySchema>;
+const ticketForceAssignmentAuthoritySchema = ticketActionAuthoritySchema.extend({
+  assignee: ResolvedGroupMemberSchema.pick({
+    principalId: true, enabled: true, onDuty: true, cameraAuthorized: true, hasRequiredTaskRoles: true,
+  }),
+}).strict();
+type TicketForceAssignmentAuthority = z.infer<typeof ticketForceAssignmentAuthoritySchema>;
+const ticketClosureAuthoritySchema = ticketActionAuthoritySchema.extend({
+  action: z.enum(['resolve', 'verify']),
+}).strict();
+type TicketClosureAuthority = z.infer<typeof ticketClosureAuthoritySchema>;
+const recordedAlertAcknowledgementV3 = z.object({
+  tenantId: ref, siteId: ref, registryId: ref, cameraId: ref, incidentId: ref, eventId: ref, cycleId: ref,
+  actorId: ref, commandId: ref, transitionId: ref, occurredAt: z.number().int().nonnegative().safe(),
+}).strict();
+const ticketOpeningV3 = z.object({
+  decisionId: ref, decisionRevision: z.number().int().positive().safe(),
+  workspaceGeneration: ResolveGenericLedgerOpeningResultSchema.innerType().shape.workspaceGeneration,
+  opening: GenericStaffTaskOpeningSchema,
+  workflowId: ref, policyRevision: ref, groupId: ref, groupRevision: z.number().int().positive().safe(),
+}).strict();
+const ticketOpeningReceiptV3 = ticketOpeningV3.pick({
+  decisionId: true, decisionRevision: true, workspaceGeneration: true,
+}).extend({ transition: TicketTransitionV3Schema }).strict();
+const reservedTicketOpeningReceiptV3 = z.object({
+  reservation: TicketingOpenReservationV3Schema,
+  transition: TicketTransitionV3Schema,
+}).strict();
+const ticketOpeningActor = 'response-policy-service';
+const ticketOpeningEntity = 'operations-ledger-ticket-v3';
+const reservedOpeningDigest = (reservation: TicketingOpenReservationV3) =>
+  ruleEpisodeHash([TICKET_TRANSITION_EVENT_V3, 'open', reservation]);
+type GenericOpening = z.infer<typeof ResolveGenericLedgerOpeningResultSchema>;
+type TicketOpening = z.infer<typeof ticketOpeningV3>;
+
+function readReservedOpeningReceipt(audit: OperationsAuditLogEntity, lookup: TicketingOpenLookupV3) {
+  const stored = reservedTicketOpeningReceiptV3.safeParse(audit.commandOutcome);
+  if (!stored.success || audit.tenantId !== lookup.tenantId || audit.commandId !== ticketingOpenCommandIdV3(lookup) ||
+      audit.entityType !== ticketOpeningEntity || audit.action !== 'ticket.open' ||
+      audit.actorId !== ticketOpeningActor || audit.actorRole !== 'service' ||
+      stored.data.transition.actorId !== audit.actorId ||
+      audit.entityId !== stored.data.transition.eventId || audit.commandDigest !== reservedOpeningDigest(stored.data.reservation)) return null;
+  const result = parseTicketingLedgerOpenLookupResultV3(stored.data.reservation, {
+    status: 'committed', lookup, transition: stored.data.transition,
+  });
+  return result?.status === 'committed' ? result : null;
+}
+const ticketingRoutingWorkflowScopeV3 = TicketingLedgerRoutingWorkflowBodyV3Schema.extend({ tenantId: ref }).strict();
+const ticketingRoutingAreaScopeV3 = TicketingLedgerRoutingAreaBodyV3Schema.extend({ tenantId: ref }).strict();
+const routingRegistryId = ref.refine(id => !/[*?]/.test(id) && !/^(all|any)$/i.test(id));
+const routingRegistryIds = z.array(routingRegistryId).min(1).max(64).refine(ids => new Set(ids).size === ids.length);
+const routingMapping = z.object({ id: ref, cameraId: routingRegistryId,
+  drawingRef: z.object({ registryId: routingRegistryId }).strict() }).strict()
+  .refine(row => row.cameraId === row.drawingRef.registryId);
+const areaRoutingReadiness = z.object({
+  revision: TicketingLedgerRoutingAreaBodyV3Schema.shape.expectedRevision.unwrap(),
+  registryIds: routingRegistryIds, membershipDigest: z.string().regex(/^[a-f0-9]{64}$/),
+}).strict();
+type TaskPolicyWriteInput = {
+  tenantId: string; actorId: string; actorRole: string; commandId: string; expectedRevision: string | null;
+  policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>;
+  workflowId?: string; name?: string; cameraIds?: string[]; allowedCameraIds?: string[];
+  ticketingClosure?: { verificationRequired: boolean };
+};
+
+const ticketingVerificationRolesV3 = z.array(ref).min(1).max(16).refine(ids => new Set(ids).size === ids.length);
+const ticketAcceptanceIdentityV3 = {
+  tenantId: ref, eventId: ref, cycleId: ref, eventVersion: z.number().int().positive().safe(),
+};
+const ticketAcceptanceEscalationCutV3 = z.object({
+  ...ticketAcceptanceIdentityV3,
+  acceptanceDueAt: z.number().int().nonnegative().safe(),
+  sweepAsOf: z.number().int().nonnegative().safe(),
+  eligibility: z.object({
+    tenantId: ref,
+    request: StaffGroupResolveMembersBodySchema,
+    result: StaffGroupResolveMembersResultSchema,
+  }).strict(),
+  history: z.object({
+    ...ticketAcceptanceIdentityV3,
+    groupId: ref,
+    groupRevision: z.number().int().positive().safe(),
+    priorAutomaticAssigneeIds: z.array(ref).max(2).refine(ids => new Set(ids).size === ids.length),
+    supervisorEscalated: z.boolean(),
+    roundRobinAfterPrincipalId: ref.nullable(),
+  }).strict(),
+}).strict();
+const ticketAcceptanceOutcomeV3 = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('auto_assign'), assigneeId: ref, attempt: z.union([z.literal(1), z.literal(2)]),
+    roundRobinAfterPrincipalId: ref.optional(),
+  }).strict(),
+  z.object({
+    kind: z.literal('supervisor_escalation'),
+    reason: z.enum(['no_eligible_members', 'group_policy', 'automatic_limit', 'no_untried_member']),
+    supervisorPrincipalId: ref.nullable(),
+  }).strict(),
+]);
+type TicketAcceptanceOutcomeV3 = z.infer<typeof ticketAcceptanceOutcomeV3>;
+const ticketAcceptanceReceiptV3 = z.object({
+  decision: ticketAcceptanceOutcomeV3, transition: TicketTransitionV3Schema,
+}).strict();
+type TicketAcceptanceReceiptV3 = z.infer<typeof ticketAcceptanceReceiptV3>;
+const ticketAcceptanceAuditActionV3 = 'ticket.acceptance_escalation';
+const ticketAcceptanceActorV3 = 'operations-ledger-service';
+export const TICKET_ACCEPTANCE_SWEEP_AUTHORITY_V3 = Symbol('TICKET_ACCEPTANCE_SWEEP_AUTHORITY_V3');
+
+type TicketAcceptanceSweepCutV3 = Readonly<{ tenantId: string; limit: number; sweepAsOf: number }>;
+export type TicketAcceptanceSweepAuthorityV3 = {
+  enabled?: boolean;
+  candidates?: { readDueCuts(input: TicketAcceptanceSweepCutV3): Promise<unknown> };
+  effects?: { isReady(input: TicketAcceptanceSweepCutV3): Promise<boolean> };
+};
+
+function ticketAcceptanceCommandIdV3(tenantId: string, eventId: string, cycleId: string, eventVersion: number) {
+  return `ticket-acceptance:${ruleEpisodeHash([tenantId, eventId, cycleId, eventVersion])}`;
+}
 @Injectable()
 export class OperationsLedgerDomainService implements OnModuleInit {
   private readonly logger = new Logger(OperationsLedgerDomainService.name);
@@ -437,7 +576,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       return;
     }
 
-    const tenantConfigs = resolveBootstrapTenantConfigs(env);
+    const configured = resolveBootstrapTenantConfigs(env);
+    const selected = env.OPERATIONS_LEDGER_BOOTSTRAP_TENANT_ID;
+    const tenantConfigs = selected === undefined ? configured : configured.filter(config => config.tenantId === selected);
+    if (selected !== undefined && tenantConfigs.length !== 1) {
+      throw new Error('OPERATIONS_LEDGER_BOOTSTRAP_TENANT_ID must match exactly one configured realm');
+    }
     if (tenantConfigs.length === 0) {
       throw new Error(
         'OPERATIONS_LEDGER_TENANT_IDS, OPERATIONS_LEDGER_TENANT_ID, TENANT_ID, KEYCLOAK_REALM, or NEXT_PUBLIC_DEFAULT_TENANT is required',
@@ -1199,6 +1343,194 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return this.eventModel.find(filter).sort({ occurredAt: -1 }).limit(limit).lean().exec();
   }
 
+  async listCommandTowerSiteTicketsV3(authority: unknown, raw: unknown) {
+    const parsed = TicketDrilldownQuerySchema.safeParse(raw);
+    if (!parsed.success) return null;
+    const query = parsed.data;
+    if (query.level !== 'tickets' || !query.siteId || query.areaId || query.staffGroupId) return null;
+    const from = new Date(query.from), to = new Date(query.to);
+    if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime())) return null;
+    const cursor = query.cursor === undefined ? null : readCommandTowerSiteCursorV3(query.cursor);
+    if (query.cursor !== undefined && !cursor) return null;
+    const asOf = Date.now();
+    return this.withCommandTowerScopeV3(authority, async (scope, session) => {
+      const site = scope.sites.find(site => site.siteId === query.siteId);
+      if (!site) return null;
+      const areas = site.areas.map(area => [area.areaId, [...area.registryIds].sort()] as const)
+        .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+      const scopeDigest = ruleEpisodeHash([
+        'ticket-site-keyset-v3', scope.tenantId, site.siteId, areas, query.from, query.to, query.state, query.severity ?? null,
+      ]);
+      if (cursor && cursor.scopeDigest !== scopeDigest) return null;
+      const rows = await this.findCommandTowerTicketRowsV3(scope.tenantId, site, { from, to }, query.severity, session);
+      if (rows.length > commandTowerPortfolioRowLimit) return null;
+      const nativeAreas = await this.readCommandTowerNativeAreas(scope.tenantId, rows, session);
+      const matches: Array<{ ticket: NonNullable<ReturnType<typeof projectCommandTowerTicketV3>>; occurredAt: number }> = [];
+      for (const row of rows) {
+        if (row.sourceKind === 'generic_alert' && !site.areas.some(area =>
+          area.areaId === nativeAreas.get(row.id) && area.registryIds.includes(row.registryId ?? ''))) continue;
+        const ticket = projectCommandTowerTicketV3(row);
+        const occurredAt = row.occurredAt?.getTime();
+        if (!ticket || occurredAt === undefined || !Number.isSafeInteger(occurredAt)) return null;
+        if (query.state !== 'all' && !commandTowerTicketBucketsV3(ticket.task, asOf)[query.state]) continue;
+        matches.push({ ticket, occurredAt });
+      }
+      matches.sort((left, right) => (right.occurredAt - left.occurredAt) ||
+        (left.ticket.eventId < right.ticket.eventId ? -1 : left.ticket.eventId > right.ticket.eventId ? 1 : 0));
+      const anchor = cursor ? matches.findIndex(({ ticket, occurredAt }) =>
+        ticket.eventId === cursor.eventId && occurredAt === cursor.occurredAt) : -1;
+      if (cursor && anchor === -1) return null;
+      const limit = Math.min(query.limit, commandTowerSitePageLimit);
+      const page = matches.slice(anchor + 1, anchor + 1 + limit);
+      const last = page[page.length - 1];
+      const nextCursor = last && matches.length > anchor + 1 + page.length
+        ? encodeCommandTowerSiteCursorV3({ version: 3, scopeDigest, eventId: last.ticket.eventId, occurredAt: last.occurredAt })
+        : undefined;
+      return {
+        status: 'tickets' as const, tenantId: scope.tenantId, query, tickets: page.map(({ ticket }) => ticket),
+        ...(nextCursor === undefined ? {} : { nextCursor }),
+      };
+    });
+  }
+
+  private findCommandTowerTicketRowsV3(
+    tenantId: string,
+    site: CommandTowerReadScopeV3['sites'][number],
+    time: { from: Date; to: Date },
+    severity: TicketDrilldownQuery['severity'],
+    session: ClientSession,
+  ) {
+    return this.eventModel.find({
+      tenantId, siteId: site.siteId, occurredAt: { $gte: time.from, $lt: time.to },
+      task: { $exists: false }, ticketV3: { $exists: true },
+      ...(severity === undefined ? {} : { 'ticketV3.severity': severity }),
+      $or: [
+        ...site.areas.map(area => ({
+          sourceKind: { $ne: 'generic_alert' }, areaId: area.areaId, registryId: { $in: area.registryIds },
+        })),
+        { sourceKind: 'generic_alert', areaId: { $exists: false },
+          registryId: { $in: [...new Set(site.areas.flatMap(area => area.registryIds))] } },
+      ],
+    }).select({ _id: 0, id: 1, tenantId: 1, siteId: 1, registryId: 1, occurredAt: 1, version: 1, sourceEventIds: 1,
+      ticketV3: 1, sourceKind: 1, genericSource: 1, areaId: 1 })
+      .limit(commandTowerPortfolioRowLimit + 1).maxTimeMS(5000).session(session).lean().exec();
+  }
+
+  private async readCommandTowerNativeAreas(
+    tenantId: string,
+    rows: Pick<OperationsLedgerEventEntity, 'id' | 'siteId' | 'registryId' | 'sourceKind' | 'genericSource' | 'areaId' | 'ticketV3' | 'version'>[],
+    session: ClientSession,
+  ) {
+    const native = rows.filter(row => row.sourceKind === 'generic_alert' && row.areaId === undefined);
+    const accepted = new Map<string, string>();
+    if (native.length === 0 || native.length > commandTowerPortfolioRowLimit) return accepted;
+    const receipts = await this.auditModel.find({
+      tenantId, entityType: ticketOpeningEntity, action: 'ticket.open', entityId: { $in: native.map(row => row.id) },
+    }).limit(native.length + 1).maxTimeMS(5000).session(session).lean().exec();
+    if (receipts.length > native.length) return accepted;
+    const candidateReceipts = new Map<string, OperationsAuditLogEntity | null>();
+    for (const receipt of receipts) {
+      candidateReceipts.set(receipt.entityId, candidateReceipts.has(receipt.entityId) ? null : receipt);
+    }
+    for (const row of native) {
+      const audit = candidateReceipts.get(row.id);
+      const ticket = OperationsLedgerTicketV3Schema.safeParse(row.ticketV3);
+      const reservation = TicketingOpenReservationV3Schema.safeParse(audit?.commandOutcome?.reservation);
+      if (!audit || !ticket.success || !reservation.success) continue;
+      const committed = readReservedOpeningReceipt(audit, ticketingOpenLookupV3(reservation.data));
+      const { opening, routing } = reservation.data.witness;
+      const { sourceKind, siteId, registryId, ...genericSource } = opening;
+      if (!committed || committed.transition.eventVersion > row.version || sourceKind !== row.sourceKind ||
+          siteId !== row.siteId || registryId !== row.registryId || !isDeepStrictEqual(row.genericSource, genericSource) ||
+          genericSource.incidentId !== ticket.data.incidentId || genericSource.openingAlertId !== ticket.data.openingAlertId ||
+          genericSource.sourceEventId !== ticket.data.sourceEventId) continue;
+      accepted.set(row.id, routing.areaId);
+    }
+    return accepted;
+  }
+
+  async readCommandTowerTicketV3(authority: unknown, raw: unknown) {
+    const selection = commandTowerTicketSelectionV3.safeParse(raw);
+    if (!selection.success) return null;
+    return this.withCommandTowerScopeV3(authority, async (scope, session) => {
+      const { tenantId, siteId, registryId, eventId, incidentId, cycleId } = selection.data;
+      const site = scope.sites.find(site => site.siteId === siteId);
+      if (tenantId !== scope.tenantId || !site) return null;
+      const areaIds = site.areas.filter(area => area.registryIds.includes(registryId)).map(area => area.areaId);
+      if (areaIds.length === 0) return null;
+      const row = await this.eventModel.findOne({
+        tenantId, siteId, registryId, id: eventId,
+        $or: [{ sourceKind: { $ne: 'generic_alert' }, areaId: { $in: areaIds } },
+          { sourceKind: 'generic_alert', areaId: { $exists: false } }],
+        task: { $exists: false }, 'ticketV3.incidentId': incidentId, 'ticketV3.cycleId': cycleId,
+      }).select({ _id: 0, id: 1, tenantId: 1, siteId: 1, registryId: 1, version: 1, sourceEventIds: 1, ticketV3: 1,
+          sourceKind: 1, genericSource: 1, areaId: 1 })
+        .maxTimeMS(5000).session(session).lean().exec();
+      const status = row && projectCommandTowerTicketV3(row);
+      if (!row || !status) return null;
+      if (row.sourceKind === 'generic_alert') {
+        const areaId = (await this.readCommandTowerNativeAreas(tenantId, [row], session)).get(row.id);
+        if (!areaId || !areaIds.includes(areaId)) return null;
+      }
+      const receipts = await this.auditModel.find({
+        tenantId, entityId: eventId, entityType: 'operations-ledger-ticket-v3',
+        $or: [{ 'commandOutcome.cycleId': cycleId }, { 'commandOutcome.transition.cycleId': cycleId }],
+      }).select({ _id: 0, commandOutcome: 1 }).limit(commandTowerTimelineRowLimit + 1).maxTimeMS(5000)
+        .session(session).lean().exec();
+      if (receipts.length > commandTowerTimelineRowLimit) return { status, timeline: null };
+      const timeline: TicketTransitionV3[] = [];
+      const versions = new Set<number>();
+      for (const receipt of receipts) {
+        const outcome = receipt.commandOutcome;
+        const checked = TicketTransitionV3Schema.safeParse(outcome?.transition ?? outcome);
+        if (!checked.success) return { status, timeline: null };
+        const item = checked.data;
+        if (item.tenantId !== tenantId || item.siteId !== siteId || item.registryId !== registryId || item.eventId !== eventId ||
+            item.incidentId !== incidentId || item.cycleId !== cycleId || item.eventVersion > status.task.eventVersion ||
+            item.openingAlertId !== row.ticketV3?.openingAlertId || item.sourceEventId !== row.ticketV3?.sourceEventId ||
+            item.assignedGroupId !== status.task.assignedGroupId || item.staffGroupRevision !== status.task.staffGroupRevision ||
+            item.policyRevision !== status.task.policyRevision || versions.has(item.eventVersion) ||
+            !Number.isFinite(new Date(item.occurredAt).getTime())) return { status, timeline: null };
+        versions.add(item.eventVersion);
+        timeline.push(item);
+      }
+      return { status, timeline: timeline.sort((left, right) => left.eventVersion - right.eventVersion) };
+    });
+  }
+
+  private async withCommandTowerScopeV3<T>(
+    authority: unknown,
+    read: (scope: CommandTowerReadScopeV3, session: ClientSession) => Promise<T | null>,
+  ) {
+    const parsed = commandTowerReadScopeV3.safeParse(authority);
+    if (!parsed.success || parsed.data.expiresAt <= Date.now()) return null;
+    const scope = parsed.data;
+    const connection = this.eventModel.db;
+    if (this.settingsModel.db !== connection || this.areaModel.db !== connection || this.mappingModel.db !== connection)
+      throw new Error('ledger_models_require_same_mongo_connection');
+    return this.withActiveTenantFence(scope.tenantId, async session => {
+      const settings = await this.settingsModel.findOne({ tenantId: scope.tenantId }).maxTimeMS(5000).session(session).lean().exec();
+      if (!settings || !Array.isArray(settings.enabledSiteIds) ||
+          scope.sites.some(site => !isOperationsLedgerEnabledForSite(settings, site.siteId))) return null;
+      const pairs = scope.sites.flatMap(site => site.areas.map(area => ({ ...area, siteId: site.siteId })));
+      const areas = await this.areaModel.find({
+        tenantId: scope.tenantId, enabled: true, $or: pairs.map(pair => ({ siteId: pair.siteId, id: pair.areaId })),
+      }).select({ _id: 0, id: 1 }).limit(pairs.length + 1).maxTimeMS(5000).session(session).lean().exec();
+      if (areas.length !== pairs.length) return null;
+      const expectedPairCount = pairs.reduce((count, pair) => count + pair.registryIds.length, 0);
+      const mappings = await this.mappingModel.aggregate([
+        { $match: { tenantId: scope.tenantId, enabled: true, $or: pairs.map(pair => ({
+          siteId: pair.siteId, areaId: pair.areaId, cameraId: { $in: pair.registryIds },
+        })) } },
+        { $group: { _id: { siteId: '$siteId', areaId: '$areaId', cameraId: '$cameraId' } } },
+        { $limit: expectedPairCount + 1 },
+      ]).option({ maxTimeMS: 5000 }).session(session).exec();
+      if (mappings.length !== expectedPairCount) return null;
+      const value = await read(scope, session);
+      return scope.expiresAt > Date.now() ? value : null;
+    }, true);
+  }
+
   async listRuleTemplates(input: { tenantId: string; siteId?: string }) {
     await this.getSettingsOrThrow(input.tenantId, input.siteId);
     return GENERIC_RULE_TEMPLATES.map((template) => ({ ...template }));
@@ -1496,7 +1828,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (this.eventModel.db !== this.auditModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const digest = createHash('sha256').update(JSON.stringify({ action, eventId, actorId: input.actorId,
       actorRole: input.actorRole, expectedVersion: input.expectedVersion, payload })).digest('hex');
-    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: eventId };
+    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: eventId, ticketV3: { $exists: false } };
     this.applyAllowedCameraFilter(filter, input.allowedCameraIds);
     if (!versioned) { filter.i5Managed = { $exists: false }; filter.task = { $exists: false }; }
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -1566,6 +1898,97 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       ...(workflow.policy.acceptanceDueMs === undefined ? {} : { acceptanceDueMs: workflow.policy.acceptanceDueMs }), ...(workflow.policy.reminderMs === undefined ? {} : { reminderMs: workflow.policy.reminderMs }), transitionRoles: { accept, attend, resolve } };
   }
 
+  // Ledger workflow fact for the policy owner's publish recheck. Area revision stays with Topology.
+  async readTicketingRoutingWorkflowFactV3(raw: unknown) {
+    const parsed = ticketingRoutingWorkflowScopeV3.safeParse(raw);
+    if (!parsed.success) return null;
+    const { tenantId, siteId, areaId, workflowId, workflowRevision, registryIds } = parsed.data;
+    const db = this.eventModel.db;
+    if (this.settingsModel.db !== db || this.areaModel.db !== db || this.mappingModel.db !== db || this.workflows.db !== db)
+      throw new Error('ledger_models_require_same_mongo_connection');
+
+    return this.withActiveTenantFence(tenantId, async session => {
+      const settings = await this.settingsModel.findOne({ tenantId }).maxTimeMS(5000).session(session).lean().exec();
+      if (!settings || !Array.isArray(settings.enabledSiteIds) ||
+          !isOperationsLedgerEnabledForSite(settings, siteId)) return null;
+      const area = await this.areaModel.exists({ tenantId, siteId, id: areaId, enabled: true }).maxTimeMS(5000).session(session).exec();
+      if (!area) return null;
+      const mapped = await this.mappingModel.aggregate<{ _id: string }>([
+        { $match: { tenantId, siteId, areaId, enabled: true } },
+        { $group: { _id: '$cameraId' } },
+        { $limit: registryIds.length + 1 },
+      ]).option({ maxTimeMS: 5000 }).session(session).exec();
+      if (mapped.length !== registryIds.length || mapped.some(row => !registryIds.includes(row._id))) return null;
+
+      const workflow = await this.workflows.findOne({
+        tenantId, workflowId, 'policy.revision': workflowRevision, cameraIds: { $all: registryIds },
+      }).select('+ticketClosurePolicyV3').maxTimeMS(5000).session(session).lean().exec();
+      const policy = workflow?.policy;
+      if (!policy) return null;
+      const roles = policy.transitionRoles;
+      const readiness = StaffWorkflowReadResultSchema.safeParse({
+        revision: policy.revision, acceptanceDueMs: policy.acceptanceDueMs, attendanceDueMs: policy.attendanceDueMs,
+        reminderMs: policy.reminderMs, transitionRoles: { accept: roles?.accept, attend: roles?.attend, resolve: roles?.resolve },
+      });
+      if (!readiness.success || readiness.data.acceptanceDueMs === undefined ||
+          new Set(Object.values(readiness.data.transitionRoles).flat()).size > 16) return null;
+      const closure = TicketingWorkflowClosurePolicyV3Schema.safeParse(workflow?.ticketClosurePolicyV3);
+      if (!closure.success || closure.data.tenantId !== tenantId || closure.data.workflowId !== workflowId ||
+          closure.data.workflowRevision !== workflowRevision ||
+          (closure.data.verification.required && !ticketingVerificationRolesV3.safeParse(roles?.verify).success)) return null;
+      return { tenantId, siteId, id: workflowId, revision: workflowRevision, active: true as const };
+    }, true);
+  }
+
+  private async routingAreaMembershipInSession(
+    session: ClientSession, scope: { tenantId: string; siteId: string; areaId: string }, rawIds: unknown,
+  ) {
+    const registryIds = routingRegistryIds.safeParse(rawIds);
+    if (!registryIds.success) return null;
+    const filter = { ...scope, enabled: true };
+    const rows = await this.mappingModel.find(filter).select({ _id: 0, id: 1, cameraId: 1, 'drawingRef.registryId': 1 })
+      .sort({ id: 1 }).limit(257).maxTimeMS(5000).session(session).lean().exec();
+    const parsed = z.array(routingMapping).min(1).max(256).safeParse(rows);
+    if (!parsed.success || new Set(parsed.data.map(row => row.id)).size !== parsed.data.length) return null;
+    const mapped = new Set(parsed.data.map(row => row.cameraId));
+    if (mapped.size !== parsed.data.length || mapped.size !== registryIds.data.length ||
+        registryIds.data.some(id => !mapped.has(id))) return null;
+    return { registryIds: [...mapped].sort(), membershipDigest: ruleEpisodeHash([scope, parsed.data]),
+      filter, mappingIds: parsed.data.map(row => row.id) };
+  }
+
+  private async readRoutingAreaReadinessInSession(
+    session: ClientSession,
+    { tenantId, siteId, areaId, registryId, expectedRevision }: z.infer<typeof ticketingRoutingAreaScopeV3>,
+    area: Pick<OperationsAreaEntity, 'cameraIds' | 'ticketingRoutingV3'> | null,
+  ) {
+    const readiness = areaRoutingReadiness.safeParse(area?.ticketingRoutingV3);
+    if (!area || !readiness.success || (expectedRevision !== null && readiness.data.revision !== expectedRevision)) return null;
+    const current = await this.routingAreaMembershipInSession(session, { tenantId, siteId, areaId }, area.cameraIds);
+    if (!current || current.membershipDigest !== readiness.data.membershipDigest ||
+        !isDeepStrictEqual(current.registryIds, readiness.data.registryIds) || !current.registryIds.includes(registryId)) return null;
+    return { revision: readiness.data.revision, registryIds: current.registryIds };
+  }
+
+  async readTicketingRoutingAreaFactV3(raw: unknown) {
+    const parsed = ticketingRoutingAreaScopeV3.safeParse(raw);
+    if (!parsed.success) return null;
+    const { tenantId, siteId, areaId, registryId, expectedRevision } = parsed.data;
+    const db = this.eventModel.db;
+    if ([this.settingsModel, this.areaModel, this.mappingModel].some(model => model.db !== db))
+      throw new Error('ledger_models_require_same_mongo_connection');
+    return this.withActiveTenantFence(tenantId, async session => {
+      const settings = await this.settingsModel.findOne({ tenantId }).maxTimeMS(5000).session(session).lean().exec();
+      if (!settings || !Array.isArray(settings.enabledSiteIds) || !isOperationsLedgerEnabledForSite(settings, siteId)) return null;
+      const area = await this.areaModel.findOne({ tenantId, siteId, id: areaId, enabled: true })
+        .select('+ticketingRoutingV3').maxTimeMS(5000).session(session).lean().exec();
+      const ready = await this.readRoutingAreaReadinessInSession(
+        session, { tenantId, siteId, areaId, registryId, expectedRevision }, area,
+      );
+      return ready ? { tenantId, siteId, areaId, registryId, ...ready, active: true as const } : null;
+    }, true);
+  }
+
   private acceptanceSchedule(policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>, now: Date) {
     if (policy.acceptanceDueMs === undefined && policy.reminderMs === undefined) return {};
     if (!Number.isSafeInteger(policy.acceptanceDueMs) || policy.acceptanceDueMs! <= 0 || policy.acceptanceDueMs! > 86400000 ||
@@ -1612,6 +2035,35 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     } catch { return { ...identity, status: 'unavailable' as const }; }
   }
 
+  private async genericStaffEventInSession(tenantId: string, current: z.infer<typeof ResolveGenericLedgerOpeningResultSchema>, session: ClientSession) {
+    const { opening, display, evidence } = current;
+    const evidenceRefs = evidence.available ? evidence.refs : {};
+    const { sourceKind, siteId, registryId, ...genericSource } = opening;
+    const eventId = `generic-alert:${ruleEpisodeHash([tenantId, opening.sourceActionableId])}`;
+    const rows = await this.eventModel.find({ tenantId, id: eventId }).select('+ticketV3').limit(2).maxTimeMS(5000)
+      .session(session).lean().exec();
+    if (rows.length > 1) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    const existing = rows[0];
+    if (existing) {
+      if (existing.sourceKind !== sourceKind || existing.siteId !== siteId || existing.cameraId !== registryId ||
+          existing.registryId !== registryId || !isDeepStrictEqual(existing.genericSource, genericSource) ||
+          !isDeepStrictEqual(existing.evidenceRefs ?? {}, evidenceRefs) || existing.title !== display.typeLabel ||
+          existing.sourceTimeAssurance !== display.timeAssurance || new Date(existing.occurredAt).getTime() !== display.occurredAtMs ||
+          new Date(existing.sourceReceivedAt!).getTime() !== display.receivedAtMs)
+        throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+      return existing;
+    }
+    const priority = display.severity === 'critical' ? 'high' : display.severity;
+    const created = await this.eventModel.create([{
+      id: eventId, idempotencyKey: eventId, tenantId, siteId, cameraId: registryId, registryId, sourceKind, genericSource,
+      title: display.typeLabel, status: 'open', occurredAt: new Date(display.occurredAtMs), sourceReceivedAt: new Date(display.receivedAtMs),
+      sourceTimeAssurance: display.timeAssurance, evidenceRefs, sourceEventIds: [opening.sourceEventId], observationIds: [],
+      priority, version: 1, incidentLocked: false, lastUpdatedAt: new Date(),
+    }], { session });
+    if (created.length !== 1) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+    return created[0].toObject();
+  }
+
   async assignStaffTaskV2(tenantId: string, raw: unknown) {
     const body = StaffTaskAssignV2BodySchema.parse(raw);
     if('sourceKind' in body.opening){
@@ -1629,6 +2081,159 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       ownerId: body.ownerId, ...(body.backupId ? { backupId: body.backupId } : {}) }, { body, opening });
   }
 
+  // Unmounted. The authenticated caller must own the matching Alerts reservation and committed routing decision.
+  async openGenericTicketV3(tenantId: string, raw: unknown) {
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return null;
+    const parsed = ticketOpeningV3.safeParse(raw);
+    if (!parsed.success || !ref.safeParse(tenantId).success) return null;
+    const { incidentId, registryId, sourceActionableId } = parsed.data.opening;
+    return this.commitGenericTicketOpening(tenantId, parsed.data, async () => {
+      const owner = await readAlertsGenericIncidentTaskOpening(tenantId, {
+        incidentId, sourceActionableId, allowedCameraIds: [registryId],
+      }).then(value => ResolveGenericLedgerOpeningResultSchema.safeParse(value)).catch(() => null);
+      return owner?.success ? owner.data : null;
+    });
+  }
+
+  /** Internal domain boundary. Both fresh inputs come from independently authenticated Alerts owner reads. */
+  async openReservedGenericTicketV3(rawLookup: unknown, verifiedReservationRead: unknown, verifiedOpening: unknown) {
+    const parsed = TicketingOpenLookupV3Schema.safeParse(rawLookup);
+    if (!parsed.success) return null;
+    const lookup = parsed.data;
+    const unavailable = { status: 'unavailable', lookup } as const;
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return unavailable;
+    const reserved = parseTicketingOpenReservationReadV3(lookup, verifiedReservationRead);
+    if (reserved?.status === 'conflict') return { status: 'conflict' as const, lookup };
+    if (reserved?.status !== 'reserved') return unavailable;
+    const source = ResolveGenericLedgerOpeningResultSchema.safeParse(verifiedOpening);
+    if (!source.success) return unavailable;
+    const { reservation } = reserved;
+    const { decisionId, decisionRevision, workspaceGeneration, opening, workflowId, policyRevision, groupId, groupRevision } =
+      reservation.witness;
+    const body = { decisionId, decisionRevision, workspaceGeneration, opening, workflowId, policyRevision, groupId, groupRevision };
+    try {
+      const receipt = await this.commitGenericTicketOpening(lookup.tenantId, body, async () => source.data, reservation);
+      return receipt ? { status: 'committed' as const, lookup, transition: receipt.transition } : unavailable;
+    } catch (error) {
+      if (error instanceof ConflictException) return { status: 'conflict' as const, lookup };
+      return unavailable;
+    }
+  }
+
+  /** A purpose-authenticated caller must supply the exact saved Alerts lookup. The opening audit survives cycle changes. */
+  async readReservedGenericTicketOpeningV3(rawLookup: unknown) {
+    const parsed = TicketingOpenLookupV3Schema.safeParse(rawLookup);
+    if (!parsed.success) return null;
+    const lookup = parsed.data;
+    const unavailable = { status: 'unavailable', lookup } as const;
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return unavailable;
+    const expectedId = 'ticket-opening-v3:' + ruleEpisodeHash([lookup.tenantId, lookup.incidentId]);
+    if (lookup.reservationId !== expectedId) return { status: 'conflict' as const, lookup };
+    const commandId = ticketingOpenCommandIdV3(lookup);
+    try {
+      return await this.withActiveTenantFence(lookup.tenantId, async session => {
+        const audit = await this.auditModel.findOne({ tenantId: lookup.tenantId, commandId })
+          .maxTimeMS(5000).session(session).lean().exec();
+        if (!audit) return { status: 'absent' as const, lookup };
+        return readReservedOpeningReceipt(audit, lookup) ?? { status: 'conflict' as const, lookup };
+      }, true) ?? unavailable;
+    } catch {
+      return unavailable;
+    }
+  }
+
+  private async commitGenericTicketOpening(
+    tenantId: string, body: TicketOpening, readOpening: () => Promise<GenericOpening | null>,
+    reservation?: TicketingOpenReservationV3,
+  ) {
+    const { opening, decisionId, decisionRevision, workspaceGeneration, workflowId, policyRevision, groupId, groupRevision } = body;
+    const { siteId, registryId, incidentId, openingAlertId, sourceEventId } = opening;
+    const actorId = ticketOpeningActor;
+    const commandId = ticketingOpenCommandIdV3({ tenantId, decisionId });
+    const commandDigest = reservation ? reservedOpeningDigest(reservation) :
+      ruleEpisodeHash([TICKET_TRANSITION_EVENT_V3, 'open', tenantId, body]);
+    const connection = this.eventModel.db;
+    if ([this.auditModel, this.outboxModel, this.settingsModel, this.workflows].some(model => model.db !== connection))
+      throw new Error('ledger_models_require_same_mongo_connection');
+
+    const owner = await readOpening();
+    return this.withActiveTenantFence(tenantId, async session => {
+      const prior = await this.auditModel.findOne({ tenantId, commandId }).session(session).lean().exec();
+      if (prior) {
+        if (reservation) {
+          const receipt = readReservedOpeningReceipt(prior, ticketingOpenLookupV3(reservation));
+          if (!receipt) throw new ConflictException('TICKET_OPEN_COMMAND_CONFLICT');
+          return { decisionId, decisionRevision, workspaceGeneration, transition: receipt.transition };
+        }
+        const receipt = ticketOpeningReceiptV3.safeParse(prior.commandOutcome);
+        if (prior.commandDigest !== commandDigest || prior.action !== 'ticket.open' || !receipt.success ||
+            receipt.data.decisionId !== decisionId || receipt.data.decisionRevision !== decisionRevision ||
+            receipt.data.workspaceGeneration !== workspaceGeneration || receipt.data.transition.commandId !== commandId ||
+            receipt.data.transition.action !== 'open' || receipt.data.transition.eventId !== prior.entityId ||
+            receipt.data.transition.tenantId !== tenantId || receipt.data.transition.incidentId !== incidentId ||
+            receipt.data.transition.siteId !== siteId || receipt.data.transition.registryId !== registryId ||
+            receipt.data.transition.openingAlertId !== openingAlertId || receipt.data.transition.sourceEventId !== sourceEventId ||
+            receipt.data.transition.cycleId !== commandId)
+          throw new ConflictException('TICKET_OPEN_COMMAND_CONFLICT');
+        return receipt.data;
+      }
+      if (!owner || owner.tenantId !== tenantId || owner.workspaceGeneration !== workspaceGeneration ||
+          !isDeepStrictEqual(owner.opening, opening)) return null;
+      const settings = await this.settingsModel.findOne({ tenantId }).session(session).lean().exec();
+      assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, { siteId });
+      const workflowScope = { tenantId, workflowId, cameraIds: registryId, 'policy.revision': policyRevision };
+      const workflow = await this.workflows.findOne(workflowScope).select('+ticketClosurePolicyV3').session(session).lean().exec();
+      const closure = TicketingWorkflowClosurePolicyV3Schema.safeParse(workflow?.ticketClosurePolicyV3);
+      const duration = workflow?.policy?.acceptanceDueMs;
+      const now = new Date();
+      if (!closure.success || closure.data.tenantId !== tenantId || closure.data.workflowId !== workflowId ||
+          closure.data.workflowRevision !== policyRevision || typeof duration !== 'number' ||
+          !Number.isSafeInteger(duration) || duration <= 0 || !Number.isSafeInteger(now.getTime() + duration)) return null;
+
+      const event = await this.genericStaffEventInSession(tenantId, owner, session);
+      const duplicate = await this.eventModel.findOne({ tenantId, sourceKind: 'generic_alert',
+        'genericSource.incidentId': incidentId, id: { $ne: event.id },
+      }).select('id').maxTimeMS(5000).session(session).lean().exec();
+      if (duplicate || event.task || event.ticketV3 !== undefined || event.status !== 'open' || event.incidentLocked ||
+          !Array.isArray(event.sourceEventIds) || !event.sourceEventIds.includes(sourceEventId) ||
+          !Number.isSafeInteger(event.version) || event.version < 1 || !Number.isSafeInteger(event.version + 1))
+        throw new ConflictException('TICKET_OPEN_EVENT_CONFLICT');
+      const ticket = OperationsLedgerTicketV3Schema.parse({
+        cycleId: commandId, incidentId, openingAlertId, sourceEventId, state: 'unclaimed', assigneeId: null,
+        severity: owner.display.severity, assignedGroupId: groupId, staffGroupRevision: groupRevision,
+        workflowId, policyRevision, verificationRequired: closure.data.verification.required,
+        acceptanceDueAt: now.getTime() + duration,
+      });
+      const policyFence = await this.workflows.updateOne(workflowScope, { $inc: { policyFence: 1 } }, { session });
+      if (policyFence.matchedCount !== 1) throw new ConflictException('TICKET_POLICY_UNAVAILABLE');
+      const changed = await this.eventModel.updateOne({
+        tenantId, id: event.id, siteId, registryId, version: event.version, task: { $exists: false }, ticketV3: { $exists: false },
+      }, { $set: { ticketV3: ticket, lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { session });
+      if (changed.matchedCount !== 1) throw new ConflictException('TICKET_OPEN_EVENT_CONFLICT');
+      const transition = TicketTransitionV3Schema.parse({
+        version: 3, eventType: TICKET_TRANSITION_EVENT_V3, tenantId, siteId, registryId, incidentId, openingAlertId,
+        sourceEventId, eventId: event.id, cycleId: ticket.cycleId, eventVersion: event.version + 1,
+        commandId, actorId, occurredAt: now.getTime(), action: 'open', state: ticket.state, severity: ticket.severity,
+        assignedGroupId: groupId, staffGroupRevision: groupRevision, assigneeId: null, policyRevision,
+      });
+      const receipt = { decisionId, decisionRevision, workspaceGeneration, transition };
+      if (reservation && !parseTicketingLedgerOpenLookupResultV3(reservation, {
+        status: 'committed', lookup: ticketingOpenLookupV3(reservation), transition,
+      })) throw new Error('ticket_opening_receipt_mismatch');
+      await this.auditModel.create([{
+        tenantId, entityType: ticketOpeningEntity, entityId: event.id, action: 'ticket.open',
+        actorId, actorRole: 'service', commandId, commandDigest,
+        commandOutcome: reservation ? { reservation, transition } : receipt, createdAt: now,
+      }], { session });
+      await this.outboxModel.create([{
+        id: commandId, tenantId, eventId: event.id, eventType: TICKET_TRANSITION_EVENT_V3, direction: 'outbound',
+        sourceService: 'operations-ledger', idempotencyKey: commandId, status: 'pending', attempts: 0, availableAt: now,
+        envelope: transition,
+      }], { session });
+      return receipt;
+    }, true);
+  }
+
   async assignStaffTask(tenantId: string, input: { decisionId: string; registryId: string; sourceEventId: string; workflowId: string; revision: string; ownerId: string; backupId?: string }, v2?: { body: ReturnType<typeof StaffTaskAssignV2BodySchema.parse>; opening?: IncidentTaskOpening; generic?: ReturnType<typeof ResolveGenericLedgerOpeningResultSchema.parse> }) {
     if (this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.outboxModel.db || this.eventModel.db !== this.workflows.db || (v2 && (this.eventModel.db !== this.auditModel.db || (!v2.generic && this.eventModel.db !== this.observationModel.db)))) throw new Error('ledger_models_require_same_mongo_connection');
     const commandId = `staff-task:${createHash('sha256').update(JSON.stringify([tenantId, input.decisionId])).digest('hex')}`;
@@ -1644,27 +2249,14 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, v2 ? {siteId:v2.body.opening.siteId} : {});
       let event:OperationsLedgerEventEntity;
       if(v2?.generic){
-        const current=v2.generic,opening=current.opening,display=current.display,evidenceRefs=current.evidence.available?current.evidence.refs:{};
-        if(!('sourceKind' in v2.body.opening)||!isDeepStrictEqual(opening,v2.body.opening))throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
-        const eventId=`generic-alert:${ruleEpisodeHash([tenantId,opening.sourceActionableId])}`;
-        const {sourceKind:_kind,siteId:_site,registryId:_registry,...genericSource}=opening;void _kind;void _site;void _registry;
-        const existing=await this.eventModel.find({tenantId,id:eventId}).limit(2).maxTimeMS(5000).session(session).lean().exec();
-        if(existing.length>1)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
-        if(existing.length){event=existing[0];if(event.sourceKind!=='generic_alert'||event.siteId!==opening.siteId||event.cameraId!==opening.registryId||event.registryId!==opening.registryId||
-          !isDeepStrictEqual(event.genericSource,genericSource)||!isDeepStrictEqual(event.evidenceRefs??{},evidenceRefs)||event.title!==display.typeLabel||event.sourceTimeAssurance!==display.timeAssurance||
-          new Date(event.occurredAt).getTime()!==display.occurredAtMs||new Date(event.sourceReceivedAt!).getTime()!==display.receivedAtMs)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');}
-        else{
-          const now=new Date(),priority=display.severity==='critical'?'high':display.severity;
-          const created=await this.eventModel.create([{id:eventId,idempotencyKey:eventId,tenantId,siteId:opening.siteId,cameraId:opening.registryId,registryId:opening.registryId,
-            sourceKind:'generic_alert',genericSource,title:display.typeLabel,status:'open',occurredAt:new Date(display.occurredAtMs),sourceReceivedAt:new Date(display.receivedAtMs),
-            sourceTimeAssurance:display.timeAssurance,evidenceRefs,sourceEventIds:[opening.sourceEventId],observationIds:[],priority,version:1,incidentLocked:false,lastUpdatedAt:now}],{session});
-          if(created.length!==1)throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');event=created[0].toObject();
-        }
+        if(!('sourceKind' in v2.body.opening)||!isDeepStrictEqual(v2.generic.opening,v2.body.opening))throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
+        event=await this.genericStaffEventInSession(tenantId,v2.generic,session);
       }else{
-        const events = await this.eventModel.find({ tenantId, registryId: input.registryId, sourceEventIds: input.sourceEventId }).limit(2).maxTimeMS(5000).session(session).lean().exec();
+        const events = await this.eventModel.find({ tenantId, registryId: input.registryId, sourceEventIds: input.sourceEventId }).select('+ticketV3').limit(2).maxTimeMS(5000).session(session).lean().exec();
         if (events.length !== 1) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
         event=events[0];
       }
+      if (event.ticketV3 !== undefined) throw new ConflictException('LEDGER_TASK_ALREADY_EXISTS');
       if (v2 && (event.siteId !== v2.body.opening.siteId || event.registryId !== v2.body.opening.registryId)) throw new ConflictException('LEDGER_STAFF_SOURCE_UNAVAILABLE');
       let binding: Record<string,unknown>|undefined;
       if(v2&&!v2.generic){
@@ -1712,7 +2304,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const actorId = 'response-policy-service', actorRole = 'service';
       if (input.backupId && (!workflow.policy.acceptanceDueMs || input.backupId === input.ownerId)) throw new BadRequestException('LEDGER_TASK_POLICY_INVALID');
       const task = { state: 'assigned', assigneeId: input.ownerId, ...(input.backupId ? { backupId: input.backupId } : {}), assignedBy: actorId, policyRevision: input.revision, workflowId: input.workflowId, dueAt, cycleId: commandId, ...this.acceptanceSchedule(workflow.policy, now) };
-      const updated = await this.eventModel.findOneAndUpdate({ tenantId, id: event.id, version: event.version, 'task.state': { $exists: false } }, { $set: { task, i5Managed: true, ...(binding?{i5IncidentBinding:binding}:{}), lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
+      const updated = await this.eventModel.findOneAndUpdate({ tenantId, id: event.id, version: event.version, 'task.state': { $exists: false }, ticketV3: { $exists: false } }, { $set: { task, i5Managed: true, ...(binding?{i5IncidentBinding:binding}:{}), lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { new: true, session }).lean().exec();
       if (!updated) throw new ConflictException('LEDGER_VERSION_CONFLICT');
       const result = { eventId: event.id, taskCycleId: commandId, version: updated.version, state: 'assigned', assigneeId: input.ownerId };
       await this.auditModel.create([{ tenantId, entityType: 'operations-ledger-task', entityId: event.id, action: 'task.assign', actorId, actorRole, createdAt: now, commandId, commandDigest: digest, ...(v2 ? { assignmentVersion: 2 } : {}), commandOutcome: result, evidenceRefs: {} }], { session });
@@ -1737,7 +2329,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
     if (eventId) {
       if (!Array.isArray(allowedCameraIds) || !allowedCameraIds.length) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
-      const filter: Record<string, unknown> = { tenantId, id: eventId };
+      const filter: Record<string, unknown> = { tenantId, id: eventId, ticketV3: { $exists: false } };
       this.applyTaskCameraFilter(filter, allowedCameraIds);
       const event = await this.eventModel.findOne(filter).lean().exec();
       if (!event) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
@@ -1758,9 +2350,9 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return { policy: workflow.policy, workflow: { id: workflow.workflowId, name: workflow.name, cameraIds: workflow.cameraIds } };
   }
 
-  async writeTaskPolicy(input: { tenantId: string; actorId: string; actorRole: string; commandId: string;
-    expectedRevision: string | null; policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>; workflowId?: string; name?: string; cameraIds?: string[]; allowedCameraIds?: string[] }) {
+  async writeTaskPolicy(input: TaskPolicyWriteInput) {
     if (input.workflowId) return this.writeNamedTaskPolicy(input);
+    if (input.ticketingClosure !== undefined) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
     if (this.eventModel.db !== this.auditModel.db || this.eventModel.db !== this.settingsModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const digest = createHash('sha256').update(JSON.stringify({ action: 'task-policy.write', actorId: input.actorId,
       actorRole: input.actorRole, expectedRevision: input.expectedRevision, policy: input.policy })).digest('hex');
@@ -1792,11 +2384,37 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     } finally { await session.endSession(); }
   }
 
-  private async writeNamedTaskPolicy(input: { tenantId: string; actorId: string; actorRole: string; commandId: string; expectedRevision: string | null; policy: NonNullable<OperationsLedgerSettingsEntity['taskPolicy']>; workflowId?: string; name?: string; cameraIds?: string[]; allowedCameraIds?: string[] }) {
+  private async writeNamedTaskPolicy(input: TaskPolicyWriteInput) {
     const workflowId = input.workflowId; const cameraIds = input.cameraIds;
     if (!workflowId || !input.name?.trim() || !cameraIds?.length || cameraIds.length > 64 || new Set(cameraIds).size !== cameraIds.length || !input.allowedCameraIds || cameraIds.some(id => !input.allowedCameraIds!.includes(id))) throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
     if (this.workflows.db !== this.eventModel.db || this.auditModel.db !== this.eventModel.db || this.settingsModel.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
-    const digest = createHash('sha256').update(JSON.stringify({ action: 'named-task-policy.write', actorId: input.actorId, actorRole: input.actorRole, workflowId, name: input.name, cameraIds, expectedRevision: input.expectedRevision, policy: input.policy })).digest('hex');
+    let closureFields: { ticketClosurePolicyV3?: TicketingWorkflowClosurePolicyV3 } = {};
+    let closureConfirmation: { ticketingClosure?: TaskPolicyWriteInput['ticketingClosure'] } = {};
+    if (input.ticketingClosure !== undefined) {
+      if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' ||
+          input.tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID)
+        throw new ForbiddenException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      const { verificationRequired } = input.ticketingClosure;
+      const { acceptanceDueMs, evidenceKinds, transitionRoles } = input.policy;
+      if (acceptanceDueMs === undefined || !Number.isSafeInteger(acceptanceDueMs) || acceptanceDueMs <= 0 ||
+          typeof verificationRequired !== 'boolean' ||
+          (verificationRequired && !ticketingVerificationRolesV3.safeParse(transitionRoles?.verify).success))
+        throw new ConflictException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      const parsed = TicketingWorkflowClosurePolicyV3Schema.safeParse({
+        schemaVersion: 'ticketingWorkflowClosureV3', tenantId: input.tenantId, workflowId,
+        workflowRevision: input.policy.revision,
+        evidenceKinds: { resolve: evidenceKinds?.resolve, verify: evidenceKinds?.verify },
+        verification: { required: verificationRequired, requireDistinctActor: verificationRequired },
+      });
+      if (!parsed.success) throw new ConflictException('LEDGER_TASK_POLICY_UNAVAILABLE');
+      closureFields = { ticketClosurePolicyV3: parsed.data };
+      closureConfirmation = { ticketingClosure: { verificationRequired } };
+    }
+    const digest = createHash('sha256').update(JSON.stringify({
+      action: 'named-task-policy.write', actorId: input.actorId, actorRole: input.actorRole,
+      workflowId, name: input.name, cameraIds, expectedRevision: input.expectedRevision, policy: input.policy,
+      ...closureFields,
+    })).digest('hex');
     const session = await this.eventModel.db.startSession();
     try { return await session.withTransaction(async () => {
       const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).session(session).lean().exec(); assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, {});
@@ -1809,11 +2427,21 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       if (await this.auditModel.exists({ tenantId: input.tenantId, entityType: 'operations-task-workflow', entityId: workflowId,
         action: 'task-policy.write', 'commandOutcome.policy.revision': input.policy.revision }).session(session).maxTimeMS(10000).exec())
         throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
-      if (await this.eventModel.exists({ tenantId: input.tenantId, 'task.workflowId': workflowId, 'task.state': { $in: ['assigned', 'accepted', 'attended', 'resolved'] } }).session(session).exec()) throw new ConflictException('LEDGER_TASK_POLICY_OPEN_CYCLES');
+      if (await this.eventModel.exists({ tenantId: input.tenantId, $or: [
+        { 'task.workflowId': workflowId, 'task.state': { $in: ['assigned', 'accepted', 'attended', 'resolved'] } },
+        { 'ticketV3.workflowId': workflowId, 'ticketV3.state': { $in: ['unclaimed', 'assigned', 'accepted', 'attended'] } },
+        { 'ticketV3.workflowId': workflowId, 'ticketV3.state': 'resolved', 'ticketV3.verificationRequired': { $ne: false } },
+      ] }).session(session).exec()) throw new ConflictException('LEDGER_TASK_POLICY_OPEN_CYCLES');
       await this.touchActiveTenantFence(input.tenantId, session);
-      if (previous) { const changed = await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': input.expectedRevision }, { $set: { name: input.name, cameraIds, policy: input.policy, updatedBy: input.actorId }, $inc: { policyFence: 1 } }, { session }); if (changed.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT'); }
-      else await this.workflows.create([{ tenantId: input.tenantId, workflowId, name: input.name, cameraIds, policy: input.policy, updatedBy: input.actorId }], { session });
-      const outcome = { policy: input.policy, workflow: { id: workflowId, name: input.name, cameraIds } };
+      const workflowFields = { name: input.name, cameraIds, policy: input.policy, updatedBy: input.actorId, ...closureFields };
+      if (previous) {
+        const changed = await this.workflows.updateOne({ tenantId: input.tenantId, workflowId, 'policy.revision': input.expectedRevision },
+          { $set: workflowFields, $inc: { policyFence: 1 } }, { session });
+        if (changed.matchedCount !== 1) throw new ConflictException('LEDGER_TASK_POLICY_VERSION_CONFLICT');
+      } else {
+        await this.workflows.create([{ tenantId: input.tenantId, workflowId, ...workflowFields }], { session });
+      }
+      const outcome = { policy: input.policy, workflow: { id: workflowId, name: input.name, cameraIds }, ...closureConfirmation };
       await this.auditModel.create([{ tenantId: input.tenantId, entityType: 'operations-task-workflow', entityId: workflowId, action: 'task-policy.write', actorId: input.actorId, actorRole: input.actorRole, createdAt: new Date(), commandId: input.commandId, commandDigest: digest, commandOutcome: outcome }], { session });
       return outcome;
     }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, maxCommitTimeMS: 10000 }); } finally { await session.endSession(); }
@@ -1862,7 +2490,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
   }
 
   async taskCapabilities(input: { tenantId: string; eventId: string; actorId: string; actorRole: string; allowedCameraIds: string[]; workflowId?: string }) {
-    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId };
+    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId, ticketV3: { $exists: false } };
     this.applyTaskCameraFilter(filter, input.allowedCameraIds);
     const event = await this.eventModel.findOne(filter).lean().exec();
     if (!event) return null;
@@ -1882,6 +2510,222 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       })) };
   }
 
+  // Only the future verified owner boundary can supply an eligibility cut. No RPC mounts this method.
+  async executeTicketActionV3(authority: TicketActionAuthority, raw: unknown) {
+    const scope = ticketActionAuthoritySchema.parse(authority);
+    const command = TicketTaskActionV3BodySchema.parse(raw);
+    if ((command.action !== 'claim' && command.action !== 'release') || command.reasonCode !== undefined || command.evidenceRefs !== undefined)
+      throw new BadRequestException('TICKET_ACTION_NOT_SUPPORTED');
+    return this.commitTicketActionV3(scope, command);
+  }
+
+  // The verified caller must resolve the operator's scoped Assign role and the target's group eligibility.
+  // Claim/release authority cannot invoke this unmounted path.
+  async forceAssignTicketV3(authority: TicketForceAssignmentAuthority, raw: unknown) {
+    const { assignee, ...scope } = ticketForceAssignmentAuthoritySchema.parse(authority);
+    const command = TicketTaskActionV3BodySchema.parse(raw);
+    if (command.action !== 'force_assign' || command.evidenceRefs !== undefined)
+      throw new BadRequestException('TICKET_ACTION_NOT_SUPPORTED');
+    if (assignee.principalId !== command.assigneeId || !assignee.enabled || !assignee.onDuty ||
+        !assignee.cameraAuthorized || !assignee.hasRequiredTaskRoles) return null;
+    return this.commitTicketActionV3(scope, command);
+  }
+
+  // The verified owner must supply the actor's scoped role for this exact action. There is no RPC mount.
+  async closeTicketV3(authority: TicketClosureAuthority, raw: unknown) {
+    const { action, ...scope } = ticketClosureAuthoritySchema.parse(authority);
+    const command = TicketTaskActionV3BodySchema.parse(raw);
+    if (command.action !== action || (action === 'verify' && command.reasonCode !== undefined))
+      throw new BadRequestException('TICKET_ACTION_NOT_SUPPORTED');
+    return this.commitTicketActionV3(scope, command);
+  }
+
+  // The caller must authenticate the Alerts owner and verify its committed acknowledgement receipt. No RPC mount.
+  async recordTicketAlertAcknowledgementV3(tenantId: string, raw: unknown) {
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return null;
+    const parsed = recordedAlertAcknowledgementV3.safeParse(raw);
+    if (!parsed.success || parsed.data.tenantId !== tenantId) return null;
+    const acknowledgement = parsed.data;
+    const { siteId, registryId, cameraId, incidentId, eventId, cycleId, actorId, commandId } = acknowledgement;
+    const action = 'ticket.alert_acknowledged';
+    const entityType = 'operations-ledger-ticket-alert-ack-v3';
+    const auditCommandId = `alert-ack-v3:${ruleEpisodeHash([tenantId, commandId])}`;
+    const commandDigest = ruleEpisodeHash([action, acknowledgement]);
+    const outcome = { status: 'recorded' as const, ...acknowledgement };
+    return this.withActiveTenantFence(tenantId, async session => {
+      const prior = await this.auditModel.findOne({ tenantId, commandId: auditCommandId }).session(session).lean().exec();
+      if (prior) {
+        if (prior.entityType !== entityType || prior.action !== action || prior.entityId !== eventId ||
+            prior.actorId !== actorId || prior.commandDigest !== commandDigest ||
+            !isDeepStrictEqual(prior.commandOutcome, outcome)) {
+          throw new ConflictException('TICKET_ALERT_ACK_COMMAND_CONFLICT');
+        }
+        return outcome;
+      }
+      const event = await this.eventModel.findOne({
+        tenantId, id: eventId, siteId, registryId, cameraId, task: { $exists: false },
+      }).select('+ticketV3').session(session).lean().exec();
+      const ticket = OperationsLedgerTicketV3Schema.safeParse(event?.ticketV3);
+      if (!event || !ticket.success || ticket.data.incidentId !== incidentId || ticket.data.cycleId !== cycleId ||
+          !Array.isArray(event.sourceEventIds) || !event.sourceEventIds.includes(ticket.data.sourceEventId)) return null;
+
+      await this.auditModel.create([{
+        tenantId, entityType, entityId: eventId, action, actorId, commandId: auditCommandId, commandDigest,
+        commandOutcome: outcome, createdAt: new Date(),
+      }], { session });
+      return outcome;
+    }, true);
+  }
+
+  private async commitTicketActionV3(scope: TicketActionAuthority, command: TicketTaskActionV3Body) {
+    const action = command.action;
+    const isClosure = action === 'resolve' || action === 'verify';
+    const { tenantId, siteId, registryId, actorId, actorRole, groupId, groupRevision, workflowId, policyRevision } = scope;
+    const { eventId, cycleId, commandId, expectedVersion } = command;
+    const connection = this.eventModel.db;
+    if (this.auditModel.db !== connection || this.outboxModel.db !== connection ||
+        this.settingsModel.db !== connection || this.workflows.db !== connection)
+      throw new Error('ledger_models_require_same_mongo_connection');
+
+    const digest = ruleEpisodeHash([TICKET_TRANSITION_EVENT_V3, scope, command]);
+    const eventScope = { tenantId, id: eventId, siteId, registryId, task: { $exists: false } };
+    return this.withActiveTenantFence(tenantId, async session => {
+      const event = await this.eventModel.findOne(eventScope).select('+ticketV3').session(session).lean().exec();
+      const stored = OperationsLedgerTicketV3Schema.safeParse(event?.ticketV3);
+      if (!event || !stored.success) return null;
+      const ticket = stored.data;
+      if (ticket.assignedGroupId !== groupId || ticket.staffGroupRevision !== groupRevision ||
+          ticket.workflowId !== workflowId || ticket.policyRevision !== policyRevision ||
+          !Array.isArray(event.sourceEventIds) || !event.sourceEventIds.includes(ticket.sourceEventId)) return null;
+      if (ticket.cycleId !== cycleId) throw new ConflictException('TICKET_CYCLE_CONFLICT');
+
+      const settings = await this.settingsModel.findOne({ tenantId }).session(session).lean().exec();
+      assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, { siteId });
+      const workflowScope = { tenantId, workflowId, cameraIds: registryId, 'policy.revision': policyRevision };
+      const workflowQuery = this.workflows.findOne(workflowScope);
+      if (isClosure) workflowQuery.select('+ticketClosurePolicyV3');
+      const workflow = await workflowQuery.session(session).lean().exec();
+      const roleAction = isClosure ? action : action === 'force_assign' ? 'assign' : 'accept';
+      const roles = workflow?.policy?.transitionRoles?.[roleAction];
+      if (!workflow || !Array.isArray(roles) || !roles.includes(actorRole)) return null;
+
+      let allowedEvidenceKinds: string[] | undefined;
+      if (isClosure) {
+        const closure = TicketingWorkflowClosurePolicyV3Schema.safeParse(workflow.ticketClosurePolicyV3);
+        if (!closure.success || closure.data.tenantId !== tenantId || closure.data.workflowId !== workflowId ||
+            closure.data.workflowRevision !== policyRevision || closure.data.verification.required !== ticket.verificationRequired)
+          throw new ConflictException('TICKET_POLICY_UNAVAILABLE');
+        allowedEvidenceKinds = closure.data.evidenceKinds[action];
+      }
+
+      const receipt = await this.auditModel.findOne({ tenantId, commandId }).session(session).lean().exec();
+      if (receipt) {
+        if (receipt.commandDigest !== digest) throw new ConflictException('TICKET_COMMAND_CONFLICT');
+        const outcome = TicketTransitionV3Schema.parse(receipt.commandOutcome);
+        if (outcome.tenantId !== tenantId || outcome.siteId !== siteId || outcome.registryId !== registryId ||
+            outcome.eventId !== eventId || outcome.cycleId !== cycleId || outcome.actorId !== actorId ||
+            outcome.commandId !== commandId || outcome.action !== action)
+          throw new ConflictException('TICKET_COMMAND_CONFLICT');
+        return outcome;
+      }
+
+      if (action === 'claim' && ticket.state !== 'unclaimed') throw new ConflictException('TICKET_ALREADY_CLAIMED');
+      if (action === 'release' && ticket.assigneeId !== actorId) return null;
+      if (action === 'release' && ticket.state !== 'assigned' && ticket.state !== 'accepted')
+        throw new ConflictException('TICKET_TRANSITION_CONFLICT');
+      if (event.version !== expectedVersion || !Number.isSafeInteger(event.version + 1))
+        throw new ConflictException('TICKET_VERSION_CONFLICT');
+      if (action === 'force_assign' &&
+          (!['unclaimed', 'assigned', 'accepted'].includes(ticket.state) || ticket.assigneeId === command.assigneeId))
+        throw new ConflictException('TICKET_TRANSITION_CONFLICT');
+
+      if (action === 'resolve' && ticket.assigneeId !== actorId) return null;
+      if ((action === 'resolve' && ticket.state !== 'attended') ||
+          (action === 'verify' && (ticket.state !== 'resolved' || !ticket.verificationRequired)))
+        throw new ConflictException('TICKET_TRANSITION_CONFLICT');
+      if (action === 'verify') {
+        const resolutions = await this.auditModel.find({
+          tenantId, entityType: 'operations-ledger-ticket-v3', entityId: eventId, action: 'ticket.resolve',
+          'commandOutcome.cycleId': cycleId, 'commandOutcome.eventVersion': expectedVersion,
+        }).limit(2).session(session).lean().exec();
+        const resolution = TicketTransitionV3Schema.safeParse(resolutions[0]?.commandOutcome);
+        if (resolutions.length !== 1 || !resolution.success ||
+            resolution.data.action !== 'resolve' || resolution.data.state !== 'resolved' ||
+            resolution.data.tenantId !== tenantId || resolution.data.siteId !== siteId ||
+            resolution.data.registryId !== registryId || resolution.data.eventId !== eventId ||
+            resolution.data.cycleId !== cycleId || resolution.data.eventVersion !== expectedVersion ||
+            resolution.data.incidentId !== ticket.incidentId || resolution.data.openingAlertId !== ticket.openingAlertId ||
+            resolution.data.sourceEventId !== ticket.sourceEventId || resolution.data.severity !== ticket.severity ||
+            resolution.data.policyRevision !== policyRevision || resolution.data.assignedGroupId !== groupId ||
+            resolution.data.staffGroupRevision !== groupRevision || resolution.data.assigneeId !== ticket.assigneeId ||
+            resolution.data.actorId !== ticket.assigneeId || resolution.data.actorId !== resolutions[0].actorId ||
+            resolution.data.commandId !== resolutions[0].commandId)
+          throw new ConflictException('TICKET_RESOLUTION_UNAVAILABLE');
+        if (resolution.data.actorId === actorId) return null;
+      }
+      if (allowedEvidenceKinds !== undefined) {
+        const entries = Object.entries(command.evidenceRefs ?? {});
+        if (allowedEvidenceKinds.length > 0 && entries.length === 0)
+          throw new BadRequestException('TICKET_EVIDENCE_REQUIRED');
+        if (entries.some(([kind, value]) =>
+          typeof value !== 'string' || !allowedEvidenceKinds.includes(kind) ||
+          event.evidenceRefs?.[kind as keyof typeof event.evidenceRefs] !== value))
+          throw new BadRequestException('TICKET_EVIDENCE_INVALID');
+      }
+
+      const now = new Date();
+      const next = { ...ticket };
+      delete next.acceptanceDueAt;
+      delete next.attendanceDueAt;
+      if (isClosure) {
+        next.state = action === 'resolve' ? 'resolved' : 'verified';
+      } else {
+        const duration = action === 'claim' ? workflow.policy.attendanceDueMs : workflow.policy.acceptanceDueMs;
+        if (duration === undefined || !Number.isSafeInteger(duration) || duration <= 0 ||
+            !Number.isSafeInteger(now.getTime() + duration))
+          throw new ConflictException('TICKET_POLICY_UNAVAILABLE');
+        if (action === 'claim') {
+          next.state = 'accepted';
+          next.assigneeId = actorId;
+          next.attendanceDueAt = now.getTime() + duration;
+        } else {
+          next.state = action === 'force_assign' ? 'assigned' : 'unclaimed';
+          next.assigneeId = command.assigneeId ?? null;
+          next.acceptanceDueAt = now.getTime() + duration;
+        }
+      }
+      const transition = TicketTransitionV3Schema.parse({
+        version: 3, eventType: TICKET_TRANSITION_EVENT_V3, tenantId, siteId, registryId,
+        incidentId: ticket.incidentId, openingAlertId: ticket.openingAlertId, sourceEventId: ticket.sourceEventId,
+        eventId, cycleId, eventVersion: expectedVersion + 1, commandId, actorId, occurredAt: now.getTime(), action,
+        state: next.state, severity: ticket.severity, assignedGroupId: groupId, staffGroupRevision: groupRevision,
+        assigneeId: next.assigneeId, policyRevision,
+      });
+
+      const policyFence = await this.workflows.updateOne(workflowScope, { $inc: { policyFence: 1 } }, { session });
+      if (policyFence.matchedCount !== 1) throw new ConflictException('TICKET_POLICY_UNAVAILABLE');
+      const changed = await this.eventModel.updateOne({
+        ...eventScope, version: expectedVersion, 'ticketV3.cycleId': cycleId,
+        'ticketV3.state': ticket.state, 'ticketV3.assigneeId': ticket.assigneeId,
+      }, { $set: { ticketV3: next, lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { session });
+      if (changed.matchedCount !== 1) throw new ConflictException('TICKET_VERSION_CONFLICT');
+
+      await this.auditModel.create([{
+        tenantId, entityType: 'operations-ledger-ticket-v3', entityId: eventId, action: `ticket.${action}`,
+        actorId, actorRole, note: command.note, reasonCode: command.reasonCode, commandId,
+        ...(isClosure ? { evidenceRefs: command.evidenceRefs } : {}),
+        commandDigest: digest, commandOutcome: transition, createdAt: now,
+      }], { session });
+      const factId = `ticket-transition:${ruleEpisodeHash([tenantId, eventId, cycleId, commandId])}`;
+      await this.outboxModel.create([{
+        id: factId, tenantId, eventId, eventType: TICKET_TRANSITION_EVENT_V3, direction: 'outbound',
+        sourceService: 'operations-ledger', idempotencyKey: factId, status: 'pending', attempts: 0,
+        availableAt: now, envelope: transition,
+      }], { session });
+      return transition;
+    }, true);
+  }
+
   async taskAction(input: {
     tenantId: string; eventId: string; commandId: string; expectedVersion: number;
     action: 'assign' | 'accept' | 'attend' | 'resolve' | 'verify' | 'reopen';
@@ -1899,7 +2743,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     const digest = createHash('sha256').update(JSON.stringify({ action: input.action, eventId: input.eventId,
       actorId: input.actorId, actorRole: input.actorRole, expectedVersion: input.expectedVersion,
       assigneeId: input.assigneeId, evidenceRefs: input.evidenceRefs, ...(input.workflowId ? { workflowId: input.workflowId } : {}), ...(input.expectedPolicyRevision !== undefined ? { expectedPolicyRevision: input.expectedPolicyRevision } : {}) })).digest('hex');
-    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId };
+    const filter: Record<string, unknown> = { tenantId: input.tenantId, id: input.eventId, ticketV3: { $exists: false } };
     this.applyTaskCameraFilter(filter, input.allowedCameraIds);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const session = await this.eventModel.db.startSession();
@@ -2095,11 +2939,282 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     finally { client?.close(); }
   }
 
-  async runAcceptanceDueTasks(input: { tenantId: string; limit: number }) {
+  planTicketAcceptanceEscalationV3(raw: unknown) {
+    return this.evaluateTicketAcceptanceEscalationV3(raw, 'plan');
+  }
+
+  // A future sweep must establish authenticated IAM eligibility and cursor custody before invoking this owner write.
+  commitTicketAcceptanceEscalationV3(raw: unknown) {
+    return this.evaluateTicketAcceptanceEscalationV3(raw, 'commit');
+  }
+
+  private evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'plan'): Promise<TicketAcceptanceOutcomeV3 | null>;
+  private evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'commit'): Promise<TicketAcceptanceReceiptV3 | null>;
+  private async evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'plan' | 'commit') {
+    const parsed = ticketAcceptanceEscalationCutV3.safeParse(raw);
+    if (!parsed.success) return null;
+    const { tenantId, eventId, cycleId, eventVersion, acceptanceDueAt, sweepAsOf, eligibility, history } = parsed.data;
+    const { request, result: group } = eligibility;
+    if (sweepAsOf > Date.now() || eligibility.tenantId !== tenantId || !group.available ||
+        request.groupId !== group.groupId || history.tenantId !== tenantId || history.eventId !== eventId ||
+        history.cycleId !== cycleId || history.eventVersion !== eventVersion ||
+        history.groupId !== group.groupId || history.groupRevision !== group.rev || history.supervisorEscalated)
+      return null;
+    const { siteId, registryId, workflowId, policyRevision, areaId, requiredRoleIds } = request;
+    const connection = this.eventModel.db;
+    if (this.settingsModel.db !== connection || this.workflows.db !== connection ||
+        (mode === 'commit' && this.outboxModel.db !== connection))
+      throw new Error('ledger_models_require_same_mongo_connection');
+
+    const eventScope = { tenantId, id: eventId, siteId, registryId, task: { $exists: false } };
+    return this.withActiveTenantFence(tenantId, async session => {
+      const event = await this.eventModel.findOne(eventScope).select('+ticketV3').session(session).lean().exec();
+      const stored = OperationsLedgerTicketV3Schema.safeParse(event?.ticketV3);
+      if (!event || !stored.success) return null;
+      const ticket = stored.data;
+      if (ticket.cycleId !== cycleId ||
+          ticket.assignedGroupId !== group.groupId || ticket.staffGroupRevision !== group.rev ||
+          ticket.workflowId !== workflowId || ticket.policyRevision !== policyRevision ||
+          !Array.isArray(event.sourceEventIds) || !event.sourceEventIds.includes(ticket.sourceEventId))
+        return null;
+
+      if (event.sourceKind === 'generic_alert') {
+        const audit = await this.auditModel.findOne({
+          tenantId, commandId: cycleId, entityType: ticketOpeningEntity, entityId: eventId, action: 'ticket.open',
+        }).maxTimeMS(5000).session(session).lean().exec();
+        const reservation = TicketingOpenReservationV3Schema.safeParse(audit?.commandOutcome?.reservation);
+        if (!audit || !reservation.success || event.areaId !== undefined) return null;
+        const receipt = readReservedOpeningReceipt(audit, ticketingOpenLookupV3(reservation.data));
+        const witness = reservation.data.witness;
+        const { sourceKind, siteId: openingSite, registryId: openingCamera, ...genericSource } = witness.opening;
+        if (!receipt || receipt.transition.eventVersion > eventVersion ||
+            witness.tenantId !== tenantId || sourceKind !== event.sourceKind || openingSite !== siteId || openingCamera !== registryId ||
+            witness.routing.areaId !== areaId || witness.workflowId !== workflowId || witness.policyRevision !== policyRevision ||
+            witness.groupId !== group.groupId || witness.groupRevision !== group.rev ||
+            genericSource.incidentId !== ticket.incidentId || genericSource.openingAlertId !== ticket.openingAlertId ||
+            genericSource.sourceEventId !== ticket.sourceEventId || !isDeepStrictEqual(event.genericSource, genericSource)) return null;
+      } else if (event.areaId !== areaId) {
+        return null;
+      }
+
+      const settings = await this.settingsModel.findOne({ tenantId }).session(session).lean().exec();
+      assertOperationsLedgerEnabled(settings as OperationsLedgerSettings | null, { siteId });
+      const workflowScope = { tenantId, workflowId, cameraIds: registryId, 'policy.revision': policyRevision };
+      const workflow = await this.workflows.findOne(workflowScope).session(session).lean().exec();
+      const roles = workflow?.policy?.transitionRoles;
+      const roleLists = [roles?.accept, roles?.attend, roles?.resolve];
+      const duration = workflow?.policy?.acceptanceDueMs;
+      if (duration === undefined || !Number.isSafeInteger(duration) || duration <= 0 || duration > 86400000 ||
+          roleLists.some(list => !Array.isArray(list) || list.length === 0)) return null;
+      const expectedRoles = new Set(roleLists.flat());
+      if (expectedRoles.size !== requiredRoleIds.length || !requiredRoleIds.every(role => expectedRoles.has(role))) return null;
+
+      const transitionScope = {
+        tenantId, siteId, registryId, eventId, cycleId, severity: ticket.severity,
+        incidentId: ticket.incidentId, openingAlertId: ticket.openingAlertId, sourceEventId: ticket.sourceEventId,
+        assignedGroupId: group.groupId, staffGroupRevision: group.rev, policyRevision,
+      };
+      const auditScope = {
+        tenantId, entityType: 'operations-ledger-ticket-v3', entityId: eventId, action: ticketAcceptanceAuditActionV3,
+      };
+      const commandId = ticketAcceptanceCommandIdV3(tenantId, eventId, cycleId, eventVersion);
+      const commandDigest = ruleEpisodeHash([commandId, acceptanceDueAt, transitionScope, workflowId, areaId ?? null]);
+      if (mode === 'commit') {
+        const receipts = await this.auditModel.find({
+          ...auditScope, 'commandOutcome.transition.cycleId': cycleId,
+        }).sort({ 'commandOutcome.transition.eventVersion': 1 }).limit(4).maxTimeMS(5000).session(session).lean().exec();
+        const committedAssignees: string[] = [];
+        let supervisorEscalated = false, latestVersion = 0;
+        let replay: TicketAcceptanceReceiptV3 | undefined;
+        for (const receipt of receipts) {
+          const parsedReceipt = ticketAcceptanceReceiptV3.safeParse(receipt.commandOutcome);
+          if (!parsedReceipt.success || supervisorEscalated)
+            throw new ConflictException('TICKET_ESCALATION_HISTORY_UNAVAILABLE');
+          const { decision, transition } = parsedReceipt.data;
+          if (!Object.entries(transitionScope).every(([key, value]) => transition[key as keyof typeof transitionScope] === value) ||
+              transition.eventVersion <= latestVersion || transition.eventVersion > event.version ||
+              transition.actorId !== ticketAcceptanceActorV3 || receipt.actorId !== ticketAcceptanceActorV3 ||
+              receipt.actorRole !== 'service' ||
+              transition.commandId !== receipt.commandId ||
+              transition.commandId !== ticketAcceptanceCommandIdV3(tenantId, eventId, cycleId, transition.eventVersion - 1))
+            throw new ConflictException('TICKET_ESCALATION_HISTORY_UNAVAILABLE');
+          latestVersion = transition.eventVersion;
+          if (decision.kind === 'auto_assign') {
+            if (transition.action !== 'assign' || transition.state !== 'assigned' || transition.assigneeId !== decision.assigneeId ||
+                receipt.reasonCode !== decision.kind || decision.attempt !== committedAssignees.length + 1 ||
+                (decision.roundRobinAfterPrincipalId !== undefined && decision.roundRobinAfterPrincipalId !== decision.assigneeId) ||
+                committedAssignees.includes(decision.assigneeId))
+              throw new ConflictException('TICKET_ESCALATION_HISTORY_UNAVAILABLE');
+            committedAssignees.push(decision.assigneeId);
+          } else {
+            if (transition.action !== 'escalate' || receipt.reasonCode !== decision.reason ||
+                transition.escalationLevel !== committedAssignees.length + 1)
+              throw new ConflictException('TICKET_ESCALATION_HISTORY_UNAVAILABLE');
+            supervisorEscalated = true;
+          }
+          if (receipt.commandId === commandId) {
+            if (receipt.commandDigest !== commandDigest) throw new ConflictException('TICKET_COMMAND_CONFLICT');
+            replay = parsedReceipt.data;
+          }
+        }
+        if (replay) return replay;
+        if (supervisorEscalated || !isDeepStrictEqual(committedAssignees, history.priorAutomaticAssigneeIds)) return null;
+      }
+
+      if (event.version !== eventVersion || !Number.isSafeInteger(eventVersion + 1) ||
+          (ticket.state !== 'unclaimed' && ticket.state !== 'assigned') || ticket.acceptanceDueAt !== acceptanceDueAt)
+        return null;
+      let rotation: { after: string | null; sequence: number } | undefined;
+      if (mode === 'commit' && group.escalationPolicy.onUnattended === 'auto_assign_round_robin') {
+        // The tenant write fence is acquired before this read and serializes competing tickets.
+        const [head, preceding] = await this.auditModel.find({
+          tenantId, action: ticketAcceptanceAuditActionV3, entityType: 'operations-ledger-ticket-v3',
+          'commandOutcome.transition.siteId': siteId, 'commandOutcome.transition.assignedGroupId': group.groupId,
+          'commandOutcome.transition.staffGroupRevision': group.rev,
+          'commandOutcome.decision.roundRobinAfterPrincipalId': { $type: 'string' },
+        }).sort({ ticketRotationSequence: -1 }).limit(2).maxTimeMS(5000).session(session).lean().exec();
+        if (!head) {
+          rotation = { after: null, sequence: 1 };
+        } else {
+          const receipt = ticketAcceptanceReceiptV3.safeParse(head.commandOutcome);
+          const sequence = head.ticketRotationSequence;
+          if (!receipt.success || typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
+              !Number.isSafeInteger(sequence + 1) || sequence === preceding?.ticketRotationSequence ||
+              head.actorId !== ticketAcceptanceActorV3 || head.actorRole !== 'service' || head.reasonCode !== 'auto_assign') return null;
+          const { transition, decision } = receipt.data;
+          if (decision.kind !== 'auto_assign' || decision.roundRobinAfterPrincipalId !== decision.assigneeId ||
+              transition.action !== 'assign' || transition.assigneeId !== decision.assigneeId ||
+              transition.tenantId !== tenantId || transition.siteId !== siteId ||
+              transition.assignedGroupId !== group.groupId || transition.staffGroupRevision !== group.rev ||
+              transition.eventId !== head.entityId || transition.commandId !== head.commandId ||
+              transition.actorId !== ticketAcceptanceActorV3 || transition.commandId !==
+                ticketAcceptanceCommandIdV3(tenantId, transition.eventId, transition.cycleId, transition.eventVersion - 1)) return null;
+          rotation = { after: decision.assigneeId, sequence: sequence + 1 };
+        }
+      }
+      const effectiveHistory = rotation ? { ...history, roundRobinAfterPrincipalId: rotation.after } : history;
+      const decision = this.decideTicketAcceptanceEscalationV3(group, effectiveHistory, ticket.assigneeId, acceptanceDueAt <= sweepAsOf);
+      if (!decision || mode === 'plan') return decision;
+
+      const now = new Date();
+      const next = { ...ticket };
+      delete next.acceptanceDueAt;
+      delete next.attendanceDueAt;
+      if ((decision.kind === 'auto_assign' || decision.reason !== 'no_eligible_members') && now.getTime() < acceptanceDueAt)
+        return null;
+      if (decision.kind === 'auto_assign') {
+        const nextDueAt = now.getTime() + duration;
+        if (!Number.isSafeInteger(nextDueAt)) return null;
+        next.state = 'assigned';
+        next.assigneeId = decision.assigneeId;
+        next.acceptanceDueAt = nextDueAt;
+      }
+      const transition: TicketTransitionV3 = TicketTransitionV3Schema.parse({
+        ...transitionScope, version: 3, eventType: TICKET_TRANSITION_EVENT_V3, eventVersion: eventVersion + 1, commandId,
+        actorId: ticketAcceptanceActorV3, occurredAt: now.getTime(), state: next.state, assigneeId: next.assigneeId,
+        ...(decision.kind === 'auto_assign' ? { action: 'assign' } :
+          { action: 'escalate', escalationLevel: history.priorAutomaticAssigneeIds.length + 1 }),
+      });
+      const fenced = await this.workflows.updateOne(workflowScope, { $inc: { policyFence: 1 } }, { session });
+      if (fenced.matchedCount !== 1) throw new ConflictException('TICKET_POLICY_UNAVAILABLE');
+      const changed = await this.eventModel.updateOne({
+        ...eventScope, version: eventVersion, 'ticketV3.cycleId': cycleId, 'ticketV3.state': ticket.state,
+        'ticketV3.assigneeId': ticket.assigneeId, 'ticketV3.acceptanceDueAt': acceptanceDueAt,
+        'ticketV3.assignedGroupId': group.groupId, 'ticketV3.staffGroupRevision': group.rev,
+        'ticketV3.workflowId': workflowId, 'ticketV3.policyRevision': policyRevision,
+      }, { $set: { ticketV3: next, lastUpdatedAt: now, lastUpdatedBy: ticketAcceptanceActorV3 }, $inc: { version: 1 } }, { session });
+      if (changed.matchedCount !== 1) throw new ConflictException('TICKET_VERSION_CONFLICT');
+      const outcome = { decision, transition };
+      await this.auditModel.create([{
+        ...auditScope, actorId: ticketAcceptanceActorV3, actorRole: 'service', commandId, commandDigest,
+        reasonCode: decision.kind === 'auto_assign' ? decision.kind : decision.reason,
+        ...(rotation && decision.kind === 'auto_assign' ? { ticketRotationSequence: rotation.sequence } : {}),
+        commandOutcome: outcome, createdAt: now,
+      }], { session });
+      await this.outboxModel.create([{
+        id: commandId, tenantId, eventId, eventType: TICKET_TRANSITION_EVENT_V3, direction: 'outbound',
+        sourceService: 'operations-ledger', idempotencyKey: commandId, status: 'pending', attempts: 0,
+        availableAt: now, envelope: transition,
+      }], { session });
+      return outcome;
+    }, true);
+  }
+
+  private decideTicketAcceptanceEscalationV3(
+    group: Extract<z.infer<typeof StaffGroupResolveMembersResultSchema>, { available: true }>,
+    history: z.infer<typeof ticketAcceptanceEscalationCutV3>['history'],
+    currentAssigneeId: string | null,
+    due: boolean,
+  ): TicketAcceptanceOutcomeV3 | null {
+    const supervisor = (reason: Extract<TicketAcceptanceOutcomeV3, { kind: 'supervisor_escalation' }>['reason']) => ({
+      kind: 'supervisor_escalation' as const, reason, supervisorPrincipalId: group.supervisorPrincipalId ?? null,
+    });
+    const eligible = group.members.filter(member =>
+      member.enabled && member.onDuty && member.cameraAuthorized && member.hasRequiredTaskRoles);
+    if (eligible.length === 0) return supervisor('no_eligible_members');
+    if (!due) return null;
+    const { onUnattended, maxAutoReassignAttempts } = group.escalationPolicy;
+    if (onUnattended === 'notify_supervisor') return supervisor('group_policy');
+    const attempted = history.priorAutomaticAssigneeIds.length;
+    if (attempted >= Math.min(maxAutoReassignAttempts, 2)) return supervisor('automatic_limit');
+    const candidates = eligible.map(member => member.principalId).filter(id =>
+      id !== currentAssigneeId && !history.priorAutomaticAssigneeIds.includes(id)).sort();
+    const after = history.roundRobinAfterPrincipalId;
+    const assigneeId = onUnattended === 'auto_assign_lead'
+      ? candidates.find(id => id === group.leadPrincipalId)
+      : (after === null ? candidates[0] : candidates.find(id => id > after) ?? candidates[0]);
+    if (!assigneeId) return supervisor('no_untried_member');
+    return {
+      kind: 'auto_assign', assigneeId, attempt: attempted === 0 ? 1 : 2,
+      ...(onUnattended === 'auto_assign_round_robin' ? { roundRobinAfterPrincipalId: assigneeId } : {}),
+    };
+  }
+
+  async runAcceptanceDueTasks(input: { tenantId: string; limit: number; ticketV3?: TicketAcceptanceSweepAuthorityV3 }) {
     if (!input.tenantId?.trim() || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100) throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
     if (this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.auditModel.db || this.eventModel.db !== this.outboxModel.db || this.workflows?.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec();
     if (!settings?.enabled) return { scanned: 0, emitted: 0 };
+    const legacy = await this.runLegacyAcceptanceDueTasks(input, settings);
+    if (input.ticketV3?.enabled !== true) return legacy;
+    const ticketV3 = await this.runTicketAcceptanceSweepV3(Object.freeze({
+      tenantId: input.tenantId, limit: input.limit, sweepAsOf: Date.now(),
+    }), input.ticketV3);
+    return { ...legacy, ticketV3 };
+  }
+
+  private async runTicketAcceptanceSweepV3(input: TicketAcceptanceSweepCutV3, authority: TicketAcceptanceSweepAuthorityV3) {
+    const unavailable = { scanned: 0, confirmed: 0, reconciliationPending: true };
+    const { candidates, effects } = authority;
+    if (!candidates || !effects) return unavailable;
+    try {
+      if (await effects.isReady(input) !== true) return unavailable;
+      const raw = await candidates.readDueCuts(input);
+      if (!Array.isArray(raw) || raw.length > input.limit) return unavailable;
+      const page = ticketAcceptanceEscalationCutV3.array().safeParse(raw);
+      if (!page.success || page.data.some(cut => cut.tenantId !== input.tenantId || cut.sweepAsOf !== input.sweepAsOf ||
+          cut.eligibility.tenantId !== input.tenantId || cut.history.tenantId !== input.tenantId) ||
+          new Set(page.data.map(cut => cut.eventId)).size !== page.data.length) return unavailable;
+      if (page.data.length === 0) return { scanned: 0, confirmed: 0, reconciliationPending: false };
+      if (await effects.isReady(input) !== true || authority.enabled !== true) return unavailable;
+      let confirmed = 0;
+      for (const cut of page.data) {
+        try {
+          if (await this.commitTicketAcceptanceEscalationV3(cut)) confirmed++;
+        } catch {
+          // The fenced owner rolls back failures. A later sweep can reconcile the same cut.
+        }
+      }
+      return { scanned: page.data.length, confirmed, reconciliationPending: confirmed !== page.data.length };
+    } catch {
+      return unavailable;
+    }
+  }
+
+  private async runLegacyAcceptanceDueTasks(
+    input: { tenantId: string; limit: number },
+    settings: OperationsLedgerSettingsEntity,
+  ) {
     const now = new Date(), cursor = settings.taskAcceptanceCursor, version = settings.taskAcceptanceCursorVersion ?? 0;
     if (!Number.isSafeInteger(version) || version < 0 || cursor && (!(cursor.dueAt instanceof Date) || !(cursor.sweepAsOf instanceof Date) || !Number.isFinite(cursor.dueAt.getTime()) || !Number.isFinite(cursor.sweepAsOf.getTime()) || cursor.dueAt > cursor.sweepAsOf || typeof cursor.eventId !== 'string' || !cursor.eventId)) throw new Error('LEDGER_ACCEPTANCE_CURSOR_INVALID');
     const sweepAsOf = cursor?.sweepAsOf ?? now;
@@ -2424,6 +3539,81 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return this.areaModel.find(filter).lean().exec();
   }
 
+  async listTicketingRoutingAreasV3(input: { tenantId: string; siteId: string; registryId: string; allowedCameraIds: string[] }) {
+    const { tenantId, siteId, registryId, allowedCameraIds } = input;
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' ||
+        !tenantId || tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || !allowedCameraIds.includes(registryId)) return [];
+    const db = this.eventModel.db;
+    if ([this.settingsModel, this.areaModel, this.mappingModel].some(model => model.db !== db))
+      throw new Error('ledger_models_require_same_mongo_connection');
+
+    const allowed = new Set(allowedCameraIds);
+    return (await this.withActiveTenantFence(tenantId, async session => {
+      const settings = await this.settingsModel.findOne({ tenantId }).maxTimeMS(5000).session(session).lean().exec();
+      if (!settings || !Array.isArray(settings.enabledSiteIds) || !isOperationsLedgerEnabledForSite(settings, siteId)) return null;
+      const areas = await this.areaModel.find({ tenantId, siteId, cameraIds: registryId, enabled: true })
+        .select('id name cameraIds +ticketingRoutingV3').maxTimeMS(5000).session(session).lean().exec();
+      const result = [];
+      for (const area of areas) {
+        const ticketingRoutingV3 = await this.readRoutingAreaReadinessInSession(
+          session, { tenantId, siteId, areaId: area.id, registryId, expectedRevision: null }, area,
+        );
+        if (ticketingRoutingV3?.registryIds.every(id => allowed.has(id))) {
+          result.push({ id: area.id, name: area.name, siteId, tenantId, ticketingRoutingV3 });
+        }
+      }
+      return result;
+    }, true)) ?? [];
+  }
+
+  /** Called with the current canonical site/camera and human authority resolved by Gateway. */
+  async createTicketingRoutingAreaV3(input: {
+    tenantId: string; id: string; siteId: string; name: string; registryId: string;
+    actorId: string; actorRole: string; requestId?: string;
+  }) {
+    const { tenantId, id, siteId, name, registryId, actorId, actorRole, requestId } = input;
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' ||
+        !tenantId || tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID) {
+      throw new ForbiddenException('TICKETING_ROUTING_AREA_CREATE_DISABLED');
+    }
+    if ([this.settingsModel, this.areaModel, this.mappingModel, this.auditModel].some(model => model.db !== this.eventModel.db))
+      throw new Error('ledger_models_require_same_mongo_connection');
+
+    const area = await this.withActiveTenantFence(tenantId, async session => {
+      const settings = await this.settingsModel.findOne({ tenantId }).maxTimeMS(5000).session(session).lean().exec();
+      if (!settings || !Array.isArray(settings.enabledSiteIds) || !isOperationsLedgerEnabledForSite(settings, siteId))
+        throw new ForbiddenException('TICKETING_ROUTING_AREA_SITE_UNAVAILABLE');
+      const mappingId = `ticketing-area:${ruleEpisodeHash([tenantId, siteId, id, registryId])}`;
+      const areaCollision = await this.areaModel.exists({ tenantId, $or: [{ id }, { siteId, cameraIds: registryId }] })
+        .maxTimeMS(5000).session(session).exec();
+      if (areaCollision) throw new ConflictException('TICKETING_ROUTING_AREA_CONFLICT');
+      const mappingCollision = await this.mappingModel.exists({ tenantId,
+        $or: [{ areaId: id }, { id: mappingId }, { siteId, cameraId: registryId }] })
+        .maxTimeMS(5000).session(session).exec();
+      if (mappingCollision) throw new ConflictException('TICKETING_ROUTING_AREA_CONFLICT');
+
+      await this.mappingModel.create([{
+        tenantId, siteId, id: mappingId, areaId: id, cameraId: registryId, role: 'primary',
+        drawingRef: { registryId }, enabled: true,
+      }], { session });
+      const cameraIds = [registryId];
+      const membership = await this.routingAreaMembershipInSession(session, { tenantId, siteId, areaId: id }, cameraIds);
+      if (!membership) throw new ConflictException('TICKETING_ROUTING_AREA_CONFLICT');
+      const routingRevision = `ledger-area:${randomUUID()}`;
+      await this.areaModel.create([{
+        tenantId, id, siteId, name, areaType: 'custom', cameraIds, enabled: true,
+        ticketingRoutingV3: { revision: routingRevision, registryIds: membership.registryIds, membershipDigest: membership.membershipDigest },
+      }], { session });
+      await this.auditModel.create([{
+        tenantId, entityType: 'operations-area', entityId: id, action: 'area.upsert',
+        actorId, actorRole, requestId, createdAt: new Date(),
+      }], { session });
+      return { id, siteId, name, cameraIds, enabled: true as const, routingRevision };
+    }, true);
+    if (!area) throw new ForbiddenException('TICKETING_ROUTING_AREA_SITE_UNAVAILABLE');
+    return area;
+  }
+
   async upsertArea(input: {
     tenantId: string;
     body: Record<string, unknown>;
@@ -2448,39 +3638,54 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         throw new ForbiddenException('Operations scope does not allow this area camera.');
       }
     }
-    const now = new Date();
-    const area = await this.areaModel
-      .findOneAndUpdate(
-        { tenantId: input.tenantId, id: areaId },
-        {
-          $set: {
-            siteId,
-            name: String(input.body.name ?? areaId),
-            areaType: String(input.body.areaType ?? 'custom'),
-            cameraIds,
-            drawingRefs: Array.isArray(input.body.drawingRefs) ? input.body.drawingRefs : [],
-            enabledRulePackIds: Array.isArray(input.body.enabledRulePackIds)
-              ? input.body.enabledRulePackIds.map(String).filter(Boolean)
-              : [],
-            enabled: input.body.enabled !== false,
-          },
+    const enabled = input.body.enabled !== false;
+    const scoped = input.allowedCameraIds;
+    const write = async (session?: ClientSession) => {
+      let routing: OperationsAreaEntity['ticketingRoutingV3'];
+      if (session && enabled && Array.isArray(scoped) && scoped.length > 0) {
+        const scope = { tenantId: input.tenantId, siteId, areaId };
+        const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).maxTimeMS(5000).session(session).lean().exec();
+        const membership = settings && Array.isArray(settings.enabledSiteIds) && isOperationsLedgerEnabledForSite(settings, siteId)
+          ? await this.routingAreaMembershipInSession(session, scope, cameraIds) : null;
+        if (membership) {
+          const pinned = await this.mappingModel.updateMany({ ...membership.filter, id: { $in: membership.mappingIds } },
+            { $inc: { ticketingRoutingFence: 1 } }, { session, timestamps: false }).exec();
+          if (pinned.matchedCount === membership.mappingIds.length) {
+            const previousArea = await this.areaModel.findOne({ tenantId: input.tenantId, siteId, id: areaId, enabled: true })
+              .select('+ticketingRoutingV3').maxTimeMS(5000).session(session).lean().exec();
+            const previous = areaRoutingReadiness.safeParse(previousArea?.ticketingRoutingV3);
+            const previousCameras = routingRegistryIds.safeParse(previousArea?.cameraIds);
+            routing = previous.success && previousCameras.success &&
+              previous.data.membershipDigest === membership.membershipDigest &&
+              isDeepStrictEqual(previous.data.registryIds, membership.registryIds) &&
+              isDeepStrictEqual([...previousCameras.data].sort(), membership.registryIds)
+              ? previous.data
+              : { revision: `ledger-area:${randomUUID()}`, registryIds: membership.registryIds,
+                membershipDigest: membership.membershipDigest };
+          }
+        }
+      }
+      const now = new Date();
+      const area = await this.areaModel.findOneAndUpdate({ tenantId: input.tenantId, id: areaId }, {
+        $set: {
+          siteId, name: String(input.body.name ?? areaId), areaType: String(input.body.areaType ?? 'custom'), cameraIds,
+          drawingRefs: Array.isArray(input.body.drawingRefs) ? input.body.drawingRefs : [],
+          enabledRulePackIds: Array.isArray(input.body.enabledRulePackIds)
+            ? input.body.enabledRulePackIds.map(String).filter(Boolean) : [],
+          enabled, ...(routing ? { ticketingRoutingV3: routing } : {}),
         },
-        { new: true, upsert: true },
-      )
-      .lean()
-      .exec();
-
-    await this.auditModel.create({
-      tenantId: input.tenantId,
-      entityType: 'operations-area',
-      entityId: areaId,
-      action: 'area.upsert',
-      actorId: input.actorId,
-      actorRole: input.actorRole,
-      requestId: input.requestId,
-      createdAt: now,
-    });
-    return area;
+        ...(!routing ? { $unset: { ticketingRoutingV3: 1 } } : {}),
+      }, { new: true, upsert: true, ...(session ? { session } : {}) }).select('-ticketingRoutingV3').lean().exec();
+      const audit = { tenantId: input.tenantId, entityType: 'operations-area', entityId: areaId, action: 'area.upsert',
+        actorId: input.actorId, actorRole: input.actorRole, requestId: input.requestId, createdAt: now };
+      if (session) await this.auditModel.create([audit], { session });
+      else await this.auditModel.create(audit);
+      return area;
+    };
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return write();
+    if ([this.settingsModel, this.areaModel, this.mappingModel, this.auditModel].some(model => model.db !== this.eventModel.db))
+      throw new Error('ledger_models_require_same_mongo_connection');
+    return this.withActiveTenantFence(input.tenantId, write);
   }
 
   async listRules(input: {

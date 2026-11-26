@@ -1,11 +1,13 @@
 import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Ctx, MessagePattern, Payload, type TcpContext } from '@nestjs/microservices';
 import {
   OPERATIONS_LEDGER_COMMANDS,
   type OperationsLedgerCommand,
 } from './contracts/operations-ledger-command-contracts';
 import { OperationsLedgerTenantPurgeService } from './domain/tenant-purge.service';
 import { OperationsLedgerService } from './operations-ledger.service';
+import { readAlertsTicketOpeningReservation } from './services/incident-task-opening.client';
+import { isLedgerTicketingTlsContext } from './ticketing-ledger-transport';
 
 @Controller()
 export class OperationsLedgerCommandController {
@@ -101,6 +103,42 @@ export class OperationsLedgerCommandController {
   @MessagePattern({ cmd: 'operations.ledger.staff-workflow.read.v1' })
   staffWorkflow(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-workflow.read.v1', payload); }
 
+  @MessagePattern({ cmd: 'operations.ledger.staff-workflow.routing-fact.read.v3' })
+  routingWorkflowFact(@Payload() payload: unknown, @Ctx() context?: TcpContext) {
+    return this.operationsLedger.readTicketingRoutingWorkflowFact(payload, context);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.areas.routing-fact.read.v3' })
+  routingAreaFact(@Payload() payload: unknown, @Ctx() context?: TcpContext) {
+    return this.operationsLedger.readTicketingRoutingAreaFact(payload, context);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.areas.routing-fact.attest.v3' })
+  routingAreaAssertion(@Payload() payload: unknown, @Ctx() context?: TcpContext) {
+    return this.operationsLedger.readTicketingRoutingAreaAssertionForIam(payload, context);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.tickets.open.lookup.v3' })
+  ticketOpeningLookup(@Payload() payload: unknown, @Ctx() context?: TcpContext) {
+    return this.operationsLedger.readReservedTicketV3(payload, context);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.tickets.open.v3' })
+  openTicket(@Payload() payload: unknown, @Ctx() context?: TcpContext) {
+    return this.operationsLedger.openReservedTicketV3(payload, readAlertsTicketOpeningReservation, context);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.command-tower.read.v3' })
+  readCommandTower(@Payload() payload: unknown) {
+    return this.operationsLedger.readCommandTowerV3(payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.command-tower.read.core.v3' })
+  readCommandTowerFromCore(@Payload() payload: unknown, @Ctx() context?: TcpContext) {
+    if (!isLedgerTicketingTlsContext(context, process.env)) return null;
+    return this.operationsLedger.readCommandTowerCoreV3(payload);
+  }
+
   @MessagePattern({ cmd: 'operations.ledger.staff-task.assign.v1' })
   staffTaskAssign(@Payload() payload: unknown) { return this.delegate('operations.ledger.staff-task.assign.v1', payload); }
 
@@ -129,6 +167,11 @@ export class OperationsLedgerCommandController {
   @MessagePattern({ cmd: 'operations.ledger.task-policy.write.v1' })
   taskPolicyWrite(@Payload() payload: unknown) {
     return this.delegate('operations.ledger.task-policy.write.v1', payload);
+  }
+
+  @MessagePattern({ cmd: 'operations.ledger.task-policy.write.v3' })
+  taskPolicyWriteV3(@Payload() payload: unknown) {
+    return this.operationsLedger.handleTaskPolicyWriteV3(payload);
   }
 
   @MessagePattern({ cmd: 'operations.ledger.exceptions.get' })

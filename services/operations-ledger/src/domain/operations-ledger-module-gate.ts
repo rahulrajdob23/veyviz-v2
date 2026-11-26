@@ -7,7 +7,7 @@ type GateInput = {
 };
 
 export function isOperationsLedgerEnabledForSite(
-  settings: OperationsLedgerSettings | null | undefined,
+  settings: Pick<OperationsLedgerSettings, 'enabled' | 'enabledSiteIds'> | null | undefined,
   siteId?: string,
 ) {
   if (!settings?.enabled) return false;

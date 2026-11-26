@@ -3,15 +3,29 @@ import {VisitFollowUpReceiptReadSchema,VisitFollowUpReceiptResultSchema,VisitFol
 import { GuestIdentityPolicyOwnerWriteV2Schema, GuestIdentityPolicyResultV2Schema, GuestIdentityOwnerCreateBodyV2Schema, GuestIdentityListV2Schema, GuestIdentityOwnerReadV2Schema, GuestArrivalOwnerV2Schema } from '@veyviz/contracts/dist/manual-guest-identity-v2';
 import { ManualGuestOwnerChoicesBodySchema, ManualGuestOwnerCreateBodySchema, ManualGuestOwnerListBodySchema, ManualGuestOwnerTransitionBodySchema } from '@veyviz/contracts/dist/manual-guest-v1';
 import { StaffWorkflowReadPayloadSchema, StaffWorkflowReadResultSchema, StaffTaskAssignPayloadSchema, StaffTaskAssignResultSchema, StaffTaskAssignV2PayloadSchema, StaffTaskAssignmentReadPayloadSchema, StaffTaskAssignmentReadResultSchema,StaffTaskCurrentReadPayloadSchema,StaffTaskCurrentReadResultSchema } from '@veyviz/contracts/dist/staff-follow-up-v1';
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
+import { Inject, Injectable, Logger, OnModuleInit, OnModuleDestroy, Optional } from '@nestjs/common';
+import { RpcException, type TcpContext } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
+import { z } from 'zod';
+import {
+  TICKETING_LEDGER_ADMISSION_V3, TicketingLedgerRoutingAreaResultV3Schema, TicketingLedgerRoutingWorkflowResultV3Schema,
+  type TicketingLedgerAdmissionRequestV3,
+} from '@veyviz/contracts/dist/ticketing-ledger-admission-v3';
+import { parseTicketingOpenReservationReadV3, usesTicketingNativeOpeningV3, type TicketingOpenLookupV3 } from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
+import { readAlertsTicketingGenericOpening, readAlertsTicketingNativeOpening } from './services/incident-task-opening.client';
+import { readTicketingLedgerAdmissionV3, readTicketingLedgerOpenLookupV3, signTicketingLedgerRoutingAreaForIam } from './services/ticketing-ledger-admission.server';
 import type { OperationsLedgerCommand } from './contracts/operations-ledger-command-contracts';
-import { OperationsLedgerDomainService } from './domain/operations-ledger-domain.service';
+import {
+  OperationsLedgerDomainService, TICKET_ACCEPTANCE_SWEEP_AUTHORITY_V3, type TicketAcceptanceSweepAuthorityV3,
+} from './domain/operations-ledger-domain.service';
+import { COMMAND_TOWER_READ_AUTHORITY_V3, readAuthorizedCommandTowerCoreV3, readAuthorizedCommandTowerV3,
+  type CommandTowerCoreOwnerReadDependencies, type CommandTowerOwnerReadDependencies } from './domain/command-tower-authorized-read';
+import { COMMAND_TOWER_CORE_LEDGER_AUTHORITY_V3 } from './domain/command-tower-ledger-core.provider';
 import { OperationsLedgerReviewV2PayloadSchema, OperationsLedgerDecisionV2PayloadSchema,
   OperationsLedgerTaskActionPayloadSchema, OperationsLedgerTaskCapabilitiesPayloadSchema,
   OperationsLedgerRoleQueueListPayloadSchema, OperationsLedgerRoleQueueAckPayloadSchema,
-  OperationsLedgerTaskPolicyReadPayloadSchema, OperationsLedgerTaskPolicyWritePayloadSchema, OperationsLedgerTaskPolicyListPayloadSchema } from '@veyviz/contracts';
+  OperationsLedgerTaskPolicyReadPayloadSchema, OperationsLedgerTaskPolicyWritePayloadSchema, OperationsLedgerTaskPolicyWriteV3PayloadSchema,
+  OperationsLedgerTaskPolicyListPayloadSchema } from '@veyviz/contracts';
 
 type AuthorizedOperationsLedgerPayload = Record<string, unknown> & {
   tenantId: string;
@@ -35,6 +49,20 @@ const EXCEPTION_DECISIONS = [
   'incident_locked',
 ] as const;
 
+const exactRoutingScopeId = z.string().trim().min(1).max(160).refine(id => !/[*?]/.test(id) && !/^(all|any)$/i.test(id));
+const routingAreaCreateBody = z.object({
+  mode: z.literal('ticketing-routing-create'), id: exactRoutingScopeId, siteId: exactRoutingScopeId,
+  name: z.string().trim().min(1).max(160), cameraIds: z.tuple([exactRoutingScopeId]),
+  actorId: z.string().trim().min(1).max(200), actorRole: z.string().trim().min(1).max(200),
+  requestId: z.string().trim().min(1).max(200).optional(),
+}).strict();
+
+const routingAreaReadScope = z.object({
+  tenantId: exactRoutingScopeId, internalToken: z.string(),
+  siteId: exactRoutingScopeId, ticketingRoutingCameraId: exactRoutingScopeId,
+  allowedCameraIds: z.array(exactRoutingScopeId).min(1).max(500),
+}).strict();
+
 @Injectable()
 export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OperationsLedgerService.name);
@@ -42,7 +70,28 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
   private dueRun?: Promise<void>;
   private dueAfterTenantId?: string;
   private stopped = false;
-  constructor(private readonly domain: OperationsLedgerDomainService) {}
+  constructor(
+    private readonly domain: OperationsLedgerDomainService,
+    @Optional() @Inject(TICKET_ACCEPTANCE_SWEEP_AUTHORITY_V3)
+    private readonly ticketAcceptanceAuthorityV3?: TicketAcceptanceSweepAuthorityV3,
+    @Optional() @Inject(COMMAND_TOWER_READ_AUTHORITY_V3)
+    private readonly commandTowerReadAuthority?: CommandTowerOwnerReadDependencies,
+    @Optional() @Inject(COMMAND_TOWER_CORE_LEDGER_AUTHORITY_V3)
+    private readonly commandTowerCoreAuthority?: CommandTowerCoreOwnerReadDependencies,
+  ) {}
+
+  async readCommandTowerV3(payload: unknown) {
+    this.requireAuthorizedPayload(payload);
+    return readAuthorizedCommandTowerV3(this.domain, payload, this.commandTowerReadAuthority);
+  }
+
+  async readCommandTowerCoreV3(payload: unknown) {
+    const input = this.requireAuthorizedPayload(payload);
+    if (!input.body || typeof input.body !== 'object' ||
+        (input.body as Record<string, unknown>).tenantId !== input.tenantId) return null;
+    return readAuthorizedCommandTowerCoreV3(this.domain, input.body, this.commandTowerCoreAuthority, phase =>
+      this.logger.warn(`Command Tower owner read refused (${phase})`));
+  }
 
   onModuleInit() {
     if (this.dueTimer || this.stopped) return;
@@ -67,6 +116,81 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     return VisitFollowUpReceiptResultSchema.parse(await this.domain.readVisitFollowUpReceipt(parsed.tenantId,parsed.factId));
   }
 
+  async readReservedTicketV3(payload: unknown, context?: TcpContext) {
+    const lookup = readTicketingLedgerOpenLookupV3(payload, context);
+    if (!lookup) throw new RpcException({ statusCode: 403, error: 'TICKETING_OPEN_LOOKUP_DENIED' });
+    return await this.domain.readReservedGenericTicketOpeningV3(lookup) ?? { status: 'unavailable' as const, lookup };
+  }
+
+  /** The reverse reader must authenticate the Alerts owner for the reservation-read purpose. */
+  async openReservedTicketV3(payload: unknown, readVerifiedReservation: (lookup: TicketingOpenLookupV3) => Promise<unknown>, context?: TcpContext) {
+    const command = TICKETING_LEDGER_ADMISSION_V3.open;
+    const request = readTicketingLedgerAdmissionV3(payload, command, context);
+    if (request?.command !== command) throw new RpcException({ statusCode: 403, error: 'TICKETING_OPEN_ADMISSION_DENIED' });
+    const lookup = { tenantId: request.tenantId, ...request.body };
+    const unavailable = { status: 'unavailable' as const, lookup };
+    const previous = await this.domain.readReservedGenericTicketOpeningV3(lookup);
+    if (!previous) return unavailable;
+    if (previous.status !== 'absent') return previous;
+
+    try {
+      const retained = parseTicketingOpenReservationReadV3(lookup, await readVerifiedReservation(lookup));
+      if (retained?.status === 'conflict') return { status: 'conflict' as const, lookup };
+      if (retained?.status !== 'reserved') return unavailable;
+      const source = usesTicketingNativeOpeningV3(lookup)
+        ? await readAlertsTicketingNativeOpening(lookup)
+        : await readAlertsTicketingGenericOpening(lookup.tenantId, {
+          incidentId: lookup.incidentId, sourceActionableId: lookup.sourceActionableId, allowedCameraIds: [lookup.registryId],
+        });
+      return await this.domain.openReservedGenericTicketV3(lookup, retained, source) ?? unavailable;
+    } catch {
+      return unavailable;
+    }
+  }
+
+  async readTicketingRoutingWorkflowFact(payload: unknown, context?: TcpContext) {
+    const command = TICKETING_LEDGER_ADMISSION_V3.routingWorkflow;
+    const request = readTicketingLedgerAdmissionV3(payload, command, context);
+    if (request?.command !== command) throw new RpcException({ statusCode: 403, error: 'TICKETING_WORKFLOW_ADMISSION_DENIED' });
+    const { body, tenantId } = request;
+    const fact = await this.domain.readTicketingRoutingWorkflowFactV3({ tenantId, ...body });
+    if (!fact || fact.tenantId !== tenantId || fact.siteId !== body.siteId ||
+        fact.id !== body.workflowId || fact.revision !== body.workflowRevision) return { available: false as const };
+    return TicketingLedgerRoutingWorkflowResultV3Schema.parse({
+      available: true, ...fact, areaId: body.areaId, registryIds: body.registryIds,
+    });
+  }
+
+  async readTicketingRoutingAreaFact(payload: unknown, context?: TcpContext) {
+    const command = TICKETING_LEDGER_ADMISSION_V3.routingArea;
+    const request = readTicketingLedgerAdmissionV3(payload, command, context);
+    if (request?.command !== command) throw new RpcException({ statusCode: 403, error: 'TICKETING_AREA_ADMISSION_DENIED' });
+    return this.readAuthorizedTicketingRoutingArea(request);
+  }
+
+  /** The assertion is an additive owner result; the existing area RPC never discloses it. */
+  async readTicketingRoutingAreaAssertionForIam(payload: unknown, context?: TcpContext) {
+    const command = TICKETING_LEDGER_ADMISSION_V3.routingAreaAssertion;
+    const request = readTicketingLedgerAdmissionV3(payload, command, context);
+    if (request?.command !== command) throw new RpcException({ statusCode: 403, error: 'TICKETING_AREA_ASSERTION_ADMISSION_DENIED' });
+    if (request.body.expectedRevision === null || process.env.TICKETING_LEDGER_IAM_ROUTING_AREA_ASSERTION_ENABLED !== 'true' ||
+        request.tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || !process.env.LEDGER_IAM_ROUTING_AREA_TOKEN_FILE?.trim())
+      return { available: false as const };
+    const result = await this.readAuthorizedTicketingRoutingArea(request);
+    const ledgerArea = signTicketingLedgerRoutingAreaForIam(result, context);
+    return ledgerArea ? { available: true as const, ledgerArea } : { available: false as const };
+  }
+
+  private async readAuthorizedTicketingRoutingArea(request: Pick<Extract<TicketingLedgerAdmissionRequestV3,
+    { command: typeof TICKETING_LEDGER_ADMISSION_V3.routingArea }>, 'tenantId' | 'body'>) {
+    const { body, tenantId } = request;
+    const fact = await this.domain.readTicketingRoutingAreaFactV3({ tenantId, ...body });
+    if (!fact || fact.tenantId !== tenantId || fact.siteId !== body.siteId || fact.areaId !== body.areaId ||
+        fact.registryId !== body.registryId || (body.expectedRevision !== null && body.expectedRevision !== fact.revision))
+      return { available: false as const };
+    return TicketingLedgerRoutingAreaResultV3Schema.parse({ available: true, ...fact });
+  }
+
   private runDueBatch(): Promise<void> {
     if (this.dueRun) return this.dueRun;
     if (this.stopped) return Promise.resolve();
@@ -80,7 +204,12 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
         if (taskEligible) {
           try { await this.domain.runDueTasks({ tenantId, limit: 10 }); }
           catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
-          try { await this.domain.runAcceptanceDueTasks({ tenantId, limit: 10 }); }
+          try {
+            await this.domain.runAcceptanceDueTasks({
+              tenantId, limit: 10,
+              ...(this.ticketAcceptanceAuthorityV3 ? { ticketV3: this.ticketAcceptanceAuthorityV3 } : {}),
+            });
+          }
           catch { this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant'); }
         }
         if (visitEligible && process.env.OPERATIONS_VISIT_FOLLOW_UP_QUALIFIED === 'true') {
@@ -92,6 +221,16 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
     })().catch(() => { this.logger.warn('Ledger due tenant scan unavailable'); })
       .finally(() => { this.dueRun = undefined; });
     return this.dueRun;
+  }
+
+  handleTaskPolicyWriteV3(payload: unknown) {
+    const input = this.requireAuthorizedPayload(payload);
+    const parsed = OperationsLedgerTaskPolicyWriteV3PayloadSchema.safeParse(input);
+    if (!parsed.success) this.invalidCommand('INVALID_LEDGER_COMMAND');
+    const { tenantId, body } = parsed.data;
+    const allowedCameraIds = this.cameraScope(parsed.data.allowedCameraIds);
+    if (!allowedCameraIds) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+    return this.domain.writeTaskPolicy({ tenantId, ...body, allowedCameraIds });
   }
 
   handleCommand(command: OperationsLedgerCommand, payload: unknown) {
@@ -295,10 +434,26 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           actorId: body.actorId, actorRole: body.actorRole, allowedCameraIds,
           assigneeId: body.assigneeId as string | undefined, workflowId: body.workflowId as string | undefined, expectedPolicyRevision: body.expectedPolicyRevision as string | undefined, evidenceRefs: evidence as Record<string, string> | undefined });
       }
-      case 'operations.ledger.areas':
-        return this.domain.listAreas(this.listScope(input, allowedCameraIds));
+      case 'operations.ledger.areas': {
+        if (!('ticketingRoutingCameraId' in input)) return this.domain.listAreas(this.listScope(input, allowedCameraIds));
+        const parsed = routingAreaReadScope.safeParse(input);
+        if (!parsed.success) this.invalidCommand('INVALID_ROUTING_AREA_READ');
+        const { tenantId, siteId, ticketingRoutingCameraId: registryId, allowedCameraIds: cameraScope } = parsed.data;
+        if (!cameraScope.includes(registryId)) this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+        return this.domain.listTicketingRoutingAreasV3({ tenantId, siteId, registryId, allowedCameraIds: cameraScope });
+      }
       case 'operations.ledger.areas.upsert': {
         const body = this.requireBody(input, ['actorId', 'actorRole']);
+        if (body.mode !== undefined) {
+          const parsed = routingAreaCreateBody.safeParse(body);
+          if (!parsed.success) this.invalidCommand('INVALID_ROUTING_AREA_CREATE');
+          const { id, siteId, name, cameraIds: [registryId], actorId, actorRole, requestId } = parsed.data;
+          if (allowedCameraIds?.length !== 1 || allowedCameraIds[0] !== registryId)
+            this.invalidCommand('CAMERA_SCOPE_REQUIRED');
+          return this.domain.createTicketingRoutingAreaV3({
+            tenantId: input.tenantId, id, siteId, name, registryId, actorId, actorRole, requestId,
+          });
+        }
         return this.domain.upsertArea({
           tenantId: input.tenantId,
           body,

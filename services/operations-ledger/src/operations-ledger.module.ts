@@ -11,6 +11,10 @@ import { OperationsLedgerTenantPurgeService } from './domain/tenant-purge.servic
 import { AlertsTriageProjectionController } from './alerts-triage-projection.controller';
 import { AlertsTriageProjectionService } from './alerts-triage-projection.service';
 import { AlertsTriageReportService } from './alerts-triage-report.service';
+import {
+  CommandTowerLedgerScope, commandTowerLedgerAssertionVerifierProvider, commandTowerLedgerAuthorityProvider,
+} from './domain/command-tower-ledger-authority.provider';
+import { commandTowerCoreLedgerAuthorityProvider } from './domain/command-tower-ledger-core.provider';
 
 @Module({
   imports: [OperationsLedgerMongoModule],
@@ -28,6 +32,10 @@ import { AlertsTriageReportService } from './alerts-triage-report.service';
     OperationsLedgerService,
     OperationsLedgerDomainService,
     OperationsLedgerTenantPurgeService,
+    CommandTowerLedgerScope,
+    commandTowerLedgerAssertionVerifierProvider,
+    commandTowerLedgerAuthorityProvider,
+    commandTowerCoreLedgerAuthorityProvider,
   ],
 })
 export class OperationsLedgerModule {}
