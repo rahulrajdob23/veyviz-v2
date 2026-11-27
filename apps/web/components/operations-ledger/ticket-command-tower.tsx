@@ -6,14 +6,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  IncidentTaskStatusV3ResultSchema, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
+  IncidentTaskStatusV3ResultSchema, TICKET_RESOLUTION_CODES, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
   type IncidentTaskStatusV3Result, type TicketTaskActionV3Body, type TicketTransitionV3,
 } from '@veyviz/contracts/dist/incident-task-context-v3';
 
 type TicketSelection = Pick<TicketTransitionV3, 'tenantId' | 'siteId' | 'registryId' | 'incidentId' | 'eventId' | 'cycleId'>;
 type CurrentStatus = Extract<IncidentTaskStatusV3Result, { available: true }>;
-type Action = 'claim' | 'release' | 'force_assign';
+type Action = 'claim' | 'release' | 'force_assign' | 'attend' | 'resolve' | 'verify';
 type ForceReason = Extract<TicketTaskActionV3Body['reasonCode'], 'unattended_takeover' | 'shift_handover' | 'skill_match' | 'responder_unavailable'>;
+type ResolutionCode = (typeof TICKET_RESOLUTION_CODES)[number];
 type EligibleAssignee = { principalId: string; label: string };
 type Detail = {
   status: IncidentTaskStatusV3Result;
@@ -46,7 +47,7 @@ function sameTicket(record: Omit<TicketSelection, 'cycleId'>, selection: TicketS
 }
 
 function isAction(action: TicketTaskActionV3Body['action']): action is Action {
-  return action === 'claim' || action === 'release' || action === 'force_assign';
+  return action === 'claim' || action === 'release' || action === 'force_assign' || action === 'attend' || action === 'resolve' || action === 'verify';
 }
 
 export function TicketCommandTower(props: TicketCommandTowerProps) {
@@ -70,7 +71,7 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
   const [action, setAction] = useState<Action | null>(null);
   const [note, setNote] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
-  const [reasonCode, setReasonCode] = useState<ForceReason | ''>('');
+  const [reasonCode, setReasonCode] = useState<ForceReason | ResolutionCode | ''>('');
   const request = useRef<AbortController | null>(null);
   const retry = useRef<{ signature: string; commandId: string } | null>(null);
   const alert = useRef<HTMLParagraphElement | null>(null);
@@ -156,10 +157,15 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!transition || pending || request.current || !action || !detail || !detail.status.actions.some(item => item.action === action)) return;
+    if (!transition || pending || request.current || !action || !detail) return;
+    const capability = detail.status.actions.find(item => item.action === action);
+    if (!capability) return;
     const expectedVersion = detail.status.task.eventVersion;
     const fields = { eventId: selection.eventId, cycleId: selection.cycleId, expectedVersion, action,
-      ...(note.trim() && { note: note.trim() }), ...(action === 'force_assign' && { assigneeId, reasonCode }) };
+      ...(note.trim() && { note: note.trim() }), ...(action === 'force_assign' && { assigneeId, reasonCode }),
+      ...(action === 'resolve' && { reasonCode }),
+      ...((action === 'attend' || action === 'resolve' || action === 'verify') &&
+        Object.keys(capability.evidenceRefs).length > 0 && { evidenceRefs: capability.evidenceRefs }) };
     const signature = JSON.stringify(fields);
     if (retry.current?.signature !== signature) retry.current = { signature, commandId: crypto.randomUUID() };
     const parsed = TicketTaskActionV3BodySchema.safeParse({ ...fields, commandId: retry.current.commandId });
@@ -184,8 +190,10 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
         }
         const receipt = TicketTransitionV3Schema.parse(await transition(selection, body, signal));
         if (signal.aborted) return;
-        const expectedState = action === 'claim' ? 'accepted' : action === 'release' ? 'unclaimed' : 'assigned';
-        const expectedAssignee = action === 'claim' ? receipt.actorId : action === 'release' ? null : body.assigneeId;
+        const states = { claim: 'accepted', release: 'unclaimed', force_assign: 'assigned', attend: 'attended', resolve: 'resolved', verify: 'verified' };
+        const expectedState = states[action];
+        const expectedAssignee = action === 'claim' ? receipt.actorId : action === 'release' ? null :
+          action === 'force_assign' ? body.assigneeId : detail.status.task.assigneeId;
         if (!sameTicket(receipt, selection) || receipt.cycleId !== selection.cycleId || receipt.commandId !== body.commandId ||
             receipt.action !== action || receipt.eventVersion !== expectedVersion + 1 || receipt.state !== expectedState ||
             receipt.assigneeId !== expectedAssignee || receipt.assignedGroupId !== detail.status.task.assignedGroupId ||
@@ -212,7 +220,7 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
   const actionLabel = {
     claim: t('Claim', 'استلام'), release: t('Release to group', 'إعادة إلى المجموعة'),
     force_assign: t('Force-assign', 'تعيين إجباري'), assign: t('Assign', 'تعيين'), accept: t('Accept', 'قبول'),
-    attend: t('Attend', 'مباشرة'), resolve: t('Resolve', 'حل'), verify: t('Verify', 'تحقق'), reopen: t('Reopen', 'إعادة فتح'),
+    attend: t('Attend', 'مباشرة'), resolve: t('Close ticket', 'إغلاق التذكرة'), verify: t('Verify closure', 'التحقق من الإغلاق'), reopen: t('Reopen', 'إعادة فتح'),
     open: t('Opened', 'فُتحت'), escalate: t('Escalated', 'صُعّدت'),
   };
   const stateLabel = { unclaimed: t('Unclaimed', 'غير مستلمة'), assigned: t('Assigned', 'معيّنة'),
@@ -221,6 +229,9 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
   const reasons: Record<ForceReason, string> = { unattended_takeover: t('Unattended ticket', 'تذكرة دون استجابة'),
     shift_handover: t('Shift handover', 'تسليم المناوبة'), skill_match: t('Skill match', 'ملاءمة المهارات'),
     responder_unavailable: t('Responder unavailable', 'المستجيب غير متاح') };
+  const resolutions: Record<ResolutionCode, string> = { genuine_resolved: t('Incident resolved', 'تم حل الحادث'),
+    false_alarm: t('False alarm', 'إنذار كاذب'), maintenance_needed: t('Maintenance needed', 'الصيانة مطلوبة'),
+    escalated_external: t('Escalated externally', 'تم التصعيد إلى جهة خارجية'), authorized_activity: t('Authorized activity', 'نشاط مصرح به') };
   const notices = {
     load: t('Ticket details could not be loaded. Refresh to try again.', 'تعذر تحميل تفاصيل التذكرة. حدّث الصفحة لإعادة المحاولة.'),
     unconfirmed: t('The change could not be confirmed. Retry or refresh the ticket.', 'تعذر تأكيد التغيير. أعد المحاولة أو حدّث التذكرة.'),
@@ -274,8 +285,15 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
               </select>
             </label>
           </>}
-          {action !== 'claim' && <label className="grid gap-1">{action === 'release' ? t('Release note (optional)', 'ملاحظة الإعادة (اختيارية)') : t('Note (optional)', 'ملاحظة (اختيارية)')}
-            <Textarea value={note} maxLength={2000} onChange={event => setNote(event.target.value)} />
+          {action === 'resolve' && <label className="grid gap-1">{t('Closure reason', 'سبب الإغلاق')}
+            <select className={field} value={reasonCode} required onChange={event => setReasonCode(event.target.value as ResolutionCode | '')}>
+              <option value="">{t('Select a reason', 'اختر سبباً')}</option>
+              {TICKET_RESOLUTION_CODES.map(value => <option key={value} value={value}>{resolutions[value]}</option>)}
+            </select>
+          </label>}
+          {action !== 'claim' && <label className="grid gap-1">{action === 'release' ? t('Release note (optional)', 'ملاحظة الإعادة (اختيارية)') :
+            action === 'resolve' ? t('Closure note', 'ملاحظة الإغلاق') : t('Note (optional)', 'ملاحظة (اختيارية)')}
+            <Textarea value={note} required={action === 'resolve'} maxLength={2000} onChange={event => setNote(event.target.value)} />
           </label>}
           <div className="flex flex-wrap gap-2"><Button type="submit">{t('Confirm action', 'تأكيد الإجراء')}</Button>
             <Button type="button" variant="outline" onClick={() => { setAction(null); setNotice(null); }}>{t('Cancel', 'إلغاء')}</Button></div>

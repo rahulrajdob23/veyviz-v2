@@ -21,8 +21,8 @@ const ticketDetail = z.object({
   timeline: z.array(TicketTransitionV3Schema).max(50).nullable(),
 }).strict();
 
-function isClaimOrRelease(action: TicketTaskActionV3Body['action']) {
-  return action === 'claim' || action === 'release';
+function isLiveTicketAction(action: TicketTaskActionV3Body['action']) {
+  return action === 'claim' || action === 'release' || action === 'attend' || action === 'resolve' || action === 'verify';
 }
 
 async function requestOwner(scope: string, operation: 'site-tickets' | 'ticket' | 'ticket-actions',
@@ -67,7 +67,7 @@ export function createCommandTowerReader(scope: string, tenantId: string, action
         throw new TicketDetailRequestError(403);
       }
       return actionsEnabled
-        ? { ...value, status: { ...status, actions: status.actions.filter(({ action }) => isClaimOrRelease(action)) } }
+        ? { ...value, status: { ...status, actions: status.actions.filter(({ action }) => isLiveTicketAction(action)) } }
         : value;
     },
   };
@@ -75,7 +75,7 @@ export function createCommandTowerReader(scope: string, tenantId: string, action
     const { tenantId: selectedTenant, siteId, registryId, incidentId, eventId, cycleId } = selection;
     if (selectedTenant !== tenantId) throw new TicketDetailRequestError(403);
     const parsed = TicketTaskActionV3BodySchema.safeParse(command);
-    if (!parsed.success || !isClaimOrRelease(parsed.data.action) ||
+    if (!parsed.success || !isLiveTicketAction(parsed.data.action) ||
         parsed.data.eventId !== eventId || parsed.data.cycleId !== cycleId) throw new TicketDetailRequestError(400);
     const params = new URLSearchParams({ siteId, registryId, incidentId, eventId, cycleId });
     return TicketTransitionV3Schema.parse(await requestOwner(scope, 'ticket-actions', params, signal, parsed.data));

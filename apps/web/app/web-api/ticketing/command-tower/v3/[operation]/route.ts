@@ -82,10 +82,15 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   const upstreamUrl = ownerUrl(req, operation, ticketParams);
   if (!upstreamUrl || ticketSelectors.some(key => !ref.safeParse(upstreamUrl.searchParams.get(key)).success)) return reject(400);
   const command = TicketTaskActionV3BodySchema.safeParse(await req.json().catch(() => null));
-  if (!command.success || (command.data.action !== 'claim' && command.data.action !== 'release') ||
+  if (!command.success ||
       command.data.eventId !== upstreamUrl.searchParams.get('eventId') ||
       command.data.cycleId !== upstreamUrl.searchParams.get('cycleId')) return reject(400);
   const body = command.data;
+  const states = { claim: 'accepted', release: 'unclaimed', attend: 'attended', resolve: 'resolved', verify: 'verified' } as const;
+  const action = body.action;
+  if (action !== 'claim' && action !== 'release' && action !== 'attend' && action !== 'resolve' && action !== 'verify') return reject(400);
+  if ((action === 'claim' || action === 'release') && (body.reasonCode || body.evidenceRefs)) return reject(400);
+  if (action !== 'resolve' && body.reasonCode) return reject(400);
 
   try {
     const upstream = await fetch(upstreamUrl, {
@@ -107,10 +112,9 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     const value = receipt.data;
     if (value.tenantId !== auth.tenant || value.actorId !== auth.subject ||
         ticketSelectors.some(key => value[key] !== upstreamUrl.searchParams.get(key)) ||
-        value.action !== body.action || value.commandId !== body.commandId || value.eventVersion !== body.expectedVersion + 1 ||
-        (body.action === 'claim'
-          ? value.state !== 'accepted' || value.assigneeId !== auth.subject
-          : value.state !== 'unclaimed' || value.assigneeId !== null)) return reject(502);
+        value.action !== action || value.commandId !== body.commandId || value.eventVersion !== body.expectedVersion + 1 ||
+        value.state !== states[action] || (action === 'release' ? value.assigneeId !== null : action === 'verify'
+          ? !value.assigneeId || value.assigneeId === auth.subject : value.assigneeId !== auth.subject)) return reject(502);
     return NextResponse.json(value, { headers: { 'cache-control': 'no-store' } });
   } catch {
     return reject(503);
