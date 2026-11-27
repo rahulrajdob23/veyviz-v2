@@ -306,9 +306,9 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
           <Sheet open={Boolean(visibleSelection)} onOpenChange={open => { if (!open) closeInvestigation(); }}>
             <SheetContent side={rtl ? 'left' : 'right'} dir={rtl ? 'rtl' : 'ltr'} className="gap-4 sm:max-w-2xl [&>button:last-child]:hidden">
               <SheetHeader className="mb-0 flex-row items-start justify-between gap-3">
-                <div><SheetTitle>{t('Ticket investigation', 'التحقيق في التذكرة')}</SheetTitle>
-                  <SheetDescription>{t('Ticket', 'التذكرة')} <bdi dir="ltr">{visibleSelection?.eventId}</bdi></SheetDescription></div>
-                <Button size="sm" variant="outline" onClick={closeInvestigation}>{t('Close investigation', 'إغلاق التحقيق')}</Button>
+                <div className="min-w-0"><SheetTitle>{t('Ticket investigation', 'التحقيق في التذكرة')}</SheetTitle>
+                  <SheetDescription>{t('Ticket', 'التذكرة')} <bdi dir="ltr" className="[overflow-wrap:anywhere]">{visibleSelection?.eventId}</bdi></SheetDescription></div>
+                <Button size="sm" variant="outline" className="shrink-0" onClick={closeInvestigation}>{t('Close investigation', 'إغلاق التحقيق')}</Button>
               </SheetHeader>
               {visibleSelection && <TicketCommandTower authorityKey={authorityKey} canRead selection={visibleSelection} read={read} transition={transition}
                 onReconciled={() => { refreshAfterClose.current = true; }} />}

@@ -249,7 +249,7 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
       notice && <p ref={alert} tabIndex={-1} role={notice === 'saved' ? 'status' : 'alert'}>{notices[notice]}</p>}
     {pending && <p role="status">{action ? t('Confirming ticket change…', 'جارٍ تأكيد تغيير التذكرة…') : t('Loading ticket…', 'جارٍ تحميل التذكرة…')}</p>}
     {detail && <>
-      <p>{t('Ticket reference', 'مرجع التذكرة')}: <bdi dir="ltr">{detail.status.eventId}</bdi></p>
+      <p>{t('Ticket reference', 'مرجع التذكرة')}: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{detail.status.eventId}</bdi></p>
       <div className="flex flex-wrap gap-2"><Badge variant="outline">{stateLabel[detail.status.task.state]}</Badge><Badge variant={detail.status.task.severity === 'critical' ? 'destructive' : 'secondary'}>{severityLabel[detail.status.task.severity]}</Badge></div>
       {detail.status.task.acceptanceDueAt !== undefined && Number.isFinite(new Date(detail.status.task.acceptanceDueAt).getTime()) && <p>{t('Acceptance due', 'موعد القبول')}: {formatTime(detail.status.task.acceptanceDueAt)}</p>}
       {detail.status.task.attendanceDueAt !== undefined && Number.isFinite(new Date(detail.status.task.attendanceDueAt).getTime()) && <p>{t('Attendance due', 'موعد المباشرة')}: {formatTime(detail.status.task.attendanceDueAt)}</p>}
