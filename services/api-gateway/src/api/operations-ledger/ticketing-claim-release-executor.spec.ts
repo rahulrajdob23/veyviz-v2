@@ -39,7 +39,8 @@ describe('Gateway Claim/Release Ledger executor', () => {
     };
     const now = Date.now();
     issuer.mockResolvedValue({ authority, body, proof: {
-      purpose: 'api-gateway-core-to-ledger:ticketing-claim-release:v3', issuedAt: now, expiresAt: now + 10_000, mac: 'a'.repeat(64),
+      purpose: 'api-gateway-core-to-ledger:ticketing-claim-release:v3', issuedAt: now, expiresAt: now + 10_000,
+      workloadToken: 'fixture.write.signature',
     } });
     connect.mockReturnValue({ send, close } as unknown as ReturnType<typeof createTicketActionLedgerClient>);
     send.mockReturnValue(of(receipt));
