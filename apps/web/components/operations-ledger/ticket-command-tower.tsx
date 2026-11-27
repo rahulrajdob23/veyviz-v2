@@ -30,6 +30,7 @@ export type TicketCommandTowerProps = {
   selection: TicketSelection | null;
   read: (selection: TicketSelection, signal: AbortSignal) => Promise<Detail>;
   transition?: (selection: TicketSelection, command: TicketTaskActionV3Body, signal: AbortSignal) => Promise<TicketTransitionV3>;
+  onReconciled?: () => void;
 };
 
 export class TicketDetailRequestError extends Error {
@@ -53,12 +54,12 @@ export function TicketCommandTower(props: TicketCommandTowerProps) {
   const rtl = locale.startsWith('ar');
   if (!props.canRead) return <p role="alert" dir={rtl ? 'rtl' : 'ltr'}>{rtl ? 'هذه التذكرة غير متاحة.' : 'This ticket is unavailable.'}</p>;
   if (!props.selection) return <p role="status" dir={rtl ? 'rtl' : 'ltr'}>{rtl ? 'اختر تذكرة لعرض تفاصيلها.' : 'Select a ticket to view its details.'}</p>;
-  const { selection, authorityKey, read, transition } = props;
+  const { selection, authorityKey, read, transition, onReconciled } = props;
   return <TicketDetail key={JSON.stringify([authorityKey, selection.tenantId, selection.siteId, selection.registryId,
-    selection.incidentId, selection.eventId, selection.cycleId])} {...{ selection, read, transition, locale, rtl }} />;
+    selection.incidentId, selection.eventId, selection.cycleId])} {...{ selection, read, transition, onReconciled, locale, rtl }} />;
 }
 
-function TicketDetail({ selection, read, transition, locale, rtl }: Pick<TicketCommandTowerProps, 'read' | 'transition'> & {
+function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }: Pick<TicketCommandTowerProps, 'read' | 'transition' | 'onReconciled'> & {
   selection: TicketSelection; locale: string; rtl: boolean;
 }) {
   const t = (en: string, ar: string) => rtl ? ar : en;
@@ -123,7 +124,6 @@ function TicketDetail({ selection, read, transition, locale, rtl }: Pick<TicketC
     setDetail(null);
     setUnavailable(false);
     setAction(null);
-    retry.current = null;
     return run('load', async signal => {
       const next = await readCurrent(signal);
       if (!signal.aborted) applyDetail(next);
@@ -148,7 +148,10 @@ function TicketDetail({ selection, read, transition, locale, rtl }: Pick<TicketC
     const current = await readCurrent(signal);
     if (signal.aborted) return;
     applyDetail(current);
-    if (current) setNotice('conflict');
+    if (current) {
+      setNotice('conflict');
+      onReconciled?.();
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -198,6 +201,7 @@ function TicketDetail({ selection, read, transition, locale, rtl }: Pick<TicketC
         retry.current = null;
         setAction(null);
         setNotice('saved');
+        onReconciled?.();
       } catch (error) {
         if (signal.aborted || !(error instanceof TicketDetailRequestError) || error.status !== 409) throw error;
         await readConflict(signal);
@@ -229,7 +233,6 @@ function TicketDetail({ selection, read, transition, locale, rtl }: Pick<TicketC
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
   const formatTime = (time: number) => <time dir="ltr" dateTime={new Date(time).toISOString()}>{date.format(time)} UTC</time>;
   const selectAction = (value: Action) => {
-    retry.current = null;
     setAction(value);
     setReasonCode('');
     setAssigneeId('');
@@ -271,8 +274,8 @@ function TicketDetail({ selection, read, transition, locale, rtl }: Pick<TicketC
               </select>
             </label>
           </>}
-          {action !== 'claim' && <label className="grid gap-1">{action === 'release' ? t('Release note', 'ملاحظة الإعادة') : t('Note (optional)', 'ملاحظة (اختيارية)')}
-            <Textarea value={note} required={action === 'release'} maxLength={2000} onChange={event => setNote(event.target.value)} />
+          {action !== 'claim' && <label className="grid gap-1">{action === 'release' ? t('Release note (optional)', 'ملاحظة الإعادة (اختيارية)') : t('Note (optional)', 'ملاحظة (اختيارية)')}
+            <Textarea value={note} maxLength={2000} onChange={event => setNote(event.target.value)} />
           </label>}
           <div className="flex flex-wrap gap-2"><Button type="submit">{t('Confirm action', 'تأكيد الإجراء')}</Button>
             <Button type="button" variant="outline" onClick={() => { setAction(null); setNotice(null); }}>{t('Cancel', 'إلغاء')}</Button></div>

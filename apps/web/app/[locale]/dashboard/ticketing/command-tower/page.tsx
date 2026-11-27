@@ -34,6 +34,7 @@ export default async function CommandTowerPage({ params }: { params: Promise<{ l
       !hasAccess(access, OPERATIONS_LEDGER_NAV_ACCESS)) notFound();
 
   return <MenuRouteGate menuId="operationsLedger">
-    <LiveCommandTower tenantId={auth.tenant} actorId={auth.subject} gatewayReadsEnabled />
+    <LiveCommandTower tenantId={auth.tenant} actorId={auth.subject} gatewayReadsEnabled
+      gatewayActionsEnabled={process.env.VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED === 'true'} />
   </MenuRouteGate>;
 }

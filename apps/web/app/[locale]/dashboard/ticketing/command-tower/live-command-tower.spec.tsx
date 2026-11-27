@@ -1,7 +1,9 @@
 /** @jest-environment jsdom */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { randomUUID } from 'node:crypto';
 import type { IncidentTaskStatusV3Result } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { TicketDetailRequestError } from '@/components/operations-ledger/ticket-command-tower';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 import { LiveCommandTower, type CommandTowerReader } from './live-command-tower';
 
@@ -38,8 +40,8 @@ let root: ReturnType<typeof createRoot>;
 
 const drilldown = () => jest.fn<ReturnType<CommandTowerReader['readDrilldown']>, Parameters<CommandTowerReader['readDrilldown']>>();
 const read = () => jest.fn<ReturnType<CommandTowerReader['read']>, Parameters<CommandTowerReader['read']>>();
-const render = (reader?: CommandTowerReader) =>
-  act(async () => root.render(<LiveCommandTower tenantId="tenant-a" actorId="actor-a" reader={reader} />));
+const render = (reader?: CommandTowerReader, gatewayActionsEnabled = false) =>
+  act(async () => root.render(<LiveCommandTower tenantId="tenant-a" actorId="actor-a" reader={reader} {...{ gatewayActionsEnabled }} />));
 
 beforeEach(() => {
   mockLocale = 'en';
@@ -133,5 +135,61 @@ it('mounts the authenticated browser reader when the server enables Gateway read
   } finally {
     globalThis.fetch = previousFetch;
     if (needsAbortCheck) Reflect.deleteProperty(AbortSignal.prototype, 'throwIfAborted');
+  }
+});
+
+it('reuses the exact note-free Release command on an uncertain result and reviews current actions after a 409', async () => {
+  mockSiteId = 'site-a';
+  const uuid = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
+  Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: randomUUID });
+  let current: Extract<IncidentTaskStatusV3Result, { available: true }> = {
+    ...status, task: { ...status.task, state: 'accepted', assigneeId: 'actor-a' },
+    actions: [{ action: 'release', evidenceRefs: {} }],
+  };
+  const readDrilldown = drilldown().mockImplementation(async query => ({
+    status: 'tickets', tenantId: selection.tenantId, query, tickets: [current],
+  }));
+  const readTicket = read().mockImplementation(async () => ({ status: current, timeline: [] }));
+  const transition = jest.fn<ReturnType<NonNullable<CommandTowerReader['transition']>>, Parameters<NonNullable<CommandTowerReader['transition']>>>()
+    .mockRejectedValueOnce(new TicketDetailRequestError(503))
+    .mockImplementationOnce(async (_, command) => {
+      current = { ...status, task: { ...status.task, eventVersion: 2 } };
+      return { ...selection, version: 3, eventType: 'operations.ledger.ticket.transition.v3', eventVersion: 2,
+        openingAlertId: 'alert-a', sourceEventId: 'source-a', commandId: command.commandId, actorId: 'actor-a',
+        occurredAt: 1, action: 'release', state: 'unclaimed', assigneeId: null, severity: 'critical',
+        assignedGroupId: 'team-a', staffGroupRevision: 3, policyRevision: 'policy-a' };
+    })
+    .mockImplementationOnce(async () => {
+      current = { ...status, task: { ...status.task, eventVersion: 3, state: 'accepted', assigneeId: 'other' }, actions: [] };
+      throw new TicketDetailRequestError(409);
+    });
+  const click = async (text: string) => {
+    const button = Array.from(document.querySelectorAll('button')).find(item => item.textContent?.trim() === text);
+    if (!button) throw new Error(`Expected button ${text}`);
+    await act(async () => button.click());
+  };
+  try {
+    await render({ readDrilldown, read: readTicket, transition }, true);
+    await click('Open ticket');
+    await click('Release to group');
+    expect(document.querySelector('textarea')?.required).toBe(false);
+    await click('Confirm action');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('The change could not be confirmed');
+    await click('Confirm action');
+    expect(transition.mock.calls[0]?.[1]).toEqual(transition.mock.calls[1]?.[1]);
+    expect(transition.mock.calls[1]?.[1]).not.toHaveProperty('note');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ticket updated.');
+
+    await click('Claim');
+    await click('Confirm action');
+    expect(transition.mock.calls[2]?.[1]).toMatchObject({ action: 'claim', expectedVersion: 2 });
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Review the latest ticket before acting.');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('No actions are available');
+    await click('Close investigation');
+    expect(readDrilldown).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toContain('other');
+  } finally {
+    if (uuid) Object.defineProperty(crypto, 'randomUUID', uuid);
+    else Reflect.deleteProperty(crypto, 'randomUUID');
   }
 });

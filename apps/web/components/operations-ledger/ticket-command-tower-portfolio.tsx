@@ -168,6 +168,7 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
   const [cursor, setCursor] = useState<string>();
   const [state, setState] = useState<TicketDrilldownQuery['state']>('all');
   const [selection, setSelection] = useState<Selection | null>(null);
+  const refreshAfterClose = useRef(false);
   const ticketHeadingId = useId();
   const back = useRef<HTMLButtonElement | null>(null);
   const hasPortfolio = Boolean(onBack);
@@ -182,6 +183,13 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
   const tickets = useDrilldown(tenantId, ticketQuery, refresh, readDrilldown);
   const visibleSelection = selection && tickets.status === 'tickets' && tickets.tickets.some(item =>
     selectionKey(ticketSelection(item)) === selectionKey(selection)) ? selection : null;
+  function closeInvestigation() {
+    setSelection(null);
+    if (refreshAfterClose.current) {
+      refreshAfterClose.current = false;
+      setRefresh(value => value + 1);
+    }
+  }
   const denied = !canRead || site.status === 'denied' || tickets.status === 'denied';
   const rtl = locale.startsWith('ar');
   const number = new Intl.NumberFormat(locale);
@@ -295,14 +303,15 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
             {tickets.nextCursor && <Button variant="outline" onClick={() => { setSelection(null); setCursor(tickets.nextCursor); }}>{t('More tickets', 'المزيد من التذاكر')}</Button>}
           </>}
           </div>
-          <Sheet open={Boolean(visibleSelection)} onOpenChange={open => { if (!open) setSelection(null); }}>
+          <Sheet open={Boolean(visibleSelection)} onOpenChange={open => { if (!open) closeInvestigation(); }}>
             <SheetContent side={rtl ? 'left' : 'right'} dir={rtl ? 'rtl' : 'ltr'} className="gap-4 sm:max-w-2xl [&>button:last-child]:hidden">
               <SheetHeader className="mb-0 flex-row items-start justify-between gap-3">
                 <div><SheetTitle>{t('Ticket investigation', 'التحقيق في التذكرة')}</SheetTitle>
                   <SheetDescription>{t('Ticket', 'التذكرة')} <bdi dir="ltr">{visibleSelection?.eventId}</bdi></SheetDescription></div>
-                <Button size="sm" variant="outline" onClick={() => setSelection(null)}>{t('Close investigation', 'إغلاق التحقيق')}</Button>
+                <Button size="sm" variant="outline" onClick={closeInvestigation}>{t('Close investigation', 'إغلاق التحقيق')}</Button>
               </SheetHeader>
-              {visibleSelection && <TicketCommandTower authorityKey={authorityKey} canRead selection={visibleSelection} read={read} transition={transition} />}
+              {visibleSelection && <TicketCommandTower authorityKey={authorityKey} canRead selection={visibleSelection} read={read} transition={transition}
+                onReconciled={() => { refreshAfterClose.current = true; }} />}
             </SheetContent>
           </Sheet>
         </>}

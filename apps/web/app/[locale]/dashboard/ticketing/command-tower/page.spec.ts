@@ -16,10 +16,12 @@ const scoped = { tenant: { realm: 'tenant-a' }, principalType: 'user', principal
 const fetcher = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
 const previousFetch = globalThis.fetch;
 const previousEnabled = process.env.VEYVIZ_COMMAND_TOWER_WEB_ENABLED;
+const previousActions = process.env.VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED;
 
 beforeEach(() => {
   jest.clearAllMocks();
   process.env.VEYVIZ_COMMAND_TOWER_WEB_ENABLED = 'true';
+  delete process.env.VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED;
   globalThis.fetch = fetcher;
   jest.mocked(headers).mockResolvedValue(new Headers() as Awaited<ReturnType<typeof headers>>);
   jest.mocked(requireRequestAuth).mockResolvedValue(auth);
@@ -30,6 +32,8 @@ afterEach(() => {
   globalThis.fetch = previousFetch;
   if (previousEnabled === undefined) delete process.env.VEYVIZ_COMMAND_TOWER_WEB_ENABLED;
   else process.env.VEYVIZ_COMMAND_TOWER_WEB_ENABLED = previousEnabled;
+  if (previousActions === undefined) delete process.env.VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED;
+  else process.env.VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED = previousActions;
 });
 
 it('keeps the live route off when installation is disabled', async () => {
@@ -52,7 +56,17 @@ it('admits the exact actor with scoped Ledger read and passes no credential to t
   fetcher.mockResolvedValueOnce({ ok: true, json: async () => ({ ...scoped, tenant: { realm: 'tenant-b' } }) } as Response);
   const page = await CommandTowerPage({ params });
   expect(page.props.menuId).toBe('operationsLedger');
-  expect(page.props.children.props).toEqual({ tenantId: 'tenant-b', actorId: 'actor-a', gatewayReadsEnabled: true });
+  expect(page.props.children.props).toEqual({
+    tenantId: 'tenant-b', actorId: 'actor-a', gatewayReadsEnabled: true, gatewayActionsEnabled: false,
+  });
   expect(fetcher).toHaveBeenCalledWith('http://api-gateway-core:3001/api/iam/me',
     expect.objectContaining({ cache: 'no-store', redirect: 'error' }));
+});
+
+it('passes only the action feature flag when the server enables Claim and Release', async () => {
+  process.env.VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED = 'true';
+  const page = await CommandTowerPage({ params });
+  expect(page.props.children.props).toEqual({
+    tenantId: 'tenant-a', actorId: 'actor-a', gatewayReadsEnabled: true, gatewayActionsEnabled: true,
+  });
 });

@@ -57,3 +57,32 @@ it('refuses wrong-scope rows, mismatched ticket cycles and canceled identity res
   fetcher.mockImplementationOnce(async () => { request.abort(); return Response.json(detail); });
   await expect(reader.read(selection, request.signal)).rejects.toMatchObject({ name: 'AbortError' });
 });
+
+it('admits only Claim and Release, preserves conflict status and sends an exact authenticated command', async () => {
+  expect(reader.transition).toBeUndefined();
+  const active = createCommandTowerReader('current-login-scope', 'tenant-a', true);
+  const transition = active.transition;
+  if (!transition) throw new Error('Expected gated action adapter');
+  const { signal } = new AbortController();
+  const actions = [{ action: 'release', evidenceRefs: {} }, { action: 'force_assign', evidenceRefs: {} }];
+  fetcher.mockResolvedValueOnce(Response.json({ ...detail, status: { ...status, actions } }));
+  await expect(active.read(selection, signal)).resolves.toMatchObject({ status: { actions: [actions[0]] } });
+
+  const command = { action: 'release', eventId: selection.eventId, cycleId, commandId: 'release-command', expectedVersion: 1 } as const;
+  const receipt = { ...selection, version: 3, eventType: 'operations.ledger.ticket.transition.v3', eventVersion: 2,
+    openingAlertId: 'alert-a', sourceEventId: 'source-a', commandId: command.commandId, actorId: 'actor-a',
+    occurredAt: 1, action: command.action, state: 'unclaimed', severity: 'critical', assignedGroupId: 'team-a',
+    staffGroupRevision: 1, assigneeId: null, policyRevision: 'policy-a' };
+  await expect(transition(selection, { ...command, action: 'reopen' }, signal)).rejects.toMatchObject({ status: 400 });
+  await expect(transition({ ...selection, tenantId: 'other-tenant' }, command, signal)).rejects.toMatchObject({ status: 403 });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  fetcher.mockResolvedValueOnce(new Response(null, { status: 409 })).mockResolvedValueOnce(Response.json(receipt));
+  await expect(transition(selection, command, signal)).rejects.toMatchObject({ status: 409 });
+  await expect(transition(selection, command, signal)).resolves.toEqual(receipt);
+  for (const [url, init] of fetcher.mock.calls.slice(1)) {
+    expect(url).toBe('/web-api/ticketing/command-tower/v3/ticket-actions?siteId=site-a&registryId=camera-a&incidentId=incident-a&eventId=event-a&cycleId=cycle-a');
+    expect(init).toMatchObject({ method: 'POST', cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+      headers: { [AUTHENTICATED_SCOPE_HEADER]: 'current-login-scope', 'content-type': 'application/json' } });
+    expect(JSON.parse(String(init?.body))).toEqual(command);
+  }
+});

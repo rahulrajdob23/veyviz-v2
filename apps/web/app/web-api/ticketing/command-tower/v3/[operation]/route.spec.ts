@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
-import { GET } from './route';
+import { GET, POST } from './route';
 
 jest.mock('@/lib/auth/request-auth', () => ({ requireRequestAuth: jest.fn() }));
 jest.mock('@/lib/server/upstream-policy', () => ({ resolveCoreApiBase: () => 'http://api-gateway-core:3001' }));
 
 const enabledKey = 'VEYVIZ_COMMAND_TOWER_WEB_ENABLED';
 const previousEnabled = process.env[enabledKey];
+const actionsKey = 'VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED';
+const previousActions = process.env[actionsKey];
+const previousInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
 const nativeFetch = globalThis.fetch;
 const fetcher = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
 const auth = { tenant: 'tenant-a', subject: 'actor-a', roles: ['viewer'], accessToken: 'server-token', token: {} };
@@ -20,6 +23,8 @@ const context = (operation = 'site-tickets') => ({ params: Promise.resolve({ ope
 beforeEach(() => {
   jest.resetAllMocks();
   process.env[enabledKey] = 'true';
+  delete process.env[actionsKey];
+  delete process.env.INTERNAL_SERVICE_TOKEN;
   globalThis.fetch = fetcher;
   jest.mocked(requireRequestAuth).mockResolvedValue(auth);
 });
@@ -28,6 +33,10 @@ afterEach(() => {
   globalThis.fetch = nativeFetch;
   if (previousEnabled === undefined) delete process.env[enabledKey];
   else process.env[enabledKey] = previousEnabled;
+  if (previousActions === undefined) delete process.env[actionsKey];
+  else process.env[actionsKey] = previousActions;
+  if (previousInternalToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+  else process.env.INTERNAL_SERVICE_TOKEN = previousInternalToken;
 });
 
 it('keeps ticket proxy disabled and rejects unauthorized session identities and unsupported paths', async () => {
@@ -78,4 +87,56 @@ it('refuses duplicate selectors and preserves the verified stale-session refusal
   expect(stale.headers.get(AUTHENTICATED_SCOPE_HEADER)).toBe('changed');
   expect(stale.headers.get('cache-control')).toBe('no-store');
   expect(fetcher).not.toHaveBeenCalled();
+});
+
+const actionQuery = 'siteId=site-a&registryId=camera-a&incidentId=incident-a&eventId=event-a&cycleId=cycle-a';
+const release = { action: 'release', eventId: 'event-a', cycleId: 'cycle-a', expectedVersion: 3, commandId: 'command-a' };
+const releaseReceipt = { version: 3, eventType: 'operations.ledger.ticket.transition.v3', tenantId: 'tenant-a',
+  siteId: 'site-a', registryId: 'camera-a', incidentId: 'incident-a', openingAlertId: 'alert-a',
+  sourceEventId: 'source-a', eventId: release.eventId, cycleId: release.cycleId, eventVersion: 4,
+  commandId: release.commandId, actorId: 'actor-a', occurredAt: 1, action: 'release', state: 'unclaimed',
+  severity: 'critical', assignedGroupId: 'team-a', staffGroupRevision: 1, assigneeId: null, policyRevision: 'policy-a' };
+const actionRequest = (command: unknown, query = actionQuery, origin: string | null = 'https://hub.example.test') =>
+  new NextRequest(`https://hub.example.test/web-api/ticketing/command-tower/v3/ticket-actions?${query}`, {
+    method: 'POST', body: JSON.stringify(command), headers: {
+      host: 'hub.example.test', ...(origin && { origin }), 'content-type': 'application/json',
+      [AUTHENTICATED_SCOPE_HEADER]: 'scope-a', Authorization: 'Bearer browser-spoof',
+    },
+  });
+const actionRoute = context('ticket-actions');
+
+it('gates action requests and refuses foreign origins, duplicate selectors and unsupported bodies', async () => {
+  expect((await POST(actionRequest(release), actionRoute)).status).toBe(404);
+  process.env[actionsKey] = 'true';
+  expect((await POST(actionRequest(release, actionQuery, 'https://foreign.example.test'), actionRoute)).status).toBe(403);
+  expect((await POST(actionRequest(release, actionQuery, null), actionRoute)).status).toBe(403);
+  expect(requireRequestAuth).not.toHaveBeenCalled();
+  expect((await POST(actionRequest(release, `${actionQuery}&cycleId=other`), actionRoute)).status).toBe(400);
+  expect((await POST(actionRequest({ ...release, eventId: 'other' }), actionRoute)).status).toBe(400);
+  expect((await POST(actionRequest({ ...release, action: 'reopen' }), actionRoute)).status).toBe(400);
+  expect((await POST(actionRequest({ ...release, actorId: 'spoofed' }), actionRoute)).status).toBe(400);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('forwards a note-free release with the current session and exposes only its exact 200 receipt', async () => {
+  process.env[actionsKey] = 'true';
+  fetcher.mockResolvedValueOnce(Response.json(releaseReceipt));
+  const response = await POST(actionRequest(release), actionRoute);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(releaseReceipt);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  const [url, init] = fetcher.mock.calls[0]!;
+  expect(String(url)).toBe(`http://api-gateway-core:3001/api/ticketing/command-tower/v3/ticket-actions?${actionQuery}`);
+  expect(init).toMatchObject({ method: 'POST', cache: 'no-store', redirect: 'error' });
+  expect(JSON.parse(String(init?.body))).toEqual(release);
+  const headers = new Headers(init?.headers);
+  expect(headers.get('authorization')).toBe('Bearer server-token');
+  expect(headers.has(AUTHENTICATED_SCOPE_HEADER)).toBe(false);
+
+  fetcher.mockResolvedValueOnce(Response.json({ detail: 'private conflict' }, { status: 409 }));
+  const conflict = await POST(actionRequest(release), actionRoute);
+  expect(conflict.status).toBe(409);
+  expect(await conflict.text()).toBe('');
+  fetcher.mockResolvedValueOnce(Response.json({ ...releaseReceipt, actorId: 'other' }));
+  expect((await POST(actionRequest(release), actionRoute)).status).toBe(502);
 });
