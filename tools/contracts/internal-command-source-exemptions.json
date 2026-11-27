@@ -282,6 +282,7 @@
     "operations.ledger.staff-workflow.read.v1": "Alerts follow-up authority and the scoped Gateway ResponsePolicyFollowUpChoicesService use the bounded OperationsLedgerService owner-read helper after configure/IAM/camera authorization; the dynamic helper is not a generic Gateway dispatch endpoint.",
     "operations.ledger.staff-workflow.routing-fact.read.v3": "The routing owner rechecks the named Ledger workflow through the private owner transport, without a Gateway sender.",
     "operations.ledger.task-policy.write.v3": "The scoped Gateway policy adapter selects a typed v3 command constant that the scanner does not resolve.",
+    "operations.ledger.tickets.claim-release.v3": "The scoped Gateway ticket action executor sends the signed claim or release using the command constant exported by the local issuer. The inventory scanner does not resolve that import.",
     "operations.ledger.tickets.open.lookup.v3": "The Alerts owner uses the private Ledger transport to reconcile an exact ticket opening after retry; no Gateway sender is involved.",
     "operations.ledger.tickets.open.v3": "The Alerts owner uses the private Ledger transport to deliver ticket opening; no Gateway sender is involved.",
     "operations.ledger.visit-follow-up.receipt.read.v1": "Alerts VisitFollowUpCreateOwner.create and VisitFollowUpReceiptReader.confirmLedger read the exact persisted receipt from the authenticated Operations Ledger owner; no human Gateway sender exists.",

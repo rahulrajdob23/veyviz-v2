@@ -2,6 +2,12 @@
 
 Start with [the consolidated handoff](CONSOLIDATED_HANDOFF_20261113.md). Engineering and release execution remain stopped. The material below is historical; do not run old requests or use removed worktree paths.
 
+## 28 November Ticketing consolidation
+
+Start Ticketing from the [05 QA tracker](TICKETING_QA_PROGRESS.md) and [replay and rollout evidence](DELIVERY_RCA_20261108.md#r418-same-incident-replay-passed). The replay fix is installed on staging release 420. The [staff-action preview](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/6a991c32-bb04-40aa-8515-ca7ca4131ed2?project=veyviz-staging) succeeded without changing that release. The exact rollout runner and immutable digest pins are on `codex/ticketing-actions-release-r420` at `582041b18`. Root owns the next rollout and signed-in action proof on the same Rameez ticket. The remaining 05 cases and v3 delivery retain their existing acceptance states.
+
+OpenRouter `google/gemini-decision-1-20261111` response `gen-dec-1795810365-PbZHhsvHU2z1drpGiVoJ` favored scoped reconciliation of feature deltas on current master. The exact source diffs and preview receipt govern status.
+
 ## CURRENT EXECUTION CHECKPOINT — 2026-11-12T17:50:23.731044+00:00
 
 Continue existing full28 programme, original clock unchanged. Current implementation d1ddf425 includes reviewed LPR lifecycle/unknown delivery and M1/J3 repairs on9519011. Source-only; no new staging installation or whole-pack closure. Root sole integration/publication/POST/release/recovery. Six owners remain Backend, Recordings, Surface, Forensics/Reports, Isolation/Recovery and Root.
