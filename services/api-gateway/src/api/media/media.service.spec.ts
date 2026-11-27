@@ -5,7 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Readable } from 'node:stream';
-import { of, throwError } from 'rxjs';
+import { of, throwError, TimeoutError } from 'rxjs';
 import { MediaService } from './media.service';
 import { RecordingIngestSchema } from '../../dto/media.dto';
 
@@ -135,13 +135,16 @@ describe('MediaService', () => {
     alertsSend.mockClear().mockReturnValueOnce(throwError(()=>new Error('private target detail')));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(1);
     alertsSend.mockClear().mockReturnValueOnce(of(preflight)).mockReturnValueOnce(throwError(()=>new Error('private changed binding detail')));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(2);
 
-    alertsSend.mockClear()
-      .mockReturnValueOnce(throwError(() => Object.assign(new Error('connection reset'), { code: 'ECONNRESET' })))
-      .mockReturnValueOnce(of(preflight)).mockReturnValueOnce(of({ id: 'alert-1' }));
-    await expect(service.ingestAlert(body, 'kgf-studio', { user })).resolves.toEqual({ id: 'alert-1' });
-    expect(alertsSend.mock.calls.map(([pattern]) => pattern)).toEqual([
-      { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest' },
-    ]);
+    const reset = Object.assign(new Error('connection reset'), { code: 'ECONNRESET' });
+    for (const error of [reset, new TimeoutError()]) {
+      alertsSend.mockClear()
+        .mockReturnValueOnce(throwError(() => error))
+        .mockReturnValueOnce(of(preflight)).mockReturnValueOnce(of({ id: 'alert-1' }));
+      await expect(service.ingestAlert(body, 'kgf-studio', { user })).resolves.toEqual({ id: 'alert-1' });
+      expect(alertsSend.mock.calls.map(([pattern]) => pattern)).toEqual([
+        { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest' },
+      ]);
+    }
   });
 
   it('sends alert ingest through the internal alerts RPC envelope', async () => {

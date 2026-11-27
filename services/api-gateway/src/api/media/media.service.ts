@@ -189,10 +189,11 @@ export class MediaService {
         const camera = defer(() => this.alertsClient.send(
           { cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.ingestCameraPreflight }, request,
         ));
-        // The deadline covers both reads and unsubscribes the pending request on timeout.
+        // Give the read a fresh subscription after a stall. The two reads share a bounded budget.
         preflight = AlertIngestCameraPreflightResultSchema.parse(await firstValueFrom(camera.pipe(
-          retry({ count: 1, delay: error => isTransientNestTcpError(error) ? timer(50) : throwError(() => error) }),
-          timeout({ first: 5000 }),
+          timeout({ first: 3000 }),
+          retry({ count: 1, delay: error => error instanceof TimeoutError || isTransientNestTcpError(error)
+            ? timer(50) : throwError(() => error) }),
         )));
         if (preflight.tenantId !== tenantId) throw new ForbiddenException('alert_ingest_forbidden');
       } catch (error) {
