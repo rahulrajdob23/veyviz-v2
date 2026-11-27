@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, NotFoundException } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Ctx, MessagePattern, Payload, type TcpContext } from '@nestjs/microservices';
 import { StaffGroupListResultSchema } from '@veyviz/contracts';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import { requireInternalServiceToken } from '../internal-auth';
 import { parseAuthorizationSnapshotContext } from './authorization-snapshot-signer';
 import { StaffGroupsService, type StaffGroupActor } from './staff-groups.service';
 import { verifyStaffGroupRoutingRead } from './staff-groups-routing-reader';
+import { verifyTicketActionEligibilityCarrier } from './staff-groups-ticket-action-reader';
 
 const HumanCarrierSchema = z.object({
   internalToken: z.string(), tenantId: ref, actorId: ref, principalType: z.literal('user'),
@@ -49,6 +50,18 @@ export class StaffGroupsController {
     if (!current || current.tenantId !== verified.request.tenantId || current.siteId !== verified.request.siteId ||
         current.id !== verified.request.groupId || current.revision !== verified.request.expectedRevision) return { available: false as const };
     return { available: true as const, ...current };
+  }
+
+  @MessagePattern({ cmd: 'iam.staff-groups.ticket-action-eligibility.v3' })
+  async ticketActionEligibility(@Payload() raw: unknown, @Ctx() context?: TcpContext) {
+    const verified = verifyTicketActionEligibilityCarrier(raw, context);
+    if (!verified) return null;
+    const result = await this.groups.readTicketingActionGroupEligibilityV3(verified.actor, verified.request);
+    const now = Date.now();
+    if (!result || result.bindingDigest !== verified.bindingDigest ||
+        result.checkedAt < verified.issuedAt || result.checkedAt > now) return null;
+    const expiresAt = Math.min(result.expiresAt, verified.expiresAt);
+    return now < expiresAt ? { ...result, expiresAt } : null;
   }
 
   private human(raw: unknown): { actor: StaffGroupActor; body: unknown } {

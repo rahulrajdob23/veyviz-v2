@@ -1,3 +1,4 @@
+import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
 import { StaffGroupsService, type StaffGroupActor } from './staff-groups.service';
 
 const actor: StaffGroupActor = { tenantId: 'tenant-a', principalId: 'manager-a', sid: 'session-a' };
@@ -39,16 +40,119 @@ function fixture() {
     findOneAndUpdate: jest.fn(() => query({ blocked: false })), updateOne: jest.fn(() => query({})),
     deleteOne: jest.fn(() => query({})), exists: jest.fn(() => query(null)),
   };
-  const destroyed = { exists: jest.fn(() => query(null as object | null)) };
+  const destroyed = { db: groups.db, exists: jest.fn(() => query(null as object | null)) };
   const keycloak = { readStaffGroupAccounts: jest.fn((_tenant: string, ids: string[]) =>
-    Promise.resolve(new Map(ids.map(id => [id, { enabled: true, label: 'Test staff member' }] as const)))) };
+    Promise.resolve(new Map<string, { enabled: boolean; label: string }>(ids.map(id => [id, { enabled: true, label: 'Test staff member' }] as const)))) };
   const iam = { resolvePrincipalPermissions: jest.fn().mockResolvedValue({ data: ['iam.bindings.read', 'iam.roles.write'] }) };
   const revocations = { isRevoked: jest.fn().mockResolvedValue(false) };
   const topology = { resolveContext: jest.fn().mockResolvedValue([{ siteId: 'site-a' }]) };
   const service = new StaffGroupsService(groups as never, commands as never, fences as never, destroyed as never,
     keycloak as never, iam as never, revocations as never, topology as never);
-  return { service, groups, commands, destroyed, fences, iam, topology };
+  return { service, groups, commands, destroyed, fences, iam, keycloak, revocations, topology };
 }
+
+describe('V3 same-human Claim/Release group verdict', () => {
+  const time = 1_700_000_000_000;
+  const human: StaffGroupActor = { tenantId: 'tenant-a', principalId: 'lead-a', sid: 'session-a', jti: 'token-a', sourceIp: '192.0.2.1' };
+  const request = {
+    scope: { tenantId: human.tenantId, actorId: human.principalId, siteId: 'site-a', registryId: 'camera-a' },
+    target: { eventId: 'event-a', incidentId: 'incident-a', cycleId: 'cycle-a', expectedVersion: 3 },
+    action: 'claim', commandId: 'action-a', nonce: '11111111-1111-4111-8111-111111111111',
+    groupId: 'group-a', groupRevision: 2, workflowId: 'flow-a', policyRevision: 'policy-a',
+    sid: human.sid, jti: human.jti, sourceIp: human.sourceIp,
+  };
+  const group = { tenantId: 'tenant-a', siteIds: ['site-a'], groupId: request.groupId, rev: 2, archived: false,
+    details: { name: 'Shift leads', areaIds: [], memberPrincipalIds: ['lead-a'], leadPrincipalId: 'lead-a',
+      escalationPolicy: { onUnattended: 'auto_assign_lead', maxAutoReassignAttempts: 2 } } };
+  const camera = { siteId: 'site-a', cameraId: 'camera-a', sourceIp: human.sourceIp };
+  let originalEnv: NodeJS.ProcessEnv;
+  beforeEach(() => {
+    originalEnv = process.env;
+    process.env = { ...originalEnv, TICKETING_GROUP_ROUTING_ENABLED: 'true', TICKETING_STAFF_GROUPS_TENANT_ID: 'tenant-a' };
+    jest.useFakeTimers({ now: time });
+  });
+  afterEach(() => {
+    process.env = originalEnv;
+    jest.useRealTimers();
+  });
+
+  function ready() {
+    const f = fixture();
+    f.fences.exists.mockReturnValue(query({ _id: 'active-fence' }));
+    f.groups.findOne.mockReturnValue(query(group));
+    f.topology.resolveContext.mockResolvedValue([camera]);
+    f.iam.resolvePrincipalPermissions.mockResolvedValue({ data: ['operations.ledger.read', 'operations.events.review'] });
+    return f;
+  }
+
+  it('issues only a current same-human group verdict bound to the exact action request and nonce', async () => {
+    const f = ready();
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toEqual({
+      eligible: true, bindingDigest: ruleEpisodeHash(request), checkedAt: time, expiresAt: time + 15_000,
+    });
+    const release = { ...request, action: 'release', nonce: '22222222-2222-4222-8222-222222222222' };
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, release)).resolves.toMatchObject({
+      bindingDigest: ruleEpisodeHash(release),
+    });
+    expect(ruleEpisodeHash(request)).not.toBe(ruleEpisodeHash(release));
+    expect(f.iam.resolvePrincipalPermissions).toHaveBeenCalledWith('tenant-a', 'lead-a', 'user', camera);
+    expect(f.revocations.isRevoked.mock.calls).toEqual(Array(4).fill(['tenant-a', 'session-a', 'token-a']));
+    expect(f.groups.findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', groupId: 'group-a', rev: 2, archived: false });
+    expect(f.groups.create).not.toHaveBeenCalled();
+    expect(f.fences.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('requires the signed Ledger area for a group restricted to that area', async () => {
+    const f = ready();
+    f.groups.findOne.mockReturnValue(query({ ...group, details: { ...group.details, areaIds: ['area-a'] } }));
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, { ...request, areaId: 'other' })).resolves.toBeNull();
+    const exact = { ...request, areaId: 'area-a' };
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, exact)).resolves.toMatchObject({
+      eligible: true, bindingDigest: ruleEpisodeHash(exact),
+    });
+  });
+
+  it('rejects a foreign human, session or tenant before reads and refuses revoked sessions', async () => {
+    const f = ready();
+    for (const actorUpdate of [{ principalId: 'other' }, { sid: 'foreign' }, { jti: 'foreign' }, { sourceIp: '192.0.2.2' }]) {
+      await expect(f.service.readTicketingActionGroupEligibilityV3({ ...human, ...actorUpdate }, request)).resolves.toBeNull();
+    }
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, { ...request, nonce: 'bad' })).resolves.toBeNull();
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, {
+      ...request, scope: { ...request.scope, tenantId: 'other' },
+    })).resolves.toBeNull();
+    expect(f.revocations.isRevoked).not.toHaveBeenCalled();
+    process.env.TICKETING_GROUP_ROUTING_ENABLED = 'false';
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    process.env.TICKETING_GROUP_ROUTING_ENABLED = 'true';
+    f.revocations.isRevoked.mockResolvedValueOnce(true);
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    expect(f.groups.findOne).not.toHaveBeenCalled();
+  });
+
+  it('refuses unavailable camera, inactive identity or group, missing membership and unproved area restrictions', async () => {
+    const f = ready();
+    f.topology.resolveContext.mockResolvedValueOnce([{ ...camera, cameraId: 'other' }]);
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    f.iam.resolvePrincipalPermissions.mockResolvedValueOnce({ data: ['operations.ledger.read'] });
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    f.keycloak.readStaffGroupAccounts.mockResolvedValueOnce(new Map([[human.principalId, { enabled: false, label: 'Test staff member' }]]));
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    f.destroyed.exists.mockReturnValueOnce(query({ _id: 'tombstone' }));
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    f.fences.exists.mockReturnValueOnce(query(null));
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    f.groups.findOne.mockReturnValueOnce(query(null));
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, { ...request, groupRevision: 1 })).resolves.toBeNull();
+    expect(f.groups.findOne).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', groupId: 'group-a', rev: 1, archived: false });
+    f.groups.findOne.mockReturnValueOnce(query({ ...group, details: { ...group.details, memberPrincipalIds: ['other'], leadPrincipalId: 'other' } }));
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    f.groups.findOne.mockReturnValueOnce(query({ ...group, details: { ...group.details, areaIds: ['unproved-area'] } }));
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+    f.revocations.isRevoked.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await expect(f.service.readTicketingActionGroupEligibilityV3(human, request)).resolves.toBeNull();
+  });
+});
 
 describe('V3 routing Staff Group config fact', () => {
   const scope = { tenantId: 'tenant-a', siteId: 'site-a', areaId: 'area-a', areaRevision: 'ledger-area:rev-a',

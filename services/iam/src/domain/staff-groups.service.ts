@@ -9,6 +9,7 @@ import {
   type StaffGroupRecord,
 } from '@veyviz/contracts';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
+import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
 import { createHash, randomUUID } from 'node:crypto';
 import type { ClientSession, Model } from 'mongoose';
 import { z } from 'zod';
@@ -31,6 +32,18 @@ const exactRoutingRef = ref.refine(value => !/[*?]/.test(value) && !/^(all|any)$
 const routingStaffGroupScope = z.object({
   tenantId: exactRoutingRef, siteId: exactRoutingRef, areaId: exactRoutingRef,
   areaRevision: ref, registryId: exactRoutingRef, groupId: ref, expectedRevision: z.number().int().positive().safe(),
+}).strict();
+
+export const actionEligibilityRequestV3 = z.object({
+  scope: z.object({
+    tenantId: exactRoutingRef, siteId: exactRoutingRef, registryId: exactRoutingRef, actorId: exactRoutingRef,
+  }).strict(),
+  target: z.object({
+    eventId: ref, incidentId: ref, cycleId: ref, expectedVersion: z.number().int().positive().safe(),
+  }).strict(),
+  action: z.enum(['claim', 'release']), commandId: ref, nonce: z.string().uuid(),
+  groupId: ref, groupRevision: z.number().int().positive().safe(), workflowId: ref, policyRevision: ref,
+  sid: ref.optional(), jti: ref.optional(), sourceIp: z.string().ip().optional(), areaId: exactRoutingRef.optional(),
 }).strict();
 
 type VerifiedRoutingArea = Readonly<{
@@ -94,6 +107,50 @@ export class StaffGroupsService {
           (group.areaIds.length > 0 && !group.areaIds.includes(areaId))) return null;
       return { tenantId, siteId, id: groupId, revision: group.rev, active: true as const };
     }, { readConcern: { level: 'snapshot' } });
+  }
+
+  // A private verifier must authenticate the action requester and its carried human session.
+  async readTicketingActionGroupEligibilityV3(verifiedActor: StaffGroupActor, raw: unknown) {
+    if (process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true') return null;
+    const parsed = actionEligibilityRequestV3.safeParse(raw);
+    if (!parsed.success) return null;
+    const request = parsed.data;
+    const { scope: { tenantId, siteId, registryId, actorId }, sid, jti, sourceIp, groupId, groupRevision, areaId } = request;
+    if (tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || (!sid && !jti) ||
+        verifiedActor.tenantId !== tenantId || verifiedActor.principalId !== actorId ||
+        verifiedActor.sid !== sid || verifiedActor.jti !== jti || verifiedActor.sourceIp !== sourceIp) return null;
+
+    const checkedAt = Date.now();
+    const expiresAt = checkedAt + 15_000;
+    if (await this.revocations.isRevoked(tenantId, sid, jti)) return null;
+    const camera = { siteId, cameraId: registryId, sourceIp };
+    const [accounts, contexts, permissions] = await Promise.all([
+      this.keycloak.readStaffGroupAccounts(tenantId, [actorId]),
+      this.topology.resolveContext(tenantId, 'user', camera),
+      this.iam.resolvePrincipalPermissions(tenantId, actorId, 'user', camera),
+    ]);
+    if (!accounts?.get(actorId)?.enabled ||
+        !contexts.some(context => context.siteId === siteId && context.cameraId === registryId) ||
+        !permissions.data.includes('operations.ledger.read') ||
+        !permissions.data.includes('operations.events.review')) return null;
+
+    const db = this.groups.db;
+    if (this.fences.db !== db || this.destroyed.db !== db)
+      throw new ServiceUnavailableException('Staff group state unavailable');
+    const current = await db.transaction(async session => {
+      const active = await this.fences.exists({ tenantId, blocked: false }).maxTimeMS(5_000).session(session).exec();
+      if (!active || await this.containsDestroyed(tenantId, [actorId], session)) return false;
+      const row = await this.groups.findOne({ tenantId, groupId, rev: groupRevision, archived: false })
+        .maxTimeMS(5_000).session(session).lean().exec();
+      if (!row) return false;
+      const group = this.record(row);
+      // The Gateway may sign the area returned by the authenticated Ledger fact for this ticket.
+      return (group.areaIds.length === 0 || (areaId !== undefined && group.areaIds.includes(areaId))) &&
+        (group.siteIds.length === 0 || group.siteIds.includes(siteId)) &&
+        group.memberPrincipalIds.includes(actorId);
+    }, { readConcern: { level: 'snapshot' } });
+    if (!current || await this.revocations.isRevoked(tenantId, sid, jti) || Date.now() >= expiresAt) return null;
+    return { eligible: true as const, bindingDigest: ruleEpisodeHash(request), checkedAt, expiresAt };
   }
 
   async upsert(actor: StaffGroupActor, raw: unknown) {
