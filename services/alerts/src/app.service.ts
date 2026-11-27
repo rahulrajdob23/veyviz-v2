@@ -1186,11 +1186,18 @@ export class AppService {
   }
 
   async preflightAlertIngestCamera(tenantId:string,dto:AlertCreateInput,inputHash:string) {
+    const started = performance.now();
+    const fixture = ticketingNotificationFixture(dto.id, undefined, tenantId);
+    const trace = fixture && Date.now() < fixture.expiresAtMs ? (stage: string) => {
+      this.logger.log({ event: 'alert_ingest_camera_owner_stage', stage,
+        elapsedMs: Math.round(performance.now() - started) });
+    } : undefined;
+    trace?.('received');
     const payload:Record<string,unknown>={...(dto.payload??{})};if(dto.snapshotUrl&&!payload.snapshotUrl)payload.snapshotUrl=dto.snapshotUrl;
     if(dto.watchlistPersonId)payload.watchlistPersonId??=dto.watchlistPersonId;
     const normalized={...dto,cameraId:normalizeId(dto.cameraId)??dto.cameraId,agentId:normalizeId(dto.agentId)??dto.agentId,
       siteId:this.toOptionalString(dto.siteId),zoneId:normalizeId(dto.zoneId)??dto.zoneId,floorId:normalizeId(dto.floorId)??dto.floorId};
-    const lookup=await this.resolveAlertCameraDoc(tenantId,normalized,payload,false,true);
+    const lookup=await this.resolveAlertCameraDoc(tenantId,normalized,payload,false,true,{ started, trace });
     if(!lookup||lookup.camera.permitted===false||!lookup.camera.id)throw new ServiceUnavailableException('alert_ingest_camera_admission_unavailable');
     const canonicalRegistryId=normalizeId(this.toOptionalString(lookup.camera.id))??normalized.cameraId;
     return {version:1 as const,tenantId,inputHash,canonicalRegistryId,resolutionIdentityHash:this.alertCameraIdentity(tenantId,lookup)};
@@ -5810,6 +5817,7 @@ export class AppService {
     payload: Record<string, unknown>,
     canonical = false,
     requireUnique = false,
+    preflight?: { started: number; trace?: (stage: string) => void },
   ): Promise<CameraLookupResult | null> {
     if (canonical) {
       const camera = await this.resolveTopologyCameraDoc(
@@ -5826,6 +5834,7 @@ export class AppService {
       dto.agentId,
       requireUnique,
     );
+    preflight?.trace?.(localCamera ? 'local_found' : 'local_miss');
     if (localCamera) {
       return {
         source: 'local',
@@ -5833,11 +5842,20 @@ export class AppService {
       };
     }
 
+    const topologyBudget = preflight ? Math.floor(2500 - (performance.now() - preflight.started)) : undefined;
+    if (topologyBudget !== undefined && topologyBudget <= 0) {
+      preflight?.trace?.('local_deadline');
+      throw new ServiceUnavailableException('alert_ingest_camera_admission_unavailable');
+    }
+    preflight?.trace?.('topology_started');
     const topologyCamera = await this.resolveTopologyCameraDoc(
       tenantId,
       dto,
       payload,
+      false,
+      topologyBudget,
     );
+    preflight?.trace?.(topologyCamera ? 'topology_found' : 'topology_unavailable');
     if (topologyCamera) {
       return {
         source: 'topology',
@@ -5853,6 +5871,7 @@ export class AppService {
     dto: AlertCreateInput,
     payload: Record<string, unknown>,
     canonical = false,
+    timeoutMs?: number,
   ): Promise<(CameraEntity & Record<string, unknown>) | null> {
     const aiRule = canonical
       ? objectField(payload.aiRule)
@@ -5881,12 +5900,8 @@ export class AppService {
 
     let result: unknown;
     try {
-      result = await firstValueFrom(
-        this.topologyClient.send(
-          { cmd: 'cameras.registry' },
-          this.withInternalToken({ tenantId }),
-        ),
-      );
+      const registry = this.topologyClient.send({ cmd: 'cameras.registry' }, this.withInternalToken({ tenantId }));
+      result = await firstValueFrom(timeoutMs === undefined ? registry : registry.pipe(timeout({ first: timeoutMs })));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(
