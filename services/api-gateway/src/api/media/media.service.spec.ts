@@ -134,6 +134,14 @@ describe('MediaService', () => {
     alertsSend.mockClear().mockReturnValueOnce(of({...preflight,tenantId:'foreign'}));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(1);
     alertsSend.mockClear().mockReturnValueOnce(throwError(()=>new Error('private target detail')));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(1);
     alertsSend.mockClear().mockReturnValueOnce(of(preflight)).mockReturnValueOnce(throwError(()=>new Error('private changed binding detail')));await expect(service.ingestAlert(body,'kgf-studio',{user})).rejects.toThrow('alert_ingest_forbidden');expect(alertsSend).toHaveBeenCalledTimes(2);
+
+    alertsSend.mockClear()
+      .mockReturnValueOnce(throwError(() => Object.assign(new Error('connection reset'), { code: 'ECONNRESET' })))
+      .mockReturnValueOnce(of(preflight)).mockReturnValueOnce(of({ id: 'alert-1' }));
+    await expect(service.ingestAlert(body, 'kgf-studio', { user })).resolves.toEqual({ id: 'alert-1' });
+    expect(alertsSend.mock.calls.map(([pattern]) => pattern)).toEqual([
+      { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest' },
+    ]);
   });
 
   it('sends alert ingest through the internal alerts RPC envelope', async () => {
