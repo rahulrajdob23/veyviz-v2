@@ -74,7 +74,7 @@ async function readFacts<Details extends z.infer<typeof factsFields>>(
     ).pipe(timeout(5000))));
     if (!receipt.success || receipt.data.requestDigest !== digest || receipt.data.expiresAt > maximumExpiry || Date.now() >= receipt.data.expiresAt) return null;
     const facts = receipt.data.facts;
-    if (facts.tenantId !== request.tenantId || facts.siteId !== request.siteId || facts.registryId !== request.registryId ||
+    if (!facts || facts.tenantId !== request.tenantId || facts.siteId !== request.siteId || facts.registryId !== request.registryId ||
         facts.actorId !== request.actorId || facts.eventId !== request.eventId || facts.incidentId !== request.incidentId ||
         facts.cycleId !== request.cycleId) return null;
     if (facts.receiptVersion === undefined ? facts.eventVersion !== request.expectedVersion :
