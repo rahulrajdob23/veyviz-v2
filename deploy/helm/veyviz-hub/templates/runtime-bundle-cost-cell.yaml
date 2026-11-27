@@ -8055,6 +8055,10 @@ spec:
       automountServiceAccountToken: false
       containers:
         - env:
+{{- if .Values.ticketingActionRuntimeEnabled }}
+{{ include "veyviz-hub.ticketingActionRuntime.gates" . | indent 12 }}
+{{ include "veyviz-hub.ticketingActionRuntime.tokenFile" . | indent 12 }}
+{{- end }}
             - name: INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/INTERNAL_SERVICE_TOKEN
             - name: RECORDINGS_INTERNAL_SERVICE_TOKEN_FILE
@@ -8161,6 +8165,9 @@ spec:
             initialDelaySeconds: 1
             periodSeconds: 5
           volumeMounts:
+{{- if .Values.ticketingActionRuntimeEnabled }}
+{{ include "veyviz-hub.ticketingActionRuntime.mount" . | indent 12 }}
+{{- end }}
             - mountPath: /tmp
               name: tmp
             - mountPath: /run/internal-http-pki
@@ -8179,6 +8186,9 @@ spec:
           type: RuntimeDefault
       serviceAccountName: api-gateway-core
       volumes:
+{{- if .Values.ticketingActionRuntimeEnabled }}
+{{ include "veyviz-hub.ticketingActionRuntime.volume" . | indent 8 }}
+{{- end }}
         - emptyDir: {}
           name: tmp
         - name: internal-http-pki
@@ -9848,6 +9858,11 @@ spec:
       automountServiceAccountToken: true
       containers:
         - env:
+{{- if .Values.ticketingActionRuntimeEnabled }}
+{{ include "veyviz-hub.ticketingActionRuntime.gates" . | indent 12 }}
+            - name: TICKETING_ACTION_FACTS_GATEWAY_WORKLOAD_SUBJECT
+              value: "108529241903454463244"
+{{- end }}
             - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:
@@ -11291,6 +11306,10 @@ spec:
       automountServiceAccountToken: false
       containers:
         - env:
+{{- if .Values.ticketingActionRuntimeEnabled }}
+            - name: VEYVIZ_COMMAND_TOWER_ACTIONS_ENABLED
+              value: "true"
+{{- end }}
             - name: NEXTAUTH_SECRET_FILE
               value: /run/secrets/veyviz/NEXTAUTH_SECRET
             - name: NEXTAUTH_SECRET

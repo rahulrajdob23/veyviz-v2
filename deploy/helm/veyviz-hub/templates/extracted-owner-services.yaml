@@ -234,6 +234,9 @@ spec:
           image: {{ include "veyviz-hub.image" (dict "root" . "name" "iam-service" "default" "iam-service:tpc-final") | quote }}
           imagePullPolicy: IfNotPresent
           env:
+{{- if .Values.ticketingActionRuntimeEnabled }}
+{{ include "veyviz-hub.ticketingActionRuntime.tokenFile" . | indent 12 }}
+{{- end }}
             - name: IAM_MONGO_URI_FILE
               value: /run/secrets/veyviz/IAM_MONGO_URI
             - name: INTERNAL_SERVICE_TOKEN_FILE
@@ -324,6 +327,9 @@ spec:
             - name: secret-manager-csi
               mountPath: /run/secrets/veyviz
               readOnly: true
+{{- if .Values.ticketingActionRuntimeEnabled }}
+{{ include "veyviz-hub.ticketingActionRuntime.mount" . | indent 12 }}
+{{- end }}
         - name: topology-tls-client
           image: {{ include "veyviz-hub.image" (dict "root" . "name" "haproxy" "default" "haproxy:3.1-alpine") | quote }}
           args: ["haproxy", "-W", "-db", "-f", "/usr/local/etc/haproxy/iam-to-topology.cfg"]
@@ -361,6 +367,9 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: iam-service-secret-manager
+{{- if .Values.ticketingActionRuntimeEnabled }}
+{{ include "veyviz-hub.ticketingActionRuntime.volume" . | indent 8 }}
+{{- end }}
 ---
 apiVersion: v1
 kind: Service

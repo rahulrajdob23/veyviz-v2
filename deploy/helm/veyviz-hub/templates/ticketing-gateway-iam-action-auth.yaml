@@ -1,0 +1,47 @@
+{{- define "veyviz-hub.ticketingActionRuntime.gates" -}}
+- name: TICKETING_ACTION_FACTS_READ_ENABLED
+  value: "true"
+- name: TICKETING_LEDGER_CLAIM_RELEASE_ENABLED
+  value: "true"
+- name: TICKETING_LEDGER_CLOSE_ENABLED
+  value: "true"
+{{- end -}}
+{{- define "veyviz-hub.ticketingActionRuntime.tokenFile" -}}
+- name: GATEWAY_IAM_TICKET_ACTION_TOKEN_FILE
+  value: /run/ticketing-iam-auth/token
+{{- end -}}
+{{- define "veyviz-hub.ticketingActionRuntime.mount" -}}
+- name: ticketing-gateway-iam-action-auth
+  mountPath: /run/ticketing-iam-auth
+  readOnly: true
+{{- end -}}
+{{- define "veyviz-hub.ticketingActionRuntime.volume" -}}
+- name: ticketing-gateway-iam-action-auth
+  csi:
+    driver: secrets-store-gke.csi.k8s.io
+    readOnly: true
+    volumeAttributes:
+      secretProviderClass: ticketing-gateway-iam-action-auth
+{{- end -}}
+{{- if hasKey .Values "ticketingActionRuntimeEnabled" -}}
+{{- if not (kindIs "bool" .Values.ticketingActionRuntimeEnabled) -}}
+{{- fail "ticketingActionRuntimeEnabled must be a boolean" -}}
+{{- end -}}
+{{- end -}}
+{{- if .Values.ticketingActionRuntimeEnabled -}}
+{{- $privateTls := .Values.ticketingRameezPrivateTls | default dict -}}
+{{- if or (ne (include "veyviz-hub.staffGroupsTrialRealm" .) "rameez-supermarket") (ne (include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id")) "veyviz-staging") (not (eq $privateTls.enabled true)) -}}
+{{- fail "Ticketing actions require the Rameez staging trial and private TLS" -}}
+{{- end -}}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: ticketing-gateway-iam-action-auth
+  namespace: {{ .Release.Namespace | quote }}
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/veyviz-staging/secrets/veyviz-staging-premium-cell-ticketing-gateway-iam-action-token/versions/1"
+        path: "token"
+{{- end }}
