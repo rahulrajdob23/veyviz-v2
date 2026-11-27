@@ -4,9 +4,12 @@ import { TICKETING_LEDGER_ADMISSION_V3 } from '@veyviz/contracts/dist/ticketing-
 import { TICKETING_OPEN_RESERVATION_V3 } from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
 
 const { open, routingArea, routingAreaAssertion, routingWorkflow } = TICKETING_LEDGER_ADMISSION_V3;
+export const TICKETING_CLAIM_RELEASE_COMMAND_V3 = 'operations.ledger.tickets.claim-release.v3';
+export const TICKETING_ACTION_FACTS_READ_V3 = 'operations.ledger.tickets.action-facts.read.v3';
+export const TICKETING_CLOSE_COMMAND_V3 = 'operations.ledger.tickets.close.v3';
 const privateCommands = [
   open, routingArea, routingAreaAssertion, routingWorkflow, TICKETING_OPEN_RESERVATION_V3.readOutcome.command,
-  'operations.ledger.command-tower.read.core.v3',
+  'operations.ledger.command-tower.read.core.v3', TICKETING_CLAIM_RELEASE_COMMAND_V3, TICKETING_ACTION_FACTS_READ_V3, TICKETING_CLOSE_COMMAND_V3,
 ];
 
 export function resolveLedgerTicketingTlsPort(raw: string | undefined, primaryPort?: number, httpPort?: number) {

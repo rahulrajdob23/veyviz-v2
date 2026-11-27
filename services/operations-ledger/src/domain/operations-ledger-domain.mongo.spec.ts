@@ -1251,6 +1251,51 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await outbox.countDocuments({ eventId: resolve.eventId })).toBe(1);
   });
 
+  it('commits explicit attendance before resolve and independent verification with one receipt per version', async () => {
+    const { authority, resolver, verifier, resolve, verify } = await seedTicketClosure('accepted');
+    const { tenantId, siteId, registryId, actorId } = authority;
+    const incidentId = 'ticket-incident';
+    const attend = { eventId: resolve.eventId, cycleId: resolve.cycleId, commandId: 'ticket-attend', action: 'attend',
+      expectedVersion: 1, evidenceRefs: { recordingId: 'recording' } };
+    const attendee = { ...authority, incidentId, action: 'attend' as const };
+    const scope = { tenantId, siteId, registryId, actorId };
+    const target = { incidentId, eventId: attend.eventId, cycleId: attend.cycleId, expectedVersion: attend.expectedVersion };
+    const request = { action: 'attend' as const, commandId: attend.commandId };
+    const groupRouting = process.env.TICKETING_GROUP_ROUTING_ENABLED;
+    process.env.TICKETING_GROUP_ROUTING_ENABLED = 'true';
+    try {
+      await expect(domain.readTicketActionFactsV3(scope, target, request)).resolves.toMatchObject({
+        action: 'attend', state: 'accepted', actionRoleIds: ['supervisor'], evidenceRefs: { recordingId: 'recording' },
+        evidenceRequired: false, verificationRequired: true,
+      });
+      await expect(domain.readTicketActionFactsV3({ ...scope, actorId: 'other' }, target, request)).resolves.toBeNull();
+      await expect(domain.closeTicketV3({ ...attendee, actorId: 'other' }, attend)).resolves.toBeNull();
+      await expect(domain.closeTicketV3({ ...attendee, actorRole: 'other' }, attend)).resolves.toBeNull();
+      await expect(domain.closeTicketV3({ ...attendee, incidentId: 'other' }, attend)).resolves.toBeNull();
+      await expect(domain.closeTicketV3(attendee, { ...attend, evidenceRefs: { recordingId: 'other' } }))
+        .rejects.toThrow('TICKET_EVIDENCE_INVALID');
+      await expect(domain.closeTicketV3({ ...resolver, incidentId }, resolve)).rejects.toThrow('TICKET_TRANSITION_CONFLICT');
+
+      const attended = await domain.closeTicketV3(attendee, attend);
+      expect(attended).toMatchObject({ action: 'attend', state: 'attended', eventVersion: 2, assigneeId: actorId });
+      await expect(domain.closeTicketV3(attendee, attend)).resolves.toEqual(attended);
+      const stored = await events.findOne({ tenantId, id: attend.eventId }).select('+ticketV3').lean().orFail().exec();
+      expect(stored.ticketV3).not.toHaveProperty('attendanceDueAt');
+      await expect(domain.readTicketActionFactsV3(scope, target, request)).resolves.toMatchObject({ receiptVersion: 2 });
+
+      await expect(domain.closeTicketV3({ ...resolver, incidentId }, { ...resolve, expectedVersion: 2 }))
+        .resolves.toMatchObject({ action: 'resolve', state: 'resolved', eventVersion: 3, assigneeId: actorId });
+      await expect(domain.closeTicketV3({ ...verifier, incidentId, actorId }, { ...verify, expectedVersion: 3 })).resolves.toBeNull();
+      await expect(domain.closeTicketV3({ ...verifier, incidentId }, { ...verify, expectedVersion: 3 }))
+        .resolves.toMatchObject({ action: 'verify', state: 'verified', eventVersion: 4, actorId: verifier.actorId });
+      expect(await audits.countDocuments({ tenantId, entityId: attend.eventId })).toBe(3);
+      expect(await outbox.countDocuments({ tenantId, eventId: attend.eventId })).toBe(3);
+    } finally {
+      if (groupRouting === undefined) delete process.env.TICKETING_GROUP_ROUTING_ENABLED;
+      else process.env.TICKETING_GROUP_ROUTING_ENABLED = groupRouting;
+    }
+  });
+
   it('qualifies Critical V3 verification with a separate scoped supervisor and an exact resolution receipt', async () => {
     const { authority, resolver, verifier, resolve, verify } = await seedTicketClosure();
     await expect(domain.executeTicketActionV3(authority, resolve)).rejects.toThrow('TICKET_ACTION_NOT_SUPPORTED');
@@ -1390,6 +1435,73 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await outbox.countDocuments({ eventId: resolve.eventId })).toBe(2);
   });
 
+  describe('V3 Claim/Release owner facts', () => {
+    let previousRoutingFlag: string | undefined;
+    beforeEach(() => {
+      previousRoutingFlag = process.env.TICKETING_GROUP_ROUTING_ENABLED;
+      process.env.TICKETING_GROUP_ROUTING_ENABLED = 'true';
+    });
+    afterEach(() => {
+      if (previousRoutingFlag === undefined) delete process.env.TICKETING_GROUP_ROUTING_ENABLED;
+      else process.env.TICKETING_GROUP_ROUTING_ENABLED = previousRoutingFlag;
+    });
+
+    async function prepare() {
+      const { authority, command } = await seedTicket();
+      const { tenantId, siteId, registryId, actorId } = authority;
+      const { eventId, cycleId, expectedVersion } = command;
+      return {
+        authority, command, scope: { tenantId, siteId, registryId, actorId },
+        target: { eventId, incidentId: 'ticket-incident', cycleId, expectedVersion },
+      };
+    }
+
+    it('reads the current exact V3 action facts and holder without changing the tenant fence', async () => {
+      const { authority, command, scope, target } = await prepare();
+      const fences = connection.model(OperationsAlertTriageTenantFenceEntity.name);
+      const fenceBefore = await fences.findById(scope.tenantId).lean().orFail().exec();
+      await expect(domain.readTicketActionFactsV3(scope, target)).resolves.toEqual({
+        ...scope, eventId: target.eventId, incidentId: target.incidentId, cycleId: target.cycleId, eventVersion: 1,
+        groupId: authority.groupId, groupRevision: authority.groupRevision,
+        workflowId: authority.workflowId, policyRevision: authority.policyRevision,
+        state: 'unclaimed', assigneeId: null, acceptRoleIds: ['supervisor'],
+      });
+      expect(await fences.findById(scope.tenantId).lean().exec()).toEqual(fenceBefore);
+      expect(await audits.countDocuments({ entityId: target.eventId })).toBe(0);
+      expect(await outbox.countDocuments({ eventId: target.eventId })).toBe(0);
+
+      await domain.executeTicketActionV3(authority, command);
+      await expect(domain.readTicketActionFactsV3(scope, target)).resolves.toBeNull();
+      await expect(domain.readTicketActionFactsV3(scope, { ...target, expectedVersion: 2 })).resolves.toMatchObject({
+        eventVersion: 2, state: 'accepted', assigneeId: scope.actorId,
+      });
+    });
+
+    it('refuses stale, foreign, disabled and purged V3 action fact targets', async () => {
+      const { scope, target, authority } = await prepare();
+      for (const foreign of [{ tenantId: 'other' }, { siteId: 'other' }, { registryId: 'other' }, { actorId: '' }]) {
+        await expect(domain.readTicketActionFactsV3({ ...scope, ...foreign }, target)).resolves.toBeNull();
+      }
+      for (const stale of [{ eventId: 'other' }, { incidentId: 'other' }, { cycleId: 'other' }, { expectedVersion: 2 }, { tenantId: 'other' }]) {
+        await expect(domain.readTicketActionFactsV3(scope, { ...target, ...stale })).resolves.toBeNull();
+      }
+      process.env.TICKETING_GROUP_ROUTING_ENABLED = 'false';
+      await expect(domain.readTicketActionFactsV3(scope, target)).resolves.toBeNull();
+      process.env.TICKETING_GROUP_ROUTING_ENABLED = 'true';
+      await settings.updateOne({ tenantId: scope.tenantId }, { $set: { enabledSiteIds: ['other'] } });
+      await expect(domain.readTicketActionFactsV3(scope, target)).resolves.toBeNull();
+      await settings.updateOne({ tenantId: scope.tenantId }, { $set: { enabledSiteIds: [scope.siteId] } });
+      await workflows.updateOne({ tenantId: scope.tenantId, workflowId: authority.workflowId }, { $set: { 'policy.revision': 'other' } });
+      await expect(domain.readTicketActionFactsV3(scope, target)).resolves.toBeNull();
+      await workflows.updateOne({ tenantId: scope.tenantId, workflowId: authority.workflowId }, { $set: { 'policy.revision': authority.policyRevision } });
+      const fences = connection.model(OperationsAlertTriageTenantFenceEntity.name);
+      await fences.updateOne({ _id: scope.tenantId }, { $set: { purgedAt: new Date() } });
+      await expect(domain.readTicketActionFactsV3(scope, target)).resolves.toBeNull();
+      expect(await audits.countDocuments({ entityId: target.eventId })).toBe(0);
+      expect(await outbox.countDocuments({ eventId: target.eventId })).toBe(0);
+    });
+  });
+
   it('commits exactly one V3 ticket claim and replays only the winner receipt', async () => {
     const { authority, command } = await seedTicket();
     const claims = Array.from({ length: 10 }, (_, index) => ({
@@ -1427,7 +1539,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       await expect(domain.executeTicketActionV3({ ...authority, ...foreign }, command)).resolves.toBeNull();
     }
     await domain.executeTicketActionV3(authority, command);
-    const release = { ...command, action: 'release', expectedVersion: 2, commandId: 'ticket-release', note: 'Returning to group' };
+    const release = { ...command, action: 'release', expectedVersion: 2, commandId: 'ticket-release' };
     await expect(domain.executeTicketActionV3({ ...authority, actorId: 'another-staff' }, release)).resolves.toBeNull();
     const released = await domain.executeTicketActionV3(authority, release);
     expect(released).toMatchObject({ state: 'unclaimed', assigneeId: null, eventVersion: 3, cycleId: 'ticket-cycle' });
@@ -1435,7 +1547,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     const stored = await events.findOne({ tenantId: 'tenant', id: command.eventId }).select('+ticketV3').lean().orFail().exec();
     expect(stored.ticketV3?.acceptanceDueAt).toBe((stored.lastUpdatedAt?.getTime() ?? NaN) + 5000);
     expect(stored.ticketV3).not.toHaveProperty('attendanceDueAt');
-    expect(await audits.findOne({ commandId: release.commandId }).lean()).toMatchObject({ action: 'ticket.release', note: release.note });
+    expect(await audits.findOne({ commandId: release.commandId }).lean()).toMatchObject({ action: 'ticket.release' });
     expect(await audits.countDocuments({ entityId: command.eventId })).toBe(2);
     expect(await outbox.countDocuments({ eventId: command.eventId })).toBe(2);
   });

@@ -4,6 +4,8 @@ import { Module } from '@nestjs/common';
 import { OperationsLedgerMongoModule } from './config/operations-ledger-mongo.module';
 import { OperationsLedgerObservabilityController } from './observability/operations-ledger-observability.controller';
 import { OperationsLedgerCommandController } from './operations-ledger-command.controller';
+import { TicketingClaimReleaseController } from './ticketing-claim-release.controller';
+import { TicketingCloseController } from './ticketing-close.controller';
 import { OperationsLedgerHealthController } from './operations-ledger-health.controller';
 import { OperationsLedgerService } from './operations-ledger.service';
 import { OperationsLedgerDomainService } from './domain/operations-ledger-domain.service';
@@ -21,6 +23,8 @@ import { commandTowerCoreLedgerAuthorityProvider } from './domain/command-tower-
   controllers: [
     AlertsTriageProjectionController,
     OperationsLedgerCommandController,
+    TicketingClaimReleaseController,
+    TicketingCloseController,
     OperationsLedgerHealthController,
     OperationsLedgerObservabilityController,
   ],

@@ -8,6 +8,8 @@ const commands = [
   'operations.ledger.tickets.open.lookup.v3',
   'operations.ledger.tickets.open.v3',
   'operations.ledger.command-tower.read.core.v3',
+  'operations.ledger.tickets.claim-release.v3',
+  'operations.ledger.tickets.action-facts.read.v3',
 ];
 
 class InspectableServer extends LedgerTicketingTcpServer {
