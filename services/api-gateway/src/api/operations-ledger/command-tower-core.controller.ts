@@ -1,8 +1,9 @@
 import {
-  Controller, ForbiddenException, Get, Header, Inject, Logger, NotFoundException, Optional, Query, Req,
+  BadRequestException, Body, Controller, ForbiddenException, Get, Header, HttpCode, Inject, Logger, NotFoundException, Optional, Post, Query, Req,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 import { isDeepStrictEqual } from 'node:util';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -12,7 +13,8 @@ import {
   type CommandTowerCoreReadRequestV3, type CommandTowerReadAuthorityRequestV3,
 } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import {
-  IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTransitionV3Schema,
+  IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
+  type TicketTaskActionV3Body,
 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -22,6 +24,13 @@ import { withInternalToken } from '../../common/internal-payload';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { prepareCommandTowerCoreReadV3, type CommandTowerCorePreflightDependencies } from './command-tower-core-preflight';
+import { IamService } from '../iam/iam.service';
+import { OperationsLedgerObjectAuth } from './operations-ledger.object-auth';
+import { executeTicketingClaimRelease } from './ticketing-claim-release-executor';
+import { readTicketingActionGroupEligibility } from './ticketing-action-group-eligibility-client';
+import { readTicketActionFacts } from './ticketing-action-facts-client';
+import { prepareTicketingClaimRelease } from './ticketing-claim-release-issuer';
+import { executeTicketClosure, readTicketClosureAuthority } from './ticketing-close-executor';
 import {
   COMMAND_TOWER_LEDGER_CORE_READ_V3, commandTowerLedgerCoreEnabled, prepareCommandTowerLedgerCoreReadV3,
   type CommandTowerPreflightRefusal,
@@ -71,8 +80,12 @@ export class CommandTowerCoreController {
   private ledger?: ReturnType<typeof createInternalTcpClient>;
   private directLedger?: ReturnType<typeof createInternalTcpClient>;
 
-  constructor(@Optional() @Inject(COMMAND_TOWER_CORE_HTTP_AUTHORITY_V3)
-    private readonly authority?: CommandTowerCorePreflightDependencies) {}
+  constructor(
+    @Optional() @Inject(COMMAND_TOWER_CORE_HTTP_AUTHORITY_V3)
+    private readonly authority?: CommandTowerCorePreflightDependencies,
+    @Optional() private readonly objectAuth?: OperationsLedgerObjectAuth,
+    @Optional() private readonly iam?: IamService,
+  ) {}
 
   onModuleDestroy() {
     this.ledger?.close();
@@ -119,7 +132,60 @@ export class CommandTowerCoreController {
         timeline?.some(row => !matches(row) || row.cycleId !== selection.cycleId || row.eventVersion > status.task.eventVersion)) {
       throw new NotFoundException();
     }
-    return checked.data;
+    if (tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || !this.objectAuth || !this.iam) return checked.data;
+    const { task } = status;
+    const assignee = task.assigneeId === request.user?.sub;
+    const action = task.state === 'unclaimed' ? 'claim' :
+      (task.state === 'assigned' || task.state === 'accepted') && assignee ? 'release' : undefined;
+    const close = assignee && task.state === 'accepted' ? 'attend' : assignee && task.state === 'attended' ? 'resolve' :
+      !assignee && task.state === 'resolved' && task.verificationRequired ? 'verify' : undefined;
+    const input = { tenantId, siteId: selection.siteId, registryId: selection.registryId,
+      incidentId: selection.incidentId, user: request.user, sourceIp: request.ip };
+    const target = { eventId: status.eventId, cycleId: task.cycleId, expectedVersion: task.eventVersion };
+    const deps = { objectAuth: this.objectAuth, iam: this.iam };
+    const revocations = this.authority?.revocations;
+    const [granted, closure] = await Promise.all([
+      action && process.env.TICKETING_LEDGER_CLAIM_RELEASE_ENABLED === 'true' ? prepareTicketingClaimRelease({
+        ...input, rawBody: { ...target, commandId: randomUUID(), action },
+      }, { ...deps, readActionFacts: readTicketActionFacts, readActorGroupEligibility: readTicketingActionGroupEligibility }) : null,
+      close && revocations ? readTicketClosureAuthority(input, { ...target, commandId: randomUUID(), action: close },
+        { ...deps, isRevoked: (tenant, sid, jti) => revocations.isRevoked(tenant, sid, jti) }) : null,
+    ]);
+    const actions: typeof status.actions = [];
+    if (granted && action) actions.push({ action, evidenceRefs: {} });
+    if (closure && close && (!closure.facts.evidenceRequired || Object.keys(closure.facts.evidenceRefs).length > 0)) {
+      actions.push({ action: close, evidenceRefs: closure.facts.evidenceRefs });
+    }
+    return actions.length ? { ...checked.data, status: { ...status, actions } } : checked.data;
+  }
+
+  @Post('ticket-actions')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('operations.events.review')
+  async actOnTicket(@Tenant() tenantId: string, @Req() request: GuardedRequest,
+    @Query(new ZodValidationPipe(ticketQuery)) query: TicketQuery,
+    @Body(new ZodValidationPipe(TicketTaskActionV3BodySchema)) command: TicketTaskActionV3Body) {
+    const claimRelease = command.action === 'claim' || command.action === 'release';
+    const closure = command.action === 'attend' || command.action === 'resolve' || command.action === 'verify';
+    if (query.eventId !== command.eventId || query.cycleId !== command.cycleId || (!claimRelease && !closure) ||
+        (claimRelease && (command.reasonCode || command.evidenceRefs))) throw new BadRequestException('TICKET_ACTION_NOT_SUPPORTED');
+    const enabled = process.env[claimRelease ? 'TICKETING_LEDGER_CLAIM_RELEASE_ENABLED' : 'TICKETING_LEDGER_CLOSE_ENABLED'];
+    if (enabled !== 'true' || tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID) throw new NotFoundException();
+    if (!this.objectAuth || !this.iam) throw new ServiceUnavailableException('TICKET_ACTION_AUTHORITY_UNAVAILABLE');
+    await this.readScoped(tenantId, request, { kind: 'ticket', selection: query });
+    const input = {
+      tenantId, siteId: query.siteId, registryId: query.registryId, incidentId: query.incidentId,
+      user: request.user, sourceIp: request.ip, rawBody: command,
+    };
+    const deps = { objectAuth: this.objectAuth, iam: this.iam };
+    const revocations = this.authority?.revocations;
+    if (!claimRelease && !revocations) throw new ServiceUnavailableException('TICKET_ACTION_AUTHORITY_UNAVAILABLE');
+    const transition = claimRelease ? await executeTicketingClaimRelease(input,
+      { ...deps, readActorGroupEligibility: readTicketingActionGroupEligibility }) : await executeTicketClosure(input,
+      { ...deps, isRevoked: (tenant, sid, jti) => revocations!.isRevoked(tenant, sid, jti) });
+    if (!transition) throw new NotFoundException();
+    return transition;
   }
 
   private async readScoped(tenantId: string, request: GuardedRequest, resource: CommandTowerReadAuthorityRequestV3['resource']) {

@@ -51,8 +51,8 @@ export const TicketTaskActionV3BodySchema = z.object({
   if (value.action === 'resolve' && !resolutionCode.safeParse(value.reasonCode).success) {
     context.addIssue({ code: 'custom', path: ['reasonCode'], message: 'Resolution requires a resolution code' });
   }
-  if ((value.action === 'resolve' || value.action === 'release') && !value.note) {
-    context.addIssue({ code: 'custom', path: ['note'], message: 'Resolution and release require a note' });
+  if (value.action === 'resolve' && !value.note) {
+    context.addIssue({ code: 'custom', path: ['note'], message: 'Resolution requires a note' });
   }
 });
 export type TicketTaskActionV3Body = z.infer<typeof TicketTaskActionV3BodySchema>;

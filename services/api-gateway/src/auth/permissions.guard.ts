@@ -429,6 +429,14 @@ export class PermissionsGuard implements CanActivate {
     // made `/api/topology/cameras/` miss, which skipped the camera-scope mismatch check below —
     // a body `cameraId` disagreeing with the one in the path stopped being a 403.
     const path = readRequestPath(req) ?? '';
+    if (path.replace(/\/$/, '') === '/api/ticketing/command-tower/v3/ticket-actions' && req.method === 'POST') {
+      const siteId = this.firstNonEmptyString(req.query?.siteId);
+      const cameraId = this.firstNonEmptyString(req.query?.registryId);
+      if (!siteId || !cameraId || req.query?.siteId !== siteId || req.query?.registryId !== cameraId) {
+        throw new ForbiddenException('ticket action scope unavailable');
+      }
+      return { siteId, cameraId, sourceIp: this.resolveSourceIp(req) };
+    }
     if (path.replace(/\/$/, '') === '/api/zones' && req.method === 'POST') {
       const floorId = this.firstNonEmptyString(req.body?.floorId);
       if (!floorId) throw new ForbiddenException('zone parent floor is required');

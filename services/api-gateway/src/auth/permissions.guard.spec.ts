@@ -1281,6 +1281,25 @@ describe('PermissionsGuard', () => {
     expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
   });
 
+  it('checks the canonical ticket action camera before admitting a scoped co-worker', async () => {
+    const permission = 'operations.events.review';
+    const { guard, resolver } = createGuard([permission]);
+    jest.mocked(resolver.resolvePermissions).mockImplementation(async (_tenant, _type, _id, scope) =>
+      scope?.siteId === 'site-a' && scope?.cameraId === 'camera-a' ? [permission] : []);
+    jest.mocked(resolver.hasAnyScopedPermission).mockResolvedValue(true);
+    const request = { user: baseUser(), method: 'POST', url: '/api/ticketing/command-tower/v3/ticket-actions', ip: '127.0.0.1' };
+
+    await expect(guard.canActivate(createHttpContext({ ...request, query: { siteId: 'site-a', registryId: 'camera-a' } })))
+      .resolves.toBe(true);
+    expect(resolver.resolvePermissions).toHaveBeenLastCalledWith('demo', 'user', 'user-sub',
+      { siteId: 'site-a', cameraId: 'camera-a', sourceIp: '127.0.0.1' }, expect.any(String));
+
+    await expect(guard.canActivate(createHttpContext({ ...request,
+      query: { siteId: 'site-a', registryId: 'other-camera' }, body: { cameraId: 'camera-a' } })))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(resolver.hasAnyScopedPermission).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['GET', '/api/mobile/v1/cameras', 'camera.registry.read'],
     ['GET', '/api/mobile/v1/alerts/alert-1', 'alerts.alerts.read'],

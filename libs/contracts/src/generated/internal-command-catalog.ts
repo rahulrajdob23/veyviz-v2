@@ -316,6 +316,7 @@ export const INTERNAL_COMMANDS = [
   'iam.staff-groups.list.v1',
   'iam.staff-groups.read.v1',
   'iam.staff-groups.routing-fact.read.v3',
+  'iam.staff-groups.ticket-action-eligibility.v3',
   'iam.staff-groups.upsert.v1',
   'iam.staff-labels.read.v1',
   'iam.task-roles.resolve.v1',
@@ -460,6 +461,9 @@ export const INTERNAL_COMMANDS = [
   'operations.ledger.task-policy.write.v3',
   'operations.ledger.tasks.action.v1',
   'operations.ledger.tasks.capabilities.v1',
+  'operations.ledger.tickets.action-facts.read.v3',
+  'operations.ledger.tickets.claim-release.v3',
+  'operations.ledger.tickets.close.v3',
   'operations.ledger.tickets.open.lookup.v3',
   'operations.ledger.tickets.open.v3',
   'operations.ledger.visit-follow-up.binding.read.v1',
@@ -2247,6 +2251,13 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'iam.staff-groups.ticket-action-eligibility.v3',
+    handlers: ['services/iam/src/domain/staff-groups.controller.ts'],
+    gatewaySenders: [
+      'services/api-gateway/src/api/operations-ledger/ticketing-action-group-eligibility-client.ts',
+    ],
+  },
+  {
     command: 'iam.staff-groups.upsert.v1',
     handlers: ['services/iam/src/domain/staff-groups.controller.ts'],
     gatewaySenders: [],
@@ -2980,6 +2991,23 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'operations.ledger.tasks.capabilities.v1',
     handlers: ['services/operations-ledger/src/operations-ledger-command.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/api/operations-ledger/operations-ledger.service.ts'],
+  },
+  {
+    command: 'operations.ledger.tickets.action-facts.read.v3',
+    handlers: ['services/operations-ledger/src/ticketing-claim-release.controller.ts'],
+    gatewaySenders: [
+      'services/api-gateway/src/api/operations-ledger/ticketing-action-facts-client.ts',
+    ],
+  },
+  {
+    command: 'operations.ledger.tickets.claim-release.v3',
+    handlers: ['services/operations-ledger/src/ticketing-claim-release.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'operations.ledger.tickets.close.v3',
+    handlers: ['services/operations-ledger/src/ticketing-close.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/operations-ledger/ticketing-close-executor.ts'],
   },
   {
     command: 'operations.ledger.tickets.open.lookup.v3',

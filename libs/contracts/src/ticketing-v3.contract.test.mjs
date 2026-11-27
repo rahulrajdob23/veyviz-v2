@@ -27,9 +27,10 @@ test('actions require a cycle and a version and validate notes and reason codes'
   assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'claim' }).success, true);
   assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'claim', assigneeId: 'other' }).success, false);
   assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'claim', cycleId: undefined }).success, false);
-  assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'release' }).success, false);
+  assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'release' }).success, true);
   assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'force_assign', assigneeId: 'backup' }).success, false);
   assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'resolve', reasonCode: 'shift_handover', note: 'Resolved' }).success, false);
+  assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'resolve', reasonCode: 'false_alarm' }).success, false);
   assert.equal(TicketTaskActionV3BodySchema.safeParse({ ...action, action: 'resolve', reasonCode: 'false_alarm', note: 'Checked site' }).success, true);
 });
 
