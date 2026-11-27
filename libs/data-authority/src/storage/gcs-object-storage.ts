@@ -23,8 +23,10 @@ export class GcsRecordingObjectStorage implements RecordingObjectStorage {
     const options: StorageOptions = { projectId: base.projectId, authClient, apiEndpoint: base.apiEndpoint, timeout: 5000,
       interceptors_: [{ request: request => {
         const uri = 'uri' in request ? request.uri : request.url;
-        if (typeof uri !== 'string' || !uri) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
-        return { ...request, uri, timeout: 5000, signal };
+        if (uri !== undefined && (typeof uri !== 'string' || !uri)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+        // The SDK collects resumable options before it assigns the destination.
+        const bounded = { ...request, ...(uri === undefined ? {} : { uri }), timeout: 5000, signal };
+        return bounded as typeof bounded & { uri: string };
       } }], retryOptions: { autoRetry: false, maxRetries: 0, totalTimeout: 5, idempotencyStrategy: sdk.IdempotencyStrategy.RetryNever } };
     return this.nativeClientFactory ? this.nativeClientFactory(options) : new sdk.Storage(options);
   }
