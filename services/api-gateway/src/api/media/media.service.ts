@@ -1,6 +1,6 @@
 import {GENERIC_OBSERVATION_COMMANDS,GenericObservationSignedRequestSchema,type GenericObservationSignedRequest} from '@veyviz/contracts/dist/generic-observation-checkpoint-v1';
 import {expandPermissionAliases} from '../../auth/permission-aliases';
-import {AlertIngestCameraPreflightResultSchema} from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
+import { AlertIngestCameraPreflightResultSchema, type AlertIngestCameraPreflightResult } from '@veyviz/contracts/dist/alert-ingest-camera-admission-v1';
 import {
   BadRequestException,
   ForbiddenException,
@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { Readable } from 'node:stream';
-import { defer, firstValueFrom, retry, throwError, timeout, TimeoutError, timer } from 'rxjs';
+import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import {
   AlertIngestInput,
   AlertMediaUploadUrlInput,
@@ -117,17 +117,47 @@ export class MediaService {
         'ALERTS_SERVICE_HOST is required for alert ingest calls.',
       );
     }
-    this.alertsClient = createInternalTcpClient({
-      hostEnvKeys: ['ALERTS_SERVICE_HOST'],
-      portEnvKeys: ['ALERTS_SERVICE_PORT'],
-      defaultHost: alertsHost,
-    });
+    this.alertsClient = this.createAlertsClient();
 
     this.lprClient = createInternalTcpClient({
       hostEnvKeys: ['LPR_SERVICE_HOST', 'LPR_HOST'],
       portEnvKeys: ['LPR_SERVICE_PORT', 'LPR_PORT'],
       defaultHost: 'lpr-service',
     });
+  }
+
+  private createAlertsClient() {
+    return createInternalTcpClient({
+      hostEnvKeys: ['ALERTS_SERVICE_HOST'],
+      portEnvKeys: ['ALERTS_SERVICE_PORT'],
+    });
+  }
+
+  private async readAlertCameraAdmission(tenantId: string, body: AlertIngestInput): Promise<{
+    camera: AlertIngestCameraPreflightResult;
+    freshClient?: ClientProxy;
+  }> {
+    const request = withInternalToken({ tenantId, body });
+    const read = async (client: ClientProxy) => AlertIngestCameraPreflightResultSchema.parse(await firstValueFrom(client.send(
+      { cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.ingestCameraPreflight }, request,
+    ).pipe(timeout({ first: 3000 }))));
+    try {
+      return { camera: await read(this.alertsClient) };
+    } catch (error) {
+      if (!(error instanceof TimeoutError) && !isTransientNestTcpError(error)) throw error;
+      // Re-subscribing to the shared proxy still uses its existing socket.
+      const freshClient = this.createAlertsClient();
+      const started = performance.now();
+      try {
+        const camera = await read(freshClient);
+        this.logger.log({ event: 'alert_ingest_camera_preflight_fresh_connection_succeeded',
+          elapsedMs: Math.round(performance.now() - started) });
+        return { camera, freshClient };
+      } catch (error) {
+        freshClient.close();
+        throw error;
+      }
+    }
   }
 
   async streamForensicsEvidence(input: MediaStreamInput & {searchId:string;mediaPath:ForensicsMediaPath}) {
@@ -177,41 +207,56 @@ export class MediaService {
     const payload=withInternalToken({version:1,tenantId,principalId:user.sub,signed});
     try{return await sendNestTcpInternalRpc(this.alertsClient,{command:GENERIC_OBSERVATION_COMMANDS.ingest,tenantId,payload});}catch{throw new ForbiddenException('generic_observation_forbidden');}
   }
-  async ingestAlert(dto:AlertIngestInput,tenantId:string,caller?:{user?:RequestUser;sourceIp?:string}) {
-    let cameraAdmission:InternalMessage<AlertIngestInput>['cameraAdmission'];
-    if(caller){const user=caller.user;if(!user||user.principalType!=='client'||user.authnMethod!=='service-client-mtls'||user.tenantId!==tenantId||!user.sub?.trim())throw new ForbiddenException('alert_ingest_forbidden');
-      const inline=[dto.snapshot.publicUrl,dto.alertRecording?.publicUrl,dto.metadata?.snapshotUrl];
-      if(inline.some(value=>typeof value==='string'&&value.trim().toLowerCase().startsWith('data:')))throw new BadRequestException('alert_ingest_inline_media_unavailable');
-      let preflight:ReturnType<typeof AlertIngestCameraPreflightResultSchema.parse>;
+
+  async ingestAlert(dto: AlertIngestInput, tenantId: string, caller?: { user?: RequestUser; sourceIp?: string }) {
+    const command = API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest;
+    if (!caller) {
+      const payload = withInternalToken({ tenantId, body: dto });
+      return this.sendMediaIngest(this.alertsClient, { command, tenantId, payload });
+    }
+    const { user, sourceIp } = caller;
+    if (!user || user.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' ||
+        user.tenantId !== tenantId || !user.sub?.trim()) throw new ForbiddenException('alert_ingest_forbidden');
+    const inline = [dto.snapshot.publicUrl, dto.alertRecording?.publicUrl, dto.metadata?.snapshotUrl];
+    if (inline.some(value => typeof value === 'string' && value.trim().toLowerCase().startsWith('data:'))) {
+      throw new BadRequestException('alert_ingest_inline_media_unavailable');
+    }
+    let freshClient: ClientProxy | undefined;
+    try {
       const started = performance.now();
+      let camera: AlertIngestCameraPreflightResult;
       try {
-        const request = withInternalToken({ tenantId, body: dto });
-        const camera = defer(() => this.alertsClient.send(
-          { cmd: API_GATEWAY_INTERNAL_COMMANDS.alerts.ingestCameraPreflight }, request,
-        ));
-        // Give the read a fresh subscription after a stall. The two reads share a bounded budget.
-        preflight = AlertIngestCameraPreflightResultSchema.parse(await firstValueFrom(camera.pipe(
-          timeout({ first: 3000 }),
-          retry({ count: 1, delay: error => error instanceof TimeoutError || isTransientNestTcpError(error)
-            ? timer(50) : throwError(() => error) }),
-        )));
-        if (preflight.tenantId !== tenantId) throw new ForbiddenException('alert_ingest_forbidden');
+        ({ camera, freshClient } = await this.readAlertCameraAdmission(tenantId, dto));
+        if (camera.tenantId !== tenantId) throw new ForbiddenException('alert_ingest_forbidden');
       } catch (error) {
         this.logger.warn({ event: 'alert_ingest_camera_preflight_failed',
           reason: error instanceof TimeoutError ? 'timeout' : isTransientNestTcpError(error) ? 'transport' : 'refused',
           elapsedMs: Math.round(performance.now() - started) });
         throw new ForbiddenException('alert_ingest_forbidden');
       }
-      let permissions:string[];try{permissions=await this.permissionsResolver.resolvePermissions(tenantId,'client',user.sub,{cameraId:preflight.canonicalRegistryId,...(caller.sourceIp?{sourceIp:caller.sourceIp}:{})});}catch{this.logger.warn({event:'alert_ingest_iam_scope_failed'});throw new ForbiddenException('alert_ingest_forbidden');}
+      let permissions: string[];
+      try {
+        permissions = await this.permissionsResolver.resolvePermissions(tenantId, 'client', user.sub,
+          { cameraId: camera.canonicalRegistryId, ...(sourceIp ? { sourceIp } : {}) });
+      } catch {
+        this.logger.warn({ event: 'alert_ingest_iam_scope_failed' });
+        throw new ForbiddenException('alert_ingest_forbidden');
+      }
       if (!expandPermissionAliases(permissions).has('alerts.ingest.write')) {
         this.logger.warn({ event: 'alert_ingest_iam_scope_denied' });
         throw new ForbiddenException('alert_ingest_forbidden');
       }
-      cameraAdmission={...preflight,principalType:'client',principalId:user.sub};
+      const cameraAdmission = { ...camera, principalType: 'client' as const, principalId: user.sub };
+      const payload = withInternalToken({ tenantId, body: dto, cameraAdmission });
+      try {
+        return await this.sendMediaIngest(freshClient ?? this.alertsClient, { command, tenantId, payload });
+      } catch {
+        this.logger.warn({ event: 'alert_ingest_owner_write_failed' });
+        throw new ForbiddenException('alert_ingest_forbidden');
+      }
+    } finally {
+      freshClient?.close();
     }
-    const payload:InternalMessage<AlertIngestInput>=withInternalToken({tenantId,body:dto,...(cameraAdmission?{cameraAdmission}:{})});
-    if(caller){try{return await this.sendMediaIngest(this.alertsClient,{command:API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest,tenantId,payload});}catch{this.logger.warn({event:'alert_ingest_owner_write_failed'});throw new ForbiddenException('alert_ingest_forbidden');}}
-    return this.sendMediaIngest(this.alertsClient,{command:API_GATEWAY_INTERNAL_COMMANDS.alerts.ingest,tenantId,payload});
   }
 
   async createAlertMediaUploadUrl(

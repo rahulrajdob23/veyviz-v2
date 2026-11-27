@@ -137,13 +137,21 @@ describe('MediaService', () => {
 
     const reset = Object.assign(new Error('connection reset'), { code: 'ECONNRESET' });
     for (const error of [reset, new TimeoutError()]) {
-      alertsSend.mockClear()
-        .mockReturnValueOnce(throwError(() => error))
-        .mockReturnValueOnce(of(preflight)).mockReturnValueOnce(of({ id: 'alert-1' }));
-      await expect(service.ingestAlert(body, 'kgf-studio', { user })).resolves.toEqual({ id: 'alert-1' });
-      expect(alertsSend.mock.calls.map(([pattern]) => pattern)).toEqual([
-        { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest' },
-      ]);
+      const freshSend = jest.fn().mockReturnValueOnce(of(preflight)).mockReturnValueOnce(of({ id: 'alert-1' }));
+      const close = jest.fn();
+      const factory = jest.spyOn(service as any, 'createAlertsClient').mockReturnValue({ send: freshSend, close });
+      try {
+        alertsSend.mockClear().mockReturnValueOnce(throwError(() => error));
+        await expect(service.ingestAlert(body, 'kgf-studio', { user })).resolves.toEqual({ id: 'alert-1' });
+        expect(alertsSend.mock.calls.map(([pattern]) => pattern)).toEqual([{ cmd: 'alerts.ingest.camera.preflight.v1' }]);
+        expect(freshSend.mock.calls.map(([pattern]) => pattern)).toEqual([
+          { cmd: 'alerts.ingest.camera.preflight.v1' }, { cmd: 'alerts.ingest' },
+        ]);
+        expect(factory).toHaveBeenCalledTimes(1);
+        expect(close).toHaveBeenCalledTimes(1);
+      } finally {
+        factory.mockRestore();
+      }
     }
   });
 
