@@ -1,5 +1,17 @@
 # Current handoff: 13 November 2026 IST
 
+## 29 November programme Git and staging checkpoint
+
+Use the [consolidated programme tracker](PROGRAMME_TRACKER.md) for the 28 packs, current source queue and transfer PRs, and the [engineering handoff](../docs/handoff/20261126/ENGINEERING_HANDOFF.md) for the execution order. Live Helm readback confirmed r427 with ready affected workloads. The r427 Cloud rollout succeeded and the final cloud mock was cancelled before product writes. No ongoing regional jobs were listed during reconciliation. This Git activity took no staging lease.
+
+Root owns P0 Ticketing PF-07 first. Signed-in Close and same-camera playback were proved earlier. The existing incident still shows Active in Alerts. Compose the published v3 candidate on the actual Ledger and Alerts lineages, prove the original Close is accepted by Alerts, then recheck exactly one ticket and one Close entry. Continue the rest of [05 QA](TICKETING_QA_PROGRESS.md) on matching releases.
+
+Root also owns the [Rameez P1 continuation](../docs/handoff/20261126/ENGINEERING_HANDOFF.md#29-november-rameez-continuation). Four drawings are published. Reconcile the first assignment's unknown outcome before changes. Keep camera-scoped IAM and owner fencing, remove duplicate manual per-drawing administration, and prove counts and private plate media independently from the laptop. Watchlist cutoff needs signed-in readback. E1, I2–I5, J4 and the other packs keep their recorded next checks. Transfer scope #18 and Z1 retain their separate release and final-test gates.
+
+The original operator checkout and unqualified local changes were preserved. This Git checkpoint publishes the reviewed evidence, exact source references and remaining work.
+
+## Earlier operational history
+
 Start with [the consolidated handoff](CONSOLIDATED_HANDOFF_20261113.md). Engineering and release execution remain stopped. The material below is historical; do not run old requests or use removed worktree paths.
 
 ## 28 November Ticketing consolidation
