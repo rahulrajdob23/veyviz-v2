@@ -5,7 +5,6 @@ import type {ClientProxy} from '@nestjs/microservices';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {firstValueFrom,timeout} from 'rxjs';
-import {measurementCommissioningAllows} from '@veyviz/contracts/dist/measurement-ai-plan-v1';
 import {z} from 'zod';
 import {MeasurementWorkFenceSchema,MeasurementWorkInstallSchema,MeasurementWorkAckSchema,measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MeasurementPlanControlInstallSchema,MeasurementPlanControlAckSchema,MeasurementPlanWorkInstallV2Schema,MeasurementPlanWorkAckV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
@@ -314,10 +313,6 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
         const work=MeasurementPlanWorkInstallV2Schema.safeParse(row?.data);if(!work.success||work.data.authorityEventId!==authorityEventId||
           measurementWorkCanonical(work.data.fence)!==measurementWorkCanonical(fence)||
           measurementWorkCanonical(work.data.commercialAuthority)!==measurementWorkCanonical(commercial))return false;
-        if (!measurementCommissioningAllows(plan.data.fence.decision, {
-          tenantId: fence.tenantId, clientId: fence.publisherId, registryId: fence.registryId,
-          measurementBindingIds: fence.measurementBindingIds, expiresAt: fence.expiresAt,
-        })) return false;
         const {payloadHash,...payload}=work.data;if(digest(payload)!==payloadHash)return false;
         locked.push(row);
       }
