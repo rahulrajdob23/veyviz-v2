@@ -12,7 +12,7 @@ import type { DeviceIdentityStore, JsonRecord } from '../persistence/device-iden
 import type { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
 
 export async function readAiTopologyScopes(tenantId: string, rawBinding: unknown,
-  store: Pick<DeviceIdentityStore, 'getDevice'>, topology: Pick<TopologyIdentityDependenciesClient, 'validateMappings'>) {
+  store: Pick<DeviceIdentityStore, 'getDevice'>, topology: Pick<TopologyIdentityDependenciesClient, 'validateMappings'>): Promise<string[]> {
   const binding = TopologySyncBindingSchema.safeParse(rawBinding);
   if (!binding.success) return [];
   const { connectorDeviceId, connectorAgentId, cameraRefs } = binding.data;
@@ -25,12 +25,10 @@ export async function readAiTopologyScopes(tenantId: string, rawBinding: unknown
   if (new Set(cameras.map((row) => row.cameraId)).size !== cameraRefs.length) return [];
   const result = await topology.validateMappings(tenantId, [connectorAgentId], cameras, undefined, true);
   if (!result || typeof result !== 'object' || !('valid' in result) || result.valid !== true ||
-      !('canonicalCameraIds' in result) || !Array.isArray(result.canonicalCameraIds) ||
-      result.canonicalCameraIds.length !== cameraRefs.length) return [];
-  const ids = result.canonicalCameraIds.map((value: unknown) => AiRouteIdSchema.safeParse(value));
-  if (ids.some((value) => !value.success)) return [];
-  const canonical = ids.flatMap((value) => value.success ? [value.data] : []);
-  return new Set(canonical).size === canonical.length ? canonical : [];
+      !('canonicalCameraIds' in result)) return [];
+  const ids = AiRouteIdSchema.array().safeParse(result.canonicalCameraIds);
+  return ids.success && ids.data.length === cameraRefs.length && new Set(ids.data).size === ids.data.length
+    ? ids.data : [];
 }
 
 export async function readAiClientMqttGrant(
