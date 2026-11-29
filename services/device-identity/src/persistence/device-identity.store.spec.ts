@@ -267,6 +267,7 @@ test('bounds AI assignment candidate lookup to an exact tenant and capability re
     'zone-a',
     'face_search',
     'read_investigation',
+    false,
   ]);
 });
 

@@ -65,7 +65,7 @@ function seedTwoTenants() {
   return seed;
 }
 
-test('reports the required key for every owned collection, matching the contract exactly', async () => {
+test('reports every owned table and all required contract counts', async () => {
   const { db } = fakeDb(seedTwoTenants());
   const service = new DeviceIdentityTenantPurgeService(db as never);
 
@@ -73,7 +73,9 @@ test('reports the required key for every owned collection, matching the contract
 
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  assert.deepEqual(Object.keys(result.deleted).sort(), [...OWNED].sort());
+  const keys = Object.keys(result.deleted);
+  assert.deepEqual(keys.sort(), Object.keys(TABLE_BY_KEY).sort());
+  assert.ok(OWNED.every(key => keys.includes(key)));
 });
 
 test('deletes exactly the target tenant, and every other tenant survives — per collection', async () => {

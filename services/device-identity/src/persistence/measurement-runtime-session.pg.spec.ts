@@ -36,7 +36,7 @@ test('measurement session serializes concurrent CAS and fences replay and certif
     assert.deepEqual(concurrent[0], concurrent[1]);
     await assert.rejects(store.saveMeasurementRuntimeSession({ ...base, sourceInstanceId:'other' }), /reused/);
     await pool.query(`update device_identity_service_clients set document=jsonb_set(document,'{measurementRuntimeSession}',
-      document->'measurementRuntimeSession' - 'requestReceipts') where tenant_id='t' and client_id='c'`);
+      (document->'measurementRuntimeSession') - 'requestReceipts'::text) where tenant_id='t' and client_id='c'`);
     const auto = { ...base, expectedSessionEpoch: undefined, registryId: 'registry' };
     assert.deepEqual(await store.saveMeasurementRuntimeSession(auto), concurrent[0], 'legacy initial request still resumes');
     const [reconnectA, reconnectB] = [randomUUID(), randomUUID()].map(requestId => ({ ...auto, requestId }));

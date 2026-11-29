@@ -350,7 +350,7 @@ export class DeviceIdentityStore {
           await this.canTakeOverCertificateWithdrawal(current, client);
         if (!withdrawal && (!current ||
           !await this.canRecoverAutomaticMeasurementWork(current, request.holder!, credential!.client, client)))
-          throw new ConflictException('Automatic takeover requires recoverable counting work');
+          throw new ConflictException('Automatic takeover requires acknowledged certificate withdrawal or recoverable counting work');
       }
       if (current?.certificateWithdrawal && request.action === 'renew')
         throw new ConflictException('Measurement holder certificate was withdrawn');
