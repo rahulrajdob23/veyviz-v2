@@ -193,6 +193,10 @@ export const INTERNAL_COMMANDS = [
   'dashboard.history',
   'dashboard.snapshot',
   'device_identity.ai-associations.runtime_snapshot',
+  'device_identity.ai-client.mqtt-grant.v1',
+  'device_identity.ai-client.mqtt-notice-record.v1',
+  'device_identity.ai-client.mqtt-targets.v1',
+  'device_identity.ai-client.projection-applied.v1',
   'device_identity.ai-notice.authorize',
   'device_identity.ai-plan.control.accept.v1',
   'device_identity.ai-plan.control.current.v1',
@@ -247,6 +251,7 @@ export const INTERNAL_COMMANDS = [
   'features.delete',
   'features.list',
   'forensics.ai-assignment.validate',
+  'forensics.ai-delivery.last-job-result.v1',
   'forensics.ai-jobs.accept',
   'forensics.ai-jobs.claim',
   'forensics.ai-jobs.photo-fetch-authorize',
@@ -338,6 +343,8 @@ export const INTERNAL_COMMANDS = [
   'iam.users.invite',
   'iam.users.list',
   'integration.subscription.active',
+  'integration.subscriptions.forensics-delivery.acquire',
+  'integration.subscriptions.forensics-delivery.release',
   'integration.subscriptions.list-enabled',
   'integration.subscriptions.report-delivery-state',
   'integration.subscriptions.topology-delivery.acquire',
@@ -1627,6 +1634,26 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'device_identity.ai-client.mqtt-grant.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-client.mqtt-notice-record.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-client.mqtt-targets.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.ai-client.projection-applied.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'device_identity.ai-notice.authorize',
     handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
     gatewaySenders: [],
@@ -1903,6 +1930,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'forensics.ai-assignment.validate',
     handlers: ['services/forensics/src/services/forensics-assignment-validation.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'forensics.ai-delivery.last-job-result.v1',
+    handlers: ['services/forensics/src/domains/forensics/forensics.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -2365,6 +2397,16 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: [],
   },
   {
+    command: 'integration.subscriptions.forensics-delivery.acquire',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'integration.subscriptions.forensics-delivery.release',
+    handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'integration.subscriptions.list-enabled',
     handlers: ['services/device-identity/src/domain/device-identity.controller.ts'],
     gatewaySenders: [],
@@ -2528,6 +2570,7 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'measurement-config-projection.read',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
     gatewaySenders: [
+      'services/api-gateway/src/api/topology/ai-sync.service.ts',
       'services/api-gateway/src/api/topology/camera-calibration-readiness.service.ts',
       'services/api-gateway/src/api/topology/drawing-revisions.service.ts',
     ],
