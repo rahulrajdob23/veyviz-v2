@@ -1084,6 +1084,9 @@ data:
   CONNECTOR_API_BASE: {{ printf "https://%s/connector-api" .Values.tenant.domains.ingest | default "" | quote }}
   CONNECTOR_BOOTSTRAP_BASE: {{ printf "https://%s/connector-bootstrap" .Values.tenant.domains.ingest | default "" | quote }}
   CONNECTOR_MQTT_PUBLIC_URL: {{ include "veyviz-hub.machineIngressMqttPublicUrl" . | quote }}
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+  AI_CLIENT_MQTT_URL: {{ include "veyviz-hub.aiClientMqttPublicUrl" . | quote }}
+{{- end }}
   CORS_ALLOWED_ORIGINS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "browser-origin-list") | quote }}
 {{- if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}
   DASHBOARD_STATS_STREAM_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "dashboard-stats-stream-enabled") | quote }}
@@ -1326,6 +1329,9 @@ data:
   SECRETS_DELIVERY_MODE: csi-file-mount
   SERVICE_CLIENT_BOOTSTRAP_CERT_ENDPOINT: https://{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay") }}/api/service-clients/bootstrap-cert
   SERVICE_CLIENT_CONTRACT_CHANGED: 'false'
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+  AI_CLIENT_MQTT_ENABLED: 'true'
+{{- end }}
   TENANCY_SERVICE_HOST: tenancy-service
   TENANCY_SERVICE_PORT: '7015'
   TENANCY_SERVICE_TLS_ENABLED: 'true'
@@ -1782,6 +1788,9 @@ data:
   MQTT_BRIDGE_FRAME_CHANNEL_PREFIX: mqtt-bridge:frames
   MQTT_BRIDGE_HOST: 0.0.0.0
   MQTT_BRIDGE_PORT: '4000'
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+  AI_CLIENT_MQTT_FORWARD_URL: http://ai-client-mqtt:4000/bridge/ai-client-notices
+{{- end }}
   MQTT_BRIDGE_STATE_CHANNEL: mqtt-bridge:state:events
   MQTT_MTLS_REQUIRED: 'true'
   MQTT_TLS_CA_CERT_FILE: /run/secrets/veyviz/live-video/DEVICE_CA_CERT
@@ -2241,6 +2250,9 @@ data:
   TOPOLOGY_MONGO_DB: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-mongodb-database") | quote }}
   TOPOLOGY_PORT: '7001'
   TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-allowed-webhook-base-urls") | quote }}
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+  AI_CLIENT_MQTT_ENABLED: 'true'
+{{- end }}
   TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-sync-allowed-webhook-base-urls") | quote }}
   WORKLOAD_IDENTITY_REQUIRED: 'true'
@@ -2410,6 +2422,9 @@ data:
   WATCHLIST_SERVICE_TLS_ENABLED: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-service-tls-enabled") | quote }}
   WATCHLIST_SYNC_ALLOWED_WEBHOOK_BASE_URLS: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-sync-allowed-webhook-base-urls") | quote }}
   WATCHLIST_SYNC_CONFIG_AUTHORITY: managed-mongodb
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+  AI_CLIENT_MQTT_ENABLED: 'true'
+{{- end }}
   WATCHLIST_SYNC_SIGNING_AUTHORITY: managed-mongodb-or-secret-manager-reference
   WATCHLIST_SYNC_WEBHOOK_TIMEOUT_MS: '5000'
   WATCHLIST_THRESHOLD: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "watchlist-threshold") | quote }}
@@ -8043,6 +8058,9 @@ spec:
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-api-gateway-core-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "dashboardStatsStream")) "true" }}sha256:329ca21215b5a76f091a35167c6e1977b9e675be76ec7d88d1b694d66ce435c6{{ else }}sha256:a34bc701ffef0a8165932b9746fb9d1c1482e4d6d9c2fb884af5cfba8b26440d{{ end }}'
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+        checksum.veyviz.com/ai-client-mqtt: {{ include "veyviz-hub.aiClientMqttPublicUrl" . | sha256sum | quote }}
+{{- end }}
         {{- if $staffGroupsTrial }}
         checksum.veyviz.com/staff-groups-trial: {{ $staffGroupsTrial | sha256sum | quote }}
         {{- end }}
@@ -8503,6 +8521,9 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/tenant-ingest-domain: '{{ .Values.tenant.domains.ingest | default "" | sha256sum }}'
         checksum.veyviz.com/configmap-device-identity-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:a5ce450e7c392161ee414e1b6990cecadeafa2e7e5d1668fa669fa25082e6d7a{{ else }}sha256:6947dd18792cd3e7cd52ce81181d8e02935ff607a366654cc89885a7c596c585{{ end }}'
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+        checksum.veyviz.com/ai-client-mqtt: '{{ "true" | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/secretproviderclass-device-identity-service-secret-62b51f187ba7: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "deviceForensicsValidation")) "true" }}sha256:1ea374107256e340070424b253065b8e818ed2cd34bf26f55cbbdccf4de1df9d{{ else }}sha256:871b372db8e1ed96310f0a27761a09b3a1a6c8651072c4462d0c7700ece5b21d{{ end }}'
       labels:
         app.kubernetes.io/component: platform-core
@@ -9705,6 +9726,9 @@ spec:
         checksum.veyviz.com/topology-sync-mqtt-enabled: '{{ "true" | sha256sum }}'
 {{- end }}
         checksum.veyviz.com/configmap-mqtt-bridge-config: sha256:3ba7a374f43983664d0d421f9086f6f33b40ade018632075b9c3ae6585be3285
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+        checksum.veyviz.com/ai-client-mqtt: '{{ "true" | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/secretproviderclass-live-video-secret-manager-placeholder: sha256:0a9ba1a81606fd6eac11d47bdc791143a82990c8d789fd12c21949d2b7bce069
         checksum.veyviz.com/secretproviderclass-mqtt-bridge-inbound-secret-man-1269f0330f4f: sha256:71c365166cb028a0bcf893204e1938118a4c25cead5aee06b86c95d4d7e2b0ae
       labels:
@@ -10839,6 +10863,9 @@ spec:
 {{- end }}
         checksum.veyviz.com/alerts-service-tls-enabled: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
         checksum.veyviz.com/configmap-topology-service-config: '{{ if eq (include "veyviz-hub.runtimeFeatureEnabled" (dict "root" . "name" "topologyAlerts")) "true" }}sha256:2619ccded3e575b7baae9eff624f592559a33aee85c49508309f11af6f42cf05{{ else }}sha256:17f349eb91741d3763e76ae58e92d309fe15053b7bfc875f2e02c61394282807{{ end }}'
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+        checksum.veyviz.com/ai-client-mqtt: '{{ "true" | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/recordings-owner: '{{ printf "sha256:%s" (toJson (dict "RECORDINGS_SERVICE_HOST" "recordings-service" "RECORDINGS_SERVICE_PORT" "7001" "RECORDINGS_SERVICE_TLS_ENABLED" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "recordings-service-tls-enabled"))) | sha256sum) }}'
 {{- if $measurementV2Enabled }}
         checksum.veyviz.com/measurement-v2: '{{ toJson (dict "ingestEnabled" $measurementV2Enabled "ruleEngineMode" $measurementV2Mode "tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled")) "countOnlyEnabled" $measurementV2CountOnly "redisIngestEnabled" $measurementV2Redis "redisStartId" $measurementV2Start) | sha256sum }}'
@@ -11172,6 +11199,9 @@ spec:
         checksum.veyviz.com/tenant-catalog: '{{ toJson .Values.tenantCatalog | sha256sum }}'
         checksum.veyviz.com/ai-service-deployment-mode: '{{ include "veyviz-hub.aiServiceDeploymentMode" . | sha256sum }}'
         checksum.veyviz.com/configmap-watchlist-service-config: sha256:1e49188a6fdf45a46a97c7ddf15c303174cc5bd637fcc6bc776a9bb191389d0e
+{{- if include "veyviz-hub.aiClientMqttEnabled" . }}
+        checksum.veyviz.com/ai-client-mqtt: '{{ "true" | sha256sum }}'
+{{- end }}
         checksum.veyviz.com/watchlist-alerts-transport: '{{ include "veyviz-hub.i5EffectiveAlertsTls" . | sha256sum }}'
         checksum.veyviz.com/secretproviderclass-watchlist-service-secret-manag-c9f844a53cab: sha256:efd53a91e8aa1682b4ace7d0fa2f82bffa4a78430a020e58ff179eb069e1d5fa
       labels:

@@ -1364,6 +1364,10 @@ dashboardRuntime: {}
 
 topologySyncMqttEnabled: false
 
+aiClientMqtt:
+  enabled: false
+  recheckMs: 1000
+
 runtimePlaceholders:
   analytics-exact-crossing-enabled: 'false'
   dashboard-stats-stream-enabled: '0'

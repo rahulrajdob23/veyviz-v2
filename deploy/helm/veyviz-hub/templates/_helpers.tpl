@@ -175,6 +175,36 @@ veyviz.io/isolation-tier: {{ .Values.tenant.isolationTier | quote }}
 {{- end -}}
 {{- end -}}
 
+{{- define "veyviz-hub.aiClientMqttEnabled" -}}
+{{- $config := .Values.aiClientMqtt | default dict -}}
+{{- if not (kindIs "map" $config) -}}{{ fail "aiClientMqtt must be a map" }}{{- end -}}
+{{- if and (hasKey $config "enabled") (not (kindIs "bool" $config.enabled)) -}}{{ fail "aiClientMqtt.enabled must be a boolean" }}{{- end -}}
+{{- if $config.enabled -}}
+{{- $ingress := .Values.machineIngress | default dict -}}
+{{- $tailscale := $ingress.tailscale | default dict -}}
+{{- $rtsps := $ingress.rtsps | default dict -}}
+{{- if or (ne .Release.Namespace "veyviz-staging") (not .Values.runtimeBundle.enabled) (ne .Values.runtimeBundle.profile "cost-cell") (ne $ingress.mode "public-lb") (not $tailscale.enabled) (not $rtsps.enabled) -}}
+{{- fail "AI MQTT requires the staging cost-cell public machine ingress with RTSPS enabled" -}}
+{{- end -}}
+{{- if ne (include "veyviz-hub.machineIngressMqttPublicUrl" .) "mqtts://mqtt-ingest-staging.veyviz.com:8883" -}}
+{{- fail "AI MQTT must use the existing staging MQTT hostname" -}}
+{{- end -}}
+{{- range $pack := list "live-video" "platform-core" -}}
+{{- if ne (include "veyviz-hub.servicePackEnabled" (dict "root" $ "servicePack" $pack)) "true" -}}{{ fail (printf "AI MQTT requires the %s service pack" $pack) }}{{- end -}}
+{{- end -}}
+{{- if or (not (regexMatch "^[1-9][0-9]{2,3}$" (toString $config.recheckMs))) (gt (int $config.recheckMs) 5000) -}}{{ fail "aiClientMqtt.recheckMs must be between 100 and 5000" }}{{- end -}}
+{{- $image := index .Values.images "mqtt-bridge" | default dict -}}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" ($image.digest | default "")) -}}{{ fail "AI MQTT requires a digest-pinned mqtt-bridge image" }}{{- end -}}
+{{- "true" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "veyviz-hub.aiClientMqttPublicUrl" -}}
+{{- if include "veyviz-hub.aiClientMqttEnabled" . -}}
+{{- replace ":8883" ":8885" (include "veyviz-hub.machineIngressMqttPublicUrl" .) -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "veyviz-hub.defaultTenantRealm" -}}
 {{- include "veyviz-hub.runtimeValue" (dict "root" . "name" "tenant-realm-overlay") -}}
 {{- end -}}

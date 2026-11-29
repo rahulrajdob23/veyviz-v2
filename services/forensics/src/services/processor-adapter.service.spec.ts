@@ -116,7 +116,7 @@ describe('ForensicsProcessorAdapterService', () => {
     const input = {
       searchId: 'search-a', taskId: 'task-a', tenantId: 'tenant-a',
       source: { type: 'approvedUrl' as const, url: 'https://allowed.example.com/video.mp4' },
-      person: { personId: 'person-a', personName: 'Person' },
+      person: { personId: 'person-a', personName: 'Person', faceUrl: 'https://allowed.example.com/face.jpg' },
       callbackUrl: adapter.buildCallbackUrl(),
     };
     await expect(adapter.submitSearchTask({ ...input, deliveryLeaseExpiresAt: Date.now() + 1000 }))
@@ -142,7 +142,7 @@ describe('ForensicsProcessorAdapterService', () => {
       const pending = adapter.submitSearchTask({
         searchId: 'search-a', taskId: 'task-a', tenantId: 'tenant-a',
         source: { type: 'approvedUrl', url: 'https://allowed.example.com/video.mp4' },
-        person: { personId: 'person-a', personName: 'Person' },
+        person: { personId: 'person-a', personName: 'Person', faceUrl: 'https://allowed.example.com/face.jpg' },
         callbackUrl: adapter.buildCallbackUrl(), processorEndpointUrl: 'https://processor.example.com/api/forensics/searches',
         deliveryLeaseExpiresAt: Date.now() + 20,
       });

@@ -2098,7 +2098,7 @@ function preserveReviewedKeycloakRuntime(dumped, document) {
   return dumped;
 }
 
-const CONNECTED_RELEASE_HELM_PREAMBLE = "{{- range $name := list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"i3-generic-point-path-qualified\" \"i3-generic-ordered-path-qualified\" \"i3-generic-initial-effect-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" \"i4-source-cutover-permit\" \"d4-reader-capability-scope\" -}}\n{{- if hasKey ($.Values.runtimePlaceholders | default dict) $name -}}{{ fail \"connectedRelease fields must not be supplied through runtimePlaceholders\" }}{{- end -}}\n{{- end -}}\n{{- $visitGates := .Values.connectedRelease | default dict -}}\n{{- if and (hasKey .Values \"connectedRelease\") (not (kindIs \"map\" .Values.connectedRelease)) -}}{{ fail \"connectedRelease must be a map\" }}{{- end -}}\n{{- range $key, $value := $visitGates -}}{{- if or (not (has $key (list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"i3-generic-point-path-qualified\" \"i3-generic-ordered-path-qualified\" \"i3-generic-initial-effect-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" \"i4-source-cutover-permit\"))) (not (kindIs \"string\" $value)) -}}{{ fail \"connectedRelease accepts only reviewed string fields\" }}{{- end -}}{{- end -}}\n{{- range $name := list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"i3-generic-point-path-qualified\" \"i3-generic-ordered-path-qualified\" \"i3-generic-initial-effect-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" -}}\n{{- if hasKey $visitGates $name -}}{{- if not (has (index $visitGates $name) (list \"false\" \"true\")) -}}{{ fail \"Visit qualification gates must be true/false strings\" }}{{- end -}}{{- end -}}\n{{- end -}}\n{{- $d4Reader := .Values.d4ReaderRelease | default dict -}}\n{{- if and (hasKey .Values \"d4ReaderRelease\") (not (kindIs \"map\" .Values.d4ReaderRelease)) -}}{{ fail \"d4ReaderRelease must be a map\" }}{{- end -}}\n{{- range $key, $value := $d4Reader -}}{{- if or (not (has $key (list \"cohort\" \"permit\"))) (not (kindIs \"string\" $value)) -}}{{ fail \"d4ReaderRelease accepts only cohort and permit JSON strings\" }}{{- end -}}{{- end -}}\n{{- $d4Cohort := index $d4Reader \"cohort\" | default \"\" -}}{{- $d4Permit := index $d4Reader \"permit\" | default \"\" -}}\n{{- if ne (eq $d4Cohort \"\") (eq $d4Permit \"\") -}}{{ fail \"d4ReaderRelease requires both cohort and permit\" }}{{- end -}}";
+const CONNECTED_RELEASE_HELM_PREAMBLE = "{{- range $name := list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"i3-generic-point-path-qualified\" \"i3-generic-initial-effect-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" \"i4-source-cutover-permit\" \"d4-reader-capability-scope\" -}}\n{{- if hasKey ($.Values.runtimePlaceholders | default dict) $name -}}{{ fail \"connectedRelease fields must not be supplied through runtimePlaceholders\" }}{{- end -}}\n{{- end -}}\n{{- $visitGates := .Values.connectedRelease | default dict -}}\n{{- if and (hasKey .Values \"connectedRelease\") (not (kindIs \"map\" .Values.connectedRelease)) -}}{{ fail \"connectedRelease must be a map\" }}{{- end -}}\n{{- range $key, $value := $visitGates -}}{{- if or (not (has $key (list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"i3-generic-point-path-qualified\" \"i3-generic-initial-effect-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" \"i4-source-cutover-permit\"))) (not (kindIs \"string\" $value)) -}}{{ fail \"connectedRelease accepts only reviewed string fields\" }}{{- end -}}{{- end -}}\n{{- range $name := list \"i3-visit-path-qualified\" \"operations-visit-follow-up-qualified\" \"operations-visit-camera-binding-qualified\" \"operations-visit-policy-link-qualified\" \"i4-configured-path-qualified\" \"i3-health-path-qualified\" \"i3-ledger-path-qualified\" \"d4-count-path-qualified\" \"i3-predicate-path-qualified\" \"i3-generic-point-path-qualified\" \"i3-generic-initial-effect-path-qualified\" \"response-policy-staff-dispatch-enabled\" \"operations-manual-visits-enabled\" -}}\n{{- if hasKey $visitGates $name -}}{{- if not (has (index $visitGates $name) (list \"false\" \"true\")) -}}{{ fail \"Visit qualification gates must be true/false strings\" }}{{- end -}}{{- end -}}\n{{- end -}}\n{{- $d4Reader := .Values.d4ReaderRelease | default dict -}}\n{{- if and (hasKey .Values \"d4ReaderRelease\") (not (kindIs \"map\" .Values.d4ReaderRelease)) -}}{{ fail \"d4ReaderRelease must be a map\" }}{{- end -}}\n{{- range $key, $value := $d4Reader -}}{{- if or (not (has $key (list \"cohort\" \"permit\"))) (not (kindIs \"string\" $value)) -}}{{ fail \"d4ReaderRelease accepts only cohort and permit JSON strings\" }}{{- end -}}{{- end -}}\n{{- $d4Cohort := index $d4Reader \"cohort\" | default \"\" -}}{{- $d4Permit := index $d4Reader \"permit\" | default \"\" -}}\n{{- if ne (eq $d4Cohort \"\") (eq $d4Permit \"\") -}}{{ fail \"d4ReaderRelease requires both cohort and permit\" }}{{- end -}}";
 
 const MEASUREMENT_V2_HELM_PREAMBLE =
   "{{- $measurementV2 := .Values.measurementV2 | default dict -}}\n{{- $measurementV2Enabled := $measurementV2.ingestEnabled | default false -}}\n{{- $measurementV2CountOnly := $measurementV2.countOnlyEnabled | default false -}}\n{{- $measurementV2Redis := $measurementV2.redisIngestEnabled | default false -}}\n{{- $measurementV2Start := $measurementV2.redisStartId | default \"\" -}}\n{{- $measurementV2SourceStart := $measurementV2.redisSourceStartId | default \"\" -}}\n{{- range $gate := list $measurementV2CountOnly $measurementV2Redis -}}{{- if not (kindIs \"bool\" $gate) -}}{{ fail \"D2 measurement gates must be boolean\" }}{{- end -}}{{- end -}}\n{{- range $cursor := list $measurementV2Start $measurementV2SourceStart -}}\n{{- if ne $cursor \"\" -}}\n{{- if or (not (kindIs \"string\" $cursor)) (not (regexMatch \"^(0|[1-9][0-9]{0,19})-(0|[1-9][0-9]{0,19})$\" $cursor)) -}}{{ fail \"D2 cutovers must be canonical unsigned stream IDs\" }}{{- end -}}\n{{- range $part := splitList \"-\" $cursor -}}{{- if and (eq (len $part) 20) (gt $part \"18446744073709551615\") -}}{{ fail \"D2 cutover exceeds unsigned 64-bit range\" }}{{- end -}}{{- end -}}\n{{- end -}}{{- end -}}\n{{- if and $measurementV2Redis (or (eq $measurementV2Start \"\") (eq $measurementV2SourceStart \"\")) -}}{{ fail \"D2 Redis activation requires both explicit numeric cutovers\" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or $measurementV2CountOnly $measurementV2Redis) -}}{{ fail \"D2 gates require measurement ingest admission\" }}{{- end -}}\n{{- $measurementV2Mode := $measurementV2.ruleEngineMode | default \"off\" -}}\n{{- $measurementV2Tenants := $measurementV2.tenantAllowlist | default list -}}\n{{- if not (kindIs \"bool\" $measurementV2Enabled) -}}{{ fail \"measurementV2.ingestEnabled must be boolean\" }}{{- end -}}\n{{- if not (has $measurementV2Mode (list \"off\" \"shadow\" \"active\")) -}}{{ fail \"measurementV2.ruleEngineMode must be off, shadow or active\" }}{{- end -}}\n{{- if not (kindIs \"slice\" $measurementV2Tenants) -}}{{ fail \"measurementV2.tenantAllowlist must be a list\" }}{{- end -}}\n{{- range $tenant := $measurementV2Tenants -}}{{- if or (not (kindIs \"string\" $tenant)) (not (regexMatch \"^[a-z0-9][a-z0-9-]{0,179}$\" $tenant)) -}}{{ fail \"measurementV2 tenant IDs must be canonical realm IDs\" }}{{- end -}}{{- end -}}\n{{- if ne (len $measurementV2Tenants) (len (uniq $measurementV2Tenants)) -}}{{ fail \"measurementV2 tenant IDs must be unique\" }}{{- end -}}\n{{- if and $measurementV2Enabled (or (and (eq $measurementV2Mode \"off\") (not $measurementV2CountOnly)) (eq (len $measurementV2Tenants) 0)) -}}{{ fail \"Enabled measurementV2 needs a mode and explicit tenant allowlist\" }}{{- end -}}\n{{- if and (not $measurementV2Enabled) (or (ne $measurementV2Mode \"off\") (ne (len $measurementV2Tenants) 0)) -}}{{ fail \"Disabled measurementV2 must retain off mode and empty tenant allowlist\" }}{{- end }}";
@@ -2216,14 +2216,14 @@ function materializeOwnerConfigBindings(document) {
 
 function materializeOwnerTransportBindings(dumped, document, profile) {
   const name = document.metadata?.name;
+  const aiClientMqttBlock = (value) => '{{- if include "veyviz-hub.aiClientMqttEnabled" . }}\n' + value + '\n{{- end }}';
   const once = (marker, replacement) => {
     if (dumped.split(marker).length !== 2) throw new Error(name + ' owner binding missing or duplicate: ' + marker);
     dumped = dumped.replace(marker, replacement);
   };
   if (document.kind === 'ConfigMap') {
     const ownerConfigPrefixes = {
-      "device-identity-config": "{{- $observationArm := .Values.genericObservationIssuerArm | default dict }}\n{{- if $observationArm.enabled }}\n{{- if or (not (hasKey $observationArm \"authMaxAgeMs\")) (not (hasKey $observationArm \"authFutureSkewMs\")) }}\n{{- fail \"generic observation issuer requires explicit authentication time bounds\" }}\n{{- end }}\n  GENERIC_OBSERVATION_ARM_ENABLED: \"true\"\n  GENERIC_OBSERVATION_AUTH_MAX_AGE_MS: {{ index $observationArm \"authMaxAgeMs\" | quote }}\n  GENERIC_OBSERVATION_AUTH_FUTURE_SKEW_MS: {{ index $observationArm \"authFutureSkewMs\" | quote }}\n{{- end }}\n",
-      "alerts-service-config": "  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}\n  ALERT_MEDIA_UPLOAD_BINDING_ID: {{ .Values.alertMediaUploadBinding.id | default \"\" | quote }}\n  ALERT_MEDIA_UPLOAD_BINDING_REVISION: {{ .Values.alertMediaUploadBinding.revision | default \"\" | quote }}\n  TENANCY_SERVICE_HOST: tenancy-service\n  TENANCY_SERVICE_PORT: '7015'\n  TENANCY_SERVICE_TLS_ENABLED: 'true'\n  TOPOLOGY_SERVICE_TLS_ENABLED: {{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"topology-service-tls-enabled\") | quote }}\n{{- if hasKey $visitGates \"i4-source-cutover-permit\" }}\n  I4_SOURCE_CUTOVER_PERMIT: {{ index $visitGates \"i4-source-cutover-permit\" | quote }}\n{{- end }}\n{{- if ne $d4Cohort \"\" }}\n  D4_COUNT_READER_COHORT: {{ $d4Cohort | quote }}\n  D4_COUNT_READER_PERMIT: {{ $d4Permit | quote }}\n{{- end }}\n{{- if hasKey $visitGates \"d4-reader-capability-scope\" }}\n  D4_COUNT_READER_CAPABILITY_SCOPE: {{ index $visitGates \"d4-reader-capability-scope\" | quote }}\n{{- end }}\n  I3_VISIT_PATH_QUALIFIED: {{ index $visitGates \"i3-visit-path-qualified\" | default \"false\" | quote }}\n  I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates \"i4-configured-path-qualified\" | default \"false\" | quote }}\n  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates \"i3-health-path-qualified\" | default \"false\" | quote }}\n  I3_LEDGER_PATH_QUALIFIED: {{ index $visitGates \"i3-ledger-path-qualified\" | default \"false\" | quote }}\n  D4_COUNT_PATH_QUALIFIED: {{ index $visitGates \"d4-count-path-qualified\" | default \"false\" | quote }}\n  I3_PREDICATE_PATH_QUALIFIED: {{ index $visitGates \"i3-predicate-path-qualified\" | default \"false\" | quote }}\n  I3_GENERIC_POINT_PATH_QUALIFIED: {{ index $visitGates \"i3-generic-point-path-qualified\" | default \"false\" | quote }}\n  I3_GENERIC_ORDERED_PATH_QUALIFIED: {{ index $visitGates \"i3-generic-ordered-path-qualified\" | default \"false\" | quote }}\n  I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED: {{ index $visitGates \"i3-generic-initial-effect-path-qualified\" | default \"false\" | quote }}\n  RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: {{ index $visitGates \"response-policy-staff-dispatch-enabled\" | default \"false\" | quote }}\n",
+      "alerts-service-config": "  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}\n  ALERT_MEDIA_UPLOAD_BINDING_ID: {{ .Values.alertMediaUploadBinding.id | default \"\" | quote }}\n  ALERT_MEDIA_UPLOAD_BINDING_REVISION: {{ .Values.alertMediaUploadBinding.revision | default \"\" | quote }}\n  TENANCY_SERVICE_HOST: tenancy-service\n  TENANCY_SERVICE_PORT: '7015'\n  TENANCY_SERVICE_TLS_ENABLED: 'true'\n  TOPOLOGY_SERVICE_TLS_ENABLED: {{ include \"veyviz-hub.runtimeValue\" (dict \"root\" . \"name\" \"topology-service-tls-enabled\") | quote }}\n{{- if hasKey $visitGates \"i4-source-cutover-permit\" }}\n  I4_SOURCE_CUTOVER_PERMIT: {{ index $visitGates \"i4-source-cutover-permit\" | quote }}\n{{- end }}\n{{- if ne $d4Cohort \"\" }}\n  D4_COUNT_READER_COHORT: {{ $d4Cohort | quote }}\n  D4_COUNT_READER_PERMIT: {{ $d4Permit | quote }}\n{{- end }}\n{{- if hasKey $visitGates \"d4-reader-capability-scope\" }}\n  D4_COUNT_READER_CAPABILITY_SCOPE: {{ index $visitGates \"d4-reader-capability-scope\" | quote }}\n{{- end }}\n  I3_VISIT_PATH_QUALIFIED: {{ index $visitGates \"i3-visit-path-qualified\" | default \"false\" | quote }}\n  I4_CONFIGURED_PATH_QUALIFIED: {{ index $visitGates \"i4-configured-path-qualified\" | default \"false\" | quote }}\n  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates \"i3-health-path-qualified\" | default \"false\" | quote }}\n  I3_LEDGER_PATH_QUALIFIED: {{ index $visitGates \"i3-ledger-path-qualified\" | default \"false\" | quote }}\n  D4_COUNT_PATH_QUALIFIED: {{ index $visitGates \"d4-count-path-qualified\" | default \"false\" | quote }}\n  I3_PREDICATE_PATH_QUALIFIED: {{ index $visitGates \"i3-predicate-path-qualified\" | default \"false\" | quote }}\n  I3_GENERIC_POINT_PATH_QUALIFIED: {{ index $visitGates \"i3-generic-point-path-qualified\" | default \"false\" | quote }}\n  I3_GENERIC_INITIAL_EFFECT_PATH_QUALIFIED: {{ index $visitGates \"i3-generic-initial-effect-path-qualified\" | default \"false\" | quote }}\n  RESPONSE_POLICY_STAFF_DISPATCH_ENABLED: {{ index $visitGates \"response-policy-staff-dispatch-enabled\" | default \"false\" | quote }}\n",
       "analytics-service-config": "  I3_HEALTH_PATH_QUALIFIED: {{ index $visitGates \"i3-health-path-qualified\" | default \"false\" | quote }}\n  REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST: redis-publisher-lifecycle-service\n  REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT: '7013'\n",
       "api-gateway-alerts-config": "  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}\n",
       "api-gateway-core-config": "  RECORDINGS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.recordingsStorageBindings | default list) | quote }}\n  ALERTS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.alertsStorageBindings | default list) | quote }}\n  FORENSICS_STORAGE_BINDINGS_JSON: {{ toJson (.Values.forensicsStorageBindings | default list) | quote }}\n  RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default \"veyviz-hub\" | quote }}\n",
@@ -2283,6 +2283,43 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
       once('  TOPOLOGY_SYNC_MQTT_ENABLED: <topology-sync-mqtt-enabled>',
         '  TOPOLOGY_SYNC_MQTT_ENABLED: {{ if (.Values.topologySyncMqttEnabled | default false) }}"true"{{ else }}{{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "topology-sync-mqtt-enabled") | quote }}{{ end }}');
     }
+    if (profile === 'cost-cell') {
+      if (name === 'alerts-service-config') {
+        const marker = '  ALERTS_OBJECT_PAYLOAD_AUTHORITY: gcs';
+        once(marker, `{{- with .Values.alertsRuntime.ticketingReplayFixtureJson }}
+{{- if not (and (eq $.Release.Namespace "veyviz-staging") (eq $.Values.global.gcpProjectId "veyviz-staging") (eq $.Values.global.environment "staging")) }}
+{{- fail "The Rameez ticketing replay permit requires veyviz-staging." }}
+{{- end }}
+{{- $permit := mustFromJson . }}
+{{- if not (and (kindIs "map" $permit) (eq (len $permit) 10)
+  (eq $permit.tenantId "rameez-supermarket") (eq $permit.siteId "Supermarket-UK")
+  (eq $permit.registryId "lenovo-rameez-model-tests-rs-cam-01") (eq $permit.principalId "rameez-rs-cam01-replay-qa-20261123")
+  (regexMatch "^ticketing-proof-[A-Za-z0-9][A-Za-z0-9_.:-]{0,103}$" (toString $permit.eventId))
+  (regexMatch "^[a-f0-9]{64}$" (toString $permit.alertTypeRevision)) (regexMatch "^[a-f0-9]{64}$" (toString $permit.bindingDigest))
+  (regexMatch "^[a-f0-9]{64}$" (toString $permit.envelopeHash)) (regexMatch "^[A-Za-z0-9+/]{22}==$" (toString $permit.snapshotMd5Base64))
+  (kindIs "float64" $permit.expiresAtMs) (gt (int64 $permit.expiresAtMs) (int64 0))
+  (le (int64 $permit.expiresAtMs) (int64 9007199254740991)) (eq (float64 (int64 $permit.expiresAtMs)) $permit.expiresAtMs)) }}
+{{- fail "The Rameez ticketing replay permit does not match the scoped fixture." }}
+{{- end }}
+  ALERTS_TICKETING_NOTIFICATION_FIXTURE: {{ . | quote }}
+{{- end }}
+${marker}`);
+      }
+      const enabled = "  AI_CLIENT_MQTT_ENABLED: 'true'";
+      const bindings = {
+        'api-gateway-core-config': ['CONNECTOR_MQTT_PUBLIC_URL', '  AI_CLIENT_MQTT_URL: {{ include "veyviz-hub.aiClientMqttPublicUrl" . | quote }}'],
+        'device-identity-config': ['SERVICE_CLIENT_CONTRACT_CHANGED', enabled],
+        'mqtt-bridge-config': ['MQTT_BRIDGE_PORT', '  AI_CLIENT_MQTT_FORWARD_URL: http://ai-client-mqtt:4000/bridge/ai-client-notices'],
+        'topology-service-config': ['TOPOLOGY_SYNC_ALLOWED_WEBHOOK_BASE_URLS', enabled],
+        'watchlist-service-config': ['WATCHLIST_SYNC_CONFIG_AUTHORITY', enabled],
+      };
+      if (Object.hasOwn(bindings, name)) {
+        const [key, value] = bindings[name];
+        const markers = dumped.match(new RegExp(`^  ${key}:.*$`, 'gm')) ?? [];
+        if (markers.length !== 1) throw new Error(name + ' AI MQTT binding marker missing or duplicate');
+        once(markers[0], markers[0] + '\n' + aiClientMqttBlock(value));
+      }
+    }
   }
   if (document.kind === 'SecretProviderClass') {
     if (name === "recordings-service-secret-manager-placeholder")
@@ -2292,7 +2329,7 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
   }
   if (document.kind === 'Deployment') {
     const ownerChecksums = {
-      "alerts-service": "        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.alertsStorageBindings | default list) .Values.alertMediaUploadBinding) | sha256sum | quote }}\n        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates \"i3-visit-path-qualified\" | default \"false\") (index $visitGates \"i4-configured-path-qualified\" | default \"false\") (index $visitGates \"i3-health-path-qualified\" | default \"false\") (index $visitGates \"i3-ledger-path-qualified\" | default \"false\") (index $visitGates \"d4-count-path-qualified\" | default \"false\") (index $visitGates \"i3-predicate-path-qualified\" | default \"false\") (index $visitGates \"i3-generic-point-path-qualified\" | default \"false\") (index $visitGates \"i3-generic-ordered-path-qualified\" | default \"false\") (index $visitGates \"i3-generic-initial-effect-path-qualified\" | default \"false\") (index $visitGates \"response-policy-staff-dispatch-enabled\" | default \"false\") (index $visitGates \"i4-source-cutover-permit\" | default \"\") (index $visitGates \"d4-reader-capability-scope\" | default \"\")) | sha256sum }}'\n        checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'",
+      "alerts-service": "        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.alertsStorageBindings | default list) .Values.alertMediaUploadBinding) | sha256sum | quote }}\n        checksum.veyviz.com/connected-release: '{{ toJson (list (index $visitGates \"i3-visit-path-qualified\" | default \"false\") (index $visitGates \"i4-configured-path-qualified\" | default \"false\") (index $visitGates \"i3-health-path-qualified\" | default \"false\") (index $visitGates \"i3-ledger-path-qualified\" | default \"false\") (index $visitGates \"d4-count-path-qualified\" | default \"false\") (index $visitGates \"i3-predicate-path-qualified\" | default \"false\") (index $visitGates \"i3-generic-point-path-qualified\" | default \"false\") (index $visitGates \"i3-generic-initial-effect-path-qualified\" | default \"false\") (index $visitGates \"response-policy-staff-dispatch-enabled\" | default \"false\") (index $visitGates \"i4-source-cutover-permit\" | default \"\") (index $visitGates \"d4-reader-capability-scope\" | default \"\")) | sha256sum }}'\n        checksum.veyviz.com/d4-reader-continuity: '{{ toJson (list $d4Cohort $d4Permit) | sha256sum }}'",
       "analytics-service": "        checksum.veyviz.com/connected-health: '{{ toJson (list (index $visitGates \"i3-health-path-qualified\" | default \"false\")) | sha256sum }}'",
       "api-gateway-alerts": "        checksum.veyviz.com/provider-storage: {{ toJson (.Values.alertsStorageBindings | default list) | sha256sum | quote }}",
       "api-gateway-core": "        checksum.veyviz.com/stream-ticket-issuer: {{ .Values.streamTicket.issuer | default \"veyviz-hub\" | sha256sum | quote }}\n        checksum.veyviz.com/provider-storage: {{ toJson (list (.Values.recordingsStorageBindings | default list) (.Values.alertsStorageBindings | default list) (.Values.forensicsStorageBindings | default list)) | sha256sum | quote }}",
@@ -2317,8 +2354,9 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
       once("          volumeMounts:", "          volumeMounts:\n            - mountPath: /run/gateway-authority-ca\n              name: gateway-authority-ca\n              readOnly: true");
       once("      volumes:", "      volumes:\n        - name: gateway-authority-ca\n          secret:\n            secretName: '{{ .Values.internalHttpPki.secretName }}'\n            items:\n              - key: node-extra-ca-bundle.crt\n                path: node-extra-ca-bundle.crt");
     }
-    const configMarker = new RegExp('^        checksum\\.veyviz\\.com/configmap-' +
-      (name === 'operations-ledger-service' ? 'operations-ledger' : name) + '-config:.*$', 'm');
+    const configOwner = name === 'operations-ledger-service' ? 'operations-ledger'
+      : name === 'device-identity-service' ? 'device-identity' : name;
+    const configMarker = new RegExp('^        checksum\\.veyviz\\.com/configmap-' + configOwner + '-config:.*$', 'm');
     const afterConfig = text => {
       if (!configMarker.test(dumped)) throw new Error(name + ' owner ConfigMap checksum missing');
       dumped = dumped.replace(configMarker, line => line + '\n' + text);
@@ -2346,6 +2384,12 @@ function materializeOwnerTransportBindings(dumped, document, profile) {
     if (name === 'mobile-experience-service' && profile === 'cost-cell') {
       if (!configMarker.test(dumped)) throw new Error('mobile rollout checksum marker missing');
       dumped = dumped.replace(configMarker, line => '        rollout.veyviz.com/nonce: \'{{ .Values.mobileApi.rolloutNonce | default "" }}\'\n' + line);
+    }
+    if (profile === 'cost-cell' && ['api-gateway-core', 'device-identity-service', 'mqtt-bridge', 'topology-service', 'watchlist-service'].includes(name)) {
+      const checksum = name === 'api-gateway-core'
+        ? '{{ include "veyviz-hub.aiClientMqttPublicUrl" . | sha256sum | quote }}'
+        : '\'{{ "true" | sha256sum }}\'';
+      afterConfig(aiClientMqttBlock('        checksum.veyviz.com/ai-client-mqtt: ' + checksum));
     }
   }
   if (document.kind === 'NetworkPolicy' && name === 'tenancy-service-ingress-boundary') {
@@ -2412,6 +2456,38 @@ export function assertI5AlertsTlsSources(sources) {
   // Names prevent a missing receiver being hidden by a duplicate elsewhere.
   if (JSON.stringify(actual) !== JSON.stringify(expected))
     throw new Error(`I5 Alerts TLS source inventory changed: expected ${JSON.stringify(expected)}, actual ${JSON.stringify(actual)}`);
+}
+
+function materializeStaffGroupsTrial(dumped, document) {
+  const name = document.metadata?.name;
+  if (document.kind === 'ConfigMap') {
+    const trialConfig = {
+      'api-gateway-core-config': [
+        '  TICKETING_GROUP_ROUTING_ENABLED: "true"',
+        '  TICKETING_STAFF_GROUPS_TENANT_ID: {{ $staffGroupsTrial | quote }}',
+      ],
+      'web-config': [
+        '  VEYVIZ_STAFF_GROUPS_WEB_TENANT: {{ $staffGroupsTrial | quote }}',
+        '  VEYVIZ_STAFF_GROUPS_WEB_MANAGEMENT: "true"',
+      ],
+    }[name];
+    if (trialConfig) {
+      return dumped.replace('data:\n', ['data:', '{{- if $staffGroupsTrial }}', ...trialConfig, '{{- end }}', ''].join('\n'));
+    }
+  }
+  if (document.kind === 'Deployment' && ['api-gateway-core', 'web'].includes(name)) {
+    const checksum = name === 'api-gateway-core'
+      ? /^        checksum\.veyviz\.com\/configmap-api-gateway-core-config:.*\n\{\{- if include "veyviz-hub\.aiClientMqttEnabled" \. \}\}\n        checksum\.veyviz\.com\/ai-client-mqtt:.*\n\{\{- end \}\}$/m
+      : /^        checksum\.veyviz\.com\/configmap-web-config:.*$/m;
+    if (!checksum.test(dumped)) throw new Error(`Staff Groups trial config checksum missing for ${name}`);
+    return dumped.replace(checksum, (line) => [
+      line,
+      '        {{- if $staffGroupsTrial }}',
+      '        checksum.veyviz.com/staff-groups-trial: {{ $staffGroupsTrial | sha256sum | quote }}',
+      '        {{- end }}',
+    ].join('\n'));
+  }
+  return dumped;
 }
 
 export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'default', strictI5 = false } = {}) {
@@ -2491,6 +2567,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
         );
       }
       dumped = materializeOwnerTransportBindings(dumped, document, profile);
+      if (profile === 'cost-cell') dumped = materializeStaffGroupsTrial(dumped, document);
       if (strictI5) dumped = materializeI5Runtime(dumped, document);
       if (strictI5) {
         for (const line of materializeRuntimePlaceholders(dumped).split('\n')) {
@@ -2511,6 +2588,7 @@ export function renderBundle(documents, { source = DEFAULT_SOURCE, profile = 'de
   const i5Materialized = materialized.replaceAll(alertsTlsSource, 'include "veyviz-hub.i5EffectiveAlertsTls" .');
   return [
     runtimeBundleGate(profile),
+    ...(profile === 'cost-cell' ? ['{{- $staffGroupsTrial := include "veyviz-hub.staffGroupsTrialRealm" . -}}'] : []),
     '{{- $i5FactVersion := "" -}}{{- if include "veyviz-hub.i5Admission" . -}}{{- $i5FactVersion = toString (index .Values "i5LedgerFactSecretVersion") -}}{{- end -}}',
     ...(profile === 'cost-cell'
       ? ['{{- $reviewedKC := .Values.reviewedKeycloakRuntime | default dict }}']

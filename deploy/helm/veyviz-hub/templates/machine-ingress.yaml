@@ -15,6 +15,7 @@
 {{- end -}}
 {{- $publicLb := $machineIngress.publicLb | default dict -}}
 {{- $publicPortNames := $publicLb.ports | default (list "rtsps" "mqtts") -}}
+{{- $aiClientMqtt := include "veyviz-hub.aiClientMqttEnabled" . -}}
 {{- /*
   Ports that carry a mutually authenticated protocol, and therefore the only
   ports that may ever be published on a public address:
@@ -22,19 +23,26 @@
             live-video device CA (see the rtsps frontend below).
     mqtts - TLS terminated by VerneMQ with REQUIRE_CERTIFICATE=on and CAFILE
             pointed at a bundle built from the same device CA.
+    ai-mqtts - opt-in TCP passthrough to the isolated AI broker enforcing
+               service-client mTLS on its own listener and trust bundle.
   Plain "rtsp" (8554) is deliberately absent. It authenticates the publisher
   with a hub-minted ticket carried inside the RTSP session, which is fine behind
   a tailnet but is not a network-level identity: anything that can reach the
   port can speak to MediaMTX.
 */ -}}
 {{- $mtlsPorts := dict "rtsps" $rtspsPort "mqtts" 8883 -}}
+{{- if $aiClientMqtt -}}
+{{- if eq $rtspsPort 8885 -}}{{ fail "machine ingress port 8885 is reserved for AI MQTT" }}{{- end -}}
+{{- $_ := set $mtlsPorts "ai-mqtts" 8885 -}}
+{{- $publicPortNames = append $publicPortNames "ai-mqtts" | uniq -}}
+{{- end -}}
 {{- if eq $mode "public-lb" -}}
 {{- if not $rtspsEnabled -}}
 {{- fail "machineIngress.mode=public-lb puts the connector gateway on a public Google load balancer, where RTSP publish must be mutually authenticated. Set machineIngress.rtsps.enabled=true, or keep machineIngress.mode=tailscale. Refusing to render an ingress that would accept unauthenticated RTSP publishes from the internet." -}}
 {{- end -}}
 {{- range $publicPortNames -}}
 {{- if not (hasKey $mtlsPorts .) -}}
-{{- fail (printf "machineIngress.publicLb.ports may only contain mutually authenticated ports (rtsps, mqtts); %q is not one of them. Publishing it on a public load balancer would let anyone on the internet push video into the hub." .) -}}
+{{- fail (printf "machineIngress.publicLb.ports may only contain mutually authenticated ports (rtsps, mqtts or enabled ai-mqtts); %q is not one of them. Publishing it on a public load balancer would let anyone on the internet push video into the hub." .) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}
@@ -168,6 +176,15 @@ data:
     backend vernemq_mqtts
       server vernemq vernemq.{{ .Release.Namespace }}.svc.cluster.local:8883 check
 
+{{- if $aiClientMqtt }}
+    frontend ai_client_mqtt_tls
+      bind *:8885
+      default_backend ai_client_mqtt
+
+    backend ai_client_mqtt
+      server ai-client-mqtt ai-client-mqtt.{{ .Release.Namespace }}.svc.cluster.local:8885 check
+{{- end }}
+
 {{- if $turnTcpProxyEnabled }}
     # TURN TCP and TURNS stay end-to-end TCP passthrough. Coturn remains the
     # protocol, credential, and TLS authority; HAProxy only consolidates the
@@ -283,6 +300,11 @@ spec:
             - name: mqtts
               containerPort: 8883
               protocol: TCP
+            {{- if $aiClientMqtt }}
+            - name: ai-mqtts
+              containerPort: 8885
+              protocol: TCP
+            {{- end }}
             {{- if $turnTcpProxyEnabled }}
             - name: turn-tcp
               containerPort: 3478
@@ -422,6 +444,9 @@ metadata:
     # Connector ports remain mutually authenticated. Optional TURN TCP ports are
     # passthrough to coturn and retain coturn's time-limited credential checks.
     connectivity.veyviz.com/mtls-terminator: {{ printf "rtsps=%d:haproxy-verify-required,mqtts=8883:vernemq-require-certificate" (int $rtspsPort) | quote }}
+    {{- if $aiClientMqtt }}
+    connectivity.veyviz.com/ai-mqtt-mtls-terminator: "ai-mqtts=8885:ai-client-mqtt-require-certificate"
+    {{- end }}
     {{- if $turnTcpProxyEnabled }}
     # These operational markers both make the current port owner auditable and force
     # Dataplane V2 to reconcile the Service on every canonical Runtime release.
@@ -531,6 +556,19 @@ spec:
       ports:
         - protocol: TCP
           port: 8883
+    {{- if $aiClientMqtt }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Release.Namespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ai-client-mqtt
+              app.kubernetes.io/part-of: veyviz-hub
+      ports:
+        - protocol: TCP
+          port: 8885
+    {{- end }}
     {{- if $turnTcpProxyEnabled }}
     - to:
         - namespaceSelector:

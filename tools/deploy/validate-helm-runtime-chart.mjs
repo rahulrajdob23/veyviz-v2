@@ -554,7 +554,7 @@ function validateAutoscalingContracts(documents) {
   const hpas = documents.filter((document) => document?.kind === 'HorizontalPodAutoscaler');
   const vpas = documents.filter((document) => document?.kind === 'VerticalPodAutoscaler');
   const hpaTargets = new Map();
-  const statefulMediaTargets = new Set(['mediamtx', 'mongodb', 'vernemq']);
+  const statefulMediaTargets = new Set(['mediamtx', 'mongodb', 'vernemq', 'ai-client-mqtt']);
 
   for (const hpa of hpas) {
     const hpaName = String(hpa?.metadata?.name ?? '').trim();
@@ -1369,6 +1369,9 @@ function validateMachineIngressContracts(documents) {
       'the VerneMQ SSL listener serving 8883 does not set REQUIRE_CERTIFICATE',
     );
   }
+  if (publicPorts.includes(8885) && !aiClientMqttListenerIsProtected(documents, machineIngressPublicService, gatewayHaproxyConfig)) {
+    publicIngressFailures.push('public AI MQTT 8885 lacks the isolated mTLS runner, exact ingress route, or protected credential bindings');
+  }
   const turnTcpPorts = new Set([3478, 5349]);
   for (const port of publicPorts.filter((entry) => turnTcpPorts.has(entry))) {
     if (!haproxyTcpPassesToService(gatewayHaproxyConfig, port, 'turn')) {
@@ -1380,7 +1383,7 @@ function validateMachineIngressContracts(documents) {
   // Anything else published here is terminated by the gateway itself (RTSPS on
   // machineIngress.rtsps.port), so its own bind line has to verify the connector
   // certificate against the device CA.
-  for (const port of publicPorts.filter((entry) => entry !== 8554 && entry !== 8883)) {
+  for (const port of publicPorts.filter((entry) => entry !== 8554 && entry !== 8883 && entry !== 8885)) {
     if (turnTcpPorts.has(port)) continue;
     if (!haproxyBindVerifiesClientCertificates(gatewayHaproxyConfig, port)) {
       publicIngressFailures.push(
@@ -1404,7 +1407,7 @@ function validateMachineIngressContracts(documents) {
     }
     const type = String(document?.spec?.type ?? '').trim();
     if (!['LoadBalancer', 'NodePort'].includes(type)) return false;
-    return serviceHasPort(document, 8554) || serviceHasPort(document, 8883);
+    return [8554, 8883, 8885].some((port) => serviceHasPort(document, port));
   });
   if (publicRawServices.length > 0) {
     issues.push(
@@ -1417,7 +1420,7 @@ function validateMachineIngressContracts(documents) {
   const rawGateways = documents.filter((document) => {
     if (!['Gateway'].includes(String(document?.kind ?? ''))) return false;
     const listeners = Array.isArray(document?.spec?.listeners) ? document.spec.listeners : [];
-    return listeners.some((listener) => [8554, 8883].includes(Number(listener?.port)));
+    return listeners.some((listener) => [8554, 8883, 8885].includes(Number(listener?.port)));
   });
   if (rawGateways.length > 0) {
     issues.push(
@@ -2847,6 +2850,99 @@ function haproxyTcpPassesToService(haproxyConfig, port, serviceName) {
     `^\\s*server\\s+\\S+\\s+${escapeRegExp(serviceName)}(?:\\.[^:\\s]+)?:${port}(?:\\s|$)`,
     'mu',
   ).test(backend);
+}
+
+function aiClientMqttListenerIsProtected(documents, publicService, haproxyConfig) {
+  const namespace = 'veyviz-staging';
+  const appName = 'app.kubernetes.io/name';
+  const appPart = 'app.kubernetes.io/part-of';
+  const runnerLabels = { [appName]: 'ai-client-mqtt', [appPart]: 'veyviz-hub' };
+  const gatewayLabels = { [appName]: 'machine-ingress-tcp-gateway', [appPart]: 'veyviz-hub' };
+  const bridgeLabels = { [appName]: 'mqtt-bridge', 'veyviz.io/service-pack': 'live-video' };
+  const find = (kind, name) => documents.find((document) =>
+    document?.kind === kind && document?.metadata?.name === name &&
+    (document.metadata.namespace ?? namespace) === namespace,
+  );
+  const configuredPort = (ports, name, port, portKey) => (ports ?? []).some((entry) =>
+    entry?.name === name && Number(entry[portKey]) === port && (entry.protocol ?? 'TCP') === 'TCP' &&
+    (portKey === 'containerPort' || entry.targetPort === name),
+  );
+  if (publicService.metadata?.namespace !== namespace || publicService.spec?.type !== 'LoadBalancer' ||
+      !exactLabels(publicService.spec?.selector, gatewayLabels) ||
+      !configuredPort(publicService.spec?.ports, 'ai-mqtts', 8885, 'port') ||
+      !haproxyTcpPassesToService(haproxyConfig, 8885, 'ai-client-mqtt')) return false;
+  const backend = haproxyConfig.split(/^(?=(?:frontend|backend|listen)\s)/mu)
+    .find((section) => section.startsWith('backend ai_client_mqtt\n'));
+  if (backend?.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')).join('\n') !==
+    `backend ai_client_mqtt\nserver ai-client-mqtt ai-client-mqtt.${namespace}.svc.cluster.local:8885 check`) return false;
+
+  const proxy = find('Deployment', 'machine-ingress-tcp-gateway')?.spec?.template;
+  if (!labelsContain(proxy?.metadata?.labels, gatewayLabels) ||
+      !configuredPort(proxy?.spec?.containers?.find((container) => container.name === 'haproxy')?.ports, 'ai-mqtts', 8885, 'containerPort')) return false;
+
+  const service = find('Service', 'ai-client-mqtt')?.spec;
+  const deployment = find('Deployment', 'ai-client-mqtt')?.spec;
+  const pod = deployment?.template?.spec;
+  const runner = pod?.containers?.[0];
+  const bridge = find('Deployment', 'mqtt-bridge')?.spec?.template?.spec?.containers?.find((container) => container.name === 'mqtt-bridge');
+  const provider = find('SecretProviderClass', 'ai-client-mqtt-server-credentials')?.spec;
+  if (service?.type !== 'ClusterIP' || service.externalIPs?.length || service.ports?.length !== 2 ||
+      !exactLabels(service.selector, runnerLabels) ||
+      !configuredPort(service.ports, 'http', 4000, 'port') || !configuredPort(service.ports, 'ai-mqtts', 8885, 'port') ||
+      deployment?.replicas !== 1 || deployment.strategy?.type !== 'Recreate' ||
+      !exactLabels(deployment.selector?.matchLabels, runnerLabels) || !labelsContain(deployment.template?.metadata?.labels, runnerLabels) ||
+      pod?.containers?.length !== 1 || pod?.serviceAccountName !== 'mqtt-bridge' || pod?.automountServiceAccountToken !== false ||
+      runner?.command?.join(' ') !== 'node dist/ai-client-mqtt-runner.mjs' || runner.args?.length ||
+      runner.image !== bridge?.image || !/@sha256:[0-9a-f]{64}$/u.test(runner.image ?? '') ||
+      !configuredPort(runner.ports, 'ai-mqtts', 8885, 'containerPort') || !configuredPort(runner.ports, 'http', 4000, 'containerPort') ||
+      runner.startupProbe?.tcpSocket?.port !== 'ai-mqtts' || runner.readinessProbe?.httpGet?.path !== '/healthz' ||
+      runner.readinessProbe.httpGet.port !== 'http' || provider?.provider !== 'gke' || provider.secretObjects?.length) return false;
+
+  const mount = runner.volumeMounts?.find((entry) => entry.name === 'ai-mqtt-credentials');
+  const volume = pod.volumes?.find((entry) => entry.name === 'ai-mqtt-credentials')?.csi;
+  const mountPath = '/run/secrets/veyviz/ai-client-mqtt';
+  if (mount?.mountPath !== mountPath || mount.readOnly !== true || mount.subPath || mount.subPathExpr ||
+      volume?.driver !== 'secrets-store-gke.csi.k8s.io' || volume.readOnly !== true ||
+      volume.volumeAttributes?.secretProviderClass !== 'ai-client-mqtt-server-credentials') return false;
+  const env = Object.fromEntries((runner.env ?? []).map((entry) => [entry.name, entry.value]));
+  const bindings = {
+    AI_CLIENT_MQTT_CA_FILE: ['SERVICE_CLIENT_CA_CERT', 'topology-service-client-ca-cert'],
+    AI_CLIENT_MQTT_CERT_FILE: ['MQTT_SERVER_CERT', 'live-video-mqtt-server-cert'],
+    AI_CLIENT_MQTT_KEY_FILE: ['MQTT_SERVER_KEY', 'live-video-mqtt-server-key'],
+    INTERNAL_SERVICE_TOKEN_FILE: ['API_INTERNAL_SERVICE_TOKEN', 'api-internal-service-token'],
+    MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN_FILE: ['API_INTERNAL_SERVICE_TOKEN', 'api-internal-service-token'],
+  };
+  const config = find('ConfigMap', 'mqtt-bridge-config')?.data;
+  if (env.AI_CLIENT_MQTT_LISTEN_PORT !== '8885' || !/^[1-9][0-9]{2,3}$/u.test(env.AI_CLIENT_MQTT_RECHECK_MS ?? '') ||
+      Number(env.AI_CLIENT_MQTT_RECHECK_MS) > 5000 || env.API_GATEWAY_BASE !== 'http://api-gateway-core:3001' ||
+      env.MQTT_BRIDGE_HOST !== '0.0.0.0' || env.MQTT_BRIDGE_PORT !== '4000' ||
+      config?.AI_CLIENT_MQTT_FORWARD_URL !== 'http://ai-client-mqtt:4000/bridge/ai-client-notices') return false;
+  let secrets;
+  try {
+    secrets = yaml.load(provider.parameters?.secrets ?? '');
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(secrets) || secrets.length !== new Set(Object.values(bindings).map(([file]) => file)).size ||
+      !Object.entries(bindings).every(([name, [file, suffix]]) => env[name] === `${mountPath}/${file}` &&
+        secrets.some((entry) => entry.path === file &&
+          new RegExp(`^projects/veyviz-staging/secrets/veyviz-staging-premium-cell-${suffix}/versions/(?:latest|[1-9][0-9]*)$`, 'u').test(entry.resourceName)))) return false;
+
+  const matchRule = (rule, port, labels) => rule?.ports?.length === 1 && rule.ports[0]?.port === port &&
+    rule.ports[0]?.protocol === 'TCP' && !rule.ports[0]?.endPort && rule.from?.length === 1 &&
+    Object.keys(rule.from[0]).length === 1 && !rule.from[0].podSelector?.matchExpressions?.length &&
+    exactLabels(rule.from[0].podSelector?.matchLabels, labels);
+  const policy = find('NetworkPolicy', 'ai-client-mqtt-boundary')?.spec;
+  if (!exactLabels(policy?.podSelector?.matchLabels, runnerLabels) || !policy.policyTypes?.includes('Ingress') ||
+      policy.ingress?.length !== 2 || !policy.ingress.some((rule) => matchRule(rule, 8885, gatewayLabels)) ||
+      !policy.ingress.some((rule) => matchRule(rule, 4000, bridgeLabels))) return false;
+  return !documents.some((document) => {
+    if (document?.kind !== 'NetworkPolicy' || (document.metadata?.namespace ?? namespace) !== namespace ||
+        document.spec === policy || !document.spec?.ingress?.length) return false;
+    const selector = document.spec.podSelector;
+    const labels = deployment.template.metadata.labels;
+    return selector?.matchExpressions?.length || labelsContain(labels, selector?.matchLabels ?? {});
+  });
 }
 
 function vernemqSslListenerNames(data) {

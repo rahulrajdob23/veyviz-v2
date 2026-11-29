@@ -18,20 +18,20 @@ import { analyzeRenderedManifests } from './validate-helm-runtime-chart.mjs';
 // would authenticate the server to the camera and nothing in the other
 // direction.
 
-function helmTemplate(set) {
+function helmTemplate(set, { staging = false, all = false } = {}) {
+  const namespace = staging ? 'veyviz-staging' : 'veyviz-product';
   const args = [
     'template',
     'machine-ingress-mode',
     'deploy/helm/veyviz-hub',
     '--namespace',
-    'veyviz-product',
+    namespace,
     '-f',
     'deploy/helm/veyviz-hub/values.yaml',
     '-f',
-    'deploy/helm/veyviz-hub/veyviz-product-premium-shared-cost.yaml',
-    '-s',
-    'templates/machine-ingress.yaml',
+    `deploy/helm/veyviz-hub/${namespace}-premium-shared-cost.yaml`,
   ];
+  if (!all) args.push('-s', 'templates/machine-ingress.yaml');
   for (const entry of set ?? []) args.push('--set', entry);
 
   let result;
@@ -45,11 +45,60 @@ function helmTemplate(set) {
   return result;
 }
 
-function renderedDocuments(set) {
-  const result = helmTemplate(set);
+function renderedDocuments(set, options) {
+  const result = helmTemplate(set, options);
   assert.equal(result?.status, 0, result?.stderr || result?.stdout || 'helm template failed');
   return yaml.loadAll(result.stdout).filter(Boolean);
 }
+
+test('staging AI MQTT preserves connector access and renders only after explicit opt-in', () => {
+  const options = { staging: true, all: true };
+  const documents = renderedDocuments([], options);
+  const publicIngress = documents.find((document) => document.metadata?.name === 'machine-ingress-public');
+  assert.ok(publicIngress.spec.ports.some((port) => port.port === 8883));
+  assert.ok(publicIngress.spec.ports.every((port) => port.port !== 8885));
+  assert.ok(documents.every((document) => document.metadata?.name !== 'ai-client-mqtt'));
+  const invalid = helmTemplate(['aiClientMqtt.enabled=true'], options);
+  assert.notEqual(invalid.status, 0);
+  assert.match(invalid.stderr, /AI MQTT requires a digest-pinned mqtt-bridge image/);
+});
+
+test('published AI MQTT requires its isolated runner, exact proxy and CA inputs', () => {
+  const documents = renderedDocuments([
+    'aiClientMqtt.enabled=true',
+    `images.mqtt-bridge.digest=sha256:${'a'.repeat(64)}`,
+  ], { staging: true, all: true });
+  const find = (source, kind, name) => source.find((document) => document.kind === kind && document.metadata?.name === name);
+  const analyze = (source) => analyzeRenderedManifests(source.map((document) => yaml.dump(document)).join('---\n'));
+  const ingress = find(documents, 'Service', 'machine-ingress-public');
+  assert.ok(ingress.spec.ports.some((port) => port.name === 'mqtts' && port.port === 8883));
+  assert.ok(ingress.spec.ports.some((port) => port.name === 'ai-mqtts' && port.port === 8885));
+  assert.doesNotMatch(analyze(documents).issues.join('\n'), /unproven public listener|raw RTSP\/MQTT must not be exposed/);
+
+  const mutations = [
+    (source) => {
+      const config = find(source, 'ConfigMap', 'machine-ingress-tcp-gateway-config').data;
+      config['haproxy.cfg'] = config['haproxy.cfg'].replace('ai-client-mqtt.veyviz-staging.svc.cluster.local:8885', 'ai-client-mqtt.other.svc.cluster.local:8885');
+    },
+    (source) => {
+      const provider = find(source, 'SecretProviderClass', 'ai-client-mqtt-server-credentials');
+      provider.spec.parameters.secrets = provider.spec.parameters.secrets.replace('topology-service-client-ca-cert', 'live-video-device-ca-cert');
+    },
+    (source) => {
+      const workload = find(source, 'Deployment', 'ai-client-mqtt');
+      workload.spec.template.spec.containers[0].command = ['node', 'dist/index.js'];
+    },
+    (source) => {
+      const policy = find(source, 'NetworkPolicy', 'ai-client-mqtt-boundary');
+      delete policy.spec.ingress[0].from;
+    },
+  ];
+  for (const mutate of mutations) {
+    const unprotected = structuredClone(documents);
+    mutate(unprotected);
+    assert.match(analyze(unprotected).issues.join('\n'), /public AI MQTT 8885 lacks/);
+  }
+});
 
 function renderFailure(set) {
   const result = helmTemplate(set);

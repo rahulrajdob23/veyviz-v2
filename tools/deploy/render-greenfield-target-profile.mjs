@@ -818,6 +818,7 @@ const PROFILE_SECRET_SUFFIXES = new Set([
   'live-video-mqtt-client-cert', 'live-video-mqtt-client-key', 'live-video-mqtt-password',
   'mobile-push-token-encryption-key', 'mobile-push-trial-policy',
   'redis-publisher-lifecycle-internal-service-token',
+  'topology-service-client-ca-cert',
 ]);
 const PROFILE_SECRET_ANCHORS = {
   'ledger-alerts-fact-token': 'alerts-aisensy-api-campaign-key',
