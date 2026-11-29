@@ -24,7 +24,7 @@ function fixture() {
     getDevice: async () => device,
   };
   const topology = { validateMappings: async (_tenant: string, agents: string[], cameras: Record<string, unknown>[],
-    _unused: unknown, canonical: boolean) => {
+    _scope?: unknown, canonical = false) => {
     assert.deepEqual(agents, ['agent-a']);
     assert.deepEqual(cameras, [{ cameraId: 'camera-a', agentId: 'agent-a' }]);
     assert.equal(canonical, true);
