@@ -1077,7 +1077,7 @@ describe('OidcGuard', () => {
       guard.canActivate(createContext(request) as never),
     ).resolves.toBe(true);
 
-    expect(check).toHaveBeenCalledWith('tenant-a', 'sync-reader', 'AA:BB:CC', 'legacy-topology');
+    expect(check).toHaveBeenCalledWith('tenant-a', 'sync-reader', 'aabbcc', 'legacy-topology');
     expect(request.user).toMatchObject({
       sub: 'sync-reader',
       principalType: 'client',
