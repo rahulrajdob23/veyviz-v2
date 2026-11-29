@@ -1,5 +1,13 @@
 # Current handoff: 13 November 2026 IST
 
+## 29 November Batch 1 counting and AI delivery
+
+The [Batch 1 thread report](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md) records the scoped source, Cloud qualification, staged digests, signed-in laptop results and rollback from r428 through r437. The last observed release was r437. Device Identity retired the withdrawn inhouse holder and the successor recovered the same work after both owner acknowledgments. The laptop replay left one current reading of 3 and one Redis conflict. The original camera configuration and temporary access were cleaned up.
+
+The camera 01 HTTPS and Redis counting path, camera 01 and inhouse MQTT reconnect, signed-in Publish Calibration and Watchlist MQTT were proved on their documented releases. Forensics and the signed webhook remain open. Inhouse named-area, Dashboard and live dwell evidence remains open. No whole pack award is implied.
+
+The earlier r427 checkpoint below is historical for Batch 1. Its unrelated programme items retain their own records.
+
 ## 29 November programme Git and staging checkpoint
 
 Use the [consolidated programme tracker](PROGRAMME_TRACKER.md) for the 28 packs, current source queue and transfer PRs, and the [engineering handoff](../docs/handoff/20261126/ENGINEERING_HANDOFF.md) for the execution order. Live Helm readback confirmed r427 with ready affected workloads. The r427 Cloud rollout succeeded and the final cloud mock was cancelled before product writes. No ongoing regional jobs were listed during reconciliation. This Git activity took no staging lease.

@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veyviz · AI Team Data Contract 1.1 · 26 November 2026</title>
+<style>
+:root{color-scheme:light;--ink:#17212d;--muted:#506174;--line:#d9e1e8;--accent:#125d70}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f3f6f8;color:var(--ink);font:16px/1.65 "Segoe UI",Arial,sans-serif}
+nav{position:fixed;inset:0 auto 0 0;width:275px;overflow:auto;background:white;border-right:1px solid var(--line);padding:30px 22px}
+nav .brand{font-size:19px;font-weight:750;letter-spacing:.02em;margin-bottom:6px}nav .meta{font-size:12px;color:var(--muted);margin-bottom:24px}
+nav a{display:block;color:#33475b;text-decoration:none;font-size:13px;line-height:1.4;padding:7px 0}nav a:hover{color:var(--accent);text-decoration:underline}
+main{max-width:1160px;margin:0 auto 0 275px;padding:52px 64px 100px;background:white;min-height:100vh}
+h1,h2,h3{color:#000;line-height:1.25;scroll-margin-top:22px}h1{font-size:36px;letter-spacing:-.035em;margin:0 0 20px}h2{font-size:25px;margin:52px 0 18px;padding-top:15px;border-top:1px solid var(--line)}h3{font-size:20px;margin:32px 0 13px}
+p{margin:13px 0 17px}li{margin:6px 0}a{color:var(--accent)}strong{font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.55;margin:22px 0 27px}th,td{border:1px solid #d9d9d9;padding:12px 14px;text-align:left;vertical-align:middle}th{background:#173448;color:white;font-weight:650}tbody tr:nth-child(even){background:#f4f7fa}
+code{font-family:Consolas,"Courier New",monospace;font-size:.88em;overflow-wrap:anywhere;background:#eef2f5;padding:2px 4px;border-radius:3px}pre{background:#f5f7f9;border:1px solid #d9e1e8;padding:20px;overflow:auto;line-height:1.5;margin:20px 0 26px}pre code{padding:0;background:transparent;font-size:13px;overflow-wrap:normal;white-space:pre}
+.tools{font-size:13px;color:var(--muted);margin-bottom:28px}.tools a{margin-right:18px}footer{margin-top:44px;font-size:12px;color:var(--muted)}
+@media(max-width:1100px){nav{width:235px}main{margin-left:235px;padding:38px 30px}table{font-size:13px}th,td{padding:10px}}
+@media(max-width:760px){nav{position:static;width:auto;max-height:280px;border-right:0;border-bottom:1px solid var(--line)}main{margin:0;padding:30px 20px}h1{font-size:30px}table{display:block;overflow-x:auto}pre{padding:14px}}
+@media print{@page{size:A4;margin:18mm}body{background:white;font-size:10.5pt;line-height:1.5}nav,.tools{display:none}main{max-width:none;margin:0;padding:0}h1{font-size:25pt}h2{font-size:17pt;margin-top:24pt;break-after:avoid}h3{font-size:13pt;break-after:avoid}table{font-size:9pt;display:table}thead{display:table-header-group}tr{break-inside:avoid}th,td{padding:7pt}pre{white-space:pre-wrap;overflow:visible;break-inside:auto}pre code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8.5pt}a{color:inherit;text-decoration:none}footer{font-size:8pt}}
+</style></head><body>
+<nav aria-label="Contents"><div class="brand">VEYVIZ / AI CONTRACT</div><div class="meta">Version 1.1 · 26 Nov 2026<br>veyviz-staging · One API path per data type</div><a href="#1-the-agreement-in-ordinary-language">1. The agreement in ordinary language</a>
+<a href="#2-api-redis-storage-and-mqtt-have-separate-jobs">2. API, Redis, storage and MQTT have separate jobs</a>
+<a href="#3-what-veyviz-supplies-for-each-customer">3. What Veyviz supplies for each customer</a>
+<a href="#4-machine-access-and-customer-isolation">4. Machine access and customer isolation</a>
+<a href="#5-common-sending-rules">5. Common sending rules</a>
+<a href="#6-fetch-profiles-drawings-and-changes">6. Fetch profiles, drawings and changes</a>
+<a href="#7-send-plate-recognitions-directly-to-lpr">7. Send plate recognitions directly to LPR</a>
+<a href="#8-save-every-watchlist-recognition-directly">8. Save every Watchlist recognition directly</a>
+<a href="#9-watchlist-evidence-belongs-to-the-recognition">9. Watchlist evidence belongs to the recognition</a>
+<a href="#10-veyviz-decides-alerts-after-saving">10. Veyviz decides alerts after saving</a>
+<a href="#11-send-analytics-measurements-through-the-batch-api">11. Send Analytics measurements through the assigned route</a>
+<a href="#12-send-entry-and-exit-observations-through-the-crossing-api">12. Send entry and exit observations through the crossing API</a>
+<a href="#13-what-analytics-and-dashboard-calculate">13. What Analytics and Dashboard calculate</a>
+<a href="#14-configuration-notices-and-readiness">14. Configuration notices and readiness</a>
+<a href="#15-retries-errors-and-recovery">15. Retries, errors and recovery</a>
+<a href="#16-required-veyviz-backend-work-and-switch-plan">16. Required Veyviz backend work and switch plan</a>
+<a href="#17-acceptance-cases-before-the-ai-team-starts-sending-real-data">17. Acceptance cases before the AI team starts sending real data</a>
+<a href="#18-team-handoff-checklist">18. Team handoff checklist</a>
+<a href="#appendix-a-existing-source-and-required-additions">Appendix A. Existing source and required additions</a></nav>
+<main><div class="tools"><a href="../../handoff/20261129/rameez/BATCH1-THREAD-REPORT.md">Staging verification and release records</a><span>Use browser Find or Print / Save as PDF</span></div>
+<h1 id="veyviz-ai-team-data-contract">Veyviz AI Team Data Contract</h1><p><strong>Version 1.1 · 26 November 2026 · veyviz-staging</strong></p>
+<h2 id="1-the-agreement-in-ordinary-language">1. The agreement in ordinary language</h2><p><strong>27 November staging update.</strong> The direct Watchlist API is installed on staging for sightings without attached photos or clips. The Rameez staging test confirmed that a mock AI picked up a cutoff change from <code>0.70</code> to <code>0.80</code>, skipped a <code>0.78</code> sighting, and sent two sightings that appeared in Watchlist history. The <code>0.80</code> sighting with alerts off had no alert. The <code>0.85</code> sighting with alerts on linked to an alert in Veyviz. Complete the tests in section 17 for the actual AI service and customer. Sections 8 and 9 describe the planned media support.</p>
+<p>The AI service sends what it sees. Veyviz saves the information under the correct customer and camera. Veyviz then decides whether an alert is needed.</p>
+<p><strong>Every valid Watchlist recognition must be saved directly in Watchlist, including recognitions that do not need an alert.</strong> Saving the recognition must not depend on an alert being created, a notification being sent, or a Redis queue being available.</p>
+<p>The AI team sends each observation through one designated route. HTTPS is the standard customer handoff. Section 11 describes the separately issued Redis Streams measurement route. A retry keeps the same route, reference and facts. Do not send a second copy to another transport or to Alerts.</p>
+<table>
+<thead>
+<tr>
+<th>Information AI produces</th>
+<th>One sending path</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Number plate recognition</td>
+<td><code>POST /api/lpr/recognitions</code></td>
+<td>LPR saves the recognition and applies its own policy</td>
+</tr>
+<tr>
+<td>Watchlist person recognition</td>
+<td><code>POST /api/watchlist/recognitions</code> <strong>Source ready for sightings without media</strong></td>
+<td>Watchlist saves it first; Veyviz separately decides whether to raise an alert</td>
+</tr>
+<tr>
+<td>Area occupancy, queue depth, dwell, restricted presence</td>
+<td><code>POST /api/topology/measurement-frames/v2/batch</code> for the standard handoff. For an explicitly assigned Redis measurement publisher, see section 11.</td>
+<td>Analytics saves measurements; Analytics and Dashboard use them</td>
+</tr>
+<tr>
+<td>Entry/exit crossings and which video intervals were processed</td>
+<td><code>POST /api/topology/crossing-observations/v1</code></td>
+<td>Analytics saves traffic counts and processing gaps</td>
+</tr>
+<tr>
+<td>Alerts resulting from the above information</td>
+<td><strong>No additional AI submission</strong></td>
+<td>Veyviz creates eligible alerts from the saved observations and customer rules</td>
+</tr>
+<tr>
+<td>Dashboard tiles and charts</td>
+<td><strong>No additional AI submission</strong></td>
+<td>Veyviz calculates and displays them from accepted data</td>
+</tr>
+</tbody></table>
+<p>An API is a web address that accepts a message and returns a reply. Redis Streams queues observations for a consumer. MQTT sends a short signal when a setup changes. A tenant means a customer account. A stable event ID lets Veyviz recognize a resend.</p>
+<p>Source contains the LPR, measurement-batch and exact-crossing APIs. The staging service-client pack can include the direct Watchlist API address if the client is configured for that purpose. The installed version accepts the request below with the <code>evidence</code> object omitted. Private Watchlist uploads, private evidence readback and a dedicated paginated history endpoint remain planned. The existing authorized Watchlist history reads the saved sightings.</p>
+<p>This version replaces version 1.0&#39;s menu of possible sending methods. LPR direction remains Veyviz-owned and is not a requested change. Source reviewed: <code>d44995d09c385fa5d437514ca064ed103c72dbe0</code>.</p>
+<h2 id="2-api-redis-storage-and-mqtt-have-separate-jobs">2. API, Redis, storage and MQTT have separate jobs</h2><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Its job in this agreement</th>
+<th>What AI must do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTTPS APIs</td>
+<td>Receive observations, authenticate the AI machine, check customer/camera access and return acknowledgements</td>
+<td>Use the issued API for standard results. Use a separately assigned Redis stream only for its authorized measurements.</td>
+</tr>
+<tr>
+<td>Veyviz durable database</td>
+<td>Keep accepted recognitions, measurements, decisions and retry work</td>
+<td>No direct database access</td>
+</tr>
+<tr>
+<td>Redis inside Veyviz</td>
+<td>Support queues, caches, updates and read copies where existing services use it</td>
+<td>No direct external access to internal Redis</td>
+</tr>
+<tr>
+<td>External Redis Streams measurement publisher</td>
+<td>Accept authorized synthetic or customer measurement frames through the scoped TLS publishing route</td>
+<td>Use only when Veyviz explicitly assigns it to this sender. Verify the Analytics outcome separately.</td>
+</tr>
+<tr>
+<td>Object storage</td>
+<td>Hold private image/video bytes</td>
+<td>Upload only using the address/method/headers issued for that object; send its reference through the API</td>
+</tr>
+<tr>
+<td>MQTT</td>
+<td>Tell AI that configuration has changed, so it can fetch the latest copy</td>
+<td>Receive only the approved notices; fetch actual data through HTTPS</td>
+</tr>
+</tbody></table>
+<p>Saving a Watchlist recognition and recording its pending policy check must happen together in durable storage. Redis must not be the only place a recognition or an unsent policy check exists. If Redis is down, saved recognitions remain saved and pending work must be recoverable.</p>
+<p>Existing Redis senders keep their authorized routes until Veyviz completes and records a cutover. The standard HTTPS handoff needs no Redis credentials. Veyviz issues Redis credentials separately for an approved measurement publisher. A cutover must preserve IDs and history and prevent a comparison copy from contributing a second count.</p>
+<p>If the selected transport is unavailable, queue the unchanged request and report the failure. Keep LPR and Watchlist recognitions on their own APIs and entry/exit traffic on the assigned crossing API. Use only the transport named in the measurement handoff.</p>
+<h2 id="3-what-veyviz-supplies-for-each-customer">3. What Veyviz supplies for each customer</h2><p>The AI team receives one completed setup file per customer. It contains the values needed to connect; it is not an invitation to choose the architecture. Use <code>TENANT-SETUP-v1.1.template.json</code> as the handoff form. Send secrets separately through the approved secure channel.</p>
+<p>Veyviz supplies:</p>
+<ol>
+<li>Customer ID, service-client ID, certificate instructions and trusted server certificate chain.</li>
+<li>Exact API addresses, allowed cameras and effective permissions.</li>
+<li>Site, floor/agent, camera and zone IDs; approved camera-stream access through its separate secure configuration.</li>
+<li>Published drawings, calibration versions, measurement bindings, rule references and hashes. AI copies these values; it does not invent them.</li>
+<li>Current measurement-work claim, its expiry and how a replacement reaches the AI process.</li>
+<li>For an assigned Redis measurement publisher, the TLS endpoint, server CA, one-time publisher credentials delivered securely, exact stream key, linked service client and expiry. For managed MQTT, use the issued broker trust material and discover the current endpoint, client ID and routes as described in section 14.</li>
+<li>Watchlist profiles/photos, matching settings, synchronization addresses and polling interval.</li>
+<li>Private evidence-upload arrangements, maximum sizes and retention/deletion rules.</li>
+<li>Sending cadence, concurrency limit, retry/spool capacity, historical-data rules and support contact.</li>
+<li>Which selected APIs are installed and tested for this customer. Use the cases in section 17 to decide when to mark the customer's Direct Watchlist path <code>READY</code>.</li>
+</ol>
+<p>For staging, human screens use <code>https://staging.veyviz.com</code>. Machine APIs normally use <code>https://ingest-staging.veyviz.com/ingest-api</code>. Every path in this document follows that machine base. The issued full URL is authoritative; do not construct another host or send machine data through browser <code>/web-api</code> addresses.</p>
+<h2 id="4-machine-access-and-customer-isolation">4. Machine access and customer isolation</h2><p>HTTPS result requests use a tenant-bound service-client certificate and private key. This is mutual TLS: both sides prove their identity. Expected certificate identity:</p>
+<pre><code class="language-text">urn:veyviz:service-client:&lt;tenantId&gt;:&lt;serviceClientId&gt;
+</code></pre>
+<p>Keep the private key on the AI machine. Verify the server certificate. Do not use a browser login, connector/device certificate, internal-service token or a self-written tenant header instead. One customer&#39;s certificate cannot authorize another customer&#39;s data. Maintain separate profiles, cursors, pending requests and evidence for each customer.</p>
+<table>
+<thead>
+<tr>
+<th>Flow</th>
+<th>Service-client purpose</th>
+<th>Effective permission</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LPR</td>
+<td><code>lpr_recognitions_ingest</code></td>
+<td><code>lpr.recognitions.ingest</code></td>
+<td>Existing source</td>
+</tr>
+<tr>
+<td>Read Watchlist profiles</td>
+<td><code>watchlist_sync</code></td>
+<td><code>watchlist.sync.read</code></td>
+<td>Existing source</td>
+</tr>
+<tr>
+<td>Save Watchlist recognitions</td>
+<td><code>watchlist_recognitions_ingest</code></td>
+<td><code>watchlist.recognitions.ingest</code></td>
+<td>Installed on staging for sightings without media</td>
+</tr>
+<tr>
+<td>Read published drawings</td>
+<td><code>topology_sync</code></td>
+<td><code>topology.sync.read</code></td>
+<td>Existing source</td>
+</tr>
+<tr>
+<td>Report applied camera/rule readiness</td>
+<td><code>calibration_readiness</code></td>
+<td><code>topology.calibration_readiness.write</code></td>
+<td>Existing source</td>
+</tr>
+<tr>
+<td>Analytics and crossings</td>
+<td><code>ai_rule_measurements_ingest</code></td>
+<td><code>topology.ai_rule_measurements.ingest</code></td>
+<td>Existing source</td>
+</tr>
+<tr>
+<td>Rotate certificate</td>
+<td><code>self_cert_rotation</code></td>
+<td><code>service_identity.cert_rotation.execute</code></td>
+<td>Existing source</td>
+</tr>
+</tbody></table>
+<p>Permissions must be granted for the correct cameras. A requested purpose, valid certificate or body containing a camera ID does not by itself grant access. The AI team does not need <code>alerts_ingest</code> to report Watchlist recognitions in the new design.</p>
+<p>Veyviz first registers the client and issues a short-lived, one-time bootstrap token. AI generates its own private key and PEM certificate request (CSR), then submits the following to the <code>bootstrapEndpoint</code> in the issued enrollment pack. On staging this is <code>https://staging.veyviz.com/api/service-clients/bootstrap-cert</code>. Use that address for the first certificate. The Watchlist API address on <code>ingest-staging.veyviz.com</code> requires the certificate already.</p>
+<pre><code class="language-json">{
+  &quot;clientId&quot;: &quot;ai-customer-a-01&quot;,
+  &quot;tenantId&quot;: &quot;customer-a&quot;,
+  &quot;bootstrapToken&quot;: &quot;ONE_TIME_VALUE_DELIVERED_SECURELY&quot;,
+  &quot;csr&quot;: &quot;-----BEGIN CERTIFICATE REQUEST-----\nCSR_BYTES\n-----END CERTIFICATE REQUEST-----&quot;
+}
+</code></pre>
+<p>Verify the returned customer/client identity and certificate chain before using it. Save the returned endpoint bundle. Rotate before expiry by submitting <code>clientId</code> and a new PEM <code>csr</code> to the issued rotation address, authenticated with the current certificate. Veyviz supplies the expiry/overlap/revocation procedure. Never log keys, bootstrap tokens or signed storage addresses.</p>
+<h2 id="5-common-sending-rules">5. Common sending rules</h2><ul>
+<li>Each observation has a stable reference. Watchlist calls it <code>recognitionId</code>, measurement frames use <code>eventId</code>, and crossings use <code>sourceEventId</code>. Resends keep the same reference and facts. A genuinely new observation gets a new reference even if it concerns the same person/track. LPR already derives its reference from camera, capture time and plate; its current request does not require a separate caller event ID.</li>
+<li>Save pending requests on the AI machine before sending, so restart or network failure cannot lose them. Keep the original capture time; do not replace it with the retry time.</li>
+<li>Use registered IDs from Veyviz. Names are labels. Canonical camera ID is <code>registryId</code> in Watchlist/measurement requests; LPR&#39;s body uses <code>camera.id</code> plus <code>agent.id</code>.</li>
+<li>LPR <code>timestamp</code> is integer epoch milliseconds. Watchlist/crossing times use UTC with milliseconds, for example <code>2026-11-26T10:00:00.000Z</code>. Measurement frame times accept ISO-8601 with an offset.</li>
+<li>A valid count of zero is data. No camera picture, unprocessed footage, stale input or missing duration is not zero.</li>
+<li>Do not send a Watchlist recognition to both its new API and Alerts. Do not send the same crossing through both the crossing API and a cumulative-counter measurement.</li>
+<li>Response parsing matters. An HTTP success code alone does not mean every item was saved or that an alert was created.</li>
+<li>All examples are synthetic. Replace IDs/hashes with issued values. Strings such as <code>ISSUED_...</code> are instructions, not usable deployment settings.</li>
+</ul>
+<h2 id="6-fetch-profiles-drawings-and-changes">6. Fetch profiles, drawings and changes</h2><h3 id="watchlist-profiles">Watchlist profiles</h3><p>Fetch <code>GET /api/watchlist/snapshot</code> using the customer&#39;s service-client certificate. Response <code>data</code> contains <code>people</code>, optional <code>policy</code>, and optional <code>nextCursor</code>.</p>
+<pre><code class="language-json">{
+  &quot;data&quot;: {
+    &quot;people&quot;: [
+      {
+        &quot;id&quot;: &quot;person-123&quot;,
+        &quot;name&quot;: &quot;Synthetic Person&quot;,
+        &quot;riskLevel&quot;: &quot;high&quot;,
+        &quot;enabled&quot;: true,
+        &quot;createdAt&quot;: &quot;2026-11-25T09:00:00.000Z&quot;,
+        &quot;updatedAt&quot;: &quot;2026-11-26T09:00:00.000Z&quot;,
+        &quot;similarityThreshold&quot;: 0.82,
+        &quot;photoCount&quot;: 1,
+        &quot;attachments&quot;: [
+          {
+            &quot;id&quot;: &quot;face-1&quot;,
+            &quot;url&quot;: &quot;https://SIGNED_FACE_DOWNLOAD_URL&quot;,
+            &quot;label&quot;: &quot;Primary&quot;,
+            &quot;uploadedAt&quot;: &quot;2026-11-25T09:00:00.000Z&quot;
+          }
+        ]
+      }
+    ],
+    &quot;nextCursor&quot;: &quot;1795683600000-0&quot;
+  }
+}
+</code></pre>
+<p><code>person.id</code> is the person reference used in recognitions. Download photos promptly; temporary download URLs can expire. An empty URL with <code>availability:&quot;unavailable&quot;</code> means the photo could not be delivered. Mark that person&#39;s AI profile unhealthy and refresh it; do not pretend matching works without a usable image. Ignore unknown additive response fields.</p>
+<p>Build and switch the customer&#39;s profile set safely, then save its cursor. Fetch <code>GET /api/watchlist/changes?after=&lt;encoded-cursor&gt;&amp;limit=100</code>; limits are 1–500. Apply returned changes in order: <code>watchlist.person.upsert</code> replaces the profile, <code>watchlist.person.delete</code> removes it, and <code>watchlist.policy.upsert</code> replaces policy. Save <code>nextCursor</code> only after successful application. Cursors are opaque; do not increment them. Empty initial streams may have no cursor. On <code>410 Gone</code>, rebuild from a new snapshot. Poll at the supplied interval and catch up immediately after reconnect.</p>
+<p><strong>Apply the cutoff in the AI service.</strong> Each enabled profile supplies <code>similarityThreshold</code>, the minimum similarity score for that person on a 0–1 scale. Apply it when loading a snapshot and replace it when a profile update arrives. At a cutoff of <code>0.80</code>, a score of <code>0.78</code> produces no request, and <code>0.80</code> or <code>0.85</code> qualifies. Apply the latest profile before evaluating new observations. Pause matching that profile and refresh it if the cutoff or enabled state is missing or invalid. The profile's alert settings do not control which qualifying recognitions the AI sends.</p>
+<p>Disabled/deleted profiles stop new matching. A valid delayed observation captured before disablement can still be saved under the rules in section 8. This does not authorize continued matching after deletion or retention of withdrawn face data.</p>
+<h3 id="published-drawings">Published drawings</h3><p>Managed Topology MQTT clients fetch their camera-scoped current projection as described in <a href="#managed-ai-mqtt-and-reconnect">Section 14</a>. For clients issued the snapshot and changes API, fetch <code>GET /api/topology/snapshot?includeMeasurementConfig=true</code>. Response <code>data</code> includes <code>sites</code>, <code>zones</code>, <code>cameras</code>, <code>cameraCalibrations</code>, <code>aiRuleCriteria</code>, <code>nextCursor</code>. Published calibrations can include <code>measurementConfigProjection</code>. Apply the issued geometry, binding IDs, revisions, hashes and rule targets exactly. Use only published, enabled configuration.</p>
+<p>Use <code>GET /api/topology/changes?includeMeasurementConfig=true&amp;after=&lt;cursor&gt;&amp;limit=100</code> for updates. This is a different cursor from Watchlist&#39;s. Topology accepts a decimal safe-integer cursor string; preserve it as issued. Apply changes before advancing the cursor. Rebuild when the server requires a snapshot.</p>
+<p>When association acknowledgements are enabled, fetch <code>/api/topology/ai-sync/association</code>, then post to <code>/api/topology/ai-sync/applied</code> only after the actual processor applies the revision:</p>
+<pre><code class="language-json">{
+  &quot;tenantId&quot;: &quot;customer-a&quot;,
+  &quot;connectorAgentId&quot;: &quot;connector-floor-a&quot;,
+  &quot;serviceClientId&quot;: &quot;ai-customer-a-01&quot;,
+  &quot;associationVersion&quot;: 3,
+  &quot;family&quot;: &quot;topology&quot;,
+  &quot;revision&quot;: &quot;ISSUED_CONFIGURATION_REVISION&quot;,
+  &quot;cursor&quot;: &quot;1042&quot;,
+  &quot;status&quot;: &quot;applied&quot;
+}
+</code></pre>
+<p>Current applied route accepts Topology acknowledgements only. A rejected apply uses <code>status:&quot;rejected&quot;</code> and a nonempty ID-shaped <code>reason</code>. Do not send Watchlist acknowledgements here.</p>
+<h2 id="7-send-plate-recognitions-directly-to-lpr">7. Send plate recognitions directly to LPR</h2><p><strong>Only path:</strong> <code>POST /api/lpr/recognitions</code>. Do not create an Alerts request or Redis message for the same recognition.</p>
+<p>For each tenant, use <code>lprRecognitionsIngestEndpoint</code> from that tenant's enrollment pack and the certificate issued to its AI service. Veyviz supplies the approved camera ID and agent ID for the same camera, along with the private snapshot location. Send the original capture time and the plate reading in the body below. Keep the same body on retry.</p>
+<p>Before commissioning, Veyviz enables LPR for that camera in Site Topology and checks that the intended operator can see the camera in LPR. Include that camera and its private snapshot location in the tenant setup. A successful API response alone does not prove that the operator can see the recognition.</p>
+<p><strong>Historical 27 November staging result.</strong> The direct API accepted a mock plate and returned the same event ID on an identical retry. It refused a camera outside the client's grant. Private evidence was not verified. A recognition with unknown direction is an observation and must appear in Recognition history; it must not be fabricated into an entry, exit or visit. Current commissioning evidence is recorded separately in <code>VALIDATION-20261128.md</code>.</p>
+<pre><code class="language-json">{
+  &quot;timestamp&quot;: 1795687200000,
+  &quot;camera&quot;: { &quot;id&quot;: &quot;floor-a-cam-01&quot;, &quot;name&quot;: &quot;Entry Camera&quot; },
+  &quot;agent&quot;: { &quot;id&quot;: &quot;floor-a&quot;, &quot;name&quot;: &quot;Ground Floor&quot; },
+  &quot;zone&quot;: { &quot;id&quot;: &quot;entry-zone&quot;, &quot;name&quot;: &quot;Entry&quot; },
+  &quot;plate&quot;: { &quot;text&quot;: &quot;TEST1234&quot;, &quot;confidence&quot;: 0.96 },
+  &quot;snapshot&quot;: {
+    &quot;bucket&quot;: &quot;ISSUED_PRIVATE_LPR_BUCKET&quot;,
+    &quot;objectKey&quot;: &quot;ISSUED_TENANT_PREFIX/recognition-001.jpg&quot;
+  }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>timestamp</code></td>
+<td>Required integer epoch milliseconds; unchanged on resend</td>
+</tr>
+<tr>
+<td><code>camera.id</code>, <code>agent.id</code></td>
+<td>Required registered nonblank IDs; optional <code>name</code> labels</td>
+</tr>
+<tr>
+<td><code>zone</code></td>
+<td>Optional object with optional registered <code>id</code>/<code>name</code></td>
+</tr>
+<tr>
+<td><code>plate.text</code></td>
+<td>Required nonblank text; Veyviz normalizes it</td>
+</tr>
+<tr>
+<td><code>plate.confidence</code></td>
+<td>Number 0–1; always send measured confidence although current schema permits omission</td>
+</tr>
+<tr>
+<td><code>snapshot</code></td>
+<td>Required; paired <code>bucket</code>/<code>objectKey</code>, or schema-supported <code>publicUrl</code> under an approved media arrangement</td>
+</tr>
+<tr>
+<td><code>bbox</code></td>
+<td>Optional degraded evidence; omit unless the coordinate format has been supplied and tested</td>
+</tr>
+<tr>
+<td><code>recording</code></td>
+<td>Optional; current HTTP schema requires URL-shaped <code>publicUrl</code>, with optional <code>bucket</code>, <code>objectKey</code>, duration ≥0, MIME type and opaque <code>id</code> ≤512 without URL/slashes</td>
+</tr>
+</tbody></table>
+<p>Private media must use the LPR-owned upload arrangement below and remain readable through Veyviz's authorized media service. Do not make plates public or guess a bucket. The recognition body does not accept an Alerts/Watchlist upload-grant ID. If the optional recording arrangement is not ready, omit it; do not send an upload URL as playback evidence.</p>
+<h3 id="private-lpr-snapshot-upload-installed-staging-api">Private LPR snapshot upload — installed staging API</h3>
+<p>Use the service client's existing certificate on its issued ingest host for <code>POST /api/lpr/snapshot-uploads</code>. The client needs the LPR ingest purpose and camera-scoped recognition permission. Send this request before the recognition, using its original camera, agent, capture timestamp and plate:</p>
+<pre><code class="language-json">{
+  &quot;contractVersion&quot;: &quot;lpr.snapshot-upload.v1&quot;,
+  &quot;requestId&quot;: &quot;ISSUED_CLIENT_GENERATED_UUID&quot;,
+  &quot;timestamp&quot;: 1795687200000,
+  &quot;camera&quot;: { &quot;id&quot;: &quot;REGISTERED_CAMERA_ID&quot; },
+  &quot;agent&quot;: { &quot;id&quot;: &quot;REGISTERED_AGENT_ID&quot; },
+  &quot;plate&quot;: { &quot;text&quot;: &quot;TEST1234&quot; },
+  &quot;contentType&quot;: &quot;image/png&quot;,
+  &quot;sizeBytes&quot;: 12345,
+  &quot;md5Base64&quot;: &quot;BASE64_MD5_OF_THE_EXACT_RAW_IMAGE_BYTES&quot;
+}
+</code></pre>
+<p>The UUID, size and checksum above are placeholders. Supported image types are JPEG, PNG and WebP, with a maximum of 25 MiB. The response <code>data</code> supplies <code>uploadGrantId</code>, <code>uploadUrl</code>, <code>method:"PUT"</code>, all required <code>headers</code>, epoch-ms <code>expiresAt</code> and the private <code>snapshot:{bucket,objectKey}</code> pointer. The upload expires after five minutes and creates an object once.</p>
+<p>Upload the exact raw image bytes to the returned URL using every returned header. Do not forward the service-client certificate, user credentials or cookies to object storage, and do not log the temporary URL. Then send the recognition with the returned <code>snapshot</code> pointer and the same original capture identity. The server verifies the owned image's bytes, type, size and checksum. Upload completion alone does not save a recognition; retry an uncertain recognition with its unchanged body.</p>
+<p>An authorized human opens the image through <code>/api/media/lpr/recognitions/:recognitionId/snapshot</code> (the Web UI uses its <code>/web-api</code> proxy). The ID is the saved recognition's ID from Recognition history, not the ingest outbox <code>eventId</code>. Access is checked against the current tenant and camera; the object remains private. Installation, upload readiness and actual signed-in image readback are separate evidence states in the validation report.</p>
+<p>Use the same body after a lost response. LPR derives a reference from customer, camera, agent, original timestamp and normalized plate. Changing timestamp on a resend can create another record. Its native response includes <code>accepted</code>, owner <code>eventId</code>, <code>status</code> and, where completed, <code>materialized</code> details. Accepted outbox work is not proof of the final screen; Veyviz checks saved LPR records and private evidence.</p>
+<p>Veyviz owns direction, vehicle policy, visit decisions and any resulting alerts. The AI team does not submit entry/exit/session decisions through another route. No LPR direction change is included in this agreement.</p>
+<h2 id="8-save-every-watchlist-recognition-directly">8. Save every Watchlist recognition directly</h2><p>Use <code>POST /api/watchlist/recognitions</code> on the issued machine API address. <strong>Installed on staging for sightings without media. Complete the tests in section 17 before customer use.</strong> Select machine purpose <code>watchlist_recognitions_ingest</code> and grant <code>watchlist.recognitions.ingest</code> for the allowed cameras.</p>
+<p>Send one request for each qualifying recognition against a known Watchlist person, even when that person's alerts are off. Use the person ID from sync and the machine URL in the customer's endpoint bundle. Send neither below-cutoff candidates nor unidentified faces.</p>
+<pre><code class="language-json">{
+  &quot;contractVersion&quot;: &quot;watchlist.recognition.v1&quot;,
+  &quot;recognitionId&quot;: &quot;ai.customer-a.cam01.boot17.observation1001&quot;,
+  &quot;tenantId&quot;: &quot;customer-a&quot;,
+  &quot;registryId&quot;: &quot;floor-a-cam-01&quot;,
+  &quot;personId&quot;: &quot;person-123&quot;,
+  &quot;observedAt&quot;: &quot;2026-11-26T10:00:00.000Z&quot;,
+  &quot;similarity&quot;: 0.94,
+  &quot;source&quot;: {
+    &quot;instanceId&quot;: &quot;boot17&quot;,
+    &quot;modelVersion&quot;: &quot;partner-face-1.0&quot;,
+    &quot;trackId&quot;: &quot;track778&quot;
+  },
+  &quot;thresholdUsed&quot;: 0.82
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Target contract requirement</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>contractVersion</code></td>
+<td>Exactly <code>watchlist.recognition.v1</code></td>
+</tr>
+<tr>
+<td><code>recognitionId</code></td>
+<td>Required 1–160, letters/digits/<code>_ . : -</code>; unique observation reference within customer; resend unchanged</td>
+</tr>
+<tr>
+<td><code>tenantId</code></td>
+<td>Required; must match authenticated certificate customer</td>
+</tr>
+<tr>
+<td><code>registryId</code></td>
+<td>Required canonical camera ID, 1–128; current machine permission required</td>
+</tr>
+<tr>
+<td><code>personId</code></td>
+<td>Required known person ID from that customer&#39;s Watchlist, 1–128</td>
+</tr>
+<tr>
+<td><code>observedAt</code></td>
+<td>Required canonical UTC with milliseconds; original capture time</td>
+</tr>
+<tr>
+<td><code>similarity</code></td>
+<td>Required finite number from 0 to 1. Send only if it equals or exceeds the synced cutoff</td>
+</tr>
+<tr>
+<td><code>source.instanceId</code></td>
+<td>Required 1–128; actual processor run/source identity</td>
+</tr>
+<tr>
+<td><code>source.modelVersion</code></td>
+<td>Required 1–100; matcher version</td>
+</tr>
+<tr>
+<td><code>source.trackId</code></td>
+<td>Optional 1–128; groups related observations, does not replace <code>recognitionId</code></td>
+</tr>
+<tr>
+<td><code>profileRevision</code></td>
+<td>Optional nonnegative safe integer profile revision, if issued. Omit when sync provides no explicit revision</td>
+</tr>
+<tr>
+<td><code>thresholdUsed</code></td>
+<td>Send the exact synced cutoff the AI used, from 0 to 1. Accepted as optional by the API for compatibility</td>
+</tr>
+<tr>
+<td><code>evidence</code></td>
+<td>Reserved for the planned media path. Omit from current requests</td>
+</tr>
+</tbody></table>
+<p>Unknown request fields are rejected. The target body maximum is 64 KiB. The current JSON body carries the recognition details only; omit <code>evidence</code> until the private upload path is ready. The accompanying <code>watchlist-recognition-v1.schema.json</code> describes the target including media, while <code>libs/contracts/src/watchlist-recognition-v1.ts</code> defines the implemented request. The current implementation saves observations more than five minutes old in history without a fresh alert and rejects capture times more than two minutes ahead.</p>
+<p><strong>Save-first behavior:</strong> authenticate and check customer/camera/person, commit the immutable recognition and durable pending-policy work together, then acknowledge it. A qualifying report remains in history when the current Veyviz alert cutoff, disabled alert policy, quiet hours, cooldown or an unavailable notification provider prevents an alert. This can happen when the cutoff changes while an already qualified observation is in transit. A delayed valid observation is historical data; do not turn a retry/backfill into a fresh notification. A disabled person&#39;s valid pre-disable observation can be retained when privacy/retention rules permit; disabled/deleted profiles must not continue generating new matching work. Wrong customer/camera, invented/deleted person, invalid time/body or unauthorized evidence is rejected explicitly and is not a valid accepted recognition.</p>
+<p>“Every recognition” means every valid submitted observation: no hidden sampling, top-score-only storage, or rejection merely because no alert will result. A new observation of the same person can have a new recognition reference. The same reference repeated after a lost response must create no second recognition. The customer&#39;s agreed observation cadence controls volume; alert cooldown must not delete history.</p>
+<p>The new API must return HTTP 201 after first durable save and HTTP 200 for an identical repeat:</p>
+<pre><code class="language-json">{
+  &quot;data&quot;: {
+    &quot;recognitionId&quot;: &quot;ai.customer-a.cam01.boot17.observation1001&quot;,
+    &quot;result&quot;: &quot;saved&quot;,
+    &quot;savedAt&quot;: &quot;2026-11-26T10:00:00.250Z&quot;,
+    &quot;alert&quot;: { &quot;state&quot;: &quot;pending&quot; }
+  }
+}
+</code></pre>
+<p>An identical repeat returns <code>result:&quot;duplicate&quot;</code> and the original saved identity/time. Same customer/reference with different facts returns HTTP 409 <code>recognition_identity_conflict</code>; never overwrite the saved observation. Save identity is customer + recognition reference, not alert ID. A lost response remains pending locally and is resent unchanged.</p>
+<p>The acknowledgement confirms storage only. <code>alert.state</code> can later be <code>not_required</code>, <code>created</code> or <code>pending</code>; transient decision/delivery failure must remain recoverable and visible, not erase the recognition or falsely report <code>not_required</code>. If created, <code>alertId</code> links back to this recognition. The AI team does not poll history to determine whether to resend a successfully saved recognition and does not submit another alert request.</p>
+<h2 id="9-watchlist-evidence-belongs-to-the-recognition">9. Watchlist evidence belongs to the recognition</h2><p><strong>New required API:</strong> <code>POST /api/watchlist/recognitions/upload-url</code>. <strong>Not implemented yet.</strong> It must use the same customer/camera-scoped recognition permission and private storage controls. It must not create a hidden Alerts record just to hold an image.</p>
+<p>Reserve before uploading:</p>
+<pre><code class="language-json">{
+  &quot;recognitionId&quot;: &quot;ai.customer-a.cam01.boot17.observation1001&quot;,
+  &quot;registryId&quot;: &quot;floor-a-cam-01&quot;,
+  &quot;kind&quot;: &quot;snapshot&quot;,
+  &quot;contentType&quot;: &quot;image/jpeg&quot;,
+  &quot;sizeBytes&quot;: 42187,
+  &quot;md5Base64&quot;: &quot;CY9rzUYh03PK3k6DJie09g==&quot;,
+  &quot;ttlSeconds&quot;: 300
+}
+</code></pre>
+<p>Required: recognition reference, canonical camera, <code>kind</code> (<code>snapshot|clip</code>), content type, exact positive size and base64 MD5 of the raw bytes. Snapshot MIME is <code>image/jpeg|image/png|image/webp</code>; clip MIME is <code>video/mp4</code>. Target bound is 536,870,912 bytes; the supplied customer setup may impose smaller snapshot/clip limits. TTL is 60–900 seconds, default 300. The illustrated checksum is synthetic; calculate the actual file&#39;s checksum.</p>
+<p>The new response must contain <code>uploadGrantId</code>, <code>uploadUrl</code>, <code>method:&quot;PUT&quot;</code>, all required <code>headers</code>, epoch-ms <code>expiresAt</code>, <code>expiresInSeconds</code> and <code>recognitionMedia:{uploadGrantId}</code>. Upload the raw bytes using that method and all returned headers, then put <code>recognitionMedia</code> into the recognition&#39;s matching <code>snapshot</code> or <code>clip</code> field. Keep that pointer unchanged on recognition resend. Do not copy machine credentials to the object-storage host, log the temporary URL, or put it into customer-facing history.</p>
+<p>An upload grant is bound to customer, authorized camera, recognition reference, media kind, expected MIME/size/checksum, and expiry. It cannot be reused for a different recognition/customer. Upload completion alone does not save a recognition. If media is unavailable, send the valid recognition without evidence rather than lose the observation. A separate repair/upload flow must never overwrite a committed recognition under the same reference without an explicit audited operation.</p>
+<p>Private read APIs must be implemented for authorized Veyviz users at <code>/api/media/watchlist/recognitions/:recognitionId/snapshot</code> and <code>/api/media/watchlist/recognitions/:recognitionId/clip</code>. These must check current customer/camera access and serve owner-held bytes. This is a required UI/backend change, not an instruction for AI to serve public files. Alerts may reference the same owned evidence through an authorized owner lookup; copying a Watchlist grant into an Alerts payload is not a cross-owner permission shortcut.</p>
+<h2 id="10-veyviz-decides-alerts-after-saving">10. Veyviz decides alerts after saving</h2><p>The AI team sends the recognition; <strong>Veyviz decides the alert</strong>. The AI team must not set <code>raiseAlert</code>, recipients, final severity, approval, or a fake policy receipt.</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Recognition saved?</th>
+<th>Alert behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Score meets current rule and alerts enabled</td>
+<td>Yes</td>
+<td>Create only if all customer rules permit</td>
+</tr>
+<tr>
+<td>Previously qualified report now below the current Veyviz alert cutoff</td>
+<td>Yes</td>
+<td>No alert</td>
+</tr>
+<tr>
+<td>Customer disabled alerts for this person</td>
+<td>Yes, if observation remains valid/authorized</td>
+<td>No alert</td>
+</tr>
+<tr>
+<td>Another observation during the same configured alert cooldown</td>
+<td>Yes, as a new observation</td>
+<td>Follow configured grouping/cooldown; do not create duplicate alerts</td>
+</tr>
+<tr>
+<td>Historical replay after an outage</td>
+<td>Yes, within permitted history/privacy rules</td>
+<td>Record history; do not page as a fresh event</td>
+</tr>
+<tr>
+<td>Provider unavailable or internal queue down</td>
+<td>Recognition remains saved</td>
+<td>Keep decision/delivery work for retry; display pending/failure truthfully</td>
+</tr>
+<tr>
+<td>Wrong customer/camera or nonexistent person</td>
+<td>No; reject</td>
+<td>No alert</td>
+</tr>
+</tbody></table>
+<p>Watchlist owns recognition history, person identity and recognition evidence. Existing policy/Alerts owners decide incident creation and notification behavior. They must reuse current thresholds, schedules, cooldowns, recipient settings and tenant authorization. Do not add a second notification engine to Watchlist or let the gateway decide customer rules.</p>
+<p>Commit a durable policy-work item with each new recognition. Deliver/retry that item without losing it on restart; use the saved recognition reference and policy occurrence for duplicate protection. A crash after saving or after creating an alert must not create another recognition or another alert. Save policy version, reason and any alert link separately from immutable observed facts. A later policy change must not rewrite the original score/capture time.</p>
+<p><strong>History must work without an alert:</strong> implement <code>GET /api/watchlist/recognitions</code> for authorized Veyviz users, filtering by person, camera/site, capture-time range and alert state, with pagination. All valid recognitions, including no-alert ones, must appear in the appropriate Watchlist person&#39;s history. Keep existing alert-derived history compatible and link an alert when one exists. Do not filter recognition history to rows with <code>alertId</code> or classify a low-score candidate as a confirmed match. UI shows observation score and alert decision truthfully.</p>
+<h2 id="11-send-analytics-measurements-through-the-batch-api">11. Send Analytics measurements through the assigned route</h2><p><strong>Standard customer route:</strong> <code>POST /api/topology/measurement-frames/v2/batch</code>. Use the same body for a single frame (<code>items</code> length 1) or multiple frames. The following HTTP request and response examples apply to the batch route. Follow the separate Redis instructions only if Veyviz has assigned that route to your sender.</p>
+<p>For each tenant, Veyviz supplies the full batch URL in the tenant setup file as <code>measurementFramesBatchEndpoint</code>. The current enrollment pack supplies the certificate setup and Topology addresses, plus the older <code>aiRuleMeasurementsIngestEndpoint</code>. The batch URL is a separate field in the tenant setup. Before sending a batch, get the current camera drawing projection and active <code>workClaim</code> from Veyviz. Copy the camera, projection, binding and claim values into each item as shown below. If Veyviz has yet to issue an active claim, hold that camera's measurements and keep the original observation times for any permitted replay.</p>
+<p><strong>Rameez staging acceptance is pending.</strong> The mock needs an active assignment for its certificate and selected camera before Veyviz can verify a batch against Analytics and Dashboard.</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;items&quot;: [
+    {
+      &quot;frame&quot;: {
+        &quot;schemaVersion&quot;: 2,
+        &quot;eventId&quot;: &quot;ai.cam01.boot17.frame1001&quot;,
+        &quot;sourceInstanceId&quot;: &quot;boot17&quot;,
+        &quot;sequence&quot;: 1001,
+        &quot;occurredAt&quot;: &quot;2026-11-26T10:00:00.000Z&quot;,
+        &quot;emittedAt&quot;: &quot;2026-11-26T10:00:00.100Z&quot;,
+        &quot;tenantId&quot;: &quot;customer-a&quot;,
+        &quot;registryId&quot;: &quot;floor-a-cam-01&quot;,
+        &quot;calibrationVersion&quot;: 4,
+        &quot;projectionSeq&quot;: 12,
+        &quot;deliveryMode&quot;: &quot;live&quot;,
+        &quot;observations&quot;: [
+          {
+            &quot;geometryId&quot;: &quot;count-area-1&quot;,
+            &quot;measurementBindingId&quot;: &quot;occupancy-binding-1&quot;,
+            &quot;bindingRevisionId&quot;: &quot;occupancy-rev-3&quot;,
+            &quot;bindingHash&quot;: &quot;sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+            &quot;objectClass&quot;: &quot;person&quot;,
+            &quot;measurementKind&quot;: &quot;occupancy&quot;,
+            &quot;occupancy&quot;: 12
+          }
+        ]
+      },
+      &quot;workClaim&quot;: {
+        &quot;version&quot;: 1,
+        &quot;assignmentId&quot;: &quot;assignment-01&quot;,
+        &quot;workGeneration&quot;: 3,
+        &quot;installationRef&quot;: &quot;ai-install-01&quot;,
+        &quot;sessionEpoch&quot;: 17,
+        &quot;sourceInstanceId&quot;: &quot;boot17&quot;
+      }
+    }
+  ]
+}
+</code></pre>
+<p>One frame represents one camera sampling interval and contains that interval&#39;s drawing measurements. Required frame fields: <code>schemaVersion:2</code>, stable <code>eventId</code>, current <code>sourceInstanceId</code>, nonnegative integer <code>sequence</code>, <code>occurredAt</code>, <code>emittedAt</code>, canonical <code>registryId</code>, positive <code>calibrationVersion</code>, <code>deliveryMode</code> (<code>live|replay</code>) and nonempty <code>observations</code>. Include <code>tenantId</code> matching the certificate, current positive <code>projectionSeq</code>, and the complete issued binding tuple for this agreement. IDs are 1–128; hashes are <code>sha256:</code> followed by 64 lowercase hexadecimal characters.</p>
+<p>Each observation has <code>geometryId</code>, <code>measurementBindingId</code>, <code>bindingRevisionId</code>, <code>bindingHash</code>, <code>measurementKind</code>, and the published <code>objectClass</code> (<code>person|vehicle|bag|any</code>, default person). No duplicate binding IDs in a frame.</p>
+<table>
+<thead>
+<tr>
+<th>Selected measurement kind</th>
+<th>Measurement fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>occupancy</code></td>
+<td>Required <code>occupancy</code>, integer ≥0, actual count in the drawn area</td>
+</tr>
+<tr>
+<td><code>queue_depth</code></td>
+<td>Required <code>queueDepth</code>, integer ≥0; optional <code>occupancy</code>, integer ≥0</td>
+</tr>
+<tr>
+<td><code>dwell</code></td>
+<td>Required <code>measurable</code> boolean; optional nonnegative integer <code>subjectCount</code>, <code>qualifyingSubjectCount</code>; finite nonnegative <code>maxDwellSeconds</code></td>
+</tr>
+<tr>
+<td><code>restricted_presence</code></td>
+<td>Required nonnegative integer <code>occupancy</code>; optional finite nonnegative <code>dwellSeconds</code></td>
+</tr>
+</tbody></table>
+<p>Dwell without individual tracking/timing uses <code>measurable:false</code>; do not infer duration from total people count. Valid zero readings must be sent. Missing footage must not be converted to zero.</p>
+<p>Optional <code>ruleTargets</code> contains up to 256 unique <code>{ruleId,ruleRevisionId,ruleHash}</code> values, copied from the published projection when required. Optional <code>ruleEvidence</code> contains up to 16 entries: required <code>ruleId</code>, <code>ruleRevisionId</code>, <code>measurable</code>; optional <code>ruleHash</code>, finite <code>thresholdEcho</code>, nonnegative <code>subjectCount</code>/<code>qualifyingSubjectCount</code>, and opaque <code>evidenceRefs</code> (<code>frameRefId</code>, <code>clipRefId</code>, <code>snapshotRefId</code>, up to 128 <code>trackRefIds</code>). Evidence IDs are issued owner references, not filenames, storage URLs or invented values.</p>
+<p>The broader V2 schema also supports cumulative <code>line_crossing</code> and <code>lpr_recognition</code> observations. <strong>Do not use them as an alternative feed in this agreement.</strong> Entry/exit facts use section 12; raw plates use section 7. Additional derived-rule use would require a named contract amendment that prevents double counting.</p>
+<p><code>workClaim</code> is the current assignment Veyviz gives the AI process. All six shown fields are required and must match the camera/source/bindings and unexpired owner assignment. Batch uses a claim per item; <strong>do not send <code>x-veyviz-measurement-work</code> as a batch-level header</strong>. Do not create a claim or use an old one after expiry/reassignment.</p>
+<p>Bounds: 1–100 items, total body ≤5 MiB, each frame ≤256 KiB, 1–128 observations per frame. Current shared time bounds are future skew ≤120 seconds and replay age ≤24 hours; these are validation caps, not promised system capacity. Customer sending cadence/concurrency and freshness are supplied separately.</p>
+<p>HTTP 200 response contains <code>data:{version:1,results:[...]}</code>. Each result has original <code>index</code>, optional <code>eventId</code>, and <code>outcome</code>:</p>
+<pre><code class="language-json">{
+  &quot;data&quot;: {
+    &quot;version&quot;: 1,
+    &quot;results&quot;: [
+      {
+        &quot;index&quot;: 0,
+        &quot;eventId&quot;: &quot;ai.cam01.boot17.frame1001&quot;,
+        &quot;outcome&quot;: {
+          &quot;version&quot;: 1,
+          &quot;disposition&quot;: &quot;committed&quot;,
+          &quot;receipt&quot;: { &quot;eventId&quot;: &quot;ai.cam01.boot17.frame1001&quot;, &quot;result&quot;: &quot;accepted&quot; }
+        }
+      }
+    ]
+  }
+}
+</code></pre>
+<p><code>committed</code>/<code>duplicate-committed</code> with a matching receipt ends sending for that item. <code>rejection-recorded</code>/<code>conflict-recorded</code> means store the receipt and investigate; do not change IDs and resend to bypass refusal. <code>retry</code> contains <code>code</code> and means commit remains unconfirmed. Missing/mismatched result or a lost response also remains pending. Save terminal receipts locally before removing pending items. Retry only unchanged unresolved items; <code>assignment_pending</code> can hold later frames after an uncertain earlier frame.</p>
+<p>Receipt result values are <code>accepted|duplicate|rejected|conflict</code>. Rejections include a reason, such as wrong tenant or camera, stale calibration, unknown or disabled binding, binding or rule revision mismatch, unsupported capability, future clock, old replay or required source handover. Correct configuration with Veyviz and retain the assigned route.</p>
+<h3 id="assigned-redis-streams-measurement-route">Assigned Redis Streams measurement route</h3>
+<p>Veyviz must issue a Redis publisher linked to the current Analytics service client and enable the <code>analytics:measurements:v2</code> stream for it. Connect over TLS to the issued endpoint, verify the server against the issued CA, authenticate with the assigned publisher username and password, and use database 0. Use the full issued stream key. The v2 key has the form <code>tenant:&lt;tenantId&gt;:publisher:&lt;publisherUsername&gt;:analytics:measurements:v2</code>. A valid publisher credential does not grant work for a camera. The frame still requires the current acknowledged work claim and exact published binding and projection.</p>
+<p>Discover work with the linked service-client certificate using <code>POST /api/service-clients/measurement-runtime/session</code> and <code>contractVersion: &quot;measurement-runtime-work.v1&quot;</code>, <code>registryId</code>, a UUID <code>requestId</code> and a stable <code>sourceInstanceId</code> for this runtime. Retain the request identity across retries. Use only the assignment covering the exact enabled binding in a complete work snapshot when it is active, has effective authority, has no pending writer acknowledgment and matches the applied projection and current session. Derive the work claim from the issued fence. Wait for current work before sending.</p>
+<pre><code class="language-text">XADD &lt;issued-stream-key&gt; * payload &lt;JSON object containing version:1, frame, and workClaim&gt;
+</code></pre>
+<p>Send one canonical v2 frame per entry. Include the required projection sequence, binding IDs, revisions and hashes, and the explicit <code>ruleTargets</code> list. The <code>workClaim</code> uses the same assignment, generation, installation, session epoch and source-instance fields shown above. The stream entry ID confirms the Redis append. Verify the owner's Analytics result and the signed-in view separately. A repeat uses the same frame and event ID. Changed facts under an existing event ID are a conflict. Keep credentials out of commands, logs and shared setup files, and stop if the credential or work grant expires or is revoked.</p>
+<h2 id="12-send-entry-and-exit-observations-through-the-crossing-api">12. Send entry and exit observations through the crossing API</h2><p><strong>Only path for new entry/exit traffic facts:</strong> <code>POST /api/topology/crossing-observations/v1</code>. This existing-source API requires the corresponding installed adapter, published line and authorized publisher to be enabled and tested. If unavailable, report the missing setup; do not send footfall arrays to Redis as a fallback.</p>
+<pre><code class="language-json">{
+  &quot;contractVersion&quot;: &quot;analytics.crossing-observation.v1&quot;,
+  &quot;sourceEventId&quot;: &quot;ai.cam01.boot17.crossing1001&quot;,
+  &quot;registryId&quot;: &quot;floor-a-cam-01&quot;,
+  &quot;boundaryId&quot;: &quot;site-entry-boundary-1&quot;,
+  &quot;geometryId&quot;: &quot;entry-line-1&quot;,
+  &quot;calibrationVersion&quot;: 4,
+  &quot;projectionSeq&quot;: 12,
+  &quot;measurementBindingId&quot;: &quot;crossing-binding-1&quot;,
+  &quot;bindingRevisionId&quot;: &quot;crossing-rev-2&quot;,
+  &quot;bindingHash&quot;: &quot;sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&quot;,
+  &quot;geometryRevisionId&quot;: &quot;line-rev-4&quot;,
+  &quot;observedAt&quot;: &quot;2026-11-26T10:00:00.000Z&quot;,
+  &quot;entryDelta&quot;: 1,
+  &quot;exitDelta&quot;: 0,
+  &quot;observationSequence&quot;: 1001,
+  &quot;progress&quot;: {
+    &quot;processedFrom&quot;: &quot;2026-11-26T10:00:00.000Z&quot;,
+    &quot;completeThrough&quot;: &quot;2026-11-26T10:00:01.000Z&quot;,
+    &quot;unknownIntervals&quot;: []
+  }
+}
+</code></pre>
+<p>All shown fields are required; strict body, no extra publisher/tenant authority fields. IDs are 1–128 without surrounding whitespace. Calibration/projection/sequence are positive safe integers. Deltas are nonnegative safe integers for the observation, not cumulative totals. Copy boundary/geometry/binding revisions, hash and line-arrow convention from applied configuration.</p>
+<p>Times require canonical UTC milliseconds. <code>processedFrom ≤ observedAt &lt; completeThrough</code>. Each of at most 256 unknown intervals has <code>{fromInclusive,toExclusive}</code> with start &lt; end, entirely within the processed window. Zero entry/zero exit is valid for fully processed footage. Report unprocessed gaps honestly; never advance coverage over unseen footage.</p>
+<p>Response <code>data</code> must have <code>contractVersion:&quot;analytics.crossing-observation.receipt.v1&quot;</code>, <code>status:&quot;accepted&quot;</code>, matching <code>sourceEventId</code>, <code>registryId</code>, <code>boundaryId</code>, <code>observationSequence</code>, <code>observedAt</code>, <code>completeThrough</code>. Persist that correlated receipt before removing pending work. A <code>503 CROSSING_ACCEPTANCE_UNCONFIRMED</code>, lost reply or mismatched receipt means retry the identical observation. <code>crossing_intake_unavailable</code> can mean the selected backend is not enabled; report it rather than switching transports.</p>
+<p>Keep sequences and processing progress across restart. Apply owner-approved handover when the source changes. Entry/exit totals are distinct from whole-site occupancy; missing opening counts or boundary coverage must not be silently filled.</p>
+<h2 id="13-what-analytics-and-dashboard-calculate">13. What Analytics and Dashboard calculate</h2><p>The AI team does not post finished dashboard tiles, customer percentages, notification counts or incident decisions.</p>
+<table>
+<thead>
+<tr>
+<th>Display</th>
+<th>Source and calculation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Current area occupancy</td>
+<td>Latest fresh accepted occupancy for the enabled drawing/binding</td>
+</tr>
+<tr>
+<td>Queue depth</td>
+<td>Accepted queue measurement</td>
+</tr>
+<tr>
+<td>Dwell insight</td>
+<td>Valid individual timing; unavailable when not measurable</td>
+</tr>
+<tr>
+<td>Entry/exit charts</td>
+<td>Saved crossing deltas with known processing coverage</td>
+</tr>
+<tr>
+<td>Whole-site occupancy</td>
+<td>Separately configured measured aggregation/qualified estimate; not guessed from incomplete crossings</td>
+</tr>
+<tr>
+<td>Capacity utilization</td>
+<td>Measured count divided by customer-set capacity for that same scope</td>
+</tr>
+<tr>
+<td>People per square metre</td>
+<td>Requires verified physical area/calibration; never guessed from pixels</td>
+</tr>
+<tr>
+<td>Incidents/alerts</td>
+<td>Customer rules applied to saved observations</td>
+</tr>
+<tr>
+<td>Watchlist history</td>
+<td>Saved direct recognitions, whether or not they produced an alert</td>
+</tr>
+</tbody></table>
+<p>Current view and historical storage can be enabled independently. Missing/old data must be shown as missing/old, not a fresh zero. Display also depends on the selected customer/site/time range and the signed-in person&#39;s access. Server acceptance, history availability and visible dashboard data are different checks.</p>
+<h2 id="14-configuration-notices-and-readiness">14. Configuration notices and readiness</h2>
+<h3 id="managed-ai-mqtt-and-reconnect">Managed AI MQTT and reconnect</h3>
+<p>MQTT wakes the AI service after a published configuration change. Use the same current AI service-client certificate for discovery, the isolated AI MQTT listener and the authenticated HTTPS configuration fetch. Discover <code>GET /api/service-clients/ai-delivery/mqtt</code> and use the returned endpoint, assigned MQTT client ID, expiry and exact route. Verify the discovered broker hostname and TLS certificate using the issued trust material. The Topology route's <code>scopeRef</code> is the canonical camera registry ID. The broker admits that identity on the exact topic only. Use MQTT 3.1.1, a clean session and a QoS 1 subscription.</p>
+<pre><code class="language-text">tenants/&lt;tenantId&gt;/ai-clients/&lt;serviceClientId&gt;/topology/&lt;registryId&gt;/&lt;routeVersion&gt;
+</code></pre>
+<p>A managed notice uses <code>schemaVersion: &quot;veyviz.ai-client-wake.v1&quot;</code> with <code>tenantId</code>, <code>serviceClientId</code>, <code>family</code>, <code>scopeRef</code>, <code>routeVersion</code>, <code>noticeId</code>, <code>createdAt</code> and <code>expiresAt</code>. Check the topic, grant, family, version and expiry. Deduplicate by notice ID. Acknowledge a received, matching notice with <code>POST /api/service-clients/ai-delivery/mqtt-receipts</code>, using that exact notice.</p>
+<p>Fetch <code>GET /api/topology/ai-sync/cameras/&lt;registryId&gt;/current-projection</code> on startup, after a valid notice and after reconnect. Compare the latest issued projection with the last successfully applied version, including the projection sequence. Apply a changed current projection and report it to <code>POST /api/topology/ai-sync/cameras/&lt;registryId&gt;/current-projection/applied</code> with <code>routeVersion</code>, <code>registryId</code>, <code>calibrationVersion</code> and <code>projectionSeq</code>. Re-discover when the grant changes or expires. MQTT notices are non-retained. On reconnect, fetch the latest authorized projection even if no MQTT notice arrives.</p>
+<p><strong>Delivery Logs:</strong> <strong>Broker accepted</strong> confirms the broker accepted the publish. <strong>MQTT received</strong> requires a notice-specific receipt from the subscriber. <strong>Configuration applied</strong> means the client reported the exact current revision after fetching and applying it. A disconnected client can catch up over HTTPS and reach Configuration applied without reporting a receipt for the missed notice. Counts and other observations travel on their assigned result route.</p>
+<h3 id="legacy-connector-mqtt">Legacy connector MQTT</h3>
+<p>The connector/device identity below applies only to an explicitly issued legacy connector route. Managed AI MQTT consumers use the service-client grant described above.</p>
+<pre><code class="language-text">urn:veyviz:device:&lt;tenantId&gt;:&lt;deviceId&gt;
+tenants/&lt;tenantId&gt;/agents/&lt;connectorAgentId&gt;/ai-notices/&lt;serviceClientId&gt;
+</code></pre>
+<p>Subscribe only to the issued exact topic with the issued connector certificate. QoS 1, retain false, maximum notice 2,048 bytes. Validate UTF-8/JSON/schema, routing IDs, exact topic, enabled current association/version and created/expiry times before fetching authoritative HTTPS changes. Deduplicate notice IDs, but poll after reconnect and periodically even if MQTT appears healthy.</p>
+<p><code>ai.sync.changed</code> uses <code>schemaVersion:&quot;veyviz.ai-wake.v1&quot;</code>, <code>noticeId</code>, customer/agent/client IDs, positive <code>associationVersion</code>, ISO <code>createdAt</code>/<code>expiresAt</code>, <code>kind:&quot;ai.sync.changed&quot;</code>, and family such as <code>topology</code> or <code>watchlist</code>. <code>ai.jobs.available</code> is a distinct notice. Do not treat every family as Topology. Notices do not contain credentials or authorize a different fetch URL.</p>
+<p>After applying published camera/rule configuration, report <code>POST /api/topology/calibration-readiness</code>. Required fields: <code>siteId</code>, <code>agentId</code>, <code>cameraId</code>, <code>registryId</code>, <code>status</code> (<code>ready|blocked|stale|error</code>), <code>calibrationVersion</code> (positive integer or null), <code>topologyCursor</code>, <code>checkedAt</code>. Include actual <code>appliedAt</code>, <code>processorGeneration</code>, <code>modelVersion</code> and <code>sourceSystem</code> when required for activation. Optional matching <code>tenantId</code>; <code>streamVariant</code> is <code>sd|hd|hd_ai|viewer_hd</code>, default <code>hd_ai</code>. The gateway sets authenticated worker identity.</p>
+<p>Errors/warnings are arrays of <code>{code,message,field?}</code>. Optional <code>ruleReadiness</code> has at most 500 <code>{ruleId,geometryId,intent,status,criteriaRevisionId?,criteriaHash?,aiGeometryHash?,checkedAt?,supportedMetricKinds,errors,warnings}</code> entries. Metric names: <code>line_crossing|count|queue_depth|dwell_seconds|restricted_presence|lpr_gate</code>, at most 12. Report actual per-rule capabilities; an empty list does not prove every rule ready.</p>
+<p>Ordinary timestamps are not trusted physical capture-time proof. The separate challenge/fresh-assigned interfaces are not alternative sending paths in this agreement. Any future trusted-capture requirement needs an explicit amendment with its qualified adapter and response contract.</p>
+<h2 id="15-retries-errors-and-recovery">15. Retries, errors and recovery</h2><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>AI action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TLS or certificate failure</td>
+<td>Stop affected connection; repair credentials/trust; never disable verification</td>
+</tr>
+<tr>
+<td>Success reply</td>
+<td>Parse the body and save the correlated receipt; alert decision is separate</td>
+</tr>
+<tr>
+<td>400/413</td>
+<td>Quarantine invalid/oversized message; fix producer, do not retry forever</td>
+</tr>
+<tr>
+<td>401/403</td>
+<td>Stop affected customer/camera; resolve certificate/status/permission/assignment</td>
+</tr>
+<tr>
+<td>404</td>
+<td>Check supplied address/resource; do not create guessed people/cameras</td>
+</tr>
+<tr>
+<td>409</td>
+<td>Preserve both attempted and saved identity/facts; investigate conflict</td>
+</tr>
+<tr>
+<td>410 on configuration sync</td>
+<td>Refresh full snapshot and cursor</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Respect <code>Retry-After</code> if present and reduce request rate</td>
+</tr>
+<tr>
+<td>Timeout, lost reply, 5xx</td>
+<td>Outcome may be unknown; retain and retry same request/reference</td>
+</tr>
+</tbody></table>
+<p>Recommended temporary-error delays: 1, 2, 5, 10, 30 seconds, then up to 60 seconds with random spread. Persist attempts through restart and alert support before pending data exhausts agreed storage or allowed replay age. Never silently discard recognitions or crossing facts to keep the sender running. A schema rejection or expired assignment is not a reason to generate new event IDs.</p>
+<p>For Watchlist, once a saved/duplicate receipt is received, stop resending even if alert work is pending. Veyviz retries its own saved policy/notification work. For batches, each item is independent; HTTP 200 is not blanket success. For all feeds, transport queue acknowledgement is not a saved owner receipt.</p>
+<p>Track pending item count/oldest age, accepted/duplicate/refused counts, certificate expiry, last sync/apply, unhealthy profiles, current sample age, crossing gaps and receipt errors. Support receives sanitized times, reference numbers, error codes and expected/actual outcomes. Never log faces, embeddings, raw plates, temporary signed URLs, credentials or private keys.</p>
+<h2 id="16-required-veyviz-backend-work-and-switch-plan">16. Required Veyviz backend work and switch plan</h2><p>This is the platform team&#39;s work, not missing instructions the AI team must invent:</p>
+<ol>
+<li>Implement the new Watchlist recognition request/receipt, direct ingest route, effective camera permission and service-client purpose. Add <code>watchlistRecognitionsIngestEndpoint</code>, <code>watchlistRecognitionUploadUrlEndpoint</code>, <code>measurementFramesBatchEndpoint</code>, <code>crossingObservationsIngestEndpoint</code> to the returned endpoint bundle; keep older fields compatible but do not advertise them as alternatives for this profile.</li>
+<li>Save immutable, tenant-scoped recognitions with a unique customer/reference key and input-conflict checks. Commit durable policy work in the same transaction. Apply existing tenant lifecycle/deletion fences.</li>
+<li>Implement private Watchlist evidence grants/readback using existing storage primitives with Watchlist ownership; no mandatory alert record and no public media URL.</li>
+<li>Let existing Alert/policy owners consume saved facts and apply current rules. Persist reasons/links and retry safely. Never require the AI team to resubmit the same observation to Alerts.</li>
+<li>Expose/present all saved recognitions in person history with score, capture time, evidence and alert state, including no-alert cases; paginate without truncating stored history. Preserve existing alert-linked history.</li>
+<li>Update schema/index migration, private-media retention, customer purge/withdrawal, role/camera checks, service tokens and network permissions for actual caller/owner links. Keep the gateway responsible for access and routing, not recognition storage or alert decisions.</li>
+<li>Test selected APIs in Cloud Build and actual staging scenarios, then enable the new profile. Validate both no-alert and alert-required cases. Confirm configured measurement/crossing paths before issuing their addresses.</li>
+<li>Switch each existing sender once using a recorded boundary. Reconcile pending requests, preserve IDs/history, stop that sender&#39;s old Alerts-first/Redis copy, and verify no double counting. Do not shut down unrelated older senders or broad internal Redis use.</li>
+</ol>
+<p>The AI team can develop against the current request with <code>evidence</code> omitted. Use the issued address after Veyviz has verified the installed receipt and person history. Existing senders remain on their authorized route until cutover.</p>
+<h2 id="17-acceptance-cases-before-the-ai-team-starts-sending-real-data">17. Acceptance cases before the AI team starts sending real data</h2><p>Use synthetic people/plates, an approved test customer/camera and isolated/no-send recipients. Source/build results, installed version, real AI-machine delivery and user-screen results must be recorded separately.</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Required result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Recognition needs no alert</td>
+<td>Exactly one Watchlist history record; zero alerts/notifications</td>
+</tr>
+<tr>
+<td>Edit a synthetic Watchlist person in Veyviz</td>
+<td>Change the cutoff and both person alert switches. Leave the editor open across a refresh, then save and reopen. The draft survives the refresh and the reopened profile shows the saved settings.</td>
+</tr>
+<tr>
+<td>Change cutoff from <code>0.70</code> to <code>0.80</code> and apply the profile update in the mock AI</td>
+<td>A new <code>0.78</code> observation produces no POST after the update. <code>0.80</code> and <code>0.85</code> qualify. A previously qualified queued retry retains its original body and ID.</td>
+</tr>
+<tr>
+<td>Alert policy disabled</td>
+<td>Valid recognition retained; no alert</td>
+</tr>
+<tr>
+<td>Recognition qualifies for alert</td>
+<td>One saved recognition; eligible alert linked to it; expected delivery only</td>
+</tr>
+<tr>
+<td>Same request resent after lost reply</td>
+<td>One recognition; same save receipt; no duplicate alert</td>
+</tr>
+<tr>
+<td>Same reference with changed score/person/time</td>
+<td>409 conflict; original record unchanged</td>
+</tr>
+<tr>
+<td>Different observation, same person/track</td>
+<td>Separate recognition retained; alert grouping follows policy</td>
+</tr>
+<tr>
+<td>Restart after save, before policy decision</td>
+<td>Recognition remains visible; pending decision resumes</td>
+</tr>
+<tr>
+<td>Redis/notification failure</td>
+<td>Saved recognition not lost; pending work recovers once</td>
+</tr>
+<tr>
+<td>Historical replay</td>
+<td>History retained under retention rules; no fresh page merely because it arrived late</td>
+</tr>
+<tr>
+<td>No image available</td>
+<td>Valid recognition saved with evidence absent; rule decision truthful</td>
+</tr>
+<tr>
+<td>Private image/clip</td>
+<td>Opens through Veyviz for permitted user; wrong customer/camera denied</td>
+</tr>
+<tr>
+<td>Invalid/foreign grant or person</td>
+<td>Rejected; no cross-customer record/evidence access</td>
+</tr>
+<tr>
+<td>Analytics sample and valid zero</td>
+<td>Correct authorized current/history view; no duplicate API/Redis contribution</td>
+</tr>
+<tr>
+<td>Assigned Redis Streams measurement</td>
+<td>The laptop receives a Redis stream ID and the owner applies one current reading for the assigned area. Verify the signed-in Analytics value, an unchanged replay and a conflicting reuse separately. Where the issuer grants only publishing, use owner-side evidence for terminal acknowledgement.</td>
+</tr>
+<tr>
+<td>Managed MQTT disconnect and reconnect</td>
+<td>Apply a baseline, disconnect while a new drawing revision commits, and confirm Broker accepted separately from subscriber receipt. Reconnect, fetch and apply the exact new projection over HTTPS, and verify Configuration applied in signed-in Delivery Logs.</td>
+</tr>
+<tr>
+<td>Known crossing fixture and gaps</td>
+<td>Exact expected entry/exit totals; unprocessed interval remains unknown</td>
+</tr>
+<tr>
+<td>Wrong certificate/camera/expired assignment</td>
+<td>Request denied; no fallback to another transport</td>
+</tr>
+<tr>
+<td>Source cutover</td>
+<td>Old sender stops at agreed boundary; pending data reconciles; exactly-once business counts</td>
+</tr>
+</tbody></table>
+<p>Record named Veyviz and AI integration owners and evidence of these results. Successful upload alone does not prove recognition storage. Storage alone does not prove an alert should exist. An alert record does not prove notification arrival.</p>
+<p><strong>29 November staging evidence, r435.</strong> An external laptop on the scoped inhouse test camera applied baseline v4, disconnected, and caught up to v5/projection 11 over HTTPS after reconnecting. Delivery Logs showed <strong>Broker accepted</strong> while the client was offline, then <strong>Configuration applied</strong> after the application report. The laptop published synthetic counts through the separately assigned Redis Streams route. Signed-in Analytics showed <strong>3</strong> and then an explicit <strong>0</strong>. Analytics recorded one accepted history entry for each of the three submitted observations. The original configuration was restored and temporary access was retired. Validate each customer's assigned route and camera scope before sending real data.</p>
+<p>Rollback pauses the affected sender, preserves pending bodies/IDs/receipts and saved observations, and restores the previous compatible configuration through the established staging release route. Never clear recognition history, reset counters or change IDs to hide a failure. Do not restart an old parallel feed until duplicates/cutover boundaries are reconciled.</p>
+<p><strong>29 November staging evidence, r437.</strong> Withdrawal retired the former inhouse holder after Analytics and Alerts both acknowledged it. A newly enrolled laptop sender reused the same assignment and binding at a later generation. Redis accepted three submissions for one event identity with values 3, 3 and 1. Analytics kept one reading of 3, discarded the identical delivery as a duplicate and recorded the conflicting delivery as rejected. The temporary grants were revoked and the original camera configuration restored.</p>
+<h2 id="18-team-handoff-checklist">18. Team handoff checklist</h2><p>Use this guide with the tenant-specific setup issued by Veyviz and the examples in the relevant sections. Version 1.0 is a historical source inventory and must not be used as the current sending instruction.</p>
+<p>Before handoff Veyviz fills the setup file with actual addresses, permissions, camera IDs, published configuration and limits, and marks each required flow <code>READY</code> or <code>NOT_READY</code> with a reason. Private credentials are issued securely. The AI team receives one clear route per data type; it is never asked to choose API versus Redis.</p>
+<p>The agreed outcome is simple: <strong>AI reports a fact once. Veyviz saves it with the correct customer. Veyviz raises an alert only when customer rules require one.</strong></p>
+<h2 id="appendix-a-existing-source-and-required-additions">Appendix A. Existing source and required additions</h2><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Current source evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LPR direct API/schema</td>
+<td><code>services/api-gateway/src/api/lpr/lpr.controller.ts</code>; <code>services/api-gateway/src/dto/lpr.dto.ts</code></td>
+</tr>
+<tr>
+<td>Existing Watchlist routes: no direct recognition API</td>
+<td><code>services/api-gateway/src/api/watchlist/watchlist.controller.ts</code></td>
+</tr>
+<tr>
+<td>Existing Watchlist storage/alert-derived history</td>
+<td><code>services/watchlist/src/services/watchlist.store.ts</code>; <code>services/watchlist/src/services/watchlist.service.ts</code>; <code>services/watchlist/src/models/watchlist-match.model.ts</code></td>
+</tr>
+<tr>
+<td>Existing alert-linked classification</td>
+<td><code>services/alerts/src/workflow/watchlist-match-projection.event.ts</code>; <code>services/alerts/src/app.service.ts</code></td>
+</tr>
+<tr>
+<td>Existing service-client purpose/URL bundle</td>
+<td><code>services/api-gateway/src/dto/service-client.dto.ts</code>; <code>services/device-identity/src/domain/service-client-lifecycle-owner.service.ts</code></td>
+</tr>
+<tr>
+<td>Existing batch and crossing routes</td>
+<td><code>services/api-gateway/src/api/topology/ai-rule-measurements.controller.ts</code>; <code>services/api-gateway/src/api/topology/ai-rule-measurements.service.ts</code></td>
+</tr>
+<tr>
+<td>Frame/batch/crossing contracts</td>
+<td><code>libs/shared/src/domain/measurement-v2.ts</code>; <code>services/api-gateway/src/api/topology/measurement-frame-batch.ts</code>; <code>libs/shared/src/domain/exact-crossing-observation.ts</code></td>
+</tr>
+<tr>
+<td>Work claim</td>
+<td><code>libs/contracts/src/ai-measurement-work-v1.ts</code></td>
+</tr>
+<tr>
+<td>Existing internal Redis reader/owner boundaries</td>
+<td><code>services/analytics/src/measurement-stream/measurement-stream-runtime.ts</code>; <code>services/analytics/src/measurement-stream/measurement-stream-adapter.ts</code></td>
+</tr>
+<tr>
+<td>Configuration/readiness</td>
+<td><code>libs/contracts/src/ai-wakeup-v1.ts</code>; <code>libs/shared/src/domain/camera-calibration.ts</code>; <code>services/api-gateway/src/api/topology/ai-sync.service.ts</code></td>
+</tr>
+</tbody></table>
+<p>The direct Watchlist implementation uses <code>libs/contracts/src/watchlist-recognition-v1.ts</code> and <code>services/watchlist/src/services/watchlist-recognitions.service.ts</code>. The JSON Schema included in this package describes the planned media fields. Server verification governs readiness for the implemented request.</p>
+<footer>Veyviz AI data contract 1.1. Synthetic examples. Confirm staging readiness before sending.</footer></main></body></html>

@@ -1,6 +1,6 @@
 # Rameez Supermarket engineering handoff
 
-Prepared 29 November 2026 IST. This is a review record. Staging execution remains paused.
+Prepared 29 November 2026 IST for the r427 starting point. The [Batch 1 thread report](BATCH1-THREAD-REPORT.md) records the subsequent work on r428–r437, its source and live results.
 
 ## The customer story
 
