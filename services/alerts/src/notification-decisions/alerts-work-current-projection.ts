@@ -8,6 +8,7 @@ import {firstValueFrom,timeout} from 'rxjs';
 import {z} from 'zod';
 import {MeasurementWorkFenceSchema,MeasurementWorkInstallSchema,MeasurementWorkAckSchema,measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MeasurementPlanControlInstallSchema,MeasurementPlanControlAckSchema,MeasurementPlanWorkInstallV2Schema,MeasurementPlanWorkAckV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
+import {measurementCommissioningAllows} from '@veyviz/contracts/dist/measurement-ai-plan-v1';
 import {RuntimeProjectionIntentReadSchema,RuntimeProjectionIntentReadResponseSchema,RUNTIME_PROJECTION_INTENT_COMMAND} from '@veyviz/contracts/dist/runtime-projection-intent-v1';
 import {RuntimeConfigInstallSchema,RuntimeConfigAckSchema,RuntimeConfigReadRequestSchema,RuntimeConfigReadResponseSchema,RUNTIME_CONFIG_COMMANDS} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
 import {createInternalTcpClient} from '../common/internal-tcp-client';
@@ -303,7 +304,8 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
       if(!plan.success||!config.success||config.data.tenantId!==fence.tenantId||config.data.registryId!==fence.registryId||
         config.data.phase!=='final'||config.data.state!=='enabled'||config.data.projectionSeq!==projectionSeq||config.data.calibrationVersion!==calibrationVersion||
         plan.data.fence.tenantId!==fence.tenantId||plan.data.fence.state!=='enabled')return false;
-      const {payloadHash:planHash,...planPayload}=plan.data;if(digest(planPayload)!==planHash)return false;
+       if(!measurementCommissioningAllows(plan.data.fence.decision,{tenantId:fence.tenantId,clientId:fence.publisherId,registryId:fence.registryId,measurementBindingIds:fence.measurementBindingIds,expiresAt:fence.expiresAt}))return false;
+       const {payloadHash:planHash,...planPayload}=plan.data;if(digest(planPayload)!==planHash)return false;
       const commercial={version:1,planGeneration:plan.data.fence.planGeneration,authorityEventId:plan.data.authorityEventId,payloadHash:planHash};
       const epoch=await this.records.findOne({...scope,kind:'i4.admission-epoch',key:'head'}).session(session).lean().exec();
       if(!epoch)return false;
