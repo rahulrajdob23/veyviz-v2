@@ -283,7 +283,7 @@ export class DeviceIdentityStore {
 
   /** Immutable membership and retained tombstones prevent generation reset or arbitrary regrouping. */
   async transitionMeasurementWork(input: MeasurementWorkTransition, authority: MeasurementWorkLifecycleAuthority | MeasurementWorkLifecycleAuthorityV2 | MeasurementWorkReconciliationAuthorityV1,
-    credential?: { client: JsonRecord; connector: JsonRecord; certificate: JsonRecord }, commercialInput?: unknown) {
+    credential?: { client: JsonRecord; connector: JsonRecord; certificate: JsonRecord }, commercialInput?: unknown): Promise<JsonRecord> {
     const request = MeasurementWorkTransitionSchema.parse(input);
     const v2Authority = MeasurementWorkLifecycleAuthorityV2Schema.safeParse(authority);
     const v1Authority = MeasurementWorkLifecycleAuthoritySchema.safeParse(authority);
