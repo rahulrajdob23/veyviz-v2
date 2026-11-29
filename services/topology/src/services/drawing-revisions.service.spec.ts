@@ -296,7 +296,10 @@ type Harness = {
  * ORDER of the writes inside `projectConfiguration` is observable at all — under a session an abort
  * undoes the counter too — which is why the invariant that comment states needs this to be pinned.
  */
-function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}): Harness {
+function build({ nonTransactional = false, readCapabilities }: {
+  nonTransactional?: boolean;
+  readCapabilities?: jest.Mock;
+} = {}): Harness {
   const store = emptyStore();
   const failingCreate = new Set<keyof Store>();
   const failingUpdate = new Set<keyof Store>();
@@ -421,7 +424,7 @@ function build({ nonTransactional = false }: { nonTransactional?: boolean } = {}
     model('calibrations') as never,
     model('counters') as never,
     outbox as never,
-    undefined,
+    readCapabilities ? { readCapabilities } as never : undefined,
     taxonomy,
    { assertActive: jest.fn().mockResolvedValue(undefined) } as never);
 
@@ -577,6 +580,51 @@ describe('DrawingRevisionsService', () => {
     expect((issued.geometries as Row[])[0]).toMatchObject({ geometryId: 'floor-entrance', geometryType: 'line' });
     expect((harness.store.syncEvents[harness.store.syncEvents.length - 1].calibration as Row)
       .measurementConfigProjection).toEqual(issued);
+  });
+
+  it('commissions only the assigned camera and line, writes its projection, and keeps incident rules disabled', async () => {
+    admitTenant('other-active-site');
+    process.env.MEASUREMENT_V2_RULE_ENGINE_MODE = 'active';
+    process.env.MEASUREMENT_V2_COUNT_ONLY_ENABLED = 'false';
+    const scope = { registryId: REGISTRY, boundaryIds: ['assigned-door'] };
+    const capabilities = {
+      tenantId: TENANT, available: false, acquisitionAvailable: true, ruleEvaluationAvailable: false,
+      supportedMeasurementKinds: ['line_crossing'], supportedPredicates: [], exactCrossingScope: scope,
+    };
+    const readCapabilities = jest.fn().mockResolvedValue(capabilities);
+    const h = build({ readCapabilities });
+    const camera = h.store.cameras[0];
+    const set = {
+      schemaVersion: '2',
+      bindings: [{
+        measurementBindingId: 'door-count', geometryId: 'assigned-door', measurementKind: 'line_crossing',
+        intent: 'entry_line', objectClass: 'person', requiredCapabilities: [],
+        currentAnalyticsEnabled: true, historyAnalyticsEnabled: true, siteOccupancyContribution: false,
+        freshnessThresholdSeconds: 30, enabled: true,
+      }],
+      rules: [],
+    };
+    const record = {
+      ...clone(h.store.calibrations[0]), calibrationVersion: 13, drawingRuleSet: set,
+      entranceLines: [{ id: 'assigned-door', enabled: true, lineType: 'entrance', enterFrom: 'left',
+        points: [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }] }],
+    };
+    await expect(h.service.assertRuntimeCapabilities(TENANT, set as never, 'other-camera')).rejects.toMatchObject({ status: 503 });
+    await expect(h.service.assertRuntimeCapabilities(TENANT, {
+      ...set, bindings: [{ ...set.bindings[0], geometryId: 'other-boundary' }],
+    } as never, REGISTRY)).rejects.toMatchObject({ status: 503 });
+    await expect(h.service.assertRuntimeCapabilities(TENANT, {
+      ...set, rules: [{ enabled: true }],
+    } as never, REGISTRY)).rejects.toMatchObject({ status: 503 });
+    expect(h.store.projections).toEqual([]);
+    expect(await h.service.readRuntimeCapabilities(TENANT, REGISTRY)).not.toHaveProperty('exactCrossingScope');
+    const projection = await h.service.publishCalibrationRuleSet({} as never, camera as never, record as never, null);
+    expect(readCapabilities).toHaveBeenLastCalledWith(TENANT, REGISTRY);
+    expect(projection).toMatchObject({
+      registryId: REGISTRY, calibrationVersion: 13,
+      bindings: [{ measurementBindingId: 'door-count', geometryId: 'assigned-door' }], rules: [],
+    });
+    expect(h.store.projections[0].projection).toEqual(projection);
   });
 
   function migrationFixture() {

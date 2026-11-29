@@ -12,6 +12,13 @@ it('validates full explicit siblings and empty withdrawal; rejects cross-owner i
   expect(()=>validateMeasurementProjection('tenant-a',{...p,rules:[{...p.rules[0],measurementBindingIds:['missing']}]})).toThrow();
   expect(validateMeasurementProjection('tenant-a',{...p,geometries:[],bindings:[],rules:[],geometryRevisionIdByMeasurementBindingId:{},geometryRevisionIdByRuleId:{}}).rules).toEqual([]);
 });
+it('rejects a non-crossing projection before persistence for a count-only camera', async () => {
+  const startSession=jest.fn();
+  const service=new MeasurementConfigProjectionService({db:{startSession}} as never);
+  const p=projectionFixture();
+  await expect(service.project('tenant-a',p,[p.bindings[0].geometryId])).rejects.toMatchObject({ status:403 });
+  expect(startSession).not.toHaveBeenCalled();
+});
 const uri=process.env.ANALYTICS_V2_MONGO_URI;
 it('requires an explicit bounded configured-evaluation policy while absent policy retains the legacy immutable projection',()=>{
   const p=projectionFixture(),policy={version:1,mode:'configured_affected_rules',maxAgeMs:10_000,maxSkewMs:3000};

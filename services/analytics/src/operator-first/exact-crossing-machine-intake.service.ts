@@ -12,6 +12,30 @@ export class ExactCrossingMachineIntakeService {
   private adapter?: Promise<ExactCrossingBridgeAdapter>;
   constructor(@InjectConnection() private readonly connection: Connection) {}
 
+  supportsTenant(tenantId: string): boolean {
+    try {
+      const config = loadExactCrossingAdapterConfig(process.env);
+      return config?.contractVersion === 2 && config.assignments.some(
+        assignment => assignment.tenantId === tenantId && assignment.allowedContractVersions.includes(2),
+      ) || false;
+    } catch {
+      return false;
+    }
+  }
+
+  commissioningBoundaries(tenantId: string, registryId: string): string[] {
+    try {
+      const config = loadExactCrossingAdapterConfig(process.env);
+      if (config?.contractVersion !== 2) return [];
+      return config.assignments.filter(assignment =>
+        assignment.tenantId === tenantId && assignment.canonicalCameraId === registryId &&
+        assignment.requireIssuedConfiguration === true && assignment.allowedContractVersions.includes(2),
+      ).map(assignment => assignment.boundaryId);
+    } catch {
+      return [];
+    }
+  }
+
   private async writer() {
     if (!this.adapter) {
       const config = loadExactCrossingAdapterConfig(process.env);

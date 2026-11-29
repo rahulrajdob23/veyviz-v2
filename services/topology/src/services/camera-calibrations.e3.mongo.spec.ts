@@ -1,13 +1,15 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createConnection, type Connection, type Model } from 'mongoose';
-import { CameraCalibrationDraftInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
-import type { DrawingRuntimeCapabilitiesV2 } from '@veyviz/shared/dist/domain/measurement-v2';
+import { CameraCalibrationCompiledSchema, CameraCalibrationDraftInputSchema } from '@veyviz/shared/dist/domain/camera-calibration';
+import type { DrawingGeometryRevisionV2, DrawingRuntimeCapabilitiesV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 import { AgentEntity, AgentSchema } from '../models/agent.model';
 import { CameraEntity, CameraSchema } from '../models/camera.model';
 import { CameraCalibrationEntity, CameraCalibrationSchema } from '../models/camera-calibration.model';
 import { AiRuleCriteriaEntity, AiRuleCriteriaSchema } from '../models/ai-rule-criteria.model';
+import { SiteEntity, SiteSchema } from '../models/site.model';
 import { SyncCounterEntity, SyncCounterSchema } from '../models/sync-counter.model';
 import { TopologySyncEventEntity, TopologySyncEventSchema } from '../models/topology-sync-event.model';
+import { ZoneEntity, ZoneSchema } from '../models/zone.model';
 import {
   DrawingGeometryRevisionEntity, DrawingGeometryRevisionSchema,
   MeasurementBindingRevisionEntity, MeasurementBindingRevisionSchema,
@@ -19,6 +21,7 @@ import { CameraCalibrationFramesService } from './camera-calibration-frames.serv
 import { AiRuleCriteriaService } from './ai-rule-criteria.service';
 import { DrawingRevisionsService } from './drawing-revisions.service';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
+import { TopologySyncService } from './topology-sync.service';
 
 const tenantId = 'e3-tenant', registryId = 'e3-camera';
 const databaseName = `topology_e3_test_${randomUUID().replaceAll('-', '')}`;
@@ -50,6 +53,7 @@ describe('E3 diagnostic custody and publication CAS with real Mongo', () => {
   let events: Model<TopologySyncEventEntity>;
   let counters: Model<SyncCounterEntity>;
   let owner: CameraCalibrationsService;
+  let sync: TopologySyncService;
   let models: Model<any>[];
   let reviewed: { expectedDraftUpdatedAt: string; publishRequestId: string };
   const readCapabilities = jest.fn<Promise<DrawingRuntimeCapabilitiesV2 | null>, [string]>();
@@ -83,6 +87,8 @@ describe('E3 diagnostic custody and publication CAS with real Mongo', () => {
     process.env.TOPOLOGY_SYNC_OUTBOX_NON_TRANSACTIONAL_FALLBACK = 'false'; process.env.TOPOLOGY_SYNC_MQTT_ENABLED = 'false';
     const cameras = connection.model(CameraEntity.name, CameraSchema);
     const agents = connection.model(AgentEntity.name, AgentSchema);
+    const siteModel = connection.model(SiteEntity.name, SiteSchema);
+    const zoneModel = connection.model(ZoneEntity.name, ZoneSchema);
     calibrations = connection.model(CameraCalibrationEntity.name, CameraCalibrationSchema);
     const criteria = connection.model(AiRuleCriteriaEntity.name, AiRuleCriteriaSchema);
     events = connection.model(TopologySyncEventEntity.name, TopologySyncEventSchema);
@@ -91,7 +97,7 @@ describe('E3 diagnostic custody and publication CAS with real Mongo', () => {
     const bindings = connection.model(MeasurementBindingRevisionEntity.name, MeasurementBindingRevisionSchema);
     const rules = connection.model(DrawingRuleRevisionEntity.name, DrawingRuleRevisionSchema);
     projections = connection.model(MeasurementConfigProjectionOutboxEntity.name, MeasurementConfigProjectionOutboxSchema);
-    models = [cameras, agents, calibrations, criteria, events, counters, geometries, bindings, rules, projections];
+    models = [cameras, agents, siteModel, zoneModel, calibrations, criteria, events, counters, geometries, bindings, rules, projections];
     await Promise.all(models.map((model) => model.init()));
     const sites = { assertActive: jest.fn(async (siteId: string, tenant: string) => {
       if (siteId !== 'e3-site' || tenant !== tenantId) throw new Error('E3 fixture site scope mismatch');
@@ -103,6 +109,7 @@ describe('E3 diagnostic custody and publication CAS with real Mongo', () => {
       outbox, { readCapabilities } as never, undefined, sites as never);
     owner = new CameraCalibrationsService(calibrations, cameras, frames, outbox, criteriaOwner, undefined, undefined,
       drawing, undefined, sites as never);
+    sync = new TopologySyncService(siteModel, zoneModel, cameras, calibrations, agents, events, criteria, projections);
   }, 30_000);
 
   beforeEach(async () => {
@@ -190,8 +197,92 @@ describe('E3 diagnostic custody and publication CAS with real Mongo', () => {
     await expect(owner.getHistoricalRevision(tenantId, registryId, 1)).rejects.toMatchObject({ status: 503 });
     await calibrations.updateOne({ _id: firstRow!._id }, { $set: { publicationResult: firstRow!.publicationResult } }).exec();
     const { _id: _originalId, ...duplicate } = firstRow!;
-    await calibrations.collection.insertOne({ ...duplicate, id: 'ambiguous-history-row' });
-    await expect(owner.getHistoricalRevision(tenantId, registryId, 1)).rejects.toMatchObject({ status: 503 });
+    const duplicateId = 'ambiguous-history-row';
+    await calibrations.collection.insertOne({
+      ...duplicate,
+      id: duplicateId,
+      reviewedPublication: { ...duplicate.reviewedPublication!, publishRequestId: 'ambiguous-history-request' },
+      publicationResult: { ...duplicate.publicationResult!, id: duplicateId },
+    });
+    await expect(owner.getHistoricalRevision(tenantId, registryId, 1)).rejects.toMatchObject({
+      status: 503, message: 'Calibration revision is ambiguous',
+    });
+  }, 30_000);
+
+  it('issues a different exact crossing geometry when only the entry arrow changes', async () => {
+    const points = [{ x: 0.5, y: 0.2 }, { x: 0.5, y: 0.8 }];
+    const arrowlessPoints = [{ x: 0.7, y: 0.2 }, { x: 0.7, y: 0.8 }];
+    const hashGeometry = ({ geometryId, geometryType, points }: DrawingGeometryRevisionV2, enterFrom?: 'left' | 'right') => {
+      const content = { ...(enterFrom ? { enterFrom } : {}), geometryId, geometryType, points };
+      return `sha256:${createHash('sha256').update(JSON.stringify(content)).digest('hex')}`;
+    };
+    const publishArrow = async (enterFrom: 'left' | 'right', expectedDraftUpdatedAt: string) => {
+      const base = payload(false);
+      const { data: before } = await sync.getSnapshot(tenantId, true);
+      const draft = await owner.saveDraft(tenantId, registryId, CameraCalibrationDraftInputSchema.parse({
+        ...base,
+        expectedDraftUpdatedAt,
+        entranceLines: [
+          { id: 'doors', lineType: 'entrance', enterFrom, points, rule: { ruleId: 'door-geometry', intent: 'entry_line' } },
+          { id: 'side-passage', points: arrowlessPoints, rule: { ruleId: 'side-geometry', intent: 'passage_line' } },
+        ],
+        drawingRuleSet: {
+          ...base.drawingRuleSet,
+          bindings: [base.drawingRuleSet!.bindings[0],
+            { ...base.drawingRuleSet!.bindings[0], measurementBindingId: 'door-crossings', geometryId: 'doors',
+              measurementKind: 'line_crossing', intent: 'entry_line' },
+            { ...base.drawingRuleSet!.bindings[0], measurementBindingId: 'side-crossings', geometryId: 'side-passage',
+              measurementKind: 'line_crossing', intent: 'passage_line', enabled: false },
+          ],
+        },
+      }), { actorId: 'author' });
+      const published = await owner.publishDraft(tenantId, registryId, { actorId: 'author' }, undefined, {
+        expectedDraftUpdatedAt: draft.data.audit.updatedAt, publishRequestId: `door-arrow-${enterFrom}`,
+      });
+      const version = published.data.calibrationVersion;
+      const issued = await projections.findOne({ tenantId, registryId, calibrationVersion: version }).lean().exec();
+      const { data: latest } = await sync.getSnapshot(tenantId, true);
+      const { data: after } = await sync.listChanges(tenantId, before.nextCursor, 100, ['cameraCalibration'], true);
+      const snapshot = CameraCalibrationCompiledSchema.parse(latest.cameraCalibrations.find(item => item.registryId === registryId));
+      expect(after.changes.length).toBeGreaterThan(0);
+      const publicationId = after.changes[0].publicationId;
+      expect(publicationId).toMatch(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+      const snapshotBytes = JSON.stringify(snapshot);
+      for (const change of after.changes) {
+        expect(change).toMatchObject({ type: 'topology.cameraCalibration.upsert', entityType: 'cameraCalibration',
+          entityId: published.data.id, entityVersion: version, publicationId });
+        expect(JSON.stringify(CameraCalibrationCompiledSchema.parse(change.payload))).toBe(snapshotBytes);
+      }
+      const scope = { tenantId, registryId, siteId: 'e3-site', cameraId: 'explicit-camera-ref', calibrationVersion: version };
+      expect(snapshot).toMatchObject({ ...scope, entranceLines: [
+        expect.objectContaining({ id: 'doors', enterFrom, points }),
+        expect.objectContaining({ id: 'side-passage', enterFrom: 'unknown', points: arrowlessPoints }),
+      ] });
+      const projection = snapshot.measurementConfigProjection!;
+      expect(projection).toMatchObject(scope);
+      expect(projection).toEqual(issued!.projection);
+      expect(projection.bindings).toContainEqual(expect.objectContaining({ measurementBindingId: 'door-crossings', geometryId: 'doors' }));
+      const revisionId = projection.geometryRevisionIdByMeasurementBindingId['door-crossings'];
+      const geometry = projection.geometries.find(item => item.geometryRevisionId === revisionId)!;
+      expect(geometry).toMatchObject({ geometryId: 'doors', geometryType: 'line', calibrationVersion: version, points });
+      expect(geometry).not.toHaveProperty('enterFrom');
+      expect(geometry.geometryHash).toBe(hashGeometry(geometry, enterFrom));
+      for (const geometryId of ['side-passage', 'area']) {
+        const withoutDirection = projection.geometries.find(item => item.geometryId === geometryId)!;
+        expect(withoutDirection.geometryHash).toBe(hashGeometry(withoutDirection));
+      }
+      return { draft, geometry, issued: issued!, publicationId };
+    };
+
+    readCapabilities.mockResolvedValue({ ...capabilities, supportedMeasurementKinds: ['queue_depth', 'line_crossing'] });
+    const first = await publishArrow('left', reviewed.expectedDraftUpdatedAt);
+    const second = await publishArrow('right', first.draft.data.audit.updatedAt);
+    expect(second.publicationId).not.toBe(first.publicationId);
+    expect(second.issued.calibrationVersion).toBe(first.issued.calibrationVersion + 1);
+    expect(second.issued.projectionSeq).toBeGreaterThan(first.issued.projectionSeq);
+    expect(second.geometry.geometryRevisionId).not.toBe(first.geometry.geometryRevisionId);
+    expect(second.geometry.geometryHash).not.toBe(first.geometry.geometryHash);
+    expect((await projections.findOne({ _id: first.issued._id }).lean().exec())?.projection).toEqual(first.issued.projection);
   }, 30_000);
 
   it('persists the rejected diagnostic across a cold read while published revision and both outboxes remain unchanged', async () => {

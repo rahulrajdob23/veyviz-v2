@@ -24,7 +24,8 @@ export type TopologySyncEntityType =
   | 'cameraCalibration'
   | 'aiRuleCriteria';
 
-@Schema({ collection: 'topology_sync_events', versionKey: false })
+// Compiled calibration payloads require both revision maps, even when either is empty.
+@Schema({ collection: 'topology_sync_events', versionKey: false, minimize: false })
 export class TopologySyncEventEntity {
   @Prop({ required: true, index: true })
   tenantId!: string;

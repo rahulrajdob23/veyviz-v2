@@ -13,6 +13,37 @@ describe('machine crossing owner response boundary', () => {
     return { service, acceptMachineObservation };
   };
 
+  it('advertises only a valid v2 assignment for the requested tenant', () => {
+    const loader = jest.spyOn(bridge, 'loadExactCrossingAdapterConfig');
+    const service = new ExactCrossingMachineIntakeService({} as Connection);
+    loader.mockReturnValue(null);
+    expect(service.supportsTenant('tenant-a')).toBe(false);
+    const config = { contractVersion: 1, assignments: [{ tenantId: 'tenant-a', allowedContractVersions: [2] }] } as unknown as bridge.ExactCrossingAdapterConfig;
+    loader.mockReturnValue(config);
+    expect(service.supportsTenant('tenant-a')).toBe(false);
+    config.contractVersion = 2;
+    config.assignments[0].allowedContractVersions = [1];
+    expect(service.supportsTenant('tenant-a')).toBe(false);
+    config.assignments[0].allowedContractVersions = [2];
+    expect(service.supportsTenant('tenant-b')).toBe(false);
+    expect(service.supportsTenant('tenant-a')).toBe(true);
+    loader.mockImplementation(() => { throw new Error('invalid configuration'); });
+    expect(service.supportsTenant('tenant-a')).toBe(false);
+  });
+
+  it('commissions only a matching camera with required issued configuration', () => {
+    const service = new ExactCrossingMachineIntakeService({} as Connection);
+    const assignment = { tenantId: 'tenant-a', canonicalCameraId: 'camera-a', boundaryId: 'line',
+      allowedContractVersions: [2], requireIssuedConfiguration: true };
+    jest.spyOn(bridge, 'loadExactCrossingAdapterConfig').mockReturnValue({
+      contractVersion: 2, assignments: [assignment, { ...assignment, boundaryId: 'legacy-line',
+        requireIssuedConfiguration: undefined }],
+    } as unknown as bridge.ExactCrossingAdapterConfig);
+    expect(service.commissioningBoundaries('tenant-a', 'camera-a')).toEqual(['line']);
+    expect(service.commissioningBoundaries('tenant-a', 'camera-b')).toEqual([]);
+    expect(service.commissioningBoundaries('tenant-b', 'camera-a')).toEqual([]);
+  });
+
   it('returns the committed owner receipt with authenticated authority unchanged', async () => {
     const s = setup(), body = { sourceEventId: 'event' }, receipt = { status: 'accepted', sourceEventId: 'event' };
     s.acceptMachineObservation.mockResolvedValue(receipt);

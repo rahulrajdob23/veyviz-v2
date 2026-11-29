@@ -32,6 +32,8 @@ import {
   DrawingRuleSetDraftSchema,
   MEASUREMENT_V2_LIMITS,
   MeasurementConfigProjectionV2Schema,
+  isCountOnlyCrossingSet,
+  type DrawingRuntimeCommissioningV2,
   type DrawingGeometryRevisionV2,
   type DrawingMeasurementBindingV1,
   type DrawingRuleRevisionV2,
@@ -45,7 +47,6 @@ import type { ClientSession, Model } from 'mongoose';
 import type {
   CameraCalibrationEntranceLine,
   CameraCalibrationPerimeterPolygon,
-  CameraCalibrationPoint,
 } from '@veyviz/shared';
 import {
   DrawingGeometryRevisionEntity,
@@ -188,17 +189,31 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     @InjectModel(SiteEntity.name) private readonly siteModel: Model<SiteEntity> = undefined!,
   ) {}
 
-  readRuntimeCapabilities(tenantId: string) {
-    return this.delivery?.readCapabilities(tenantId) ?? Promise.resolve(null);
+  private tenantHandoffEnabled(tenantId: string) {
+    const flags = readMeasurementV2Flags(process.env);
+    return isMeasurementV2EnabledForTenant(flags, tenantId) && (flags.ruleEngineMode === 'active' || flags.countOnlyEnabled);
+  }
+
+  async readRuntimeCapabilities(tenantId: string, registryId?: string) {
+    const capabilities = await this.delivery?.readCapabilities(tenantId, this.tenantHandoffEnabled(tenantId) ? undefined : registryId);
+    if (!capabilities) return null;
+    const { exactCrossingScope: _scope, ...publicCapabilities } = capabilities;
+    return publicCapabilities;
   }
 
   async readCommissioningDiagnostics(
     tenantId: string,
     set: NonNullable<CameraCalibrationEntity['drawingRuleSet']>,
+    registryId?: string,
   ) {
     const flags = readMeasurementV2Flags(process.env);
-    const handoffEnabled = isMeasurementV2EnabledForTenant(flags, tenantId) && (flags.ruleEngineMode === 'active' || flags.countOnlyEnabled);
-    const capabilities = handoffEnabled ? await this.readRuntimeCapabilities(tenantId) : null;
+    const tenantHandoff = this.tenantHandoffEnabled(tenantId);
+    const capabilities: DrawingRuntimeCommissioningV2 | null = tenantHandoff ? await this.readRuntimeCapabilities(tenantId)
+      : registryId ? await this.delivery?.readCapabilities(tenantId, registryId) ?? null : null;
+    const scope = capabilities?.exactCrossingScope;
+    const handoffEnabled = tenantHandoff || !!(scope && scope.registryId === registryId &&
+      capabilities?.tenantId === tenantId && capabilities.acquisitionAvailable === true &&
+      capabilities.ruleEvaluationAvailable === false && isCountOnlyCrossingSet(set, scope.boundaryIds));
     return {
       capabilities,
       diagnostics: diagnoseDrawingCommissioning(set, {
@@ -212,8 +227,9 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
   async assertRuntimeCapabilities(
     tenantId: string,
     set: NonNullable<CameraCalibrationEntity['drawingRuleSet']>,
+    registryId?: string,
   ) {
-    const { capabilities, diagnostics } = await this.readCommissioningDiagnostics(tenantId, set);
+    const { capabilities, diagnostics } = await this.readCommissioningDiagnostics(tenantId, set, registryId);
     const blocking = diagnostics.find((issue) => issue.severity === 'error');
     if (blocking) {
       const unsupported = ['drawing_measurement_unsupported', 'drawing_predicate_unsupported'].includes(blocking.code);
@@ -304,20 +320,19 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     actor: Actor = {},
     alertTypes?: Record<string, ResolvedAlertType | null>,
   ) {
-    const flags = readMeasurementV2Flags(process.env);
-    if (
-      !session ||
-      !isMeasurementV2EnabledForTenant(flags, camera.tenantId) ||
-      (flags.ruleEngineMode !== 'active' && !flags.countOnlyEnabled)
-    )
-      throw new ServiceUnavailableException(
-        'Canonical Drawing handoff is not enabled for this tenant; the complete draft is saved for review',
-      );
+    if (!session)
+      throw new ServiceUnavailableException('Canonical Drawing publication requires its transactional owner');
     const set = this.parse(
       DrawingRuleSetDraftSchema,
       published.drawingRuleSet,
       'complete drawing rule set',
     );
+    const scopedCrossing = !this.tenantHandoffEnabled(camera.tenantId);
+    const countOnlyBoundaryIds = scopedCrossing
+      ? (await this.assertRuntimeCapabilities(camera.tenantId, set, camera.id)).exactCrossingScope?.boundaryIds
+      : undefined;
+    if (scopedCrossing && !countOnlyBoundaryIds?.length)
+      throw new ServiceUnavailableException('Commissioned crossing scope unavailable');
     if (set.rules.some(rule => rule.enabled && rule.evaluationPolicy))
       throw new ServiceUnavailableException('Configured rule evaluation installation authority is unavailable');
     if (
@@ -410,7 +425,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     const version = published.calibrationVersion!;
     const geometries = new Map<string, DrawingGeometryRevisionV2>();
     for (const geometryId of geometryIds) {
-      const drawn = this.findDrawnGeometry(published, geometryId);
+      const { geometryType, points, enterFrom } = this.findDrawnGeometry(published, geometryId);
       const revision = this.parse(
         DrawingGeometryRevisionV2Schema,
         {
@@ -420,13 +435,11 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
           calibrationVersion: version,
           geometryId,
           geometryRevisionId: `geo_${randomUUID()}`,
-          geometryHash: this.hash({
-            geometryId,
-            geometryType: drawn.geometryType,
-            points: drawn.points,
-          }),
-          geometryType: drawn.geometryType,
-          points: drawn.points,
+          // The enclosing published calibration carries the arrow without changing the projection contract.
+          geometryHash: this.hash({ geometryId, geometryType, points,
+            ...(enterFrom && enterFrom !== 'unknown' ? { enterFrom } : {}) }),
+          geometryType,
+          points,
           createdBy: actor.actorId ?? 'system',
           createdAt: now.toISOString(),
         },
@@ -548,7 +561,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
         { session },
       );
     }
-    const projection = await this.projectConfiguration(session, camera, version, now);
+    const projection = await this.projectConfiguration(session, camera, version, now, countOnlyBoundaryIds);
     if (!projection)
       throw new ServiceUnavailableException('Canonical configuration handoff is unavailable');
     return projection;
@@ -1405,11 +1418,14 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     camera: CameraEntity,
     calibrationVersion: number,
     now: Date,
+    countOnlyBoundaryIds?: readonly string[],
   ) {
-    if (!isMeasurementV2EnabledForTenant(readMeasurementV2Flags(process.env), camera.tenantId)) {
+    if (!countOnlyBoundaryIds && !isMeasurementV2EnabledForTenant(readMeasurementV2Flags(process.env), camera.tenantId)) {
       return null;
     }
     const active = await this.collectActiveSet(session, camera, calibrationVersion);
+    if (countOnlyBoundaryIds && !isCountOnlyCrossingSet(active, countOnlyBoundaryIds))
+      throw new ForbiddenException('Projection exceeds the commissioned count-only crossing scope');
     const counterId = measurementConfigCounterId(camera.tenantId);
     const counter = await this.syncCounterModel
       .findOneAndUpdate(
@@ -1904,12 +1920,12 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
   private findDrawnGeometry(
     calibration: CameraCalibrationEntity,
     geometryId: string,
-  ): { geometryType: 'line' | 'polygon'; points: CameraCalibrationPoint[] } {
+  ): Pick<DrawingGeometryRevisionV2, 'geometryType' | 'points'> & { enterFrom?: CameraCalibrationEntranceLine['enterFrom'] } {
     const line = (calibration.entranceLines ?? []).find(
       (candidate: CameraCalibrationEntranceLine) => candidate.id === geometryId,
     );
     if (line) {
-      return { geometryType: 'line', points: [...line.points] };
+      return { geometryType: 'line', points: [...line.points], enterFrom: line.enterFrom };
     }
     const polygon = (calibration.perimeterPolygons ?? []).find(
       (candidate: CameraCalibrationPerimeterPolygon) => candidate.id === geometryId,

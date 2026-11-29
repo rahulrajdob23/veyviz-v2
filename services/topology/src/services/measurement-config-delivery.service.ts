@@ -6,7 +6,8 @@ import type { Model } from 'mongoose';
 import { firstValueFrom, timeout } from 'rxjs';
 import { MeasurementConfigProjectionOutboxEntity } from '../models/drawing-revisions.model';
 import { resolvePolicyAuditTlsOptions } from './policy-audit.service';
-import { DrawingRuntimeCapabilitiesV2Schema, MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
+import { DrawingRuntimeCommissioningV2Schema, MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
+
 import {MEASUREMENT_CURRENT_OUTPUT_COMMAND,MeasurementCurrentOutputRequestSchema,MeasurementCurrentOutputResultSchema} from '@veyviz/contracts/dist/measurement-current-output-v1';
 import {CameraMeasurementWorkSnapshotSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 
@@ -121,7 +122,7 @@ export class MeasurementConfigDeliveryService implements OnApplicationBootstrap,
     }
   }
 
-  async readCapabilities(tenantId: string) {
+  async readCapabilities(tenantId: string, registryId?: string) {
     try {
       const tokenFile = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
       const internalToken = tokenFile
@@ -132,11 +133,13 @@ export class MeasurementConfigDeliveryService implements OnApplicationBootstrap,
         this.getClient()
           .send<{
             data?: unknown;
-          }>({ cmd: 'analytics.measurement-capabilities.read' }, { tenantId, internalToken })
+          }>({ cmd: 'analytics.measurement-capabilities.read' }, { tenantId, internalToken, ...(registryId ? { registryId } : {}) })
           .pipe(timeout(2000)),
       );
-      const parsed = DrawingRuntimeCapabilitiesV2Schema.safeParse(response?.data);
-      return parsed.success && parsed.data.tenantId === tenantId ? parsed.data : null;
+      const parsed = DrawingRuntimeCommissioningV2Schema.safeParse(response?.data);
+      if (!parsed.success || parsed.data.tenantId !== tenantId ||
+          (parsed.data.exactCrossingScope && parsed.data.exactCrossingScope.registryId !== registryId)) return null;
+      return parsed.data;
     } catch {
       return null;
     }

@@ -14,7 +14,7 @@ import {measurementCommissioningAllows,type MeasurementAIPlanCurrentProof} from 
 import {readFileSync} from 'node:fs';
 import Redis from 'ioredis';
 import {resolveSecretEnvValue} from '@veyviz/shared/dist/config/secret-env';
-import {CanonicalCameraMeasurementFrameV2Schema,MeasurementConfigProjectionV2Schema,MeasurementIngestOutcomeSchema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2} from '@veyviz/shared/dist/domain/measurement-v2';
+import {CanonicalCameraMeasurementFrameV2Schema,MeasurementConfigProjectionV2Schema,MeasurementIngestOutcomeSchema,MEASUREMENT_V2_LIMITS,type CanonicalCameraMeasurementFrameV2,type MeasurementIngestOutcome,type MeasurementRejectReason,type MeasurementConfigProjectionV2,type DrawingRuleRevisionV2,type DrawingRuntimeCommissioningV2} from '@veyviz/shared/dist/domain/measurement-v2';
 import {readMeasurementV2Flags,isMeasurementV2EnabledForTenant} from '@veyviz/shared/dist/domain/measurement-v2-flags';
 import {MEASUREMENT_V2_DURABLE_MODELS,MEASUREMENT_V2_PURGE_KEYS,MeasurementConfigProjectionEntity} from '../models/measurement-v2.model';
 import {evaluateMeasurementRuleCondition,type MeasurementRuleEvidence} from './measurement-v2-evaluator';
@@ -445,16 +445,20 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     }
     finally{clearInterval(heartbeat);await this.sweepRedis.eval("if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",1,key,token);}
   }
-  capabilities(tenantId:string){
+  capabilities(tenantId:string,exactCrossingConfigured=false,exactCrossingScope?:DrawingRuntimeCommissioningV2['exactCrossingScope']):{data:DrawingRuntimeCommissioningV2}{
     const flags=readMeasurementV2Flags(process.env);
     const admitted=isMeasurementV2EnabledForTenant(flags,tenantId);
     const ruleEvaluationAvailable=admitted&&flags.ruleEngineMode==='active';
-    const acquisitionAvailable=admitted&&(ruleEvaluationAvailable||flags.countOnlyEnabled);
+    const globalAcquisition=admitted&&(ruleEvaluationAvailable||flags.countOnlyEnabled);
+    const scopedCrossing=!globalAcquisition && exactCrossingScope?.boundaryIds.length ? exactCrossingScope : undefined;
+    const acquisitionAvailable=globalAcquisition||!!scopedCrossing;
     return {data:{schemaVersion:2,tenantId,evaluatorVersion:'scalar-v2-1',available:ruleEvaluationAvailable,
       acquisitionAvailable,ruleEvaluationAvailable,
       warnings:acquisitionAvailable&&!ruleEvaluationAvailable?['count_only_evaluation_disabled']:[],
       configuredEvaluationGate:this.configuredAuthority?'requires_current_issued_camera_proof':'issued_configured_evaluation_authority_unavailable',
-      supportedPredicates:['queue_depth','occupancy_count'],supportedMeasurementKinds:['queue_depth','occupancy']}};
+      supportedPredicates:scopedCrossing ? [] : ['queue_depth','occupancy_count'],
+      supportedMeasurementKinds:scopedCrossing ? ['line_crossing'] : ['queue_depth','occupancy',...(globalAcquisition&&exactCrossingConfigured?['line_crossing' as const]:[])],
+      ...(scopedCrossing ? {exactCrossingScope:scopedCrossing} : {})}};
   }
   /** Read-only snapshot of an owner-committed current output under the supplied current work snapshot. */
   async readCurrentOutput(input:unknown){

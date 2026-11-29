@@ -4,7 +4,8 @@ import { ConfiguredActionReadSchema, ConfiguredActionEffectReadSchema, Configure
 import {MeasurementAssignedOutcomeBaseSchema} from '@veyviz/contracts/dist/measurement-assigned-outcome-v1';
 import {MEASUREMENT_CURRENT_OUTPUT_COMMAND,MeasurementCurrentOutputRequestSchema} from '@veyviz/contracts/dist/measurement-current-output-v1';
 import {MeasurementIngestOutcomeSchema} from '@veyviz/shared/dist/domain/measurement-v2';
-import { BadRequestException, Controller, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
+import { isMeasurementV2EnabledForTenant, readMeasurementV2Flags } from '@veyviz/shared/dist/domain/measurement-v2-flags';
+import { BadRequestException, Controller, ForbiddenException, Optional, ServiceUnavailableException, UseFilters } from '@nestjs/common';
 import { HttpRpcExceptionFilter } from '../../http-rpc-exception.filter';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AnalyticsDomainService } from '../analytics/analytics.service';
@@ -20,10 +21,10 @@ import {MeasurementPlanControlInstallSchema,MeasurementPlanWorkInstallV2Schema} 
 import { ExactCrossingMachineIntakeService } from '../../operator-first/exact-crossing-machine-intake.service';
 import {RULE_ACTIONABLE_PIN_COMMANDS,RuleActionableAcquireV1Schema,RuleActionableReleaseV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 
-const projectionRequest=z.object({tenantId:z.string().min(1),projection:z.unknown(),internalToken:z.string().optional()}).strict();
+const projectionRequest=z.object({tenantId:z.string().min(1),projection:z.object({registryId:z.string().min(1).max(128)}).passthrough(),internalToken:z.string().optional()}).strict();
 const frameRequest=z.object({tenantId:z.string().min(1).max(200),publisherId:z.string().min(1).max(200),body:z.unknown(),internalToken:z.string().optional()}).strict();
 const assignedFrameRequest=frameRequest.extend({assignmentAuthority:MeasurementWorkFenceSchema.optional()}).strict();
-const capabilityRequest=z.object({tenantId:z.string().min(1).max(200),internalToken:z.string().optional()}).strict();
+const capabilityRequest=z.object({tenantId:z.string().min(1).max(200),registryId:z.string().min(1).max(128).optional(),internalToken:z.string().optional()}).strict();
 const internalInstallRequest=z.object({internalToken:z.string().optional()}).passthrough();
 
 type AnalyticsControllerPayload<TMethod extends keyof AnalyticsDomainService> =
@@ -199,7 +200,11 @@ export class AnalyticsCoreController {
   readMeasurementCapabilities(@Payload() input:unknown){
     const payload=capabilityRequest.parse(input);requireInternalServiceToken(payload,'analytics measurement capabilities');
     if(!this.measurementV2)throw new Error('Measurement ingress owner is unavailable');
-    return this.measurementV2.capabilities(payload.tenantId);
+    const {tenantId,registryId}=payload;
+    if (!registryId) return this.measurementV2.capabilities(tenantId,this.exactCrossingIntake?.supportsTenant(tenantId) ?? false);
+    const boundaryIds=this.exactCrossingIntake?.commissioningBoundaries(tenantId,registryId);
+    return this.measurementV2.capabilities(tenantId,!!boundaryIds?.length,
+      boundaryIds?.length ? {registryId,boundaryIds} : undefined);
   }
 
   @MessagePattern({cmd:RUNTIME_CONFIG_COMMANDS.readIntent})
@@ -216,7 +221,11 @@ export class AnalyticsCoreController {
     const payload=projectionRequest.parse(input);
     requireInternalServiceToken(payload,'analytics measurement configuration');
     if(!this.measurementConfiguration)throw new Error('Measurement configuration owner is unavailable');
-    return this.measurementConfiguration.project(payload.tenantId,payload.projection);
+    if (isMeasurementV2EnabledForTenant(readMeasurementV2Flags(process.env),payload.tenantId))
+      return this.measurementConfiguration.project(payload.tenantId,payload.projection);
+    const boundaryIds=this.exactCrossingIntake?.commissioningBoundaries(payload.tenantId,payload.projection.registryId);
+    if (!boundaryIds?.length) throw new ForbiddenException('Measurement projection scope is not commissioned');
+    return this.measurementConfiguration.project(payload.tenantId,payload.projection,boundaryIds);
   }
 
   @MessagePattern({ cmd: 'analytics.perimeters' })

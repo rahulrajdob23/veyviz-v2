@@ -1,4 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import type { Connection, ClientSession, Model } from 'mongoose';
 import {
   ExactCrossingObservationV1Schema,
@@ -50,6 +51,7 @@ type Assignment = {
   itemKey: string;
   boundaryId: string;
   allowedContractVersions: number[];
+  requireIssuedConfiguration?: true;
 };
 export type ExactFixtureCoverageReceipt = {
   sourceEventId: string;
@@ -102,6 +104,7 @@ type Stamps = {
 };
 type PreparedCrossing = { access: CrossingWriterAccess; event: CrossingInput };
 type PreparedProgress = PreparedCrossing & { input: CrossingProgressInput };
+type PreparedObservation = PreparedProgress & { body: ExactCrossingObservationV1 };
 const STAMPS = [
   'publisher_id',
   'publisher_generation',
@@ -264,7 +267,9 @@ export function loadExactCrossingAdapterConfig(
           'itemKey',
           'boundaryId',
           'allowedContractVersions',
-        ])
+          ...('requireIssuedConfiguration' in row ? ['requireIssuedConfiguration'] : []),
+        ]) ||
+        ('requireIssuedConfiguration' in row && (config.contractVersion !== 2 || row.requireIssuedConfiguration !== true))
       )
         fail('invalid_config');
       for (const key of [
@@ -533,6 +538,9 @@ export class ExactCrossingBridgeAdapter {
       fail('invalid_item');
     const prepared: PreparedCrossing[] = [];
     const progressRows: PreparedProgress[] = [];
+    const issued: PreparedObservation[] = [];
+    const hasIssuedObservations = items.some(item => record(item) && 'exactObservation' in item);
+    if (hasIssuedObservations && this.config.contractVersion !== 2) fail('invalid_item');
     const keys = new Set<string>();
     const sourceEventIds = new Set<string>();
     for (const item of items) {
@@ -555,6 +563,7 @@ export class ExactCrossingBridgeAdapter {
           row.itemKey === key,
       );
       if (!assignment) fail('unresolved_scope');
+      if (assignment.requireIssuedConfiguration && !hasIssuedObservations) fail('invalid_item');
       const entryDelta = item.in,
         exitDelta = item.out;
       if (
@@ -573,6 +582,17 @@ export class ExactCrossingBridgeAdapter {
       )
         fail('invalid_item');
       sourceEventIds.add(sourceEventId);
+      if (hasIssuedObservations) {
+        const parsed = ExactCrossingObservationV1Schema.safeParse(item.exactObservation);
+        if (!parsed.success) fail('invalid_item');
+        const body = parsed.data;
+        if (body.sourceEventId !== sourceEventId || Date.parse(body.observedAt) !== timestamp ||
+            body.entryDelta !== entryDelta || body.exitDelta !== exitDelta ||
+            (item.observationSequence !== undefined && item.observationSequence !== body.observationSequence) ||
+            (item.progress !== undefined && !isDeepStrictEqual(item.progress, body.progress))) fail('invalid_item');
+        issued.push(this.prepareObservation(assignment, body));
+        continue;
+      }
       const access: CrossingWriterAccess = {
         tenantId: assignment.tenantId,
         publisherId: assignment.publisherId,
@@ -608,6 +628,11 @@ export class ExactCrossingBridgeAdapter {
         progressRows.push({ ...prepared[prepared.length - 1], input });
       }
     }
+    if (hasIssuedObservations) {
+      if (!identifier(scope.siteId, this.config.limits.maxIdentityBytes)) fail('unresolved_scope');
+      await this.persistIssuedObservations(issued, scope.siteId);
+      return;
+    }
     await this.persist(prepared, progressRows, scope.siteId);
   }
 
@@ -626,9 +651,19 @@ export class ExactCrossingBridgeAdapter {
       row.canonicalCameraId === body.registryId && row.boundaryId === body.boundaryId &&
       row.allowedContractVersions.includes(2));
     if (assignments.length !== 1) fail('unresolved_scope');
-    const assignment = assignments[0];
+    await this.persistIssuedObservations([this.prepareObservation(assignments[0], body)]);
+    return {
+      contractVersion: 'analytics.crossing-observation.receipt.v1', status: 'accepted',
+      sourceEventId: body.sourceEventId, registryId: body.registryId, boundaryId: body.boundaryId,
+      observationSequence: body.observationSequence, observedAt: body.observedAt,
+      completeThrough: body.progress.completeThrough,
+    };
+  }
+
+  private prepareObservation(assignment: Assignment, body: ExactCrossingObservationV1): PreparedObservation {
     // Topology derives exterior boundary identities from the published entrance-line geometry ID.
-    if (body.geometryId !== assignment.boundaryId) fail('unresolved_scope');
+    if (body.registryId !== assignment.canonicalCameraId || body.boundaryId !== assignment.boundaryId ||
+        body.geometryId !== assignment.boundaryId || !assignment.allowedContractVersions.includes(2)) fail('unresolved_scope');
     if (Date.parse(body.observedAt) > Date.now() + 120_000 ||
         Date.parse(body.progress.completeThrough) > Date.now() + 120_000) fail('invalid_item');
     const access: CrossingWriterAccess = {
@@ -654,19 +689,29 @@ export class ExactCrossingBridgeAdapter {
       },
     };
     try { this.progress.validate(event, progress); } catch { fail('invalid_item'); }
-    const receipt: ExactCrossingObservationReceiptV1 = {
-      contractVersion: 'analytics.crossing-observation.receipt.v1', status: 'accepted',
-      sourceEventId: body.sourceEventId, registryId: body.registryId, boundaryId: body.boundaryId,
-      observationSequence: body.observationSequence, observedAt: body.observedAt,
-      completeThrough: body.progress.completeThrough,
-    };
-    if (await this.progress.acceptedReplay(access, event, progress)) return receipt;
+    return { access, event, input: progress, body };
+  }
+
+  private async persistIssuedObservations(observations: PreparedObservation[], siteId?: string) {
+    const pending: PreparedObservation[] = [];
+    for (const observation of observations) {
+      const { access, event, input } = observation;
+      if (!await this.progress.acceptedReplay(access, event, input)) pending.push(observation);
+    }
+    if (!pending.length) return;
     let configurationRejection: ExactCrossingAdapterError | undefined;
     try {
-      await this.persist([{ access, event }], [{ access, event, input: progress }], undefined,
+      await this.persist(pending, pending, undefined,
         async session => {
-          try { return await this.fenceMachineConfiguration(authority.tenantId, body, session); }
-          catch (error) {
+          try {
+            let ownerSiteId = siteId;
+            for (const { access, body } of pending) {
+              const fencedSiteId = await this.fenceMachineConfiguration(access.tenantId, body, session);
+              if (ownerSiteId !== undefined && ownerSiteId !== fencedSiteId) fail('unresolved_scope');
+              ownerSiteId = fencedSiteId;
+            }
+            return ownerSiteId!;
+          } catch (error) {
             if (error instanceof ExactCrossingAdapterError) configurationRejection = error;
             throw error;
           }
@@ -675,7 +720,6 @@ export class ExactCrossingBridgeAdapter {
       // The ledger aborts before this known owner rejection is translated for the public caller.
       throw configurationRejection ?? error;
     }
-    return receipt;
   }
 
   private async fenceMachineConfiguration(
@@ -686,7 +730,7 @@ export class ExactCrossingBridgeAdapter {
     if (!model) fail('configuration_unavailable');
     const row = await model.findOne({ tenantId, registryId: body.registryId }, null,
       { session, maxTimeMS: this.config.limits.queryTimeoutMs }).lean().exec();
-    if (!row) fail('configuration_unavailable');
+    if (!row || row.activeAvailable === false) fail('configuration_unavailable');
     let projection: MeasurementConfigProjectionV2;
     try { projection = validateMeasurementProjection(tenantId, row.projection); }
     catch { return fail('configuration_invalid'); }
@@ -718,7 +762,7 @@ export class ExactCrossingBridgeAdapter {
     await this.ledger.acceptBatch(prepared, progressRows.length || fence
       ? async (session) => {
           const ownerSiteId = fence ? await fence(session) : siteId;
-          for (const row of progressRows.sort((left, right) =>
+          for (const row of progressRows.slice().sort((left, right) =>
             left.input.observationSequence - right.input.observationSequence))
             await this.progress.accept(row.access, row.event, row.input, session, ownerSiteId!);
         }

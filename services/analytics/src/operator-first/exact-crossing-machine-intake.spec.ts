@@ -10,7 +10,7 @@ import { projectionFixture } from '../services/__fixtures__/measurement-config.f
 const limits = { maxIdentityBytes: 256, maxAssignments: 10, maxRangeMs: 60_000,
   maxPageSize: 10, maxAggregateEvents: 100, queryTimeoutMs: 3000 };
 const authority = { tenantId: 'tenant-a', publisherId: 'publisher-a' };
-const assignment = { ...authority, publisherGeneration: 'generation-a', sourceStream: 'approved-logical-source',
+const assignment = { ...authority, publisherGeneration: 'generation-a', sourceStream: 'tenant:tenant-a:publisher:publisher-a:analytics:footfall',
   canonicalCameraId: 'resource-a', itemKey: '0', boundaryId: 'door', allowedContractVersions: [2] };
 const config = () => ({ ownerDatabaseName: 'fixture', contractVersion: 2,
   maxItemsPerMessage: 10, limits, assignments: [{ ...assignment }] } as ExactCrossingAdapterConfig);
@@ -35,6 +35,14 @@ function observation(base = Date.parse('2026-10-02T10:00:00.000Z')) {
     progress: { processedFrom: new Date(base).toISOString(), completeThrough: new Date(base + 2000).toISOString(),
       unknownIntervals: [] as { fromInclusive: string; toExclusive: string }[] } };
 }
+const stamps = ['publisher_id', assignment.publisherId, 'publisher_generation', assignment.publisherGeneration,
+  'source_stream', assignment.sourceStream, 'source_message_id', '1000-1'];
+const redisScope = { tenantId: assignment.tenantId, canonicalCameraId: assignment.canonicalCameraId, siteId: 'site-a' };
+const footfall = (body: ReturnType<typeof observation>, itemKey = assignment.itemKey) => ({
+  line_entrance_id: itemKey, sourceEventId: body.sourceEventId, in: body.entryDelta, out: body.exitDelta,
+  observationSequence: body.observationSequence, progress: body.progress, exactObservation: body,
+});
+
 function unitSetup() {
   const p = projection();
   const row: any = { _id: 'projection-row', tenantId: 'tenant-a', registryId: 'resource-a',
@@ -113,10 +121,11 @@ describe('authenticated machine crossing intake', () => {
     expect(s.progress.accept).not.toHaveBeenCalled();
   });
 
-  it.each(['model', 'row'])('refuses unavailable configuration %s rather than accepting an unfenced event', async kind => {
+  it.each(['model', 'row', 'inactive row'])('refuses unavailable configuration %s rather than accepting an unfenced event', async kind => {
     const s = unitSetup();
     if (kind === 'model') Reflect.set(s.adapter, 'connection', { models: {} });
-    else s.model.findOne.mockReturnValueOnce({ lean: jest.fn(() => ({ exec: async () => null })) });
+    else if (kind === 'row') s.model.findOne.mockReturnValueOnce({ lean: jest.fn(() => ({ exec: async () => null })) });
+    else s.row.activeAvailable = false;
     await expect(s.adapter.acceptMachineObservation(authority, observation()))
       .rejects.toMatchObject({ code: 'configuration_unavailable' });
     expect(s.progress.accept).not.toHaveBeenCalled();
@@ -132,6 +141,53 @@ describe('authenticated machine crossing intake', () => {
     if (kind === 'too-many-gaps') body.progress.unknownIntervals = Array.from({ length: 11 }, () => ({ fromInclusive: body.progress.processedFrom, toExclusive: body.observedAt }));
     await expect(s.adapter.acceptMachineObservation(authority, body)).rejects.toMatchObject({ code: 'invalid_item' });
     expect(s.ledger.acceptBatch).not.toHaveBeenCalled();
+  });
+
+  it('refuses mismatched or mixed Redis issued observations before attempting a batch write', async () => {
+    const s = unitSetup(), body = observation(), item = footfall(body), timestamp = Date.parse(body.observedAt);
+    s.cfg.assignments.push({ ...assignment, itemKey: '1', boundaryId: 'other-door' });
+    const mixed = { line_entrance_id: '1', sourceEventId: 'legacy-event', in: 1, out: 0,
+      observationSequence: 1, progress: body.progress };
+    for (const items of [[item, mixed], [{ ...item, in: item.in + 1 }], [{ ...item, sourceEventId: 'different' }],
+      [{ ...item, observationSequence: 2 }], [{ ...item, progress: { ...item.progress, completeThrough: body.observedAt } }]]) {
+      await expect(s.adapter.acceptFootfallItems(stamps, redisScope, items, timestamp)).rejects.toMatchObject({ code: 'invalid_item' });
+    }
+    await expect(s.adapter.acceptFootfallItems(stamps, redisScope, [item], timestamp + 1)).rejects.toMatchObject({ code: 'invalid_item' });
+    await expect(s.adapter.acceptFootfallItems(stamps, redisScope, [footfall({ ...body, registryId: 'foreign-camera' })], timestamp))
+      .rejects.toMatchObject({ code: 'unresolved_scope' });
+    await expect(s.adapter.acceptFootfallItems(stamps, redisScope, [footfall({ ...body, boundaryId: 'foreign-door' })], timestamp))
+      .rejects.toMatchObject({ code: 'unresolved_scope' });
+    await expect(s.adapter.acceptFootfallItems(stamps, redisScope, [{ ...item, line_entrance_id: 'unknown' }], timestamp))
+      .rejects.toMatchObject({ code: 'unresolved_scope' });
+    for (const name of ['publisher_id', 'publisher_generation', 'source_stream']) {
+      const forged = [...stamps]; forged[forged.indexOf(name) + 1] = 'foreign';
+      await expect(s.adapter.acceptFootfallItems(forged, redisScope, [item], timestamp)).rejects.toMatchObject({ code: 'unresolved_scope' });
+    }
+    s.cfg.contractVersion = 1;
+    await expect(s.adapter.acceptFootfallItems(stamps, redisScope, [item], timestamp)).rejects.toMatchObject({ code: 'invalid_item' });
+    expect(s.ledger.acceptBatch).not.toHaveBeenCalled();
+  });
+
+  it('requires the issued body only for a configured Redis assignment', async () => {
+    const s = unitSetup(), body = observation();
+    const { exactObservation: _issued, ...untagged } = footfall(body);
+    const accept = (item: unknown) => s.adapter.acceptFootfallItems(stamps, redisScope, [item], Date.parse(body.observedAt));
+    await accept(untagged);
+    expect(s.progress.accept).toHaveBeenCalledWith(expect.anything(), expect.anything(),
+      { observationSequence: 1, progress: body.progress }, { marker: 'session' }, redisScope.siteId);
+    s.ledger.acceptBatch.mockClear();
+    s.cfg.assignments[0].requireIssuedConfiguration = true;
+    await expect(accept({ ...untagged, requireIssuedConfiguration: false })).rejects.toMatchObject({ code: 'invalid_item' });
+    expect(s.ledger.acceptBatch).not.toHaveBeenCalled();
+    await accept(footfall(body));
+    expect(s.ledger.acceptBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses new Redis progress when Topology scope and the fenced projection disagree on site', async () => {
+    const s = unitSetup(), body = observation();
+    await expect(s.adapter.acceptFootfallItems(stamps, { ...redisScope, siteId: 'foreign-site' },
+      [footfall(body)], Date.parse(body.observedAt))).rejects.toMatchObject({ code: 'unresolved_scope' });
+    expect(s.progress.accept).not.toHaveBeenCalled();
   });
 });
 
@@ -158,7 +214,7 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     await connection.db!.collection(EXACT_CROSSING_COLLECTION).deleteMany({});
     await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).deleteMany({});
     for (const m of Object.values(connection.models)) await m.deleteMany({}); base = Date.now() - 10_000;
-    await owner.project('tenant-a', projection());
+    await owner.project('tenant-a', projection(), [assignment.boundaryId]);
   });
   afterAll(async () => {
     if (!connection) return;
@@ -205,6 +261,43 @@ const uri = process.env.OPERATOR_FIRST_TEST_MONGO_URI;
     await expect(adapter.acceptMachineObservation(authority, { ...body, exitDelta: 1 })).rejects.toThrow();
     expect(await connection.db!.collection(EXACT_CROSSING_COLLECTION).countDocuments({})).toBe(0);
     expect(await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).countDocuments({ format: CROSSING_PROGRESS_VERSION })).toBe(1);
+  });
+
+  it.each(['redis', 'https'])('commits one crossing across both transports when %s arrives first', async first => {
+    const body = observation(base);
+    const redis = () => adapter.acceptFootfallItems(stamps, redisScope, [footfall(body)], Date.parse(body.observedAt));
+    const https = () => adapter.acceptMachineObservation(authority, body);
+    await (first === 'redis' ? redis() : https());
+    await owner.project('tenant-a', { ...projection(), projectionSeq: 2 });
+    const model = connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name);
+    const before = await model.findOne({ tenantId: authority.tenantId }).lean();
+    await (first === 'redis' ? https() : redis());
+    const staleNew = { ...body, sourceEventId: 'stale-next', observationSequence: 2 };
+    await expect(adapter.acceptFootfallItems(stamps, redisScope, [footfall(staleNew)], Date.parse(staleNew.observedAt)))
+      .rejects.toMatchObject({ code: 'configuration_stale' });
+    const conflict = { ...body, entryDelta: body.entryDelta + 1 };
+    await expect(adapter.acceptFootfallItems(stamps, redisScope, [footfall(conflict)], Date.parse(conflict.observedAt)))
+      .rejects.toMatchObject({ code: 'content_conflict' });
+    expect(await connection.db!.collection(EXACT_CROSSING_COLLECTION).countDocuments({})).toBe(1);
+    const rows = await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).find({ format: CROSSING_PROGRESS_VERSION }).toArray();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ sourceEventId: body.sourceEventId, observationSequence: body.observationSequence,
+      issuedConfiguration: { projectionSeq: body.projectionSeq, bindingRevisionId: body.bindingRevisionId, geometryRevisionId: body.geometryRevisionId } });
+    expect((await model.findOne({ tenantId: authority.tenantId }).lean())!.executionFence).toBe(before!.executionFence);
+  });
+
+  it('rolls back a whole issued Redis batch when its second configuration fence fails', async () => {
+    const body = observation(base);
+    const other = { ...body, sourceEventId: 'other-event', boundaryId: 'other-door', geometryId: 'other-door' };
+    const scopedConfig = config();
+    scopedConfig.assignments.push({ ...assignment, itemKey: '1', boundaryId: 'other-door' });
+    const scopedAdapter = Reflect.construct(ExactCrossingBridgeAdapter, [ledger, scopedConfig, progress, connection]) as ExactCrossingBridgeAdapter;
+    await expect(scopedAdapter.acceptFootfallItems(stamps, redisScope, [footfall(body), footfall(other, '1')], Date.parse(body.observedAt)))
+      .rejects.toMatchObject({ code: 'configuration_stale' });
+    expect(await connection.db!.collection(EXACT_CROSSING_COLLECTION).countDocuments({})).toBe(0);
+    expect(await connection.db!.collection(CROSSING_PROGRESS_COLLECTION).countDocuments({})).toBe(0);
+    const model = connection.model<MeasurementConfigProjectionEntity>(MeasurementConfigProjectionEntity.name);
+    expect((await model.findOne({ tenantId: authority.tenantId }).lean())!.executionFence).toBe(0);
   });
 
   it('refuses malformed stored issued provenance even if its content digest was recomputed', async () => {

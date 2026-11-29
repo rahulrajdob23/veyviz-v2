@@ -851,3 +851,24 @@ export const DrawingRuntimeCapabilitiesV2Schema = z
   })
   .strict();
 export type DrawingRuntimeCapabilitiesV2 = z.infer<typeof DrawingRuntimeCapabilitiesV2Schema>;
+
+// Private capability response between the two owners. Public calibration keeps its existing shape.
+export const DrawingRuntimeCommissioningV2Schema = DrawingRuntimeCapabilitiesV2Schema.extend({
+  exactCrossingScope: z.object({
+    registryId: IdentifierSchema,
+    boundaryIds: z.array(IdentifierSchema).min(1).max(MEASUREMENT_V2_LIMITS.maxProjectionSetSize),
+  }).strict().optional(),
+});
+export type DrawingRuntimeCommissioningV2 = z.infer<typeof DrawingRuntimeCommissioningV2Schema>;
+
+export function isCountOnlyCrossingSet(
+  set: {
+    bindings: ReadonlyArray<Pick<DrawingRuleSetDraft['bindings'][number], 'measurementKind' | 'geometryId' | 'objectClass'>>;
+    rules: ReadonlyArray<Pick<DrawingRuleSetDraft['rules'][number], 'enabled'>>;
+  },
+  boundaryIds: readonly string[],
+) {
+  return boundaryIds.length > 0 && set.rules.every(rule => !rule.enabled) &&
+    set.bindings.every(binding => binding.measurementKind === 'line_crossing' &&
+      binding.objectClass === 'person' && boundaryIds.includes(binding.geometryId));
+}

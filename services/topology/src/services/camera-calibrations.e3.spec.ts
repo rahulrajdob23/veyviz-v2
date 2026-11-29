@@ -25,7 +25,7 @@ function payload() {
 function query(read: () => any) {
   return { session: jest.fn().mockReturnThis(), sort: jest.fn().mockReturnThis(), lean: jest.fn().mockReturnThis(), exec: jest.fn(async () => structuredClone(read())) };
 }
-function fixture() {
+function fixture(readScopedCapabilities?: jest.Mock) {
   const camera = { id: registryId, tenantId, cameraId: 'explicit-camera-ref', agentId: 'agent', siteId: 'site' };
   const state: any = {
     draft: { ...payload(), ...camera, id: 'camera:calibration:draft', registryId, status: 'draft',
@@ -60,6 +60,7 @@ function fixture() {
   };
   const revisions = Object.create(DrawingRevisionsService.prototype) as DrawingRevisionsService;
   revisions.readRuntimeCapabilities = jest.fn(async () => capabilities);
+  if (readScopedCapabilities) Object.assign(revisions, { delivery: { readCapabilities: readScopedCapabilities } });
   revisions.publishCalibrationRuleSet = jest.fn(async () => ({ projectionSeq: 8 }) as any);
   const outbox = { withTransaction: jest.fn(async (_label: string, operation: any) => {
     state.transaction = true;
@@ -81,6 +82,70 @@ describe('E3 persistent commissioning publication boundary', () => {
     process.env.MEASUREMENT_V2_TENANT_ALLOWLIST = tenantId;
   });
   afterEach(() => flagNames.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index]; }));
+
+  function scopedCrossingFixture(authorizedRegistryId: string) {
+    process.env.MEASUREMENT_V2_TENANT_ALLOWLIST = 'other-active-tenant';
+    const readScopedCapabilities = jest.fn().mockResolvedValue({
+      ...capabilities, available: false, acquisitionAvailable: true, ruleEvaluationAvailable: false,
+      supportedMeasurementKinds: ['line_crossing'], supportedPredicates: [],
+      exactCrossingScope: { registryId: authorizedRegistryId, boundaryIds: ['door'] },
+    });
+    const f = fixture(readScopedCapabilities);
+    const base = payload();
+    const crossing = CameraCalibrationDraftInputSchema.parse({
+      ...base,
+      perimeterPolygons: [],
+      entranceLines: [{ id: 'door', lineType: 'entrance', enterFrom: 'left',
+        points: [{ x: 0.1, y: 0.5 }, { x: 0.8, y: 0.5 }],
+        rule: { ruleId: 'door-rule', intent: 'entry_line', objectClass: 'person' } }],
+      drawingRuleSet: {
+        schemaVersion: '2',
+        bindings: [{ ...base.drawingRuleSet!.bindings[0], measurementBindingId: 'door-count',
+          geometryId: 'door', measurementKind: 'line_crossing', intent: 'entry_line' }],
+        rules: [{
+          ruleId: 'door-rule', name: 'Disabled incident rule', geometryId: 'door',
+          measurementBindingIds: ['door-count'], enabled: false, reviewStatus: 'review_required',
+          condition: { operator: 'all', predicates: [
+            { predicate: 'line_crossing_count', comparison: 'gte', value: 1, direction: 'either', rollingIntervalSeconds: 60 },
+          ] },
+          schedule: { mode: 'always_active', timezone: 'UTC', windows: [] },
+          episodePolicy: { clearDurationSeconds: 0, cooldownSeconds: 0, evidenceLossGraceSeconds: 0 },
+        }],
+      },
+    });
+    Object.assign(f.state.draft, crossing);
+    return { ...f, readScopedCapabilities };
+  }
+
+  it('publishes a count-only crossing with the disabled incident predicate kept as a warning', async () => {
+    const f = scopedCrossingFixture(registryId);
+    const result = await f.service.publishDraft(tenantId, registryId, { actorId: 'human' }, undefined, reviewed);
+
+    expect(f.readScopedCapabilities).toHaveBeenCalledWith(tenantId, registryId);
+    expect(result.data.calibrationVersion).toBe(8);
+    expect(result.data.drawingRuleSet).toMatchObject({
+      bindings: [{ measurementBindingId: 'door-count', enabled: true }],
+      rules: [{ ruleId: 'door-rule', enabled: false }],
+    });
+    expect(result.data.validationErrors).toEqual([
+      expect.objectContaining({ code: 'drawing_predicate_unsupported', severity: 'warning' }),
+    ]);
+    expect(f.revisions.publishCalibrationRuleSet).toHaveBeenCalledTimes(1);
+    expect(f.outbox.appendCameraCalibrationUpsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects the same saved crossing when the granted acquisition is for a different camera', async () => {
+    const f = scopedCrossingFixture('other-camera');
+    await expect(f.service.publishDraft(tenantId, registryId, { actorId: 'human' }, undefined, reviewed))
+      .rejects.toMatchObject({ status: 503 });
+
+    expect(f.readScopedCapabilities).toHaveBeenCalledWith(tenantId, registryId);
+    expect(f.state.draft.validationErrors).toEqual([
+      expect.objectContaining({ code: 'drawing_handoff_disabled', severity: 'error' }),
+    ]);
+    expect(f.revisions.publishCalibrationRuleSet).not.toHaveBeenCalled();
+    expect(f.outbox.appendCameraCalibrationUpsert).not.toHaveBeenCalled();
+  });
 
   it('persists the exact blocked reason after transaction rejection and preserves separately approved work and audit', async () => {
     const f = fixture(), beforePublished = JSON.stringify(f.state.published), beforeDraft = structuredClone(f.state.draft);

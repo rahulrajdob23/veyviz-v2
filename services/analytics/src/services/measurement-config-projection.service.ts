@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, ServiceUnavailableException, type OnModuleInit, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, ServiceUnavailableException, type OnModuleInit, type OnModuleDestroy } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { createHash } from 'node:crypto';
@@ -9,7 +9,7 @@ import {z} from 'zod';
 import {createInternalTcpClient} from '../common/internal-tcp-client';
 import {RuntimeConfigIntentSchema,RuntimeConfigReadRequestSchema,RuntimeConfigReadResponseSchema,RuntimeConfigInstallSchema,RuntimeConfigAckSchema,RUNTIME_CONFIG_COMMANDS,type RuntimeConfigIntent} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
 import { MeasurementConfigProjectionV2Schema, DRAWING_INTENT_GEOMETRY, MEASUREMENT_V2_LIMITS,
-  type MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
+  isCountOnlyCrossingSet, type MeasurementConfigProjectionV2 } from '@veyviz/shared/dist/domain/measurement-v2';
 import { MeasurementConfigProjectionEntity,MeasurementConfigHandoffReceiptEntity } from '../models/measurement-v2.model';
 import {episodeCloseIntent,episodeOutboxRow} from './measurement-v2-episode';
 import {recordRuleBoundary} from './measurement-v2-rule-boundaries';
@@ -59,8 +59,11 @@ export class MeasurementConfigProjectionService implements OnModuleInit,OnModule
     if(!model)throw new ServiceUnavailableException('Measurement handoff receipt owner unavailable');return model as Model<MeasurementConfigHandoffReceiptEntity>;}
   private intentFor(p:MeasurementConfigProjectionV2,payloadHash:string){return RuntimeConfigIntentSchema.parse({version:1,tenantId:p.tenantId,registryId:p.registryId,projectionSeq:p.projectionSeq,calibrationVersion:p.calibrationVersion,payloadHash,
     state:p.rules.some(rule=>rule.active&&rule.enabled&&rule.reviewStatus==='approved'&&!!rule.evaluationPolicy)?'enabled':'disabled'});}
-  async project(tenantId:string,input:unknown):Promise<MeasurementProjectionAck>{
-    const p=validateMeasurementProjection(tenantId,input),payloadHash=createHash('sha256').update(canonical(p)).digest('hex');
+  async project(tenantId:string,input:unknown,countOnlyBoundaryIds?:readonly string[]):Promise<MeasurementProjectionAck>{
+    const p=validateMeasurementProjection(tenantId,input);
+    if (countOnlyBoundaryIds && !isCountOnlyCrossingSet(p,countOnlyBoundaryIds))
+      throw new ForbiddenException('Projection exceeds the commissioned count-only crossing scope');
+    const payloadHash=createHash('sha256').update(canonical(p)).digest('hex');
     const hasConfigured=(projection:MeasurementConfigProjectionV2|undefined)=>!!projection?.rules.some(rule=>!!rule.evaluationPolicy);
     const session=await this.model.db.startSession();let current:MeasurementConfigProjectionEntity|null=null,requires=false;
     try{

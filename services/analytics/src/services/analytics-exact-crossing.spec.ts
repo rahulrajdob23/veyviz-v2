@@ -207,6 +207,20 @@ describe('exact-crossing adapter configuration', () => {
     ).toThrow('invalid_config');
   });
 
+  it('allows only an explicit issued configuration requirement on a v2 assignment', () => {
+    const { coverage, ...base } = fixture();
+    const v2Row = { ...base.assignments[0], allowedContractVersions: [2] };
+    const load = (value: unknown) => adapterModule.loadExactCrossingAdapterConfig(ENV, () => Buffer.from(JSON.stringify(value)));
+    expect(load({ ...base, contractVersion: 2, assignments: [v2Row] })?.assignments[0]).toEqual(v2Row);
+    expect(load({ ...base, contractVersion: 2, assignments: [{ ...v2Row, requireIssuedConfiguration: true }] })?.assignments[0])
+      .toMatchObject({ requireIssuedConfiguration: true });
+    for (const invalid of [false, 'true', null])
+      expect(() => load({ ...base, contractVersion: 2, assignments: [{ ...v2Row, requireIssuedConfiguration: invalid }] }))
+        .toThrow('invalid_config');
+    expect(() => load({ ...base, coverage, assignments: [{ ...base.assignments[0], requireIssuedConfiguration: true }] }))
+      .toThrow('invalid_config');
+  });
+
   it.each([
     'ANALYTICS_EXACT_CROSSING_CONFIG_FILE',
     'ANALYTICS_EXACT_CROSSING_CONFIG_MAX_BYTES',

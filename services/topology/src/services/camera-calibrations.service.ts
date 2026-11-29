@@ -103,7 +103,7 @@ export class CameraCalibrationsService {
         ...(this.drawingRevisions
           ? {
               canonicalRuntimeCapabilities:
-                await this.drawingRevisions.readRuntimeCapabilities(tenantId),
+                await this.drawingRevisions.readRuntimeCapabilities(tenantId, camera.id),
             }
           : {}),
         ...(publishRequestId
@@ -310,8 +310,13 @@ export class CameraCalibrationsService {
               message: 'Canonical Drawing publication owner is unavailable', reason: 'runtime_unavailable',
               commissioningDiagnostics: diagnoseDrawingCommissioning(draftPayload.drawingRuleSet, { tenantId, handoffEnabled: true, capabilities: null }),
             });
-            const capabilities = await this.drawingRevisions.assertRuntimeCapabilities(tenantId, draftPayload.drawingRuleSet);
-            const diagnostics = diagnoseDrawingCommissioning(draftPayload.drawingRuleSet, { tenantId, handoffEnabled: true, capabilities });
+            const capabilities = await this.drawingRevisions.assertRuntimeCapabilities(tenantId, draftPayload.drawingRuleSet, camera.id);
+            const diagnostics = diagnoseDrawingCommissioning(draftPayload.drawingRuleSet, {
+              tenantId,
+              handoffEnabled: true,
+              capabilities,
+              acquisitionAvailable: capabilities?.acquisitionAvailable,
+            });
             draftPayload.validationErrors = replaceDrawingCommissioningDiagnostics(draftPayload.validationErrors, diagnostics);
           } catch (error) {
             const diagnostics = drawingCommissioningFailureDiagnostics(error instanceof HttpException ? error.getResponse() : null);
@@ -658,7 +663,7 @@ export class CameraCalibrationsService {
     createdBy?: string;
   }): Promise<CameraCalibrationEntity> {
     const diagnostics = !input.draft.drawingRuleSet ? [] : this.drawingRevisions
-      ? (await this.drawingRevisions.readCommissioningDiagnostics(input.tenantId, input.draft.drawingRuleSet)).diagnostics
+      ? (await this.drawingRevisions.readCommissioningDiagnostics(input.tenantId, input.draft.drawingRuleSet, input.camera.id)).diagnostics
       : diagnoseDrawingCommissioning(input.draft.drawingRuleSet, { tenantId: input.tenantId, handoffEnabled: true, capabilities: null });
     return {
       id: input.id,

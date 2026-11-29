@@ -105,6 +105,18 @@ describe('durable measurement configuration delivery', () => {
     expect(send.mock.calls.map(([pattern]) => pattern.cmd)).toEqual(['analytics.measurement-capabilities.read', 'analytics.measurement-config.project']);
     expect(update.mock.calls[0][1].$set.deliveredAt).toBeInstanceOf(Date);
   });
+  it('requires an owner capability scope matching the requested camera', async () => {
+    const data = { schemaVersion: 2, tenantId: 'tenant', evaluatorVersion: 'scalar-v2-1', available: false,
+      acquisitionAvailable: true, ruleEvaluationAvailable: false, supportedPredicates: [], supportedMeasurementKinds: ['line_crossing'],
+      exactCrossingScope: { registryId: 'camera', boundaryIds: ['line'] } };
+    send.mockReturnValue(of({ data }));
+    expect(await service.readCapabilities('tenant', 'camera')).toEqual(data);
+    expect(send).toHaveBeenCalledWith({ cmd: 'analytics.measurement-capabilities.read' },
+      { tenantId: 'tenant', registryId: 'camera', internalToken: 'isolated-test-token' });
+    expect(await service.readCapabilities('tenant', 'other')).toBeNull();
+    expect(await service.readCapabilities('tenant')).toBeNull();
+  });
+
   it.each(['stale', 'conflict', 'mismatch', 'timeout'])(
     'retains %s for durable retry without fabricating delivery',
     async (kind) => {

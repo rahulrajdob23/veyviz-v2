@@ -1,5 +1,11 @@
 # Current handoff: 13 November 2026 IST
 
+## 30 November crossing commissioning source follow-up
+
+The Batch 1 consolidation omitted staged camera-specific crossing authority and entry direction in canonical geometry hashes. Analytics owns the exact writer assignment and projection admission. Topology owns validation, publication, issued geometry and the sync payload. The distinguishing check is an authorized camera and line publishing with tenant-wide acquisition off, with a different hash after reversing only the entry direction.
+
+Port only the relevant changes from Analytics `cfb8a78a` and Topology `757dabeac`. Google `google/gemini-decision-1-20261111` response `gen-dec-1795982016-iNBMB6Ctlfw0PxCjvhA3` supported the scoped owner port. Cloud qualification is scoped to these owners. The r437 installed composition is a separate release record.
+
 ## 29 November Batch 1 counting and AI delivery
 
 The [Batch 1 thread report](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md) records the scoped source, Cloud qualification, staged digests, signed-in laptop results and rollback from r428 through r437. The last observed release was r437. Device Identity retired the withdrawn inhouse holder and the successor recovered the same work after both owner acknowledgments. The laptop replay left one current reading of 3 and one Redis conflict. The original camera configuration and temporary access were cleaned up.

@@ -2,6 +2,50 @@ import { AnalyticsCoreController } from './analytics-core.controller';
 import { transportFixture } from '../../measurement-stream/measurement-stream.fixture';
 
 describe('AnalyticsCoreController dashboard read-model ownership', () => {
+  it('passes the authenticated tenant capability from the exact owner to the scalar owner', () => {
+    const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    process.env.INTERNAL_SERVICE_TOKEN = 'capability-test-token'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const intake = { supportsTenant: jest.fn().mockReturnValue(true) };
+    const writer = { capabilities: jest.fn().mockReturnValue({ data: {} }) };
+    const controller = new AnalyticsCoreController({} as never, undefined, writer as never, intake as never);
+    try {
+      expect(() => controller.readMeasurementCapabilities({ tenantId: 'tenant-a', internalToken: 'wrong' })).toThrow();
+      expect(intake.supportsTenant).not.toHaveBeenCalled();
+      controller.readMeasurementCapabilities({ tenantId: 'tenant-a', internalToken: 'capability-test-token' });
+      expect(intake.supportsTenant).toHaveBeenCalledWith('tenant-a');
+      expect(writer.capabilities).toHaveBeenCalledWith('tenant-a', true);
+    } finally {
+      if (oldToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN; else process.env.INTERNAL_SERVICE_TOKEN = oldToken;
+      if (oldFile === undefined) delete process.env.INTERNAL_SERVICE_TOKEN_FILE; else process.env.INTERNAL_SERVICE_TOKEN_FILE = oldFile;
+    }
+  });
+  it('routes commissioned capability and projection through the same exact camera assignment', () => {
+    const originalEnv = process.env;
+    process.env = { ...originalEnv, INTERNAL_SERVICE_TOKEN: 'commissioning-test-token',
+      MEASUREMENT_V2_INGEST_ENABLED: 'true', MEASUREMENT_V2_TENANT_ALLOWLIST: 'gated-community' };
+    delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
+    const scope = { tenantId: 'tenant-a', registryId: 'camera-a', internalToken: 'commissioning-test-token' };
+    const intake = { commissioningBoundaries: jest.fn((tenantId: string, registryId: string) =>
+      tenantId === scope.tenantId && registryId === scope.registryId ? ['line'] : []) };
+    const capabilities = jest.fn().mockReturnValue({ data: {} }), project = jest.fn().mockReturnValue({ data: {} });
+    const controller = new AnalyticsCoreController({} as never, { project } as never,
+      { capabilities } as never, intake as never);
+    try {
+      controller.readMeasurementCapabilities(scope);
+      expect(capabilities).toHaveBeenLastCalledWith('tenant-a', true, { registryId: 'camera-a', boundaryIds: ['line'] });
+      controller.readMeasurementCapabilities({ ...scope, registryId: 'other-camera' });
+      expect(capabilities).toHaveBeenLastCalledWith('tenant-a', false, undefined);
+      const projection = { registryId: 'camera-a', projectionSeq: 1 };
+      controller.projectMeasurementConfiguration({ tenantId: scope.tenantId, projection, internalToken: scope.internalToken });
+      expect(project).toHaveBeenLastCalledWith('tenant-a', projection, ['line']);
+      expect(() => controller.projectMeasurementConfiguration({ tenantId: scope.tenantId,
+        projection: { ...projection, registryId: 'other-camera' }, internalToken: scope.internalToken })).toThrow('not commissioned');
+      controller.projectMeasurementConfiguration({ tenantId: 'gated-community', projection, internalToken: scope.internalToken });
+      expect(project).toHaveBeenLastCalledWith('gated-community', projection);
+      expect(project).toHaveBeenCalledTimes(2);
+    } finally { process.env = originalEnv; }
+  });
+
   it('routes authenticated internal machine authority to the exact owner and rejects extra authority fields', async () => {
     const oldToken = process.env.INTERNAL_SERVICE_TOKEN, oldFile = process.env.INTERNAL_SERVICE_TOKEN_FILE;
     process.env.INTERNAL_SERVICE_TOKEN = 'machine-intake-test-token'; delete process.env.INTERNAL_SERVICE_TOKEN_FILE;
