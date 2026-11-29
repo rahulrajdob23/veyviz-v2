@@ -1057,7 +1057,8 @@ describe('OidcGuard', () => {
   it('accepts topology sync mTLS requests when service-client identity headers are present', async () => {
     process.env.INGEST_API_BASE = 'https://hubingest.veyviz.com/ingest-api';
     process.env.INGEST_EDGE_PROOF = 'edge-proof-test';
-    const guard = await createGuard();
+    const check = jest.fn().mockResolvedValue(['topology.sync.read']);
+    const guard = await createGuard({ assertServiceClientCertificateActive: check });
     const request: Record<string, unknown> = {
       method: 'GET',
       url: '/api/topology/snapshot',
@@ -1076,6 +1077,7 @@ describe('OidcGuard', () => {
       guard.canActivate(createContext(request) as never),
     ).resolves.toBe(true);
 
+    expect(check).toHaveBeenCalledWith('tenant-a', 'sync-reader', 'AA:BB:CC', 'legacy-topology');
     expect(request.user).toMatchObject({
       sub: 'sync-reader',
       principalType: 'client',
