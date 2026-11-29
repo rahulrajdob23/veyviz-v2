@@ -57,6 +57,20 @@ test('Alerts commercial failure cannot reach Analytics or finalize a control',as
  const f=fixture(0,[control()]);f.writer.installAlertsPlanControl=async()=>{throw new Error('Alerts control unavailable');};
  await f.worker.drainOnce();assert.deepEqual(f.order,[]);assert.equal(f.controls.length,1);assert.equal(f.controlAcks.length,0);assert.equal(f.failed(),1);assert.equal(f.delivered(),0);
 });
+test('certificate withdrawal staged after the predecessor ACK keeps the outbox retryable',async()=>{
+ const f=fixture(1),first=f.pending[0];
+ const retirement={...first,authorityEventId:'retirement',expectedGeneration:1,
+   fence:{...first.fence,state:'revoked',workGeneration:2}};
+ let staged=false;
+ f.store.stageMeasurementCertificateWithdrawals=async()=>{
+   if(staged||f.pending.length)return 0;
+   staged=true;f.pending.push(retirement);return 1;
+ };
+ await f.worker.drainOnce();
+ assert.deepEqual(f.acks,[first.authorityEventId]);assert.equal(f.failed(),1);assert.equal(f.delivered(),0);
+ f.reclaim();await f.worker.drainOnce();
+ assert.deepEqual(f.acks,[first.authorityEventId,'retirement']);assert.equal(f.delivered(),1);
+});
 test('forged ACK and remaining bounded work never mark tenant wake delivered',async()=>{
   const forged=fixture(1);forged.writer.install=async input=>({data:{...input,authorityEventId:'wrong'}} as any);
   await forged.worker.drainOnce();assert.equal(forged.delivered(),0);assert.equal(forged.pending.length,1);

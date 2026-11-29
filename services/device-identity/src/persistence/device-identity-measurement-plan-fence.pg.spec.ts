@@ -7,6 +7,7 @@ import {resolve} from 'node:path';
 import {Pool} from 'pg';
 import {measurementWorkCanonical,type MeasurementWorkTransition} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {planIdSchema} from '@veyviz/contracts/dist/billing-entitlements';
+import {MeasurementPlanWorkInstallV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
 import {DeviceIdentityStore} from './device-identity.store';
 
 const uri=process.env.DEVICE_IDENTITY_D1_PG_TEST_URI;
@@ -191,7 +192,8 @@ test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK
     calibrationVersion:1,projectionSeq:1,publisherId:first.client.clientId};
   const firstGrant={...request,tenantId:withdrawalTenant,commandId:'withdrawal-pending-grant',
     holder:{...request.holder!,publisherId:first.client.clientId}};
-  const firstIntent=(await one.transitionMeasurementWork(firstGrant,automatic,first,stamp(withdrawalPlan))).install;
+  const firstIntent=MeasurementPlanWorkInstallV2Schema.parse(
+    (await one.transitionMeasurementWork(firstGrant,automatic,first,stamp(withdrawalPlan))).install);
   const revokeCert={tenantId:withdrawalTenant,kind:'service_client' as const,subjectId:first.client.clientId,
     actorId:'fixture-admin',reason:'revoked'};
   failOutbox=true;
@@ -218,7 +220,8 @@ test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK
   await assert.rejects(one.acknowledgeMeasurementWork({analytics:ack(retirement)}));
   await one.acknowledgeMeasurementWork(destinationAcks(ack(retirement)));
   assert.deepEqual(await one.listMeasurementCameraHolders(withdrawalTenant,'camera'),[]);
-  const after=(await one.transitionMeasurementWork(takeover,takeAuthority,successor,stamp(withdrawalPlan))).install;
+  const after=MeasurementPlanWorkInstallV2Schema.parse(
+    (await one.transitionMeasurementWork(takeover,takeAuthority,successor,stamp(withdrawalPlan))).install);
   assert.equal(after.fence.workGeneration,3);
   assert.deepEqual(after.fence.measurementBindingIds,firstIntent.fence.measurementBindingIds);
   await one.acknowledgeMeasurementWork(destinationAcks(ack(after)));
