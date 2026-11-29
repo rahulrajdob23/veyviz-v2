@@ -9,6 +9,9 @@ jest.mock('../../common/production-observability', () => ({
 }));
 
 import { NEVER, of, throwError } from 'rxjs';
+import { ClientTCP, JsonSocket } from '@nestjs/microservices';
+import { once } from 'node:events';
+import { createServer, type AddressInfo } from 'node:net';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -425,6 +428,40 @@ describe('AiRuleMeasurementsService gateway client', () => {
         { tenantId: 'tenant-a', publisherId: 'worker-1', body, internalToken: 'internal-token' });
       expect(fixture.topologySend).not.toHaveBeenCalled();
     });
+    it('reconnects after an Analytics socket reset and resends the identical crossing for its receipt', async () => {
+      const received: unknown[] = [];
+      const server = createServer((socket) => {
+        const peer = new JsonSocket(socket);
+        peer.once('message', (packet) => {
+          received.push({ pattern: packet.pattern, data: packet.data });
+          if (received.length === 1) {
+            socket.resetAndDestroy();
+            return;
+          }
+          peer.sendMessage({ id: packet.id, response: { data: receipt }, isDisposed: true });
+        });
+      });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      const client = new ClientTCP({ host: '127.0.0.1', port: (server.address() as AddressInfo).port });
+      try {
+        (createInternalTcpClient as jest.Mock).mockReturnValueOnce({ send: jest.fn() }).mockReturnValueOnce(client);
+        await expect(new AiRuleMeasurementsService().ingestCrossingObservation('tenant-a', body, user))
+          .resolves.toEqual({ data: receipt });
+        const expected = { pattern: { cmd: 'analytics.crossing-observation.submit' },
+          data: { tenantId: 'tenant-a', publisherId: user.sub, body, internalToken: 'internal-token' } };
+        expect(received).toEqual([expected, expected]);
+      } finally {
+        client.close();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+    it('returns an unconfirmed 503 after two closed connections', async () => {
+      const fixture = makeService(throwError(() => new Error('Connection closed')));
+      await expect(fixture.service.ingestCrossingObservation('tenant-a', body, user))
+        .rejects.toMatchObject({ status: 503, response: { code: 'CROSSING_ACCEPTANCE_UNCONFIRMED' } });
+      expect(fixture.analyticsSend).toHaveBeenCalledTimes(2);
+    });
     it.each([undefined, { ...user, principalType: 'user' as const },
       { ...user, authnMethod: 'bearer' as const }, { ...user, tenantId: 'tenant-b' }, { ...user, sub: ' ' }])
       ('rejects missing, human, bearer or foreign tenant authority before sending', async (principal) => {
@@ -453,6 +490,7 @@ describe('AiRuleMeasurementsService gateway client', () => {
       expect(error.status).toBe(503);
       expect(error.getResponse()).toMatchObject({ code: 'CROSSING_ACCEPTANCE_UNCONFIRMED' });
       expect(JSON.stringify(error.getResponse())).not.toContain('private-secret');
+      expect(fixture.analyticsSend).toHaveBeenCalledTimes(1);
     });
     it('preserves a bounded owner refusal code so a publisher can distinguish resync from replay conflict', async () => {
       const fixture = makeService(throwError(() => ({ statusCode: 409, code: 'configuration_stale',

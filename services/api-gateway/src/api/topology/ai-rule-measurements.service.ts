@@ -22,7 +22,7 @@ import {
 } from '@veyviz/shared/dist/domain/exact-crossing-observation';
 import { MEASUREMENT_V2_INGEST_COMMANDS } from '@veyviz/contracts/dist/measurement-v2-commands';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
-import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
+import { sendNestTcpInternalRpc, SINGLE_TRANSIENT_TCP_RETRY } from '../../common/internal-rpc-client';
 import type { RequestUser } from '../../auth/types';
 import { recordQueueBreachIngestion } from '../../common/production-observability';
 import { extractRpcErrorCode, extractRpcStatusCode, throwRpcHttpException } from '../../common/rpc-http-error';
@@ -228,7 +228,7 @@ export class AiRuleMeasurementsService {
         command: MEASUREMENT_V2_INGEST_COMMANDS.submitCrossingObservation,
         tenantId,
         payload: this.withInternalToken({ tenantId, publisherId: user.sub, body }),
-      }, { timeoutMs: 5000 });
+      }, { ...SINGLE_TRANSIENT_TCP_RETRY, timeoutMs: 5000 });
       const parsed = ExactCrossingObservationReceiptV1Schema.safeParse(this.unwrapData(response));
       if (!parsed.success || parsed.data.sourceEventId !== body.sourceEventId ||
         parsed.data.registryId !== body.registryId || parsed.data.boundaryId !== body.boundaryId ||
