@@ -5,7 +5,7 @@ import { BadRequestException, ConflictException, ServiceUnavailableException, In
 import { createHash, randomUUID } from 'node:crypto';
 import { MeasurementWorkInstallSchema, MeasurementWorkTransitionSchema, MeasurementWorkFenceSchema, MeasurementWorkLifecycleAuthoritySchema, measurementWorkCanonical,
   type MeasurementWorkFence, type MeasurementWorkInstall, type MeasurementWorkLifecycleAuthority,
-  type MeasurementWorkTransition } from '@veyviz/contracts/dist/ai-measurement-work-v1';
+  type MeasurementWorkTransition, MeasurementWorkHolderSchema } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   MeasurementPlanControlInstallSchema, MeasurementPlanControlAckSchema, MeasurementPlanControlFenceSchema,
   MeasurementPlanControlAcceptedReceiptSchema,
@@ -53,6 +53,13 @@ function nextTopologySyncAssociationVersion(current: JsonRecord, next: JsonRecor
 type DocumentRow = QueryResultRow & { document: JsonRecord };
 export type MeasurementWorkDelivery = MeasurementWorkInstall | MeasurementPlanWorkInstallV2;
 export type CurrentMeasurementPlanIntent = (tenantId: string, authorityEventId: string) => Promise<unknown>;
+
+function measurementCredentialState(client: JsonRecord | undefined) {
+  const session = client?.measurementRuntimeSession as JsonRecord | undefined;
+  if (!session || typeof session !== 'object' || Array.isArray(session)) return client;
+  const { requestReceipts: _receipts, ...authority } = session;
+  return { ...client, measurementRuntimeSession: authority };
+}
 
 const RETAINED_MEASUREMENT_HOLDER = `(document->'desired'->>'state'='active'
   or (document->'effective'->>'state'='active' and document->>'certificateWithdrawal' is not null))`;
@@ -276,7 +283,7 @@ export class DeviceIdentityStore {
 
   /** Immutable membership and retained tombstones prevent generation reset or arbitrary regrouping. */
   async transitionMeasurementWork(input: MeasurementWorkTransition, authority: MeasurementWorkLifecycleAuthority | MeasurementWorkLifecycleAuthorityV2 | MeasurementWorkReconciliationAuthorityV1,
-    credential?: { client: JsonRecord; connector: JsonRecord; certificate: JsonRecord }, commercialInput?: unknown) {
+    credential?: { client: JsonRecord; connector: JsonRecord; certificate: JsonRecord }, commercialInput?: unknown): Promise<JsonRecord> {
     const request = MeasurementWorkTransitionSchema.parse(input);
     const v2Authority = MeasurementWorkLifecycleAuthorityV2Schema.safeParse(authority);
     const v1Authority = MeasurementWorkLifecycleAuthoritySchema.safeParse(authority);
@@ -322,7 +329,8 @@ export class DeviceIdentityStore {
         const connector = await client.query<DocumentRow>('select document from device_identity_devices where tenant_id=$1 and device_id=$2 for share', [request.tenantId, credential.connector.deviceId]);
         const certificates = await client.query<DocumentRow>('select document from device_identity_service_client_certificates where tenant_id=$1 and client_id=$2 and revoked_at is null for share', [request.tenantId, request.holder!.publisherId]);
         const current = await client.query<DocumentRow>('select document from device_identity_service_clients where tenant_id=$1 and client_id=$2 for share', [request.tenantId, request.holder!.publisherId]);
-        if (measurementWorkCanonical(current.rows[0]?.document) !== measurementWorkCanonical(credential.client) ||
+        if (measurementWorkCanonical(measurementCredentialState(current.rows[0]?.document)) !==
+          measurementWorkCanonical(measurementCredentialState(credential.client)) ||
           measurementWorkCanonical(connector.rows[0]?.document) !== measurementWorkCanonical(credential.connector) ||
           !certificates.rows.some(row => measurementWorkCanonical(row.document) === measurementWorkCanonical(credential.certificate)) ||
           Date.parse(String(credential.certificate.validTo)) <= Date.now()) throw new ConflictException('Measurement credential changed; reauthorize assignment');
@@ -337,10 +345,13 @@ export class DeviceIdentityStore {
       const desired = current?.desired as MeasurementWorkFence | undefined;
       const effective = current?.effective as MeasurementWorkFence | undefined;
       if (current?.pending === true) throw new ConflictException('Exact writer ACK is still pending');
-      if (automated.success && request.action === 'takeover' &&
-        (!current || !await this.canTakeOverCertificateWithdrawal(current, client) ||
-          effective?.publisherId === automated.data.publisherId))
-        throw new ConflictException('Automatic takeover requires acknowledged certificate withdrawal');
+      if (automated.success && request.action === 'takeover') {
+        const withdrawal = current && effective?.publisherId !== automated.data.publisherId &&
+          await this.canTakeOverCertificateWithdrawal(current, client);
+        if (!withdrawal && (!current ||
+          !await this.canRecoverAutomaticMeasurementWork(current, request.holder!, credential!.client, client)))
+          throw new ConflictException('Automatic takeover requires acknowledged certificate withdrawal or recoverable counting work');
+      }
       if (current?.certificateWithdrawal && request.action === 'renew')
         throw new ConflictException('Measurement holder certificate was withdrawn');
       if (request.action === 'renew' && commercial &&
@@ -500,6 +511,46 @@ export class DeviceIdentityStore {
     return result.rows[0]?.automatic === true;
   }
 
+  async canRecoverAutomaticMeasurementWork(row: JsonRecord, holder: z.infer<typeof MeasurementWorkHolderSchema>,
+    credentialClient: JsonRecord, reader: Pick<DeviceIdentityPostgresService, 'query'> = this.db) {
+    if (row.pending !== false || row.certificateWithdrawal) return false;
+    const prior = MeasurementWorkFenceSchema.safeParse(row.effective);
+    if (!prior.success || prior.data.state !== 'active' ||
+        measurementWorkCanonical(row.desired) !== measurementWorkCanonical(prior.data)) return false;
+    const fence = prior.data;
+    if (fence.publisherId !== holder.publisherId || fence.installationRef !== holder.installationRef ||
+        fence.sourceInstanceId !== holder.sourceInstanceId) return false;
+    const session = credentialClient.measurementRuntimeSession as JsonRecord | undefined;
+    if (session?.state !== 'active' || session.sessionEpoch !== holder.sessionEpoch ||
+        session.installationRef !== holder.installationRef || session.sourceInstanceId !== holder.sourceInstanceId) return false;
+    const recoveryFrom = session.recoveryFromEpoch;
+    const advanced = typeof recoveryFrom === 'number' && recoveryFrom <= fence.sessionEpoch && fence.sessionEpoch < holder.sessionEpoch;
+    const expired = fence.sessionEpoch === holder.sessionEpoch && Date.parse(fence.expiresAt) <= Date.now();
+    if (!advanced && !expired) return false;
+
+    const acks = MeasurementWorkDestinationAcksSchema.safeParse(row.destinationAcks);
+    if (!acks.success) return false;
+    const { analytics, alerts } = acks.data;
+    const install = row.install as MeasurementWorkDelivery | undefined;
+    if (!install || analytics.data.authorityEventId !== row.effectiveAuthorityEventId ||
+        measurementWorkCanonical(analytics.data.fence) !== measurementWorkCanonical(fence) ||
+        measurementWorkCanonical(analytics.data) !== measurementWorkCanonical(alerts.data) ||
+        measurementWorkCanonical({ ...analytics.data, expectedGeneration: install.expectedGeneration }) !== measurementWorkCanonical(install)) return false;
+    if ('version' in install && install.admission !== 'camera_counting_v1') return false;
+
+    // A renewal can retain a human-issued generation. Confirm the full generation's issuer.
+    const command = await reader.query<{ automatic: boolean }>(
+      `select count(*) filter (where document->'install'=$5::jsonb)=1
+         and bool_and(coalesce(document->'authority'->>'principalType'='device_identity_reconciler',false)) as automatic
+       from device_identity_measurement_work_commands where tenant_id=$1
+       and document->'install'->'fence'->>'registryId'=$2
+       and document->'install'->'fence'->>'assignmentId'=$3
+       and document->'install'->'fence'->>'workGeneration'=$4
+       and document->'install'->'fence'->>'state'='active'`,
+       [fence.tenantId, fence.registryId, fence.assignmentId, String(fence.workGeneration), JSON.stringify(install)]);
+    return command.rows[0]?.automatic === true;
+  }
+
   async listMeasurementWorkForScopes(tenantId:string,scopes:{registryId:string;measurementBindingIds:string[]}[]){
     if(scopes.length>128||scopes.reduce((sum,scope)=>sum+scope.measurementBindingIds.length,0)>4096)throw new BadRequestException('Snapshot batch exceeds owner bounds');
     return this.db.transaction(async client=>{
@@ -594,10 +645,16 @@ export class DeviceIdentityStore {
 
   async saveMeasurementRuntimeSession(input: {
     tenantId: string; clientId: string; requestId: string; sourceInstanceId: string;
-    expectedSessionEpoch: number; certificateFingerprint: string;
+    expectedSessionEpoch?: number; registryId?: string; certificateFingerprint: string;
     client: JsonRecord; connector: JsonRecord; certificate: JsonRecord;
   }) {
     return this.db.transaction(async runner => {
+      const automatic = input.registryId !== undefined;
+      if (automatic) {
+        await this.lockMeasurementTenant(runner, input.tenantId);
+        const cutoff = await runner.query('select 1 from device_identity_tenant_cutoffs where tenant_id=$1', [input.tenantId]);
+        if (cutoff.rows.length) throw new ConflictException('Measurement tenant is unavailable');
+      }
       const device = await runner.query<DocumentRow>('select document from device_identity_devices where tenant_id=$1 and device_id=$2 for share', [input.tenantId, input.connector.deviceId]);
       const certificates = await runner.query<DocumentRow>('select document from device_identity_service_client_certificates where tenant_id=$1 and client_id=$2 and revoked_at is null order by created_at desc for share', [input.tenantId, input.clientId]);
       const clients = await runner.query<DocumentRow>('select document from device_identity_service_clients where tenant_id=$1 and client_id=$2 for update', [input.tenantId, input.clientId]);
@@ -612,31 +669,66 @@ export class DeviceIdentityStore {
         throw new ConflictException('Measurement credential changed; retry');
       const prior = current.measurementRuntimeSession as JsonRecord | undefined;
       if (Object.prototype.hasOwnProperty.call(current, 'measurementRuntimeSession') &&
-          (!prior || typeof prior !== 'object' || Array.isArray(prior) || !Number.isSafeInteger(prior.sessionEpoch) || Number(prior.sessionEpoch) < 1))
+          (!prior || typeof prior !== 'object' || Array.isArray(prior) || !Number.isSafeInteger(prior.sessionEpoch) ||
+           Number(prior.sessionEpoch) < 1 || typeof prior.installationRef !== 'string' || typeof prior.sourceInstanceId !== 'string' ||
+           typeof prior.certificateFingerprint !== 'string' || prior.state !== 'active'))
         throw new ConflictException('Measurement session state invalid');
-      const requestHash = createHash('sha256').update(measurementWorkCanonical({ requestId: input.requestId,
-        sourceInstanceId: input.sourceInstanceId, expectedSessionEpoch: input.expectedSessionEpoch,
-        certificateFingerprint: input.certificateFingerprint })).digest('hex');
-      if (prior?.requestId === input.requestId && prior?.expectedSessionEpoch === input.expectedSessionEpoch) {
-        if (prior.requestHash !== requestHash) throw new ConflictException('Measurement request ID reused');
-        if (typeof prior.installationRef !== 'string' || typeof prior.sourceInstanceId !== 'string' ||
-            typeof prior.sessionEpoch !== 'number' || prior.state !== 'active') throw new ConflictException('Measurement session state invalid');
-        return { installationRef: prior.installationRef, sessionEpoch: prior.sessionEpoch, sourceInstanceId: prior.sourceInstanceId, state: 'active' as const };
-      }
-      const epoch = prior?.sessionEpoch ?? 0;
-      if (!Number.isSafeInteger(epoch) || epoch !== input.expectedSessionEpoch || !Number.isSafeInteger(Number(epoch) + 1))
-        throw new ConflictException('Measurement session epoch changed');
+      const epoch = Number(prior?.sessionEpoch ?? 0);
       const binding = current.topologySyncBinding as JsonRecord;
       const sameBinding = prior?.connectorDeviceId === binding.connectorDeviceId && prior?.connectorAgentId === binding.connectorAgentId;
-      const reply = { installationRef: sameBinding && typeof prior?.installationRef === 'string' ? prior.installationRef : randomUUID(),
-        sessionEpoch: Number(epoch) + 1, sourceInstanceId: input.sourceInstanceId, state: 'active' as const };
+      const associationVersion = Number.isSafeInteger(current.topologySyncAssociationVersion) && Number(current.topologySyncAssociationVersion) > 0
+        ? Number(current.topologySyncAssociationVersion) : 1;
+      const sameSource = prior?.sourceInstanceId === input.sourceInstanceId;
+      const sameCertificate = prior?.certificateFingerprint === input.certificateFingerprint;
+      const resume = Boolean(prior && sameBinding && sameSource && sameCertificate && prior.associationVersion === associationVersion);
+      const legacyBody = { requestId: input.requestId, sourceInstanceId: input.sourceInstanceId,
+        expectedSessionEpoch: input.expectedSessionEpoch ?? 0, certificateFingerprint: input.certificateFingerprint };
+      const legacyHash = createHash('sha256').update(measurementWorkCanonical(legacyBody)).digest('hex');
+      const requestHash = automatic ? createHash('sha256').update(measurementWorkCanonical({
+        ...legacyBody, registryId: input.registryId,
+      })).digest('hex') : legacyHash;
+      const requestReceipts = { ...prior?.requestReceipts as Record<string, { requestHash: string; sessionEpoch: number }> | undefined };
+      const receipt = requestReceipts[input.requestId];
+      const legacyRetry = !receipt && prior?.requestId === input.requestId;
+      if (receipt ? receipt.requestHash !== requestHash : legacyRetry && prior?.requestHash !== legacyHash)
+        throw new ConflictException('Measurement request ID reused');
+      if (((receipt || legacyRetry) && !resume) || (receipt && receipt.sessionEpoch !== epoch))
+        throw new ConflictException('Measurement session epoch changed');
+      if (receipt) return { installationRef: prior!.installationRef as string, sessionEpoch: epoch,
+        sourceInstanceId: input.sourceInstanceId, state: 'active' as const };
+
+      const rotate = prior && !sameCertificate && sameBinding && sameSource &&
+        await this.canAdvanceMeasurementCertificate(runner, input.tenantId, input.clientId, String(prior.certificateFingerprint));
+      const reuseEpoch = resume && (automatic || legacyRetry);
+      if (!reuseEpoch && ((automatic ? prior && !rotate : epoch !== input.expectedSessionEpoch) ||
+          !Number.isSafeInteger(epoch + 1))) throw new ConflictException('Measurement session epoch changed');
+
+      const reply = { installationRef: sameBinding ? prior!.installationRef as string : randomUUID(),
+        sessionEpoch: reuseEpoch ? epoch : epoch + 1, sourceInstanceId: input.sourceInstanceId, state: 'active' as const };
+      if (prior && typeof prior.requestId === 'string' && typeof prior.requestHash === 'string' && !requestReceipts[prior.requestId])
+        requestReceipts[prior.requestId] = { requestHash: prior.requestHash, sessionEpoch: epoch };
+      requestReceipts[input.requestId] = { requestHash, sessionEpoch: reply.sessionEpoch };
       const session = { ...reply, connectorDeviceId: binding.connectorDeviceId, connectorAgentId: binding.connectorAgentId,
-        associationVersion: Number.isSafeInteger(current.topologySyncAssociationVersion) && Number(current.topologySyncAssociationVersion) > 0 ? current.topologySyncAssociationVersion : 1, certificateFingerprint: input.certificateFingerprint,
-        requestId: input.requestId, expectedSessionEpoch: input.expectedSessionEpoch, requestHash, reply };
+        associationVersion, certificateFingerprint: input.certificateFingerprint, requestReceipts,
+        ...(rotate ? { recoveryFromEpoch: prior.recoveryFromEpoch ?? epoch } : {}),
+        requestId: input.requestId, expectedSessionEpoch: legacyBody.expectedSessionEpoch, requestHash: legacyHash, reply };
       await runner.query('update device_identity_service_clients set document = document || $3::jsonb, updated_at=now() where tenant_id=$1 and client_id=$2',
-        [input.tenantId, input.clientId, JSON.stringify({ measurementRuntimeSession: session })]);
+        [input.tenantId, input.clientId, JSON.stringify({ measurementRuntimeSession: reuseEpoch ? { ...prior, requestReceipts } : session })]);
       return reply;
     });
+  }
+
+  private async canAdvanceMeasurementCertificate(runner: PoolClient, tenantId: string, clientId: string, fingerprint: string) {
+    const prior = await runner.query<CertificateRow & { reason: string | null }>(
+      `select cert.document, cert.revoked_at, revocation.reason
+       from device_identity_service_client_certificates cert
+       left join device_identity_revocations revocation on revocation.tenant_id=cert.tenant_id
+         and revocation.subject_kind='service_client' and revocation.subject_id=cert.client_id and revocation.serial=cert.serial
+       where cert.tenant_id=$1 and cert.client_id=$2 and cert.document->>'fingerprint'=$3 limit 2 for share of cert`,
+      [tenantId, clientId, fingerprint]);
+    if (prior.rows.length !== 1) return false;
+    const certificate = prior.rows[0];
+    return certificate.revoked_at ? certificate.reason === 'rotated' : certificateExpiryTime(certificate.document) <= Date.now();
   }
 
   async requireDevice(tenantId: string, deviceId: string) {

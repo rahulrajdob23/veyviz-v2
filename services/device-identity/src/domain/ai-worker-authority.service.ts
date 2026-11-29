@@ -124,7 +124,8 @@ export class AiWorkerAuthorityService {
 
   async reconcileMeasurementRuntimeWork(tenantId: string, publisherId: string, fingerprint: string,
     raw: unknown, sessions: MeasurementRuntimeSession) {
-    const { registryId, requestId, sourceInstanceId } = MeasurementRuntimeWorkBodySchema.parse(raw);
+    const requestBody = MeasurementRuntimeWorkBodySchema.parse(raw);
+    const { registryId, sourceInstanceId } = requestBody;
     await this.assertCountingTenant(tenantId);
     if (!this.measurementIam) throw new ServiceUnavailableException('Measurement camera authorization unavailable');
     if (!await this.measurementIam.allowsCamera(tenantId, publisherId, registryId)) this.deny();
@@ -134,9 +135,7 @@ export class AiWorkerAuthorityService {
     if (holders.length === 1 && holders[0] !== publisherId)
       throw new ConflictException('The camera already has a different measurement holder');
     if (!holders.length) await this.assertSoleCameraSender(tenantId, publisherId, proof);
-    const created = await sessions.create(tenantId, publisherId, fingerprint, {
-      contractVersion: 'measurement-runtime-session.v1', requestId, sourceInstanceId, expectedSessionEpoch: 0,
-    });
+    const created = await sessions.resumeForWork(tenantId, publisherId, fingerprint, requestBody, proof);
     const credential = await this.currentMeasurementGrant(tenantId, publisherId);
     if (!credential.commissioned || credential.certificate.fingerprint !== fingerprint ||
         credential.grant.installationRef !== created.data.installationRef ||
@@ -161,9 +160,14 @@ export class AiWorkerAuthorityService {
         continue;
       }
       if (row.certificateWithdrawal || fence.state !== 'active' || fence.publisherId !== publisherId ||
-          fence.installationRef !== holder.installationRef || fence.sessionEpoch !== holder.sessionEpoch ||
-          fence.sourceInstanceId !== sourceInstanceId ||
-          Date.parse(fence.expiresAt) <= Date.now() || Date.parse(fence.expiresAt) >= Date.parse(holder.expiresAt)) continue;
+          fence.installationRef !== holder.installationRef || fence.sourceInstanceId !== sourceInstanceId) continue;
+      if (fence.sessionEpoch !== holder.sessionEpoch || Date.parse(fence.expiresAt) <= Date.now()) {
+        if (await this.store.canRecoverAutomaticMeasurementWork(row, holder, credential.client))
+          work.push({ action: 'takeover' as const, assignmentId: fence.assignmentId,
+            measurementBindingIds: fence.measurementBindingIds, expectedGeneration: fence.workGeneration });
+        continue;
+      }
+      if (Date.parse(fence.expiresAt) >= Date.parse(holder.expiresAt)) continue;
       work.push({ action: 'renew' as const, assignmentId: fence.assignmentId,
         measurementBindingIds: fence.measurementBindingIds, expectedGeneration: fence.workGeneration });
     }

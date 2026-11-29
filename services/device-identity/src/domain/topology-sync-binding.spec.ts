@@ -33,6 +33,12 @@ function fixture() {
   return { service, device, cert, deviceCert, change, writes, topologyReads };
 }
 
+function association(data: JsonRecord) {
+  const value = data.topologySyncAssociation;
+  assert.ok(value && typeof value === 'object');
+  return value as JsonRecord;
+}
+
 test('maintained topology binding uses current owner mapping without capability enrollment and returns the HTTPS epoch', async () => {
   const f = fixture();
   const result = await f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: f.change }, 'admin-a');
@@ -46,7 +52,7 @@ test('maintained topology binding uses current owner mapping without capability 
   const unlinked = await f.service.serviceClientUpdate('tenant-a', 'sync-a', {
     topologySyncBinding: { action: 'unlink', expectedAssociationVersion: 13 },
   }, 'admin-a');
-  assert.equal(unlinked.data.topologySyncAssociation.associationVersion, 14);
+  assert.equal(association(unlinked.data).associationVersion, 14);
   assert.equal((unlinked.data as JsonRecord).topologySyncBinding, null);
 });
 
@@ -76,13 +82,13 @@ test('transport switching retains MQTT binding and advances the epoch without ad
     action: 'select-transport', transport: 'webhook', expectedAssociationVersion: 13,
   } }, 'admin-a');
   assert.equal(webhook.data.topologySyncTransport, 'webhook');
-  assert.equal(webhook.data.topologySyncAssociation.enabled, false);
+  assert.equal(association(webhook.data).enabled, false);
   assert.deepEqual((webhook.data as JsonRecord).topologySyncBinding, { connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] });
   const mqtt = await f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: {
     action: 'select-transport', transport: 'mqtt', expectedAssociationVersion: 14,
   } }, 'admin-a');
   assert.equal(mqtt.data.topologySyncTransport, 'mqtt');
-  assert.equal(mqtt.data.topologySyncAssociation.enabled, true);
+  assert.equal(association(mqtt.data).enabled, true);
   assert.deepEqual((mqtt.data as JsonRecord).topologySyncBinding, (webhook.data as JsonRecord).topologySyncBinding);
   await assert.rejects(f.service.serviceClientUpdate('tenant-a', 'sync-a', { topologySyncBinding: {
     action: 'select-transport', transport: 'webhook', expectedAssociationVersion: 14,

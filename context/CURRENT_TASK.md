@@ -1,5 +1,13 @@
 # Current handoff: 13 November 2026 IST
 
+## 30 November Batch 1 counting recovery
+
+Batch 1 remains open. Root owns the camera 01 Drawings and Analytics proof. The [Batch 1 thread report](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-counting-recovery-delta) records the exact source lineage, Cloud jobs and the verified r438–r446 crossing evidence. The latest observed installation is r447. Only Device Identity rolled, from the exact r446 preimage. Its Cloud tests and scoped rollout passed; both Gateway aliases and both acquisition allowlists were verified.
+
+RCA boundary is authenticated reconnect at the Device Identity owner. The first incomplete connection was fresh request admission on a retained session. The next distinguishing check is one new UUID from the authorized camera 01 client and stable instance, with the same epoch and one holder. The same owner must prove rotation or natural expiry with valid replacement authority, old authority denied, and exact ACKs from both writers. Then publish the second named counting area, prove both issued/applied configurations and independent values 3 and explicit 0 in signed-in Analytics, and verify initial ambiguity on an approved camera with zero retained holders. Preserve accepted history during cleanup.
+
+Source edited on the installed lineage and ported to a branch off audited master. Cloud qualification passed 303 Device Identity and one Topology case. Staging still needs a current authorized Camera 01 client credential handoff, a signed-in browser and an approved zero-holder fixture. Preimage and Cloud receipts are under `artifacts/batch1-counting-recovery/`. Named-area Analytics and Dashboard presentation is the immediate next P0 after this delta.
+
 ## 30 November crossing commissioning source follow-up
 
 The Batch 1 consolidation omitted staged camera-specific crossing authority and entry direction in canonical geometry hashes. Analytics owns the exact writer assignment and projection admission. Topology owns validation, publication, issued geometry and the sync payload. The distinguishing check is an authorized camera and line publishing with tenant-wide acquisition off, with a different hash after reversing only the entry direction.
@@ -8,7 +16,7 @@ Port only the relevant changes from Analytics `cfb8a78a` and Topology `757dabeac
 
 ## 29 November Batch 1 counting and AI delivery
 
-The [Batch 1 thread report](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md) records the scoped source, Cloud qualification, staged digests, signed-in laptop results and rollback from r428 through r437. The last observed release was r437. Device Identity retired the withdrawn inhouse holder and the successor recovered the same work after both owner acknowledgments. The laptop replay left one current reading of 3 and one Redis conflict. The original camera configuration and temporary access were cleaned up.
+The [Batch 1 thread report](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md) records the scoped source, Cloud qualification, staged digests, signed-in laptop results and rollback from r428 through r446. At r437 Device Identity retired the withdrawn inhouse holder and the successor recovered the same work after both owner acknowledgments. The laptop replay left one current reading of 3 and one Redis conflict. The original camera configuration and temporary access were cleaned up.
 
 The camera 01 HTTPS and Redis counting path, camera 01 and inhouse MQTT reconnect, signed-in Publish Calibration and Watchlist MQTT were proved on their documented releases. Forensics and the signed webhook remain open. Inhouse named-area, Dashboard and live dwell evidence remains open. No whole pack award is implied.
 

@@ -17,7 +17,10 @@ test('internal session command authenticates before forwarding the trusted ident
   try {
     const calls: any[] = [];
     const session = { create: async (...args:any[]) => { calls.push(args); return { data:{ state:'active' } }; } };
-    const controller = new AiWorkerController({} as never, undefined, undefined, session as never);
+    const authority = { reconcileMeasurementRuntimeWork: async (...args: any[]) => {
+      calls.push(args); return { data: { session: { state: 'active' } } };
+    } };
+    const controller = new AiWorkerController(authority as never, undefined, undefined, session as never);
     const input = { tenantId:'tenant', clientId:'client', certificateFingerprint:'verified-fingerprint', body:requestBody };
     await assert.rejects(controller.createMeasurementRuntimeSession({ ...input, internalToken:'wrong' }));
     await assert.rejects(controller.createMeasurementRuntimeSession({ ...input, body:{ ...requestBody, clientId:'forged' }, internalToken:'test-internal-token' }));
@@ -25,6 +28,13 @@ test('internal session command authenticates before forwarding the trusted ident
     assert.equal(calls.length, 0);
     assert.deepEqual(await controller.createMeasurementRuntimeSession({ ...input, internalToken:'test-internal-token' }), { data:{ state:'active' } });
     assert.deepEqual(calls, [['tenant','client','verified-fingerprint',requestBody]]);
+    const work = { contractVersion: 'measurement-runtime-work.v1', registryId: 'registry',
+      requestId: requestBody.requestId, sourceInstanceId: requestBody.sourceInstanceId };
+    await assert.rejects(controller.createMeasurementRuntimeSession({ ...input,
+      body: { ...work, expectedSessionEpoch: 7 }, internalToken: 'test-internal-token' }));
+    assert.deepEqual(await controller.createMeasurementRuntimeSession({ ...input, body: work, internalToken: 'test-internal-token' }),
+      { data: { session: { state: 'active' } } });
+    assert.deepEqual(calls[1], ['tenant', 'client', 'verified-fingerprint', work, session]);
   } finally {
     if (previousToken === undefined) delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN; else process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN = previousToken;
     if (previousFile === undefined) delete process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE; else process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE = previousFile;
