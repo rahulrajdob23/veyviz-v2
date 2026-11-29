@@ -1,0 +1,36 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { MeasurementRuntimeSession } from './measurement-runtime-session';
+
+function fixture() {
+  const client: any = { tenantId: 't', clientId: 'c', adminStatus: 'active', requestedPurposes: ['ai_rule_measurements_ingest'],
+    topologySyncBinding: { connectorDeviceId: 'd', connectorAgentId: 'a', cameraRefs: ['camera'] } };
+  const connector: any = { tenantId: 't', deviceId: 'd', status: 'active', cameras: [{ cameraId: 'camera', agentId: 'a' }] };
+  const cert: any = { tenantId: 't', clientId: 'c', fingerprint: 'fingerprint', validFrom: new Date(Date.now()-60000).toISOString(), validTo: new Date(Date.now()+60000).toISOString() };
+  let writes = 0;
+  const store = { getServiceClient: async () => client, getDevice: async () => connector, getActiveCertificate: async () => cert,
+    saveMeasurementRuntimeSession: async () => { writes++; return { installationRef: 'installation', sessionEpoch: 1, sourceInstanceId: 'source', state: 'active' }; } };
+  const service = new MeasurementRuntimeSession(store as never, { validateMappings: async () => ({ valid: true }) } as never);
+  const body = { contractVersion: 'measurement-runtime-session.v1', requestId: '8de6b5fa-b172-4c6a-a489-e6315f38e4d0', sourceInstanceId: 'source', expectedSessionEpoch: 0 };
+  return { client, connector, cert, service, body, writes: () => writes };
+}
+
+test('measurement-only client can commission from its bound connector', async () => {
+  const f = fixture();
+  assert.equal((await f.service.create('t', 'c', 'fingerprint', f.body)).data.sessionEpoch, 1);
+  assert.equal(f.writes(), 1);
+});
+
+test('session refuses wrong scope, mapping, fingerprint and expired or revoked certificate', async () => {
+  for (const change of [
+    (f: ReturnType<typeof fixture>) => { f.client.requestedPurposes = ['ai_jobs']; },
+    (f: ReturnType<typeof fixture>) => { f.connector.cameras[0].cameraId = 'other'; },
+    (f: ReturnType<typeof fixture>) => { f.cert.fingerprint = 'other'; },
+    (f: ReturnType<typeof fixture>) => { f.cert.validTo = new Date(Date.now()-1).toISOString(); },
+    (f: ReturnType<typeof fixture>) => { f.cert.revokedAt = new Date().toISOString(); },
+  ]) {
+    const f = fixture(); change(f);
+    await assert.rejects(f.service.create('t', 'c', 'fingerprint', f.body));
+    assert.equal(f.writes(), 0);
+  }
+});
