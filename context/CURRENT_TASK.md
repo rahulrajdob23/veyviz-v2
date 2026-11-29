@@ -4,7 +4,7 @@
 
 The Batch 1 consolidation omitted staged camera-specific crossing authority and entry direction in canonical geometry hashes. Analytics owns the exact writer assignment and projection admission. Topology owns validation, publication, issued geometry and the sync payload. The distinguishing check is an authorized camera and line publishing with tenant-wide acquisition off, with a different hash after reversing only the entry direction.
 
-Port only the relevant changes from Analytics `cfb8a78a` and Topology `757dabeac`. Google `google/gemini-decision-1-20261111` response `gen-dec-1795982016-iNBMB6Ctlfw0PxCjvhA3` supported the scoped owner port. Cloud qualification is scoped to these owners. The r437 installed composition is a separate release record.
+Port only the relevant changes from Analytics `cfb8a78a` and Topology `757dabeac`. Google `google/gemini-decision-1-20261111` response `gen-dec-1795982016-iNBMB6Ctlfw0PxCjvhA3` supported the scoped owner port. [Cloud qualification](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/4e4173af-f917-4aae-b67b-449b97958b84?project=veyviz-staging) passed on `0be5faa51fad62aa60be6947cf463e487bc977fc`. All 250 focused cases passed across ten Topology and Analytics suites, including real MongoDB publication and crossing intake. There were zero skips and fixture cleanup passed. The r437 installed composition is a separate release record.
 
 ## 29 November Batch 1 counting and AI delivery
 
