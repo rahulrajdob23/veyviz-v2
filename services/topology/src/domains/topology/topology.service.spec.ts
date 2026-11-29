@@ -847,6 +847,48 @@ describe('TopologyDomainService retained responsibilities', () => {
     });
   });
 
+  it('forwards canonical resolution only for an explicit boolean opt-in', async () => {
+    const result = { valid: true, canonicalCameraIds: ['registry-a'] };
+    const validateIdentityMappings = jest.fn().mockResolvedValueOnce({ valid: true }).mockResolvedValueOnce(result);
+    const service = build({ referenceValidation: { validateIdentityMappings } });
+    const mappings = { agents: ['agent-a'], cameras: [{ cameraId: 'alias-a', agentId: 'agent-a' }] };
+
+    await expect(service.deviceIdentityReferencesValidate({
+      ...envelope, body: { ...mappings, resolveCanonicalCameraIds: false },
+    })).resolves.toEqual({ valid: true });
+    expect(validateIdentityMappings).toHaveBeenLastCalledWith('tenant-a', mappings.agents, mappings.cameras);
+    await expect(service.deviceIdentityReferencesValidate({
+      ...envelope, body: { ...mappings, resolveCanonicalCameraIds: true },
+    })).resolves.toEqual(result);
+    expect(validateIdentityMappings).toHaveBeenLastCalledWith('tenant-a', mappings.agents, mappings.cameras, true);
+    await expect(service.deviceIdentityReferencesValidate({
+      ...envelope, body: { ...mappings, resolveCanonicalCameraIds: 'true' },
+    })).rejects.toThrow('Invalid canonical camera resolution selector');
+    expect(validateIdentityMappings).toHaveBeenCalledTimes(2);
+  });
+
+  it('requires the exact active registry camera for a scoped projection read', async () => {
+    const projection = { registryId: 'registry-a', cameraId: 'alias-a' };
+    const resolveMeasurementWorkCamera = jest.fn().mockResolvedValue({ id: 'registry-a' });
+    const readProjection = jest.fn().mockResolvedValue({ data: projection });
+    const service = build({ referenceValidation: { resolveMeasurementWorkCamera }, drawingRevisions: { readProjection } });
+    const request = { ...envelope, registryId: 'registry-a', expectedCameraRef: 'registry-a' };
+
+    await expect(service.measurementConfigProjectionRead({ ...request, expectedCameraRef: 'alias-a' }))
+      .rejects.toThrow('Camera projection scope changed');
+    expect(readProjection).not.toHaveBeenCalled();
+    await expect(service.measurementConfigProjectionRead(request)).resolves.toEqual({ data: projection });
+    expect(resolveMeasurementWorkCamera).toHaveBeenCalledWith('tenant-a', 'registry-a');
+    expect(readProjection).toHaveBeenCalledWith('tenant-a', 'registry-a', undefined);
+
+    readProjection.mockResolvedValueOnce({ data: { ...projection, registryId: 'registry-b' } });
+    await expect(service.measurementConfigProjectionRead(request)).rejects.toThrow('Camera projection scope changed');
+    readProjection.mockClear();
+    resolveMeasurementWorkCamera.mockRejectedValueOnce(new Error('Camera parents unavailable'));
+    await expect(service.measurementConfigProjectionRead(request)).rejects.toThrow('Camera parents unavailable');
+    expect(readProjection).not.toHaveBeenCalled();
+  });
+
   it('proves each requested current enabled binding without accepting a body tenant or alias as authority', async () => {
     const scope = { tenantId: 'tenant-a', registryId: 'registry-a', measurementBindingIds: ['binding-a'] };
     const camera = { id: 'registry-a', cameraId: 'alias-a', agentId: 'agent-a', siteId: 'site-a' };

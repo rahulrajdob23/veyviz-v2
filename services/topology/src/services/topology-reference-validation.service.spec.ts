@@ -33,16 +33,33 @@ describe('TopologyReferenceValidationService AI camera scope proof', () => {
     const camera = { id: 'registry-a', cameraId: 'camera-shared', agentId: 'agent-a', siteId: 'site-a', zoneId: 'zone-a' };
     const other = { ...camera, id: 'registry-b', agentId: 'agent-b' };
     const f = fixture([camera, other]);
-    f.cameras.find.mockImplementation(({ tenantId, agentId, cameraId }) => {
+    f.cameras.find.mockImplementation(({ tenantId, agentId, cameraId, siteId }) => {
       f.cameras.query.exec.mockResolvedValue([camera, other].filter(row =>
-        tenantId === 'tenant-a' && row.agentId === agentId && row.cameraId === cameraId));
+        tenantId === 'tenant-a' && row.agentId === agentId && row.cameraId === cameraId && row.siteId === siteId));
       return f.cameras.query;
     });
     const mapping = { cameraId: 'camera-shared', agentId: 'agent-a', siteId: 'site-a' };
     await expect(f.service.validateIdentityMappings('tenant-a', ['agent-a'], [mapping], true))
       .resolves.toEqual({ valid: true, canonicalCameraIds: ['registry-a'] });
+    expect(f.cameras.find).toHaveBeenCalledWith({
+      tenantId: 'tenant-a', agentId: 'agent-a', cameraId: 'camera-shared', siteId: 'site-a',
+      permitted: { $ne: false }, siteArchived: { $ne: true },
+    }, { id: 1 });
+    await expect(f.service.validateIdentityMappings('tenant-b', ['agent-a'], [mapping], true))
+      .rejects.toThrow('not registered for this tenant');
+    f.sites.query.exec.mockResolvedValue([{ id: 'site-b' }]);
+    await expect(f.service.validateIdentityMappings('tenant-a', ['agent-a'], [{ ...mapping, siteId: 'site-b' }], true))
+      .rejects.toThrow('not registered for this tenant');
+    f.sites.query.exec.mockResolvedValue([{ id: 'site-a' }]);
     await expect(f.service.validateIdentityMappings('tenant-a', ['agent-a'], [{ ...mapping, agentId: undefined }], true))
       .rejects.toThrow('one exact camera agent');
+  });
+
+  it('rejects ambiguous canonical camera rows within the same agent', async () => {
+    const camera = { id: 'registry-a', cameraId: 'alias-a', agentId: 'agent-a', siteId: 'site-a', zoneId: 'zone-a' };
+    const f = fixture([camera, { ...camera, id: 'registry-b' }]);
+    await expect(f.service.validateIdentityMappings('tenant-a', ['agent-a'], [camera], true))
+      .rejects.toThrow('Canonical AI camera is ambiguous');
   });
 
   it('resolves measurement work by canonical registry ID and an active complete parent graph', async () => {

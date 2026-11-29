@@ -1,7 +1,11 @@
-jest.mock('./topology-sync-notice', () => ({ publishTopologySyncNotice: jest.fn() }));
-import { publishTopologySyncNotice } from './topology-sync-notice';
+jest.mock('./topology-sync-notice', () => ({
+  publishDirectAiTopologyNotice: jest.fn(),
+  publishTopologySyncNotice: jest.fn(),
+}));
+import { publishDirectAiTopologyNotice, publishTopologySyncNotice } from './topology-sync-notice';
 import type { ClientSession, Model } from 'mongoose';
 import { AgentEntity } from '../models/agent.model';
+import type { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { SyncCounterEntity } from '../models/sync-counter.model';
 import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { TopologySyncOutboxService } from './topology-sync-outbox.service';
@@ -130,5 +134,60 @@ describe('topology post-commit wake', () => {
       }),
     ).rejects.toThrow('abort');
     expect(source.loadAiWakeAssociations).not.toHaveBeenCalled();
+  });
+});
+
+describe('direct AI calibration notices', () => {
+  const enabled = process.env.AI_CLIENT_MQTT_ENABLED;
+  const legacy = process.env.TOPOLOGY_SYNC_MQTT_ENABLED;
+
+  afterEach(() => {
+    if (enabled === undefined) delete process.env.AI_CLIENT_MQTT_ENABLED;
+    else process.env.AI_CLIENT_MQTT_ENABLED = enabled;
+    if (legacy === undefined) delete process.env.TOPOLOGY_SYNC_MQTT_ENABLED;
+    else process.env.TOPOLOGY_SYNC_MQTT_ENABLED = legacy;
+    jest.clearAllMocks();
+  });
+
+  it.each(['commit', 'abort', 'fallback'] as const)('uses the registry ID for a committed calibration (%s)', async (mode) => {
+    process.env.AI_CLIENT_MQTT_ENABLED = 'true';
+    process.env.TOPOLOGY_SYNC_MQTT_ENABLED = 'false';
+    const route = { tenantId: 'tenant-a', scopeRef: 'registry-a', family: 'topology' };
+    const loadDirectAiTopologyRoutes = jest.fn().mockResolvedValue([route]);
+    const session = {
+      withTransaction: async (operation: () => Promise<void>) => {
+        await operation();
+        expect(loadDirectAiTopologyRoutes).not.toHaveBeenCalled();
+        if (mode === 'abort') throw new Error('abort');
+      },
+      endSession: jest.fn(),
+    } as unknown as ClientSession;
+    const create = jest.fn().mockResolvedValue([]);
+    const findOneAndUpdate = jest.fn().mockReturnValue({
+      lean: () => ({ exec: async () => ({ nextSeq: 1 }) }),
+    });
+    const service = new TopologySyncOutboxService(
+      { create, db: { startSession: async () => session } } as unknown as Model<TopologySyncEventEntity>,
+      { findOneAndUpdate } as unknown as Model<SyncCounterEntity>,
+      emptyModel<AgentEntity>(),
+      { loadDirectAiTopologyRoutes } as unknown as NonNullable<ConstructorParameters<typeof TopologySyncOutboxService>[3]>,
+    );
+    const calibration = {
+      id: 'calibration-a', tenantId: 'tenant-a', registryId: 'registry-a', cameraId: 'alias-a',
+      status: 'published', calibrationVersion: 2, frame: { streamVariant: 'hd_ai', width: 640, height: 480 },
+    } as CameraCalibrationEntity;
+
+    const append = (session: ClientSession | null) => service.appendCameraCalibrationUpsert(session, 'tenant-a', calibration);
+    const result = mode === 'fallback' ? append(null) : service.withTransaction('publish calibration', append);
+    if (mode === 'abort') {
+      await expect(result).rejects.toThrow('abort');
+      expect(loadDirectAiTopologyRoutes).not.toHaveBeenCalled();
+      expect(publishDirectAiTopologyNotice).not.toHaveBeenCalled();
+    } else {
+      await expect(result).resolves.toBe(1);
+      expect(loadDirectAiTopologyRoutes).toHaveBeenCalledTimes(1);
+      expect(loadDirectAiTopologyRoutes).toHaveBeenCalledWith('tenant-a', 'registry-a');
+      expect(publishDirectAiTopologyNotice).toHaveBeenCalledWith(route);
+    }
   });
 });
