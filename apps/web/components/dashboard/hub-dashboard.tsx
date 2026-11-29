@@ -102,6 +102,7 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { useDashboardStatsStream } from '@/hooks/use-dashboard-stats-stream';
 import { useOperatorFacts } from '@/hooks/use-operator-facts';
 import { useAnalyticsTrends } from '@/hooks/use-analytics-trends';
+import { OperatorFactsPanel } from '@/components/analytics/operator-facts-panel';
 import { selectCurrentSiteEstimate, useCurrentEstimateRevalidation } from '@/components/dashboard/current-estimate';
 import { buildPeopleHistory } from '@/components/dashboard/people-history';
 import { operatorReadingPolicy } from '@/lib/operator-reading-cache';
@@ -1443,12 +1444,13 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     return sites.length === 1 ? (sites[0]?.id ?? null) : null;
   }, [siteFilterId, sites]);
   const siteSelectionRequired = siteFilterId === 'all' && sites.length > 1;
+  const readingPolicy = operatorReadingPolicy(access);
   const trends = useAnalyticsTrends({
     siteId: operatorFactsSiteId,
     range: 'Day',
     locale,
     tenantId: access?.tenant?.realm,
-    accessPolicy: operatorReadingPolicy(access),
+    accessPolicy: readingPolicy,
     enabled: canReadCrossings && Boolean(operatorFactsSiteId),
   });
   const { refetch: refetchTrends, denied: trendsDenied } = trends;
@@ -1462,7 +1464,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
     canReadSiteEstimateHistory ? operatorFactsSiteId : null,
     { mode: 'rolling', durationMs: 24 * 60 * 60 * 1000 },
     'site-estimate-history',
-    operatorReadingPolicy(access),
+    readingPolicy,
     access?.tenant?.realm,
   );
   const siteEstimateHistory =
@@ -1473,13 +1475,14 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
   const canReadCurrentEstimate = !accessLoading && hasAccess(access, { any: ['analytics.global_kpis.read'] });
   const { facts: currentFacts, loading: currentFactsLoading, error: currentFactsError,
     refetch: refetchCurrentFacts, authenticatedScope, invalidateRetained } = useOperatorFacts(
-    canReadCurrentEstimate ? operatorFactsSiteId : null, operatorReadingPolicy(access), access?.tenant?.realm,
+    canReadCurrentEstimate ? operatorFactsSiteId : null, readingPolicy, access?.tenant?.realm,
   );
-  const authorityKey = JSON.stringify([authenticatedScope, operatorFactsSiteId, access?.tenant?.realm, operatorReadingPolicy(access)]);
+  const authorityKey = JSON.stringify([authenticatedScope, operatorFactsSiteId, access?.tenant?.realm, readingPolicy]);
   const { verified: currentAuthorityVerified, refresh: refreshCurrentEstimate } = useCurrentEstimateRevalidation({
     enabled: canReadCurrentEstimate, siteId: operatorFactsSiteId, authorityKey,
     history: estimateStream, refetch: refetchCurrentFacts, invalidateRetained,
   });
+  const showAreaCounts = Boolean(canReadCurrentEstimate && operatorFactsSiteId && authenticatedScope);
   const [estimateClock, setEstimateClock] = useState(Date.now);
   useEffect(() => {
     const now = Date.now();
@@ -1549,9 +1552,8 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
           refetchIncidentStats();
           refetchAttentionIncidentStats();
         }
-        // Current-only readers cannot subscribe to the history stream.
-        if (canReadCurrentEstimate && (!canReadSiteEstimateHistory || estimateStream.status !== 'live' || !currentAuthorityVerified))
-          void refreshCurrentEstimate();
+        // The site-history stream does not signal area-only changes.
+        if (showAreaCounts) void refreshCurrentEstimate();
       }
     };
     const timer = window.setInterval(() => {
@@ -1561,7 +1563,7 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
       window.clearInterval(timer);
     };
   }, [alertStatsError, refetchAlertStats, refetchIncidentStats, refetchAttentionIncidentStats,
-    canReadCurrentEstimate, canReadSiteEstimateHistory, estimateStream.status, currentAuthorityVerified, refreshCurrentEstimate]);
+    showAreaCounts, refreshCurrentEstimate]);
 
   const siteOptions = useMemo(() => {
     const map = new Map<string, SiteOption>();
@@ -1992,6 +1994,18 @@ function HubDashboardContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) 
                 loading={currentFactsLoading || (!estimateStream.data && (estimateStream.status === 'connecting' || estimateStream.status === 'syncing'))}
                 crossingHistory={canReadCrossings && operatorFactsSiteId && !trendsDenied ? trends : undefined}
               />
+              {showAreaCounts ? (
+                <OperatorFactsPanel
+                  areasOnly
+                  siteId={operatorFactsSiteId}
+                  facts={currentAuthorityVerified ? currentFacts : null}
+                  loading={currentFactsLoading || (!currentAuthorityVerified && !currentFactsError)}
+                  error={currentFactsError}
+                  expectedTenantId={access?.tenant?.realm}
+                  readingScope={authenticatedScope}
+                  accessPolicy={readingPolicy}
+                />
+              ) : null}
             </div>
             <div className="flex flex-col gap-4">
               <CameraStatusCard
