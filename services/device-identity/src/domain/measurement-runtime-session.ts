@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { MeasurementRuntimeSessionBodySchema as bodySchema } from '@veyviz/contracts/dist/measurement-runtime-session-v1';
+import { MeasurementRuntimeSessionBodySchema as bodySchema,
+  type MeasurementRuntimeWorkBody } from '@veyviz/contracts/dist/measurement-runtime-session-v1';
 import { DeviceIdentityStore, type JsonRecord } from '../persistence/device-identity.store';
 import { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
 
@@ -12,6 +13,17 @@ export class MeasurementRuntimeSession {
   async create(tenantId: string, clientId: string, certificateFingerprint: string, raw: unknown) {
     const parsed = bodySchema.safeParse(raw);
     if (!parsed.success) throw new BadRequestException('Invalid measurement runtime session');
+    return this.save(tenantId, clientId, certificateFingerprint, parsed.data);
+  }
+
+  async resumeForWork(tenantId: string, clientId: string, certificateFingerprint: string,
+    request: MeasurementRuntimeWorkBody, camera: { cameraRef: string; connectorAgentId: string }) {
+    return this.save(tenantId, clientId, certificateFingerprint, request, camera);
+  }
+
+  private async save(tenantId: string, clientId: string, certificateFingerprint: string,
+    request: { requestId: string; sourceInstanceId: string; expectedSessionEpoch?: number; registryId?: string },
+    camera?: { cameraRef: string; connectorAgentId: string }) {
     const deny: () => never = () => { throw new ForbiddenException('Measurement runtime identity unavailable'); };
     if (!tenantId || !clientId || !certificateFingerprint) deny();
     const client = await this.store.getServiceClient(tenantId, clientId);
@@ -21,6 +33,7 @@ export class MeasurementRuntimeSession {
     if (!record(binding) || typeof binding.connectorDeviceId !== 'string' || !binding.connectorDeviceId ||
         typeof binding.connectorAgentId !== 'string' || !binding.connectorAgentId || !Array.isArray(binding.cameraRefs) ||
         !binding.cameraRefs.length || !binding.cameraRefs.every(id => typeof id === 'string' && id.length > 0)) deny();
+    if (camera && (camera.connectorAgentId !== binding.connectorAgentId || !binding.cameraRefs.includes(camera.cameraRef))) deny();
     const connector = await this.store.getDevice(tenantId, binding.connectorDeviceId as string);
     if (!connector || connector.tenantId !== tenantId || connector.deviceId !== binding.connectorDeviceId || connector.status !== 'active') deny();
     const mappings = Array.isArray(connector.cameras) ? connector.cameras.filter(record) : [];
@@ -35,6 +48,6 @@ export class MeasurementRuntimeSession {
     if (!certificate || certificate.tenantId !== tenantId || certificate.clientId !== clientId || certificate.fingerprint !== certificateFingerprint ||
         certificate.revokedAt || !(Date.parse(String(certificate.validFrom)) <= Date.now()) || !(Date.parse(String(certificate.validTo)) > Date.now())) deny();
     return { data: await this.store.saveMeasurementRuntimeSession({ tenantId, clientId, certificateFingerprint,
-      ...parsed.data, client, connector, certificate }) };
+      ...request, client, connector, certificate }) };
   }
 }

@@ -654,6 +654,7 @@ test('reconciles current counting work only for a single approved sender; retry 
     getActiveCertificate: async () => cert,
     listMeasurementWorkForCamera: async () => rows,
     canTakeOverCertificateWithdrawal: async (row: any) => row.certificateWithdrawal === 'reclaimable',
+    canRecoverAutomaticMeasurementWork: async (row: any) => row.reconciliation?.principalType === 'device_identity_reconciler',
     listMeasurementWorkForScopes: async () => ({ rows, historyRegistryIds: rows.length ? [registryId] : [],
       legacyEligibleRegistryIds: rows.length ? [] : [registryId] }),
     currentMeasurementCommercialAuthority: async () => undefined,
@@ -671,7 +672,7 @@ test('reconciles current counting work only for a single approved sender; retry 
     validateMeasurementWork: async () => ({ ...issued, projectionSeq }),
   } as never, { allowsCamera: async () => allow, assertCamera: async () => undefined } as never,
   { assertCountingTenant: async () => { if (!tenantActive) throw Error('held'); } } as never);
-  const sessions = { create: async () => { sessionCalls++; const { installationRef, sessionEpoch, sourceInstanceId, state } =
+  const sessions = { resumeForWork: async () => { sessionCalls++; const { installationRef, sessionEpoch, sourceInstanceId, state } =
     actor.measurementRuntimeSession; return { data: { installationRef, sessionEpoch, sourceInstanceId, state } }; } };
   const body = { contractVersion: 'measurement-runtime-work.v1', registryId,
     requestId: '66374c0c-aa48-47a0-b604-6f18d91d7f4d', sourceInstanceId: 'process-a' };
@@ -705,4 +706,13 @@ test('reconciles current counting work only for a single approved sender; retry 
   rows[0].certificateWithdrawal = 'reclaimable';
   await reconcile();
   assert.deepEqual(changes.at(-1), { action: 'takeover', expectedGeneration: 2 });
+  const original = rows[0].desired;
+  rows[0] = { ...rows[0], desired: { ...original, expiresAt: new Date(Date.now() - 1000).toISOString() }, pending: false };
+  await reconcile();
+  assert.deepEqual(changes.at(-1), { action: 'takeover', expectedGeneration: 1 });
+  const beforeSecond = changes.length;
+  issued.measurementBindingIds = issued.countingBindingIds = ['count-a', 'count-b'];
+  await reconcile();
+  assert.deepEqual(changes.slice(beforeSecond), [{ action: 'grant', expectedGeneration: 0 }]);
+  assert.deepEqual(rows.map(row => row.desired.measurementBindingIds), [['count-a'], ['count-b']]);
 });

@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 import {Pool} from 'pg';
 import {DeviceIdentityStore} from './device-identity.store';
 import {DeviceIdentityTenantPurgeService} from '../domain/device-identity-tenant-purge.service';
-import type {MeasurementWorkTransition} from '@veyviz/contracts/dist/ai-measurement-work-v1';
+import type {MeasurementWorkInstall, MeasurementWorkTransition} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 
 // Cloud disposable PostgreSQL only. Root must require this test to EXECUTE, not count a skip as proof.
 const uri=process.env.DEVICE_IDENTITY_D1_PG_TEST_URI;
@@ -33,7 +33,7 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
    }catch(error){await client.query('rollback');throw error;}finally{client.release();}
   }};
   const one=new DeviceIdentityStore(db as never),two=new DeviceIdentityStore(db as never);
-  const authority={actorId:'admin',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved',allowedRegistryIds:['registry','registry-b','failure','expiry-registry'],measurementEntitled:true as const};
+  const authority={actorId:'admin',principalType:'user' as const,permissionId:'topology.service_identity.configure' as const,reason:'approved',allowedRegistryIds:['registry','registry-b','failure','expiry-registry','recovery-registry'],measurementEntitled:true as const};
   const request:MeasurementWorkTransition={tenantId:'tenant-a',registryId:'registry',assignmentId:'queue',measurementBindingIds:['queue'],commandId:'grant-a',action:'grant',expectedGeneration:0,
    holder:{publisherId:'worker-a',installationRef:'install-a',sessionEpoch:1,sourceInstanceId:'source-a',expiresAt:new Date(Date.now()+120_000).toISOString()}};
   await one.assertLegacyMeasurementScope('tenant-a','registry',[]);
@@ -112,7 +112,9 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   await one.transitionMeasurementWork({...request,tenantId:'tenant-b',registryId:'registry-b',commandId:'other-tenant'},authority);
   const automatic = { version: 1 as const, principalType: 'device_identity_reconciler' as const, action: 'grant' as const,
     calibrationVersion: 1, projectionSeq: 1, publisherId: 'worker-a' };
-  const credential = { client: { clientId: 'worker-a' }, connector: { deviceId: 'device-a' },
+  const credential = { client: { clientId: 'worker-a', measurementRuntimeSession: {
+    state: 'active', installationRef: 'install-a', sessionEpoch: 1, sourceInstanceId: 'source-a',
+  } }, connector: { deviceId: 'device-a' },
     certificate: { validTo: new Date(Date.now() + 120_000).toISOString() } };
   await pool.query('insert into device_identity_devices(tenant_id,device_id,document) values($1,$2,$3)', ['tenant-a','device-a',credential.connector]);
   await pool.query('insert into device_identity_service_clients(tenant_id,client_id,document) values($1,$2,$3)', ['tenant-a','worker-a',credential.client]);
@@ -142,6 +144,42 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   await one.transitionMeasurementWork(second, automatic, credential);
   assert.equal((await one.getAuthorizedMeasurementWork('tenant-a','count-registry','count-1'))?.pending,false);
   assert.equal((await one.getMeasurementWork('tenant-a','count-registry','count-2'))?.pending,true);
+
+  const cutoff = Date.now() + 2500;
+  const short = { ...grant, registryId:'recovery-registry', assignmentId:'recovered', commandId:'expire-naturally',
+    measurementBindingIds:['recovered'], holder:{ ...grant.holder, expiresAt:new Date(cutoff).toISOString() } };
+  const held = { ...short, assignmentId:'held', commandId:'expire-explicitly', measurementBindingIds:['held'] };
+  const original = (await one.transitionMeasurementWork(short, automatic, credential)).install as MeasurementWorkInstall;
+  const heldOriginal = (await one.transitionMeasurementWork(held, automatic, credential)).install as MeasurementWorkInstall;
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(original)));
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(heldOriginal)));
+  await new Promise(resolve => setTimeout(resolve, Math.max(0, cutoff - Date.now() + 15)));
+
+  const retirement = (await one.transitionMeasurementWork({ ...held, commandId:'explicit-expiry', action:'expire',
+    expectedGeneration:1, holder:undefined }, withdrawal('expire'))).install as MeasurementWorkInstall;
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(retirement)));
+  const restore = { ...short, commandId:'natural-recovery', action:'takeover' as const, expectedGeneration:1,
+    holder:{ ...short.holder, expiresAt:credential.certificate.validTo } };
+  const autoTakeover = { ...automatic, action:'takeover' as const };
+  await assert.rejects(one.transitionMeasurementWork({ ...restore, assignmentId:held.assignmentId,
+    measurementBindingIds:held.measurementBindingIds, commandId:'blocked-recovery', expectedGeneration:2 }, autoTakeover, credential), /recoverable/);
+  const previous = (await one.getMeasurementWork('tenant-a',short.registryId,short.assignmentId))!;
+  assert.equal(await one.canRecoverAutomaticMeasurementWork({ ...previous, destinationAcks:{ analytics:ack(original) } },restore.holder,credential.client),false);
+  assert.equal(await one.canRecoverAutomaticMeasurementWork(previous,{ ...restore.holder,sourceInstanceId:'different' },credential.client),false);
+  const recovered = await Promise.all([one.transitionMeasurementWork(restore,autoTakeover,credential),
+    two.transitionMeasurementWork(restore,autoTakeover,credential)]);
+  assert.deepEqual(recovered[0],recovered[1]);
+  const replacement = recovered[0].install as MeasurementWorkInstall;
+  assert.deepEqual(replacement.fence.measurementBindingIds, original.fence.measurementBindingIds);
+  assert.equal(replacement.fence.workGeneration,2);
+  assert.equal((await one.getMeasurementWork('tenant-a',short.registryId,short.assignmentId))?.pending,true);
+  await assert.rejects(one.acknowledgeMeasurementWork(destinationAcks(ack(original))), /complete pending intent/);
+  await assert.rejects(one.acknowledgeMeasurementWork({ analytics:ack(replacement),alerts:ack(original) }), /Alerts ACK/);
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(replacement)));
+  assert.deepEqual((await one.getAuthorizedMeasurementWork('tenant-a',short.registryId,short.assignmentId))?.effective,replacement.fence);
+  const closed = (await one.transitionMeasurementWork({ ...short, commandId:'close-recovery-fixture', action:'revoke',
+    expectedGeneration:2,holder:undefined }, withdrawal('revoke'))).install as MeasurementWorkInstall;
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(closed)));
 
   await one.revokeActiveCertificate({tenantId:'tenant-a',kind:'service_client',subjectId:'worker-a',actorId:'admin',reason:'revoked'});
   assert.equal(await one.stageMeasurementCertificateWithdrawals('tenant-a',2),1,'only acknowledged work can retire');
