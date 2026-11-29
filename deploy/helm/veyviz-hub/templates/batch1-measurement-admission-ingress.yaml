@@ -1,0 +1,39 @@
+{{- if and (eq .Release.Name "veyviz-staging") (eq .Release.Namespace "veyviz-staging") }}
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "name": "device-identity-to-tenancy-measurement-admission",
+    "namespace": "veyviz-staging"
+  },
+  "spec": {
+    "podSelector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "tenancy-service"
+      }
+    },
+    "policyTypes": [
+      "Ingress"
+    ],
+    "ingress": [
+      {
+        "from": [
+          {
+            "podSelector": {
+              "matchLabels": {
+                "app.kubernetes.io/name": "device-identity-service"
+              }
+            }
+          }
+        ],
+        "ports": [
+          {
+            "protocol": "TCP",
+            "port": 7015
+          }
+        ]
+      }
+    ]
+  }
+}
+{{- end }}
