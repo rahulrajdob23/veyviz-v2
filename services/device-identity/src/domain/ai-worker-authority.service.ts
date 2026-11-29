@@ -154,7 +154,8 @@ export class AiWorkerAuthorityService {
       const fence = MeasurementWorkFenceSchema.parse(row.desired);
       fence.measurementBindingIds.forEach(id => covered.add(id));
       if (row.pending || !fence.measurementBindingIds.every(id => counting.has(id))) continue;
-      if (fence.state === 'revoked' && row.certificateWithdrawal === 'reclaimable' && fence.publisherId !== publisherId) {
+      if (fence.state === 'revoked' && fence.publisherId !== publisherId &&
+          await this.store.canTakeOverCertificateWithdrawal(row)) {
         work.push({ action: 'takeover' as const, assignmentId: fence.assignmentId,
           measurementBindingIds: fence.measurementBindingIds, expectedGeneration: fence.workGeneration });
         continue;

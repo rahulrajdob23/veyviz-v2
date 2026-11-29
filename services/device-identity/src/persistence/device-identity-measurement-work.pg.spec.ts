@@ -142,6 +142,34 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   await one.transitionMeasurementWork(second, automatic, credential);
   assert.equal((await one.getAuthorizedMeasurementWork('tenant-a','count-registry','count-1'))?.pending,false);
   assert.equal((await one.getMeasurementWork('tenant-a','count-registry','count-2'))?.pending,true);
+
+  await one.revokeActiveCertificate({tenantId:'tenant-a',kind:'service_client',subjectId:'worker-a',actorId:'admin',reason:'revoked'});
+  assert.equal(await one.stageMeasurementCertificateWithdrawals('tenant-a',2),1,'only acknowledged work can retire');
+  const firstRetirement=(await one.listPendingMeasurementWork('tenant-a')).find(row=>row.fence.assignmentId==='count-1')!;
+  assert.equal(firstRetirement.fence.state,'revoked');
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(firstRetirement)));
+  const legacyTombstone=(await one.getMeasurementWork('tenant-a','count-registry','count-1'))!;
+  assert.equal(legacyTombstone.certificateWithdrawal,'manual','legacy writer payload has no admission discriminator');
+  assert.equal(await one.canTakeOverCertificateWithdrawal(legacyTombstone),true);
+  assert.equal(await one.canTakeOverCertificateWithdrawal({...legacyTombstone,pending:true}),false);
+  assert.equal(await one.canTakeOverCertificateWithdrawal((await one.getMeasurementWork('tenant-a','registry','queue'))!),false);
+
+  const secondActive=(await one.listPendingMeasurementWork('tenant-a')).find(row=>row.fence.assignmentId==='count-2')!;
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(secondActive)));
+  assert.equal(await one.stageMeasurementCertificateWithdrawals('tenant-a',2),1);
+  const secondRetirement=(await one.listPendingMeasurementWork('tenant-a')).find(row=>row.fence.assignmentId==='count-2')!;
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(secondRetirement)));
+  const successor={...credential,client:{clientId:'legacy-successor'}};
+  await pool.query('insert into device_identity_service_clients(tenant_id,client_id,document) values($1,$2,$3)',
+    ['tenant-a',successor.client.clientId,successor.client]);
+  await pool.query('insert into device_identity_service_client_certificates(tenant_id,client_id,serial,document) values($1,$2,$3,$4)',
+    ['tenant-a',successor.client.clientId,'successor-serial',successor.certificate]);
+  const takeover=(await one.transitionMeasurementWork({...grant,commandId:'legacy-successor',action:'takeover',expectedGeneration:2,
+    holder:{...grant.holder,publisherId:successor.client.clientId,sourceInstanceId:'successor-source'}},
+    {...automatic,action:'takeover',publisherId:successor.client.clientId},successor)).install as typeof firstRetirement;
+  assert.equal(takeover.fence.workGeneration,3);
+  assert.deepEqual(takeover.fence.measurementBindingIds,firstRetirement.fence.measurementBindingIds);
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(takeover)));
   const purge=new DeviceIdentityTenantPurgeService(db as never);
   assert.equal((await purge.purgeTenant('tenant-a')).ok,true);
   assert.deepEqual(await one.readRuntimeProjectionIntent(intentRead),{data:null});

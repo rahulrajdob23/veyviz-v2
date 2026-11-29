@@ -653,6 +653,7 @@ test('reconciles current counting work only for a single approved sender; retry 
     getDevice: async () => connector,
     getActiveCertificate: async () => cert,
     listMeasurementWorkForCamera: async () => rows,
+    canTakeOverCertificateWithdrawal: async (row: any) => row.certificateWithdrawal === 'reclaimable',
     listMeasurementWorkForScopes: async () => ({ rows, historyRegistryIds: rows.length ? [registryId] : [],
       legacyEligibleRegistryIds: rows.length ? [] : [registryId] }),
     currentMeasurementCommercialAuthority: async () => undefined,

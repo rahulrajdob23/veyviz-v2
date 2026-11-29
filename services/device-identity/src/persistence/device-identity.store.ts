@@ -338,8 +338,8 @@ export class DeviceIdentityStore {
       const effective = current?.effective as MeasurementWorkFence | undefined;
       if (current?.pending === true) throw new ConflictException('Exact writer ACK is still pending');
       if (automated.success && request.action === 'takeover' &&
-        (current?.certificateWithdrawal !== 'reclaimable' || desired?.state !== 'revoked' ||
-          effective?.state !== 'revoked' || effective.publisherId === automated.data.publisherId))
+        (!current || !await this.canTakeOverCertificateWithdrawal(current, client) ||
+          effective?.publisherId === automated.data.publisherId))
         throw new ConflictException('Automatic takeover requires acknowledged certificate withdrawal');
       if (current?.certificateWithdrawal && request.action === 'renew')
         throw new ConflictException('Measurement holder certificate was withdrawn');
@@ -474,6 +474,30 @@ export class DeviceIdentityStore {
         where tenant_id=$1 and registry_id=$2 and measurement_binding_id=any($3::text[])) m on m.assignment_id=w.assignment_id
       where w.tenant_id=$1 and w.registry_id=$2 order by w.assignment_id limit 257`, [tenantId, registryId, measurementBindingIds]);
     return rows.rows.map(row => row.document);
+  }
+
+  async canTakeOverCertificateWithdrawal(row: JsonRecord, reader: Pick<DeviceIdentityPostgresService, 'query'> = this.db) {
+    const effective = MeasurementWorkFenceSchema.safeParse(row.effective);
+    if (row.pending !== false || !effective.success || effective.data.state !== 'revoked' ||
+      measurementWorkCanonical(row.desired) !== measurementWorkCanonical(effective.data)) return false;
+    if (row.certificateWithdrawal === 'reclaimable') return true;
+    if (row.certificateWithdrawal !== 'manual') return false;
+    const install = MeasurementWorkInstallSchema.safeParse(row.install);
+    if (!install.success || measurementWorkCanonical(install.data.fence) !== measurementWorkCanonical(effective.data) ||
+      install.data.expectedGeneration !== effective.data.workGeneration - 1) return false;
+
+    // Legacy automatic installs carry their issuer in the immutable command, not on the writer install.
+    const { tenantId, registryId, assignmentId, publisherId } = effective.data;
+    const result = await reader.query<{ automatic: boolean }>(
+      `select count(*)>0 and bool_and(coalesce(document->'authority'->>'principalType'='device_identity_reconciler',false)) as automatic
+       from device_identity_measurement_work_commands where tenant_id=$1
+       and document->'install'->'fence'->>'registryId'=$2
+       and document->'install'->'fence'->>'assignmentId'=$3
+       and document->'install'->'fence'->>'publisherId'=$4
+       and document->'install'->'fence'->>'workGeneration'=$5
+       and document->'install'->'fence'->>'state'='active'`,
+      [tenantId, registryId, assignmentId, publisherId, String(install.data.expectedGeneration)]);
+    return result.rows[0]?.automatic === true;
   }
 
   async listMeasurementWorkForScopes(tenantId:string,scopes:{registryId:string;measurementBindingIds:string[]}[]){
