@@ -1,7 +1,53 @@
+/** @jest-environment jsdom */
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { HubDashboardExperience } from './hub-dashboard';
+import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { clearOperatorReadingSnapshots } from '@/lib/operator-reading-cache';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildGlobalSiteHref, resolveGlobalSiteId } from '@/store/filters';
 import { parseWorkspaceFilters, workspaceSearch } from '../alerts/workspace/workspace-state';
+
+jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
+jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
+jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }));
+jest.mock('next/dynamic', () => ({ __esModule: true, default: () => () => null }));
+jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
+jest.mock('@/i18n/navigation', () => ({ Link: require('next/link').default }));
+jest.mock('@/components/live/sd-playback-surface', () => () => null);
+jest.mock('@/components/alerts/alert-snapshot-image', () => ({ AlertSnapshotImage: () => null }));
+jest.mock('@/components/alerts/incident-event-history', () => ({ IncidentEventHistory: () => null }));
+jest.mock('@/components/alerts/incident-summary-details', () => ({ IncidentSummaryDetails: () => null }));
+jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({
+  access: {
+    tenant: { realm: 'demo' },
+    permissions: ['analytics.global_kpis.read', 'analytics.history.read'],
+    runtimeCapabilities: { dashboardStatsSiteId: 'site-a' },
+  }, loading: false,
+}) }));
+jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'scope-a' }));
+jest.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
+jest.mock('@/lib/logout', () => ({ performLogout: jest.fn() }));
+jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({ siteId: 'site-a' }) }));
+jest.mock('@/hooks/use-dashboard-stats-stream', () => ({
+  useDashboardStatsStream: (siteId: string | null) => ({ siteId, status: 'live', selectionKey: siteId, refetch: jest.fn() }),
+}));
+jest.mock('@/hooks/use-analytics-trends', () => ({ useAnalyticsTrends: () => ({ refetch: async () => false }) }));
+jest.mock('@/hooks/use-mock-data', () => {
+  const empty: never[] = [];
+  const result = { loading: false, error: null, refetch: jest.fn() };
+  return {
+    useAgents: () => ({ ...result, agents: empty }),
+    useInventoryCameras: () => ({ ...result, cameras: empty }),
+    useAlerts: () => ({ ...result, alerts: empty }),
+    useAlertTaxonomy: () => ({ taxonomyByKey: new Map() }),
+    useAlertsStats: () => ({ ...result, stats: { total: 0 } }),
+    useSites: () => ({ sites: empty }),
+    useZonesRegistry: () => ({ zones: empty }),
+  };
+});
 
 describe('HubDashboardExperience', () => {
   const source = readFileSync(path.join(__dirname, 'hub-dashboard.tsx'), 'utf8').replace(
@@ -276,6 +322,85 @@ describe('HubDashboardExperience', () => {
     expect(chartSource).toContain('selectPeopleHistoryReading(data, d, hasCrossings ? historyClick : null)');
     expect(chartSource).toContain('if (timestamp === undefined) return null');
     expect(source).not.toContain('<CustomerDashboard');
-    expect(source).not.toContain('<OperatorFactsPanel');
   });
+});
+
+it('refreshes the Dashboard area reading on its visible tick with live site history and stops requests after a denial', async () => {
+  Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true });
+  const elementMethods = {
+    scrollIntoView: HTMLElement.prototype.scrollIntoView,
+    hasPointerCapture: HTMLElement.prototype.hasPointerCapture,
+    releasePointerCapture: HTMLElement.prototype.releasePointerCapture,
+  };
+  Object.assign(HTMLElement.prototype, {
+    scrollIntoView: jest.fn(), hasPointerCapture: jest.fn(() => false), releasePointerCapture: jest.fn(),
+  });
+  const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  const fetch = jest.mocked(authenticatedFetch);
+  const response = (value: number) => ({
+    ok: true, status: 200, json: async () => ({
+      responseVersion: 'operator.site-facts.v1', tenantId: 'demo', siteId: 'site-a', siteLabel: 'Site A',
+      reportingTime: { status: 'unavailable', ianaTimezone: null, businessDayStartsAt: null, window: null, reason: 'not_configured' },
+      areas: [{
+        responseVersion: 'operator.fact.v1', contractVersion: 2, tenantId: 'demo',
+        metric: 'area_people_count', unit: 'people', calculation: 'direct_reading',
+        scope: { kind: 'named_area', id: 'lobby', label: 'Lobby' },
+        status: 'available', value, observedAt: '2026-11-30T00:00:00Z',
+        businessDate: null, timezone: null, timePolicyVersion: null, quality: { state: 'good' },
+        source: { perimeterOrBoundaryIds: ['lobby'], methodVersion: 'v2', exactness: 'direct_observation' },
+      }],
+      boundaries: [],
+    }),
+  } as Response);
+  fetch.mockResolvedValueOnce(response(3)).mockResolvedValueOnce(response(0)).mockResolvedValueOnce(response(2))
+    .mockResolvedValueOnce({ ok: false, status: 403 } as Response);
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const count = () => host.querySelector('[data-testid="area-fact-lobby-value"]')?.textContent;
+  jest.useFakeTimers();
+  clearOperatorReadingSnapshots();
+  try {
+    await act(async () => root.render(React.createElement(HubDashboardExperience)));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][1]).toBe('/web-api/analytics/operator-facts?siteId=site-a');
+    const trigger = host.querySelector('[role="combobox"]')!;
+    await act(async () => trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    const option = document.querySelector('[role="option"]')!;
+    expect(option.textContent).toBe('Lobby');
+    await act(async () => option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    expect(count()).toBe('3');
+    expect(host.querySelector('[data-testid="site-total-summary"]')).toBeNull();
+
+    await act(async () => jest.advanceTimersByTimeAsync(30_000));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(count()).toBe('0');
+
+    const refresh = Array.from(host.querySelectorAll('button')).find((button) => button.textContent === 'header.refreshData')!;
+    await act(async () => refresh.click());
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(count()).toBe('2');
+
+    visibility.mockReturnValue('hidden');
+    await act(async () => jest.advanceTimersByTimeAsync(30_000));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(count()).toBe('2');
+
+    visibility.mockReturnValue('visible');
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(count()).toBeUndefined();
+    expect(host.querySelector('[data-testid="operator-facts-unavailable"]')).not.toBeNull();
+
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(fetch).toHaveBeenCalledTimes(4);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    fetch.mockReset();
+    visibility.mockRestore();
+    Object.assign(HTMLElement.prototype, elementMethods);
+    jest.useRealTimers();
+    clearOperatorReadingSnapshots();
+  }
 });

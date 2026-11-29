@@ -1,12 +1,18 @@
 # Current handoff: 13 November 2026 IST
 
+## 30 November Dashboard named-area counts
+
+Root owns the U3 Dashboard and Analytics named-area readback and the scoped Web release. The first incomplete connection was Dashboard presentation and refresh of the scoped facts response while site-history streaming was active. The distinguishing check is an approved site with two issued and applied named areas carrying independent readings of 3 and 0. Select both in Analytics and Dashboard, then observe an area-only update on Dashboard with live site history. The Web delta passed both Cloud check sets and is installed at r448. Only Web rolled. Signed-in product proof is open. See the [Web delta and proof states](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-dashboard-named-area-counts).
+
+The existing recovery port merged through PR #48 at 4601062e4b8f826378e0f840e9cae28c919a9bc3. Its exact master-lineage tree passed 302 Device Identity cases, including five PostgreSQL cases, and focused Topology discovery in Cloud Build cc9bef93-2eb5-4bdf-8228-40eaf105f625. This integration required no Device Identity rollout. Batch 1 live recovery, rotation or expiry, stale-authority denials, second-area and initial ambiguity remain open.
+
 ## 30 November Batch 1 counting recovery
 
-Batch 1 remains open. Root owns the camera 01 Drawings and Analytics proof. The [Batch 1 thread report](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-counting-recovery-delta) records the exact source lineage, Cloud jobs and the verified r438–r446 crossing evidence. The latest observed installation is r447. Only Device Identity rolled, from the exact r446 preimage. Its Cloud tests and scoped rollout passed; both Gateway aliases and both acquisition allowlists were verified.
+Batch 1 remains open. Root owns the camera 01 Drawings and Analytics proof. The [Batch 1 thread report](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-counting-recovery-delta) records the exact source lineage, Cloud jobs and the verified r438–r446 crossing evidence. The recovery delta installed r447. Only Device Identity rolled, from the exact r446 preimage. Its Cloud tests and scoped rollout passed; both Gateway aliases and both acquisition allowlists were verified.
 
 RCA boundary is authenticated reconnect at the Device Identity owner. The first incomplete connection was fresh request admission on a retained session. The next distinguishing check is one new UUID from the authorized camera 01 client and stable instance, with the same epoch and one holder. The same owner must prove rotation or natural expiry with valid replacement authority, old authority denied, and exact ACKs from both writers. Then publish the second named counting area, prove both issued/applied configurations and independent values 3 and explicit 0 in signed-in Analytics, and verify initial ambiguity on an approved camera with zero retained holders. Preserve accepted history during cleanup.
 
-Source edited on the installed lineage and ported to a branch off audited master. Cloud qualification passed 303 Device Identity and one Topology case. Staging still needs a current authorized Camera 01 client credential handoff, a signed-in browser and an approved zero-holder fixture. Preimage and Cloud receipts are under `artifacts/batch1-counting-recovery/`. Named-area Analytics and Dashboard presentation is the immediate next P0 after this delta.
+Source edited on the installed lineage and ported to a branch off audited master. Cloud qualification passed 303 Device Identity and one Topology case. Staging still needs a current authorized Camera 01 client credential handoff, a signed-in browser and an approved zero-holder fixture. Preimage and Cloud receipts are under `artifacts/batch1-counting-recovery/`. See the current Dashboard named-area checkpoint above for the P0 Web delta.
 
 ## 30 November crossing commissioning source follow-up
 

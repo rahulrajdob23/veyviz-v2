@@ -6,7 +6,7 @@ import { useEffect, useId, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { OperatorFact, OperatorSiteFacts } from '@/lib/operator-facts';
-import { factDisplayValue } from '@/lib/operator-facts';
+import { factDisplayValue, reasonKey } from '@/lib/operator-facts';
 import type { RecordedCrossingActivity } from '@/lib/recorded-crossing-activity';
 import type { EntryFlowRange } from '@/lib/analytics-entry-flow';
 import { operatorReadingEpoch, readOperatorSnapshot, removeOperatorSnapshot, writeOperatorSnapshot } from '@/lib/operator-reading-cache';
@@ -17,6 +17,7 @@ type Props = {
   loading: boolean;
   error: string | null;
   className?: string;
+  areasOnly?: boolean;
   recordedActivity?: RecordedCrossingActivity | null;
   recordedRange?: EntryFlowRange;
   expectedTenantId?: string;
@@ -74,7 +75,7 @@ function Value({ fact, testId, delayed = false }: { fact: OperatorFact; testId: 
           className="mt-1 text-xs text-amber-600 dark:text-amber-400"
           data-testid={`${testId}-reason`}
         >
-          {t('safeFallback')}
+          {t(`reasons.${reasonKey(fact.reason ?? fact.quality.reason)}` as never)}
         </p>
       ) : fact.quality.state !== 'good' ? (
         <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
@@ -115,9 +116,13 @@ function RecordedCounts({ activity, range = 'Day' }: { activity: Extract<Recorde
   </div>;
 }
 
-function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingScope, accessPolicy }: {
+function areaSelectionKey(tenantId: string, siteId: string) {
+  return JSON.stringify(['operator-area-selection', tenantId, siteId]);
+}
+
+function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingScope, accessPolicy, areasOnly }: {
   facts: OperatorSiteFacts; delayed: boolean; recordedActivity?: RecordedCrossingActivity | null; recordedRange?: EntryFlowRange;
-  readingScope?: string | null; accessPolicy?: string | null;
+  readingScope: string | null; accessPolicy: string | null; areasOnly: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
@@ -128,13 +133,13 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
     fact.tenantId === facts.tenantId && fact.metric === 'area_people_count' &&
     fact.scope.kind === 'named_area',
   );
-  const selectionCacheKey = JSON.stringify(['operator-area-selection', facts.siteId]);
+  const selectionCacheKey = areaSelectionKey(facts.tenantId, facts.siteId);
   const selectionEpoch = operatorReadingEpoch();
-  const retainedSelection = readOperatorSnapshot<string>(readingScope ?? null, accessPolicy ?? null, selectionCacheKey);
-  const [selectedId, setSelectedId] = useState(areas.some((fact) => fact.scope.id === retainedSelection) ? retainedSelection! : '');
+  const retainedSelection = readOperatorSnapshot<string>(readingScope, accessPolicy, selectionCacheKey);
+  const [selectedId, setSelectedId] = useState(retainedSelection ?? '');
   const selectArea = (id: string) => {
     setSelectedId(id);
-    if (readingScope) writeOperatorSnapshot(readingScope, accessPolicy ?? null, selectionCacheKey, id, selectionEpoch);
+    if (readingScope) writeOperatorSnapshot(readingScope, accessPolicy, selectionCacheKey, id, selectionEpoch);
   };
   const matches = areas.filter((fact) => fact.scope.label.toLocaleLowerCase(locale)
     .includes(search.trim().toLocaleLowerCase(locale)));
@@ -156,16 +161,18 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
   useEffect(() => {
     if (selectedId && !selectedArea) {
       setSelectedId('');
-      removeOperatorSnapshot(selectionCacheKey);
+      if (readOperatorSnapshot<string>(readingScope, accessPolicy, selectionCacheKey) === selectedId) {
+        removeOperatorSnapshot(selectionCacheKey);
+      }
     }
-  }, [selectedId, selectedArea, selectionCacheKey]);
+  }, [selectedId, selectedArea, selectionCacheKey, readingScope, accessPolicy]);
 
   return (
     <div className="mt-4 space-y-4">
       {delayed ? (
         <p className="text-muted-foreground text-sm" role="status">{t('updatesDelayed')}</p>
       ) : null}
-      <article
+      {!areasOnly ? <article
         data-testid="site-total-summary"
         className="border-border bg-muted/20 rounded-lg border p-4"
       >
@@ -203,10 +210,10 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
             </div>}
           </dl>
         ) : recorded ? <dl className="mt-4 text-xs"><RecordedCounts activity={recorded} range={recordedRange} /></dl> : null}
-      </article>
+      </article> : null}
 
       <div className="border-border rounded-lg border p-4" data-testid="area-counts-selector">
-        <h3 className="text-foreground text-sm font-semibold">{t('areaCounts')}</h3>
+        {!areasOnly ? <h3 className="text-foreground text-sm font-semibold">{t('areaCounts')}</h3> : null}
         <p className="text-muted-foreground mt-1 text-sm">{t('areaCountsDescription')}</p>
         {areas.length ? (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -218,7 +225,7 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
             </div>
             <div>
               <label htmlFor={areaId} className="text-foreground mb-1 block text-xs font-medium">{t('selectArea')}</label>
-              <Select value={selectedId} onValueChange={selectArea} disabled={!options.length}
+              <Select value={selectedArea?.scope.id ?? ''} onValueChange={selectArea} disabled={!options.length}
                 dir={locale.toLowerCase().startsWith('ar') ? 'rtl' : 'ltr'}>
                 <SelectTrigger id={areaId} aria-describedby={`${areaId}-results`}>
                   <SelectValue placeholder={t('chooseArea')}>{selectedArea?.scope.label}</SelectValue>
@@ -264,32 +271,42 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
   );
 }
 
-export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '', recordedActivity, recordedRange, expectedTenantId, readingScope, accessPolicy }: Props) {
+export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '', areasOnly = false, recordedActivity, recordedRange, expectedTenantId, readingScope = null, accessPolicy = null }: Props) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
+  const titleId = useId();
   const isRtl = locale.toLowerCase().startsWith('ar');
   const delayed = Boolean(error) || loading;
   const facts = expectedTenantId && expectedTenantId.trim() === expectedTenantId && receivedFacts?.siteId === siteId && receivedFacts.tenantId === expectedTenantId ? receivedFacts : null;
 
+  useEffect(() => {
+    if (!facts && error && !loading && expectedTenantId && siteId) {
+      const key = areaSelectionKey(expectedTenantId, siteId);
+      if (readOperatorSnapshot<string>(readingScope, accessPolicy, key) !== null) removeOperatorSnapshot(key);
+    }
+  }, [facts, error, loading, expectedTenantId, siteId, readingScope, accessPolicy]);
+
   return (
     <section
-      aria-labelledby="operator-facts-title"
+      aria-labelledby={titleId}
       data-testid="operator-facts-panel"
       dir={isRtl ? 'rtl' : 'ltr'}
       className={`border-border bg-card rounded-xl border p-4 shadow-sm sm:p-5 ${className}`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        {areasOnly ? (
+          <h2 id={titleId} className="text-foreground text-lg font-semibold">{t('areaCounts')}</h2>
+        ) : <div>
           <div className="text-muted-foreground flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em]">
             <Users className="h-4 w-4" aria-hidden />
             {t('eyebrow')}
           </div>
-          <h2 id="operator-facts-title" className="text-foreground mt-1 text-lg font-semibold">
+          <h2 id={titleId} className="text-foreground mt-1 text-lg font-semibold">
             {t('title')}
           </h2>
           <p className="text-muted-foreground mt-1 max-w-3xl text-sm">{t('description')}</p>
-        </div>
-        {facts?.reportingTime.status === 'available' ? (
+        </div>}
+        {!areasOnly && (facts?.reportingTime.status === 'available' ? (
           <div
             data-testid="reporting-time-policy"
             className="border-border bg-muted/30 text-muted-foreground flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs"
@@ -312,7 +329,7 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
             <Clock3 className="h-4 w-4" aria-hidden />
             {t('reportingTimeUnavailable')}
           </div>
-        ) : null}
+        ) : null)}
       </div>
 
       {!siteId ? (
@@ -335,10 +352,11 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
           <strong>{t('unavailable')}.</strong> {t('safeFallback')}
         </div>
       ) : (
-        <SiteCounts key={JSON.stringify([facts.tenantId, facts.siteId])} facts={facts} delayed={delayed}
-          recordedActivity={recordedActivity} recordedRange={recordedRange} readingScope={readingScope} accessPolicy={accessPolicy} />
+        <SiteCounts key={JSON.stringify([facts.tenantId, facts.siteId, readingScope, accessPolicy])}
+          facts={facts} delayed={delayed} recordedActivity={recordedActivity} recordedRange={recordedRange}
+          readingScope={readingScope} accessPolicy={accessPolicy} areasOnly={areasOnly} />
       )}
-      {!facts && recordedActivity?.status === 'available' && recordedActivity.siteId === siteId && recordedActivity.tenantId === expectedTenantId ? (
+      {!areasOnly && !facts && recordedActivity?.status === 'available' && recordedActivity.siteId === siteId && recordedActivity.tenantId === expectedTenantId ? (
         <dl className="border-border mt-4 rounded-lg border p-4 text-xs">
           <RecordedCounts activity={recordedActivity} range={recordedRange} />
         </dl>
