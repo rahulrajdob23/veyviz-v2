@@ -327,6 +327,14 @@ describe('HubDashboardExperience', () => {
 
 it('refreshes the Dashboard area reading on its visible tick with live site history and stops requests after a denial', async () => {
   Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { value: true, configurable: true });
+  const elementMethods = {
+    scrollIntoView: HTMLElement.prototype.scrollIntoView,
+    hasPointerCapture: HTMLElement.prototype.hasPointerCapture,
+    releasePointerCapture: HTMLElement.prototype.releasePointerCapture,
+  };
+  Object.assign(HTMLElement.prototype, {
+    scrollIntoView: jest.fn(), hasPointerCapture: jest.fn(() => false), releasePointerCapture: jest.fn(),
+  });
   const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
   const fetch = jest.mocked(authenticatedFetch);
   const response = (value: number) => ({
@@ -344,7 +352,7 @@ it('refreshes the Dashboard area reading on its visible tick with live site hist
       boundaries: [],
     }),
   } as Response);
-  fetch.mockResolvedValueOnce(response(3)).mockResolvedValueOnce(response(0))
+  fetch.mockResolvedValueOnce(response(3)).mockResolvedValueOnce(response(0)).mockResolvedValueOnce(response(2))
     .mockResolvedValueOnce({ ok: false, status: 403 } as Response);
   const host = document.createElement('div');
   document.body.appendChild(host);
@@ -368,24 +376,30 @@ it('refreshes the Dashboard area reading on its visible tick with live site hist
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(count()).toBe('0');
 
+    const refresh = Array.from(host.querySelectorAll('button')).find((button) => button.textContent === 'header.refreshData')!;
+    await act(async () => refresh.click());
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(count()).toBe('2');
+
     visibility.mockReturnValue('hidden');
     await act(async () => jest.advanceTimersByTimeAsync(30_000));
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(count()).toBe('0');
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(count()).toBe('2');
 
     visibility.mockReturnValue('visible');
     await act(async () => document.dispatchEvent(new Event('visibilitychange')));
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
     expect(count()).toBeUndefined();
     expect(host.querySelector('[data-testid="operator-facts-unavailable"]')).not.toBeNull();
 
     await act(async () => jest.advanceTimersByTimeAsync(60_000));
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
   } finally {
     await act(async () => root.unmount());
     host.remove();
     fetch.mockReset();
     visibility.mockRestore();
+    Object.assign(HTMLElement.prototype, elementMethods);
     jest.useRealTimers();
     clearOperatorReadingSnapshots();
   }
