@@ -22,6 +22,7 @@ function fixture(count=2,controls:any[]=[]){
       commercialEnabled=first.fence.state==='enabled';controls.shift();
     },
     assertMeasurementWorkInstallAdmissible:async()=>{if(!commercialEnabled)throw new Error('commercial debt parked');},
+    stageMeasurementCertificateWithdrawals: async () => 0,
     listPendingMeasurementWork:async(_tenant:string,limit:number)=>pending.slice(0,limit),
     acknowledgeMeasurementWork:async(ack:any)=>{const first=pending[0];assert.deepEqual(ack.alerts,ack.analytics);assert.equal(ack.analytics.data.authorityEventId,first.authorityEventId);assert.equal(ack.analytics.data.payloadHash,first.payloadHash);assert.deepEqual(ack.analytics.data.fence,first.fence);acks.push(first.authorityEventId);pending.shift();},
     markRuntimeProjectionDelivered:async()=>{delivered++;},markRuntimeProjectionFailed:async()=>{failed++;}};
@@ -74,6 +75,7 @@ test('total new assignment install work is bounded across all claimed tenants in
   let installs=0,delivered=0;
   const store={claimRuntimeProjectionEvents:async()=>Array.from(pending.keys()).map(tenantId=>({...event,tenantId,eventId:tenantId})),
     listPendingMeasurementPlanControl:async()=>[],assertMeasurementWorkInstallAdmissible:async()=>undefined,
+    stageMeasurementCertificateWithdrawals: async () => 0,
     listPendingMeasurementWork:async(tenantId:string,limit:number)=>pending.get(tenantId)!.slice(0,limit),listDevices:async()=>[],
     acknowledgeMeasurementWork:async(ack:any)=>{assert.deepEqual(ack.alerts,ack.analytics);pending.get(ack.analytics.data.fence.tenantId)!.shift();},markRuntimeProjectionFailed:async()=>{},markRuntimeProjectionDelivered:async()=>{delivered++;}};
   const worker=new RuntimeProjectionOutboxWorker(store as never,{} as never,{} as never,{installAlertsWork:async(input:any)=>({data:input}),install:async(input:any)=>{installs++;return {data:input};}} as never);
@@ -115,6 +117,7 @@ test('commercial and bundle installs share the existing 100-work total across tw
  const store={claimRuntimeProjectionEvents:async()=>Array.from(rows.keys()).map(tenantId=>({...event,tenantId,eventId:tenantId})),
   listDevices:async()=>[],listPendingMeasurementPlanControl:async(tenantId:string)=>controls.get(tenantId)!,
   acknowledgeMeasurementPlanControl:async(ack:any)=>{assert.deepEqual(ack.alerts,ack.analytics);controls.get(ack.analytics.data.fence.tenantId)!.shift();},
+  stageMeasurementCertificateWithdrawals: async () => 0,
   listPendingMeasurementWork:async(tenantId:string,limit:number)=>rows.get(tenantId)!.slice(0,limit),
   assertMeasurementWorkInstallAdmissible:async()=>undefined,
   acknowledgeMeasurementWork:async(ack:any)=>{assert.deepEqual(ack.alerts,ack.analytics);rows.get(ack.analytics.data.fence.tenantId)!.shift();},

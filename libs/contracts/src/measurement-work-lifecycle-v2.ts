@@ -21,7 +21,7 @@ export const MeasurementWorkReconciliationAuthorityV1Schema = z.object({
   version: z.literal(1),
   principalType: z.literal('device_identity_reconciler'),
   publisherId: MeasurementWorkLifecycleAuthoritySchema.shape.actorId,
-  action: z.enum(['grant', 'renew']),
+  action: z.enum(['grant', 'renew', 'takeover']),
   calibrationVersion: z.number().int().positive().safe(),
   projectionSeq: z.number().int().positive().safe(),
 }).strict();

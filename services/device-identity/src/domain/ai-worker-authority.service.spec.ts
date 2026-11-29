@@ -643,10 +643,11 @@ test('reconciles current counting work only for a single approved sender; retry 
   const issued = { tenantId, registryId, cameraRef: 'camera-a', connectorAgentId: 'agent-a', siteId: 'site-a',
     calibrationVersion: 2, projectionSeq: 3, enabled: true, measurementBindingIds: ['count-a'], countingBindingIds: ['count-a'] };
   const rows: any[] = [];
+  const changes: Array<{ action: string; expectedGeneration: number }> = [];
   const candidates = [actor, { ...actor, clientId: 'client-b' }];
   let projectionSeq = 3, sessionCalls = 0, discoveryCalls = 0, allow = true, tenantActive = true;
   const store = {
-    listMeasurementCameraHolders: async () => rows.map(row => row.desired.publisherId),
+    listMeasurementCameraHolders: async () => rows.filter(row => row.desired.state === 'active').map(row => row.desired.publisherId),
     listMeasurementCameraClients: async () => candidates,
     getServiceClient: async () => actor,
     getDevice: async () => connector,
@@ -655,9 +656,11 @@ test('reconciles current counting work only for a single approved sender; retry 
     listMeasurementWorkForScopes: async () => ({ rows, historyRegistryIds: rows.length ? [registryId] : [],
       legacyEligibleRegistryIds: rows.length ? [] : [registryId] }),
     currentMeasurementCommercialAuthority: async () => undefined,
-    transitionMeasurementWork: async ({ holder, tenantId, registryId, assignmentId, measurementBindingIds }: any, authority: any) => {
+    transitionMeasurementWork: async ({ holder, tenantId, registryId, assignmentId, measurementBindingIds, action, expectedGeneration }: any, authority: any) => {
       assert.equal(authority.principalType, 'device_identity_reconciler');
       assert.equal(Object.prototype.hasOwnProperty.call(authority, 'actorId'), false);
+      changes.push({ action, expectedGeneration });
+      if (action === 'takeover') rows.pop();
       rows.push({ desired: { ...holder, tenantId, registryId, assignmentId, measurementBindingIds, state: 'active', workGeneration: 1 },
         pending: true, reconciliation: authority });
     },
@@ -695,4 +698,10 @@ test('reconciles current counting work only for a single approved sender; retry 
   assert.deepEqual(first, retry);
   assert.equal(first.data.work.assignments[0].status, 'pending_writer_ack');
   assert.equal(first.data.work.assignments[0].authority, undefined);
+  rows[0] = { desired: { ...rows[0].desired, state: 'revoked', publisherId: 'retired-sender', workGeneration: 2 }, pending: false };
+  await reconcile();
+  assert.deepEqual(changes, [{ action: 'grant', expectedGeneration: 0 }], 'an administrative revocation remains held');
+  rows[0].certificateWithdrawal = 'reclaimable';
+  await reconcile();
+  assert.deepEqual(changes.at(-1), { action: 'takeover', expectedGeneration: 2 });
 });

@@ -153,9 +153,15 @@ export class AiWorkerAuthorityService {
     for (const row of rows) {
       const fence = MeasurementWorkFenceSchema.parse(row.desired);
       fence.measurementBindingIds.forEach(id => covered.add(id));
-      if (row.pending || fence.state !== 'active' || fence.publisherId !== publisherId ||
+      if (row.pending || !fence.measurementBindingIds.every(id => counting.has(id))) continue;
+      if (fence.state === 'revoked' && row.certificateWithdrawal === 'reclaimable' && fence.publisherId !== publisherId) {
+        work.push({ action: 'takeover' as const, assignmentId: fence.assignmentId,
+          measurementBindingIds: fence.measurementBindingIds, expectedGeneration: fence.workGeneration });
+        continue;
+      }
+      if (row.certificateWithdrawal || fence.state !== 'active' || fence.publisherId !== publisherId ||
           fence.installationRef !== holder.installationRef || fence.sessionEpoch !== holder.sessionEpoch ||
-          fence.sourceInstanceId !== sourceInstanceId || !fence.measurementBindingIds.every(id => counting.has(id)) ||
+          fence.sourceInstanceId !== sourceInstanceId ||
           Date.parse(fence.expiresAt) <= Date.now() || Date.parse(fence.expiresAt) >= Date.parse(holder.expiresAt)) continue;
       work.push({ action: 'renew' as const, assignmentId: fence.assignmentId,
         measurementBindingIds: fence.measurementBindingIds, expectedGeneration: fence.workGeneration });

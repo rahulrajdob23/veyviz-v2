@@ -170,6 +170,65 @@ test('REAL PG D1 commercial CAS, queued withdrawal, immutable intent, active ACK
   assert.equal((await one.readRuntimeProjectionIntent(lastRead)).data?.disposition,'current_acknowledged');
   await pool.query("insert into device_identity_tenant_cutoffs(tenant_id,purge_id) values ('tenant-a','retained-read-cutoff')");
   assert.deepEqual(await one.readRuntimeProjectionIntent(lastRead),{data:null},'cutoff refuses intent read even before physical row cleanup');
+
+  const withdrawalTenant='certificate-withdrawal';
+  const withdrawalPlan=install(withdrawalTenant,1,'enabled');
+  await one.acceptMeasurementPlanControl(withdrawalPlan,async()=>withdrawalPlan);
+  await one.acknowledgeMeasurementPlanControl(destinationAcks(ack(withdrawalPlan)));
+  const connector={deviceId:'connector-withdrawal'};
+  await pool.query('insert into device_identity_devices(tenant_id,device_id,document) values($1,$2,$3)',
+    [withdrawalTenant,connector.deviceId,connector]);
+  const addSender=async(clientId:string)=>{
+    const client={clientId},certificate={validTo:new Date(Date.now()+120_000).toISOString()};
+    await pool!.query('insert into device_identity_service_clients(tenant_id,client_id,document) values($1,$2,$3)',
+      [withdrawalTenant,clientId,client]);
+    await pool!.query('insert into device_identity_service_client_certificates(tenant_id,client_id,serial,document) values($1,$2,$3,$4)',
+      [withdrawalTenant,clientId,clientId,certificate]);
+    return {client,connector,certificate};
+  };
+  const first=await addSender('withdrawn-sender'),successor=await addSender('successor-sender');
+  const automatic={version:1 as const,principalType:'device_identity_reconciler' as const,action:'grant' as const,
+    calibrationVersion:1,projectionSeq:1,publisherId:first.client.clientId};
+  const firstGrant={...request,tenantId:withdrawalTenant,commandId:'withdrawal-pending-grant',
+    holder:{...request.holder!,publisherId:first.client.clientId}};
+  const firstIntent=(await one.transitionMeasurementWork(firstGrant,automatic,first,stamp(withdrawalPlan))).install;
+  const revokeCert={tenantId:withdrawalTenant,kind:'service_client' as const,subjectId:first.client.clientId,
+    actorId:'fixture-admin',reason:'revoked'};
+  failOutbox=true;
+  await assert.rejects(one.revokeActiveCertificate(revokeCert),/outbox failure/);
+  failOutbox=false;
+  assert.ok(await one.getActiveCertificate(withdrawalTenant,'service_client',first.client.clientId));
+  assert.equal((await one.getMeasurementWork(withdrawalTenant,'camera','queue'))?.certificateWithdrawal,undefined);
+  await one.revokeActiveCertificate(revokeCert);
+  assert.equal(await one.getActiveCertificate(withdrawalTenant,'service_client',first.client.clientId),null);
+  assert.equal(await one.stageMeasurementCertificateWithdrawals(withdrawalTenant,1),0);
+  assert.deepEqual(await one.listPendingMeasurementWork(withdrawalTenant),[firstIntent]);
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(firstIntent)));
+  const staged=await Promise.all([one.stageMeasurementCertificateWithdrawals(withdrawalTenant,1),
+    two.stageMeasurementCertificateWithdrawals(withdrawalTenant,1)]);
+  assert.equal(staged[0]+staged[1],1);
+  const [retirement]=await one.listPendingMeasurementWork(withdrawalTenant);
+  assert.equal(retirement.fence.state,'revoked');
+  assert.equal(retirement.fence.workGeneration,2);
+  assert.deepEqual(await one.listMeasurementCameraHolders(withdrawalTenant,'camera'),[first.client.clientId]);
+  const takeAuthority={...automatic,action:'takeover' as const,publisherId:successor.client.clientId};
+  const takeover={...firstGrant,action:'takeover' as const,commandId:'withdrawal-successor',expectedGeneration:2,
+    holder:{...firstGrant.holder,publisherId:successor.client.clientId,sourceInstanceId:'successor-runtime'}};
+  await assert.rejects(one.transitionMeasurementWork(takeover,takeAuthority,successor,stamp(withdrawalPlan)),/different measurement holder/);
+  await assert.rejects(one.acknowledgeMeasurementWork({analytics:ack(retirement)}));
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(retirement)));
+  assert.deepEqual(await one.listMeasurementCameraHolders(withdrawalTenant,'camera'),[]);
+  const after=(await one.transitionMeasurementWork(takeover,takeAuthority,successor,stamp(withdrawalPlan))).install;
+  assert.equal(after.fence.workGeneration,3);
+  assert.deepEqual(after.fence.measurementBindingIds,firstIntent.fence.measurementBindingIds);
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(after)));
+  assert.equal((await one.getMeasurementWork(withdrawalTenant,'camera','queue'))?.certificateWithdrawal,undefined);
+
+  const adminHold=(await one.transitionMeasurementWork({...takeover,action:'revoke',commandId:'explicit-hold',
+    expectedGeneration:3,holder:undefined},revokeAuthority)).install;
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(adminHold)));
+  await assert.rejects(one.transitionMeasurementWork({...takeover,commandId:'reopen-explicit-hold',expectedGeneration:4},
+    takeAuthority,successor,stamp(withdrawalPlan)),/requires acknowledged certificate withdrawal/);
  }finally{
   await pool?.end();assert.match(schema,/^d1_plan_[a-f0-9]{32}$/);
   await admin.query('drop schema if exists '+schema+' cascade');await admin.end();

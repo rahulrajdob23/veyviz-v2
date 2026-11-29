@@ -138,6 +138,7 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
       }
       if((await this.store.listPendingMeasurementPlanControl(event.tenantId)).length)
         throw new Error('Commercial measurement projections remain pending');
+      if(remaining>0)await this.store.stageMeasurementCertificateWithdrawals(event.tenantId,remaining);
       const pending=remaining>0?await this.store.listPendingMeasurementWork(event.tenantId,remaining):[];
       for(const install of pending){
         if(this.shuttingDown)throw new Error('Measurement projection shutdown');
@@ -147,7 +148,9 @@ export class RuntimeProjectionOutboxWorker implements OnApplicationBootstrap, On
         const analytics=await this.measurementWriter.install(install);
         await this.store.acknowledgeMeasurementWork({analytics,alerts});
       }
-      if((await this.store.listPendingMeasurementWork(event.tenantId,1)).length)throw new Error('Measurement projections remain pending');
+      if((await this.store.listPendingMeasurementWork(event.tenantId,1)).length ||
+        await this.store.stageMeasurementCertificateWithdrawals(event.tenantId,1))
+        throw new Error('Measurement projections remain pending');
       } catch(error) { measurementFailed=true; measurementFailure=error; }
       if(this.shuttingDown)throw new Error('Measurement projection shutdown');
       const sessions = await this.liveControl.listAiSessions(event.tenantId);

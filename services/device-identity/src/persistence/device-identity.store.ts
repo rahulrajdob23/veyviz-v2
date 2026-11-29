@@ -54,6 +54,9 @@ type DocumentRow = QueryResultRow & { document: JsonRecord };
 export type MeasurementWorkDelivery = MeasurementWorkInstall | MeasurementPlanWorkInstallV2;
 export type CurrentMeasurementPlanIntent = (tenantId: string, authorityEventId: string) => Promise<unknown>;
 
+const RETAINED_MEASUREMENT_HOLDER = `(document->'desired'->>'state'='active'
+  or (document->'effective'->>'state'='active' and document->>'certificateWithdrawal' is not null))`;
+
 type CertificateRow = DocumentRow & { revoked_at?: Date | null };
 type AuthorityRow = QueryResultRow & {
   cert_pem: string;
@@ -310,7 +313,7 @@ export class DeviceIdentityStore {
         const cutoff = await client.query('select 1 from device_identity_tenant_cutoffs where tenant_id=$1', [request.tenantId]);
         if (cutoff.rows.length) throw new ConflictException('Measurement tenant is unavailable');
         const otherHolder = await client.query(
-          "select 1 from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and document->'desired'->>'state'='active' and document->'desired'->>'publisherId'<>$3 limit 1",
+          `select 1 from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and ${RETAINED_MEASUREMENT_HOLDER} and document->'desired'->>'publisherId'<>$3 limit 1`,
           [request.tenantId, request.registryId, automated.data.publisherId],
         );
         if (otherHolder.rows.length) throw new ConflictException('The camera already has a different measurement holder');
@@ -334,6 +337,12 @@ export class DeviceIdentityStore {
       const desired = current?.desired as MeasurementWorkFence | undefined;
       const effective = current?.effective as MeasurementWorkFence | undefined;
       if (current?.pending === true) throw new ConflictException('Exact writer ACK is still pending');
+      if (automated.success && request.action === 'takeover' &&
+        (current?.certificateWithdrawal !== 'reclaimable' || desired?.state !== 'revoked' ||
+          effective?.state !== 'revoked' || effective.publisherId === automated.data.publisherId))
+        throw new ConflictException('Automatic takeover requires acknowledged certificate withdrawal');
+      if (current?.certificateWithdrawal && request.action === 'renew')
+        throw new ConflictException('Measurement holder certificate was withdrawn');
       if (request.action === 'renew' && commercial &&
         measurementWorkCanonical((current?.install as MeasurementPlanWorkInstallV2 | undefined)?.commercialAuthority) !== measurementWorkCanonical(commercial))
         throw new ConflictException('Commercial generation changed; a new bundle work generation is required');
@@ -452,7 +461,7 @@ export class DeviceIdentityStore {
 
   async listMeasurementCameraHolders(tenantId: string, registryId: string) {
     const result = await this.db.query<{ publisher_id: string }>(
-      "select distinct document->'desired'->>'publisherId' as publisher_id from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and document->'desired'->>'state'='active' limit 2",
+      `select distinct document->'desired'->>'publisherId' as publisher_id from device_identity_measurement_work where tenant_id=$1 and registry_id=$2 and ${RETAINED_MEASUREMENT_HOLDER} limit 2`,
       [tenantId, registryId],
     );
     return result.rows.map(row => row.publisher_id);
@@ -494,6 +503,29 @@ export class DeviceIdentityStore {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('Invalid work projection limit');
     const rows = await this.db.query<DocumentRow>(`select document from device_identity_measurement_work where tenant_id=$1 and document->>'pending'='true' order by registry_id,assignment_id limit $2`, [tenantId, limit]);
     return rows.rows.map(row => row.document.install as MeasurementWorkDelivery);
+  }
+
+  async stageMeasurementCertificateWithdrawals(tenantId: string, limit: number) {
+    const ready = `from device_identity_measurement_work where tenant_id=$1
+      and document->>'certificateWithdrawal' is not null
+      and document->'desired'->>'state'='active' and document->>'pending'='false'`;
+    if (!(await this.db.query(`select 1 ${ready} limit 1`, [tenantId])).rows.length) return 0;
+    return this.db.transaction(async client => {
+      await this.lockMeasurementTenant(client, tenantId);
+      const rows = await client.query<DocumentRow>(
+        `select document ${ready} order by registry_id,assignment_id limit $2 for update`, [tenantId, limit]);
+      for (const { document } of rows.rows) {
+        const previous = MeasurementWorkFenceSchema.parse(document.effective);
+        const fence = MeasurementWorkFenceSchema.parse({ ...previous, state: 'revoked', workGeneration: previous.workGeneration + 1 });
+        const payload = { authorityEventId: this.newId(), expectedGeneration: previous.workGeneration, fence };
+        const payloadHash = createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex');
+        const install = MeasurementWorkInstallSchema.parse({ ...payload, payloadHash });
+        await client.query(`update device_identity_measurement_work set document=$4::jsonb,updated_at=now()
+          where tenant_id=$1 and registry_id=$2 and assignment_id=$3`,
+        [tenantId, fence.registryId, fence.assignmentId, JSON.stringify({ ...document, desired: fence, install, pending: true })]);
+      }
+      return rows.rows.length;
+    });
   }
 
   async acknowledgeMeasurementWork(input: unknown) {
@@ -1420,8 +1452,17 @@ export class DeviceIdentityStore {
     reason: string;
   }, transactionClient?: PoolClient): Promise<JsonRecord> {
     const apply = async (client: PoolClient) => {
+      if (input.kind === 'service_client') await this.lockMeasurementTenant(client, input.tenantId);
       const revoked = await this.revokeActiveWithin(client, input);
       if (!revoked) throw new NotFoundException('active certificate not found');
+      if (input.kind === 'service_client') {
+        await client.query(`update device_identity_measurement_work
+          set document=document || jsonb_build_object('certificateWithdrawal',
+            case when document->'install'->>'admission'='camera_counting_v1'
+              then 'reclaimable' else 'manual' end),updated_at=now()
+          where tenant_id=$1 and document->'desired'->>'publisherId'=$2 and document->'desired'->>'state'='active'`,
+        [input.tenantId, input.subjectId]);
+      }
       await this.advanceTopologyBindings(client, input.tenantId, input.kind, input.subjectId);
       await this.scheduleRuntimeProjection(
         client,
