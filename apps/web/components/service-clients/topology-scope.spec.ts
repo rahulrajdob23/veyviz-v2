@@ -47,4 +47,11 @@ describe('topology scope selection', () => {
       expect(canSaveTopologyScope({ ...selected, cameraRefs }, current, connectors, 'box-a', cameras)).toBe(false);
     }
   });
+
+  it('uses active camera mappings for direct AI delivery without requiring the connector MQTT identity', () => {
+    const mappedDevice = { ...connectors[0], mqttIdentityEnabled: false };
+    expect(canSaveTopologyScope(selected, current, [mappedDevice], 'box-a', cameras, false)).toBe(true);
+    expect(canSaveTopologyScope(selected, current, [{ ...mappedDevice, status: 'revoked' }], 'box-a', cameras, false)).toBe(false);
+    expect(canSaveTopologyScope(selected, current, [mappedDevice], 'box-a', [], false)).toBe(false);
+  });
 });

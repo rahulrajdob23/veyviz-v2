@@ -629,3 +629,70 @@ test('snapshot propagates unavailable source rather than returning a partial gra
   };
   await assert.rejects(f.service.runtimeSnapshot({ tenantId: 'tenant-a' }), /owner unavailable/);
 });
+
+test('reconciles current counting work only for a single approved sender; retry discovers the same pending bundle', async () => {
+  const tenantId = 'tenant-a', registryId = 'registry-a', publisherId = 'client-a';
+  const actor = { tenantId, clientId: publisherId, adminStatus: 'active', requestedPurposes: ['ai_rule_measurements_ingest'],
+    topologySyncBinding: { connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] },
+    measurementRuntimeSession: { state: 'active', installationRef: 'installation-a', sessionEpoch: 1,
+      sourceInstanceId: 'process-a', certificateFingerprint: 'fingerprint-a', connectorDeviceId: 'device-a',
+      connectorAgentId: 'agent-a', associationVersion: 1 } };
+  const connector = { tenantId, deviceId: 'device-a', status: 'active', cameras: [{ cameraId: 'camera-a', agentId: 'agent-a' }] };
+  const cert = { tenantId, clientId: publisherId, fingerprint: 'fingerprint-a', validFrom: new Date(Date.now() - 60_000).toISOString(),
+    validTo: new Date(Date.now() + 600_000).toISOString() };
+  const issued = { tenantId, registryId, cameraRef: 'camera-a', connectorAgentId: 'agent-a', siteId: 'site-a',
+    calibrationVersion: 2, projectionSeq: 3, enabled: true, measurementBindingIds: ['count-a'], countingBindingIds: ['count-a'] };
+  const rows: any[] = [];
+  const candidates = [actor, { ...actor, clientId: 'client-b' }];
+  let projectionSeq = 3, sessionCalls = 0, discoveryCalls = 0, allow = true, tenantActive = true;
+  const store = {
+    listMeasurementCameraHolders: async () => rows.map(row => row.desired.publisherId),
+    listMeasurementCameraClients: async () => candidates,
+    getServiceClient: async () => actor,
+    getDevice: async () => connector,
+    getActiveCertificate: async () => cert,
+    listMeasurementWorkForCamera: async () => rows,
+    listMeasurementWorkForScopes: async () => ({ rows, historyRegistryIds: rows.length ? [registryId] : [],
+      legacyEligibleRegistryIds: rows.length ? [] : [registryId] }),
+    currentMeasurementCommercialAuthority: async () => undefined,
+    transitionMeasurementWork: async ({ holder, tenantId, registryId, assignmentId, measurementBindingIds }: any, authority: any) => {
+      assert.equal(authority.principalType, 'device_identity_reconciler');
+      assert.equal(Object.prototype.hasOwnProperty.call(authority, 'actorId'), false);
+      rows.push({ desired: { ...holder, tenantId, registryId, assignmentId, measurementBindingIds, state: 'active', workGeneration: 1 },
+        pending: true, reconciliation: authority });
+    },
+  };
+  const authority = new AiWorkerAuthorityService(store as never, {
+    discoverMeasurementWork: async () => { discoveryCalls++; return issued; },
+    validateMeasurementWork: async () => ({ ...issued, projectionSeq }),
+  } as never, { allowsCamera: async () => allow, assertCamera: async () => undefined } as never,
+  { assertCountingTenant: async () => { if (!tenantActive) throw Error('held'); } } as never);
+  const sessions = { create: async () => { sessionCalls++; const { installationRef, sessionEpoch, sourceInstanceId, state } =
+    actor.measurementRuntimeSession; return { data: { installationRef, sessionEpoch, sourceInstanceId, state } }; } };
+  const body = { contractVersion: 'measurement-runtime-work.v1', registryId,
+    requestId: '66374c0c-aa48-47a0-b604-6f18d91d7f4d', sourceInstanceId: 'process-a' };
+  const reconcile = (fingerprint = 'fingerprint-a', input = body) =>
+    authority.reconcileMeasurementRuntimeWork(tenantId, publisherId, fingerprint, input, sessions as never);
+  await assert.rejects(reconcile(), /Multiple eligible/);
+  assert.equal(sessionCalls, 0);
+  candidates.pop();
+  await assert.rejects(reconcile('wrong-cert'), /unauthorized/);
+  allow = false;
+  const beforeDenied = discoveryCalls;
+  await assert.rejects(reconcile(), /unauthorized/);
+  assert.equal(discoveryCalls, beforeDenied, 'wrong camera scope must not read publication state');
+  allow = true;
+  tenantActive = false;
+  await assert.rejects(reconcile(), /unauthorized/);
+  tenantActive = true;
+  projectionSeq++;
+  await assert.rejects(reconcile(), /configuration changed/);
+  assert.equal(rows.length, 0);
+  projectionSeq--;
+  const first = await reconcile();
+  const retry = await reconcile();
+  assert.equal(rows.length, 1);
+  assert.deepEqual(first, retry);
+  assert.equal(first.data.work.assignments[0].status, 'pending_writer_ack');
+  assert.equal(first.data.work.assignments[0].authority, undefined);
+});

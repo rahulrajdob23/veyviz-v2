@@ -96,6 +96,10 @@ const INBOUND_INTERNAL_SERVICE_TOKEN =
     valueKeys: ['MQTT_BRIDGE_INBOUND_INTERNAL_SERVICE_TOKEN'],
     readFile: readSecretText,
   }) || INTERNAL_SERVICE_TOKEN;
+
+const AI_CLIENT_MQTT_FORWARD_URL = process.env.AI_CLIENT_MQTT_FORWARD_URL?.trim();
+if (AI_CLIENT_MQTT_FORWARD_URL && AI_CLIENT_MQTT_FORWARD_URL !== 'http://ai-client-mqtt:4000/bridge/ai-client-notices')
+  throw new Error('AI MQTT notice forward target is not approved');
 const REDIS_URL = resolveSecretEnvValue({
   fileKeys: ['REDIS_URL_FILE', 'SHARED_REDIS_URL_FILE'],
   valueKeys: ['REDIS_URL', 'SHARED_REDIS_URL'],
@@ -957,6 +961,45 @@ const server = http.createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || '/', `http://${req.headers.host}`);
+
+  if (url.pathname === '/bridge/ai-client-notices' && req.method === 'POST') {
+    const reply = (status: number, body: unknown) => {
+      res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(body));
+    };
+    if (hasTokenInQuery(req.url) || !hasValidInternalToken(req)) {
+      req.resume();
+      reply(403, { error: 'internal token required' });
+      return;
+    }
+    if (!AI_CLIENT_MQTT_FORWARD_URL) {
+      req.resume();
+      reply(503, { error: 'AI MQTT listener unavailable' });
+      return;
+    }
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    try {
+      for await (const piece of req) {
+        const chunk = Buffer.from(piece);
+        bytes += chunk.length;
+        if (bytes > 4096) {
+          reply(413, { error: 'AI notice too large' });
+          return;
+        }
+        chunks.push(chunk);
+      }
+      const outcome = await fetch(AI_CLIENT_MQTT_FORWARD_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-internal-token': INBOUND_INTERNAL_SERVICE_TOKEN },
+        body: Buffer.concat(chunks).toString('utf8'), signal: AbortSignal.timeout(5000), redirect: 'error',
+      });
+      reply(outcome.status, await outcome.json());
+    } catch {
+      if (!res.writableEnded) reply(503, { error: 'AI notice acceptance unavailable' });
+    }
+    return;
+  }
 
   if (url.pathname === '/bridge/ai-notices' && req.method === 'POST') {
     void handleAiWakePublish(req, res, {

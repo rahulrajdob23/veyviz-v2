@@ -1,6 +1,13 @@
 export const SERVICE_CLIENT_SCOPE_MESSAGES = {
   en: { settings: { serviceClients: { scope: {
     title: 'Topology sync transport',
+    managedTitle: 'Topology camera scope',
+    managedDescription: 'Select which mapped cameras this AI client can sync.',
+    managedBound: 'Camera scope saved',
+    managedConnector: 'Registered connector',
+    managedNoConnectors: 'No active connectors are available in this tenant.',
+    managedConnectorsFailed: 'Could not load connectors. Reload before changing the camera scope.',
+    managedSaved: 'Camera scope saved.',
     transport: 'Active transport',
     webhookTransport: 'Webhook / HTTPS',
     mqttTransport: 'MQTT',
@@ -44,6 +51,13 @@ export const SERVICE_CLIENT_SCOPE_MESSAGES = {
   } } } },
   ar: { settings: { serviceClients: { scope: {
     title: 'وسيلة مزامنة البنية',
+    managedTitle: 'نطاق كاميرات البنية',
+    managedDescription: 'اختر الكاميرات المرتبطة التي يمكن لعميل الذكاء الاصطناعي مزامنتها.',
+    managedBound: 'تم حفظ نطاق الكاميرات',
+    managedConnector: 'موصل مسجل',
+    managedNoConnectors: 'لا توجد موصلات نشطة في هذا الحساب.',
+    managedConnectorsFailed: 'تعذّر تحميل الموصلات. أعد التحميل قبل تغيير نطاق الكاميرات.',
+    managedSaved: 'تم حفظ نطاق الكاميرات.',
     transport: 'وسيلة النقل النشطة',
     webhookTransport: 'Webhook / HTTPS',
     mqttTransport: 'MQTT',

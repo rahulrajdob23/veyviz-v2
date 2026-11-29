@@ -3,6 +3,8 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import {
   DEVICE_IDENTITY_COMMANDS,
+  AI_CLIENT_MQTT_TARGETS,
+  AiClientDeliveryRouteSchema,
   AiWakeRuntimeSnapshotSchema,
   type AiWakeRuntimeAssociation,
 } from '@veyviz/contracts';
@@ -118,6 +120,19 @@ export class RuntimeConfigDeviceIdentitySource implements OnModuleDestroy {
     if (associations.some((row) => row.family !== family))
       throw new Error('runtime_config_ai_snapshot_family_mismatch');
     return associations;
+  }
+
+  async loadDirectAiTopologyRoutes(tenantId: string, scopeRef: string) {
+    const tokenFile = process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    const internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : process.env.DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN?.trim();
+    if (!internalToken) throw new Error('AI MQTT route owner credential unavailable');
+    const response = await firstValueFrom(this.client.send<{ data: unknown }>(
+      { cmd: AI_CLIENT_MQTT_TARGETS }, { tenantId, family: 'topology', scopeRef, internalToken },
+    ).pipe(timeout(5000)));
+    const routes = AiClientDeliveryRouteSchema.array().parse(response.data);
+    if (routes.some((route) => route.tenantId !== tenantId || route.family !== 'topology' || route.scopeRef !== scopeRef))
+      throw new Error('AI MQTT topology route scope mismatch');
+    return routes;
   }
 
   async loadMeasurementWorkSnapshots(tenantId:string,scopes:{registryId:string;measurementBindingIds:string[]}[]){

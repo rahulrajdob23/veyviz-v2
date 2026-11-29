@@ -3,6 +3,7 @@ import {MeasurementConfigDeliveryService} from '../../services/measurement-confi
 import {measurementWorkCanonical} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Optional,
@@ -13,6 +14,7 @@ import { CameraRegistryCursor } from './camera-registry-cursor';
 import { TaxonomyFenceService, type TaxonomyMutation } from '../../services/taxonomy-fence.service';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { AiCameraScopeCheckSchema, MeasurementWorkTopologyScopeSchema, MeasurementWorkTopologyProofSchema,
+  MeasurementWorkDiscoveryScopeSchema, MeasurementWorkDiscoveryProofSchema,
   CameraMeasurementWorkSnapshotRequestSchema } from '@veyviz/contracts';
 import { AgentsService } from '../../services/agents.service';
 import { CamerasService } from '../../services/cameras.service';
@@ -150,6 +152,7 @@ type AiRuleCriteriaMessage = InternalMessage & {
  */
 type DrawingRevisionMessage = InternalMessage & {
   registryId?: string;
+  expectedCameraRef?: string;
   ruleId?: string;
   measurementBindingId?: string;
   alertTypeKey?: string;
@@ -1027,11 +1030,14 @@ export class TopologyDomainService {
 
   async measurementConfigProjectionRead(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
-    return this.drawingRevisions.readProjection(
+    const result = await this.drawingRevisions.readProjection(
       tenantId,
       registryId,
       this.drawingCalibrationVersion(payload),
     );
+    if (payload.expectedCameraRef !== undefined && result.data && result.data.cameraId !== payload.expectedCameraRef &&
+        result.data.registryId !== payload.expectedCameraRef) throw new ForbiddenException('Camera projection scope changed');
+    return result;
   }
 
   /** One place where every Phase B command proves the token and resolves the tenant, so a new
@@ -1132,32 +1138,53 @@ export class TopologyDomainService {
     requireInternalServiceToken(payload);
     const tenantId = this.requireTenant(payload);
     const body = payload?.body ?? {};
-    if (body.measurementWorkScope !== undefined) {
+    if (body.measurementWorkScope !== undefined || body.measurementWorkDiscovery !== undefined) {
+      const discovery = body.measurementWorkDiscovery !== undefined;
+      if (discovery && (body.measurementWorkScope !== undefined || body.measurementWorkCompleteCurrentSet !== undefined))
+        throw new BadRequestException('Measurement discovery requires camera scope only');
       if (body.measurementWorkCompleteCurrentSet !== undefined && typeof body.measurementWorkCompleteCurrentSet !== 'boolean')
         throw new BadRequestException('invalid measurement work completeness selector');
       const complete = body.measurementWorkCompleteCurrentSet === true;
       const schema = complete ? CameraMeasurementWorkSnapshotRequestSchema : MeasurementWorkTopologyScopeSchema;
-      const parsed = schema.safeParse(body.measurementWorkScope);
+      const parsed = discovery ? MeasurementWorkDiscoveryScopeSchema.safeParse(body.measurementWorkDiscovery)
+        : schema.safeParse(body.measurementWorkScope);
       if (!parsed.success || parsed.data.tenantId !== tenantId)
         throw new BadRequestException('invalid measurement work scope');
       const scope = parsed.data;
+      const suppliedIds: string[] = 'measurementBindingIds' in scope && Array.isArray(scope.measurementBindingIds)
+        ? scope.measurementBindingIds : [];
       const camera = await this.referenceValidation.resolveMeasurementWorkCamera(tenantId, scope.registryId);
       const { data: projection } = await this.drawingRevisions.readProjection(tenantId, camera.id);
       if (!projection || projection.tenantId !== tenantId || projection.registryId !== camera.id ||
-          projection.siteId !== camera.siteId || projection.cameraId !== camera.cameraId || scope.measurementBindingIds.some(id =>
+          projection.siteId !== camera.siteId || projection.cameraId !== camera.cameraId || suppliedIds.some(id =>
             projection.bindings.filter(binding => binding.measurementBindingId === id && binding.enabled &&
               binding.tenantId === tenantId && binding.registryId === camera.id && binding.siteId === camera.siteId &&
               binding.calibrationVersion === projection.calibrationVersion).length !== 1))
         throw new BadRequestException('Measurement work configuration is unavailable or changed');
-      if (complete) {
-        const enabledIds = projection.bindings.filter(binding => binding.enabled).map(binding => binding.measurementBindingId).sort();
-        if (enabledIds.length !== scope.measurementBindingIds.length || enabledIds.some((id, i) => id !== scope.measurementBindingIds[i]))
-          throw new BadRequestException('Measurement work snapshot omits current enabled bindings');
-      }
-      return MeasurementWorkTopologyProofSchema.parse({ tenantId, registryId: camera.id,
-        measurementBindingIds: scope.measurementBindingIds, cameraRef: camera.cameraId, connectorAgentId: camera.agentId,
+      const enabledBindings = projection.bindings.filter(binding => binding.enabled);
+      const enabledIds = enabledBindings.map(binding => binding.measurementBindingId).sort();
+      const countingEnabled = camera.enabledAiRuleIntents?.includes('count_zone') === true;
+      if (complete && (enabledIds.length !== suppliedIds.length || enabledIds.some((id, i) => id !== suppliedIds[i])))
+        throw new BadRequestException('Measurement work snapshot omits current enabled bindings');
+      if (!complete && !discovery && !countingEnabled &&
+          enabledBindings.some(binding => binding.intent === 'count_zone' && suppliedIds.includes(binding.measurementBindingId)))
+        throw new ForbiddenException('Camera counting capability is disabled');
+      const proof = { tenantId, registryId: camera.id,
+        measurementBindingIds: discovery ? enabledIds : suppliedIds, cameraRef: camera.cameraId, connectorAgentId: camera.agentId,
         siteId: camera.siteId, calibrationVersion: projection.calibrationVersion,
-        projectionSeq: projection.projectionSeq, enabled: true });
+        projectionSeq: projection.projectionSeq, enabled: true };
+      if (discovery) {
+        if (!this.measurementOutput) throw new ServiceUnavailableException('Issued measurement configuration is unavailable');
+        const issued = await this.measurementOutput.readIssuedProjection(tenantId, camera.id, projection.calibrationVersion, projection.projectionSeq);
+        if (measurementWorkCanonical({ ...projection, projectedAt: issued.projectedAt }) !== measurementWorkCanonical(issued))
+          throw new ConflictException('Measurement configuration changed; retry discovery');
+        const countingBindingIds = countingEnabled
+          ? enabledBindings.filter(binding => binding.intent === 'count_zone' && binding.measurementKind === 'occupancy')
+            .map(binding => binding.measurementBindingId).sort()
+          : [];
+        return MeasurementWorkDiscoveryProofSchema.parse({ ...proof, countingBindingIds });
+      }
+      return MeasurementWorkTopologyProofSchema.parse(proof);
     }
     const agents = Array.isArray(body.agents)
       ? body.agents.filter((value): value is string => typeof value === 'string')

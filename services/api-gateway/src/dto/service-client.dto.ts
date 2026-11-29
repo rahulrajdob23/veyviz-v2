@@ -1,6 +1,6 @@
 import {MeasurementWorkAdminChangeSchema} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { z } from 'zod';
-import { AiRouteIdSchema, TopologySyncBindingChangeSchema } from '@veyviz/contracts';
+import { AiClientDeliveryChangeSchema, AiRouteIdSchema, TopologySyncBindingChangeSchema } from '@veyviz/contracts';
 import { isPemCsr } from './pem-csr';
 
 export const ServiceClientBootstrapTokenIssueSchema = z.object({
@@ -133,6 +133,7 @@ const ServiceClientRegistryUpdateInputGuard = z.unknown().superRefine((value, co
 export const ServiceClientRegistryUpdateSchema = ServiceClientRegistryUpdateInputGuard.pipe(z.object({
   measurementWorkAssignment: MeasurementWorkAdminChangeSchema.optional(),
   topologySyncBinding: TopologySyncBindingChangeSchema.optional(),
+  aiDelivery: AiClientDeliveryChangeSchema.optional(),
   displayName: z.string().trim().min(1).optional(),
   description: z.string().trim().max(2000).optional(),
   vendor: z.string().trim().max(255).optional(),
@@ -147,6 +148,8 @@ export const ServiceClientRegistryUpdateSchema = ServiceClientRegistryUpdateInpu
 }).superRefine((value,context)=>{
   if(value.measurementWorkAssignment&&Object.entries(value).some(([key,item])=>key!=='measurementWorkAssignment'&&item!==undefined))
     context.addIssue({code:'custom',message:'save measurement work and credential/profile changes separately'});
+  if (value.aiDelivery && Object.entries(value).some(([key, item]) => key !== 'aiDelivery' && item !== undefined))
+    context.addIssue({ code: 'custom', message: 'Save AI delivery settings separately' });
 }));
 
 export type ServiceClientRegistryUpdateInput = z.infer<

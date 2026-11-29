@@ -48,17 +48,17 @@ export function topologyTransportUpdate(
     : { action: 'select-transport' as const, transport, expectedAssociationVersion: snapshot.associationVersion };
 }
 
-/** Only current registered MQTT connectors and exact agent/camera mappings can be submitted. */
 export function canSaveTopologyScope(
   selection: TopologyScopeSelection,
   snapshot: TopologyScopeSnapshot | null,
   connectors: ScopeConnector[],
   mappingsDeviceId: string,
   cameras: ScopeCameraMapping[],
+  requireMqttIdentity = true,
 ): boolean {
   return snapshot?.associationVersion != null &&
     connectors.some((row) => row.deviceId === selection.connectorDeviceId &&
-      row.status === 'active' && row.mqttIdentityEnabled === true) &&
+      row.status === 'active' && (!requireMqttIdentity || row.mqttIdentityEnabled === true)) &&
     mappingsDeviceId === selection.connectorDeviceId && Boolean(selection.connectorAgentId) &&
     selection.cameraRefs.length > 0 && selection.cameraRefs.length <= 10000 &&
     new Set(selection.cameraRefs).size === selection.cameraRefs.length &&

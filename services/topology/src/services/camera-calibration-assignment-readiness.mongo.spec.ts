@@ -1,3 +1,4 @@
+import type { MeasurementWorkReadinessAuthority } from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import { createConnection } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { CameraCalibrationReadinessService } from './camera-calibration-readiness.service';
@@ -11,9 +12,11 @@ const uri=process.env.TOPOLOGY_D1_MONGO_URI;
     try {
       const legacy=db.model(CameraCalibrationReadinessEntity.name,CameraCalibrationReadinessSchema);
       const assigned=db.model(CameraCalibrationAssignmentReadinessEntity.name,CameraCalibrationAssignmentReadinessSchema);
+      const installedLegacyIndex = {tenantId:1,registryId:1,calibrationVersion:1,streamVariant:1} as const;
+      await legacy.collection.createIndex(installedLegacyIndex,{unique:true});
       await legacy.createIndexes();await assigned.createIndexes();
       const indexes=await legacy.collection.indexes();
-      expect(indexes.some(index=>index.unique===true&&JSON.stringify(index.key)===JSON.stringify({tenantId:1,registryId:1,calibrationVersion:1,streamVariant:1}))).toBe(true);
+      expect(indexes.some(index=>index.unique===true&&JSON.stringify(index.key)===JSON.stringify(installedLegacyIndex))).toBe(true);
       const common={tenantId:'fixture',siteId:'site',agentId:'agent',cameraId:'camera',registryId:'registry',status:'ready',calibrationVersion:1,topologyCursor:'1',streamVariant:'hd_ai',checkedAt:new Date(),receivedAt:new Date()};
       await legacy.create(common);
       await expect(legacy.create({...common,workerId:'other'})).rejects.toMatchObject({code:11000});
@@ -37,7 +40,7 @@ const uri=process.env.TOPOLOGY_D1_MONGO_URI;
       expect(await assigned.countDocuments({tenantId:'fixture',registryId:'registry',assignmentId:'entrance'})).toBe(1);
       expect(await legacy.countDocuments({tenantId:'fixture',registryId:'registry'})).toBe(1);
       const currentRows=await assigned.find({tenantId:'fixture',registryId:'registry',$or:[{assignmentId:'queue',workGeneration:4101},{assignmentId:'entrance',workGeneration:1}]}).lean();
-      const authority=(row:any)=>({fence:{tenantId:'fixture',registryId:'registry',assignmentId:row.assignmentId,measurementBindingIds:row.measurementBindingIds,
+      const authority=(row:any):MeasurementWorkReadinessAuthority=>({fence:{tenantId:'fixture',registryId:'registry',assignmentId:row.assignmentId,measurementBindingIds:row.measurementBindingIds,
         publisherId:row.publisherId,installationRef:'install',sessionEpoch:1,sourceInstanceId:'source',expiresAt:new Date(row.assignmentExpiresAt).toISOString(),workGeneration:row.workGeneration,state:'active'},
         authorityEventId:row.writerFenceAckId,projectionSeq:1,calibrationVersion:1,streamVariant:'hd_ai'});
       const camera={findOne:(filter:any)=>({lean:()=>({exec:async()=>filter.tenantId==='fixture'&&(filter.id==='registry'||filter.cameraId==='alias')?{id:'registry',tenantId:'fixture'}:null})})};

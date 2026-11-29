@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   GoneException,
   Injectable,
@@ -10,6 +11,10 @@ import { ClientProxy } from '@nestjs/microservices';
 import {
   AiAssignmentReadinessSchema,
   AiConfigurationAppliedRequestSchema,
+  AI_CLIENT_MQTT_GRANT,
+  AI_CLIENT_PROJECTION_APPLIED_RECORD,
+  AiClientMqttGrantSchema,
+  type AiClientProjectionApplied,
   AiRouteIdSchema,
 } from '@veyviz/contracts';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -18,6 +23,7 @@ import type { RequestUser } from '../../auth/types';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
 import { withInternalToken } from '../../common/internal-payload';
+import { MeasurementConfigProjectionV2Schema } from '@veyviz/shared/dist/domain/measurement-v2';
 import {
   extractRpcStatusCode,
   throwRpcHttpException,
@@ -70,6 +76,53 @@ export class AiSyncService implements OnModuleDestroy {
   async getAssociation(tenantId: string, user: RequestUser | undefined) {
     this.assertAnySyncPrincipal(tenantId, user);
     return this.currentAssociation(tenantId, user!);
+  }
+
+  async getCurrentProjection(tenantId: string, cameraRef: string, user: RequestUser | undefined) {
+    this.assertPrincipal(tenantId, user, 'topology.sync.read');
+    const fingerprint = user?.verifiedClientCertificateFingerprint;
+    if (!fingerprint) throw new ForbiddenException('Verified AI service certificate required');
+    const internalToken = requireOwnerInternalToken('device-identity', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE');
+    const assertCurrent = async () => {
+      try {
+        const result = await firstValueFrom(this.identity.send<{ data: unknown }>({ cmd: AI_CLIENT_MQTT_GRANT }, {
+          tenantId, serviceClientId: user!.sub, certificateFingerprint: fingerprint.toLowerCase().replace(/:/g, ''), internalToken,
+        }).pipe(timeout(5000)));
+        const grant = AiClientMqttGrantSchema.parse(result.data);
+        const route = grant.routes.find((candidate) => candidate.tenantId === tenantId && candidate.serviceClientId === user!.sub &&
+          candidate.family === 'topology' && candidate.scopeRef === cameraRef);
+        if (!route) throw new ForbiddenException('Camera is outside AI topology scope');
+        return route;
+      } catch (error) {
+        if (error instanceof ForbiddenException) throw error;
+        return this.throwIdentityError(error);
+      }
+    };
+    const route = await assertCurrent();
+    const result = await firstValueFrom(this.topology.send<{ data: unknown }>({ cmd: 'measurement-config-projection.read' },
+      withInternalToken({ tenantId, registryId: cameraRef, expectedCameraRef: cameraRef })).pipe(timeout(5000)));
+    const projection = MeasurementConfigProjectionV2Schema.nullable().parse(result.data);
+    if (projection && (projection.tenantId !== tenantId || (projection.cameraId !== cameraRef && projection.registryId !== cameraRef)))
+      throw new ForbiddenException('Camera projection scope changed');
+    if ((await assertCurrent()).routeVersion !== route.routeVersion)
+      throw new ForbiddenException('AI topology delivery route changed');
+    return { data: projection, route };
+  }
+
+  async recordProjectionApplied(tenantId: string, cameraRef: string, report: AiClientProjectionApplied,
+    user: RequestUser | undefined) {
+    const { data, route } = await this.getCurrentProjection(tenantId, cameraRef, user);
+    if (!data || route.routeVersion !== report.routeVersion || data.registryId !== report.registryId ||
+        data.calibrationVersion !== report.calibrationVersion || data.projectionSeq !== report.projectionSeq)
+      throw new ConflictException('AI processor reported an obsolete camera projection');
+    const applied = await this.sendReport(tenantId, user!.sub, 'projection-applied', report);
+    const internalToken = requireOwnerInternalToken('device-identity', 'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN',
+      'DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE');
+    await firstValueFrom(this.identity.send({ cmd: AI_CLIENT_PROJECTION_APPLIED_RECORD }, {
+      tenantId, serviceClientId: user!.sub, scopeRef: cameraRef, report, internalToken,
+    }).pipe(timeout(5000)));
+    return applied;
   }
 
   async acknowledgeApplied(
@@ -221,8 +274,8 @@ export class AiSyncService implements OnModuleDestroy {
   private async sendReport(
     tenantId: string,
     serviceClientId: string,
-    reportType: 'applied' | 'readiness',
-    report: AiAppliedReport | AiReadinessReport,
+    reportType: 'applied' | 'readiness' | 'projection-applied',
+    report: AiAppliedReport | AiReadinessReport | AiClientProjectionApplied,
   ) {
     try {
       return await firstValueFrom(

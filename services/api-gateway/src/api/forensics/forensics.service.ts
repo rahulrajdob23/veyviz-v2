@@ -29,7 +29,7 @@ import type {
   ForensicsSearchRequest,
   ForensicsSearchStatus,
 } from '@veyviz/shared';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
 import { issueInternalServiceJwt } from '../../common/internal-service-jwt';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
@@ -65,6 +65,16 @@ export class ForensicsService {
       hostEnvKeys: ['FORENSICS_SERVICE_HOST', 'FORENSICS_HOST'],
       portEnvKeys: ['FORENSICS_SERVICE_PORT', 'FORENSICS_PORT'],
     });
+  }
+
+  async lastAiDeliveryResult(tenantId: string, serviceClientId: string, routeVersion: number, user: RequestUser) {
+    const command = 'forensics.ai-delivery.last-job-result.v1';
+    const payload = await this.withForensicsServiceJwt({ tenantId, serviceClientId, routeVersion }, command,
+      this.requirePrincipal(user));
+    const { data } = await firstValueFrom(this.client.send<{ data: unknown }>({ cmd: command }, payload).pipe(timeout(3000)));
+    if (!data || typeof data !== 'object' || !('state' in data) || data.state !== 'job_completed' ||
+        !('at' in data) || typeof data.at !== 'string' || !Number.isFinite(Date.parse(data.at))) return null;
+    return { state: 'job_completed' as const, at: data.at };
   }
 
   private photoPrincipal(user?: RequestUser) {

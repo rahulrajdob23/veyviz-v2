@@ -56,10 +56,12 @@ export const MeasurementPlanWorkInstallV2Schema = z.object({
   version: z.literal(2), authorityEventId: id, payloadHash: hash,
   expectedGeneration: generation, fence: MeasurementWorkFenceSchema,
   commercialAuthority: MeasurementCommercialAuthoritySchema,
+  admission: z.literal('camera_counting_v1').optional(),
 }).strict();
 export const MeasurementPlanWorkAckV2Schema = z.object({ data: z.object({
   version: z.literal(2), authorityEventId: id, payloadHash: hash, fence: MeasurementWorkFenceSchema,
   commercialAuthority: MeasurementCommercialAuthoritySchema,
+  admission: z.literal('camera_counting_v1').optional(),
 }).strict() }).strict();
 
 export type MeasurementPlanControlFence = z.infer<typeof MeasurementPlanControlFenceSchema>;

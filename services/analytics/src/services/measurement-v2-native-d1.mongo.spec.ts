@@ -1,4 +1,5 @@
 import {createConnection,type Connection} from 'mongoose';
+import {ok as assertPresent} from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MEASUREMENT_V2_DURABLE_MODELS,MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema} from '../models/measurement-v2.model';
@@ -99,10 +100,12 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
  });
  it('retains the current committed source identity atomically and never refreshes it on duplicate or stale input',async()=>{
   const a=plan('tenant-a',1,'enabled');await writer.installMeasurementPlanControl(a);await writer.installMeasurementWork(bundle(work(),stamp(a)));
-  const first=frame('source-first',1);expect((await writer.submitAssigned('tenant-a','worker-a',first,work())).data.receipt.result).toBe('accepted');
+  const first=frame('source-first',1);first.observations[0].queueDepth=0;expect((await writer.submitAssigned('tenant-a','worker-a',first,work())).data.receipt.result).toBe('accepted');
   const current=await model('MeasurementCurrentState').findOne({tenantId:'tenant-a',registryId:'resource-a',measurementBindingId:'queue'}).lean();
   const inbox=await model('MeasurementInbox').findOne({tenantId:'tenant-a',eventId:'source-first'}).lean();
-  expect(current).toMatchObject({sourceEventId:'source-first',sourcePayloadHash:inbox.payloadHash,assignmentId:'queue',workGeneration:1});
+  assertPresent(current,'Expected persisted current measurement');
+  assertPresent(inbox,'Expected the first accepted inbox receipt');
+  expect(current).toMatchObject({sourceEventId:'source-first',sourcePayloadHash:inbox.payloadHash,assignmentId:'queue',workGeneration:1,observation:{queueDepth:0}});
   expect(inbox.bindingOutcomes).toContainEqual(expect.objectContaining({measurementBindingId:'queue',status:'current_applied',workGeneration:1}));
   const snapshot={data:{tenantId:'tenant-a',registryId:'resource-a',measurementBindingIds:['crowd','queue'],calibrationVersion:1,projectionSeq:1,complete:true,hasRetainedMembership:true,legacyEligible:false,assignments:[{assignmentId:null,measurementBindingIds:['crowd'],status:'missing',pendingWriterAck:false},{assignmentId:'queue',measurementBindingIds:['queue'],status:'active',pendingWriterAck:false,workGeneration:1,effectiveAuthorityEventId:'bundle-tenant-a',authority:{fence:work(),authorityEventId:'bundle-tenant-a',projectionSeq:1,calibrationVersion:1}}]}};
   const request={version:1,snapshot,projection:projectionFixture()};
@@ -110,6 +113,7 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   expect((await new MeasurementV2Service(connection).readCurrentOutput(request))?.data.bindings[1].status).toBe('observed');
   const beforeReads=await Promise.all([model('MeasurementCurrentState').countDocuments(),model('MeasurementInbox').countDocuments(),model('MeasurementWorkFence').countDocuments()]);
   const fenceBefore=await model('MeasurementWorkFence').findOne({tenantId:'tenant-a',kind:'binding',measurementBindingId:'queue'}).lean();
+  assertPresent(fenceBefore,'Expected the current measurement work fence');
   await model('MeasurementInbox').updateOne({_id:inbox._id},{$set:{'outcome.result':'rejected'}});
   expect((await writer.readCurrentOutput(request))?.data.bindings[1].status).toBe('unavailable');
   await model('MeasurementInbox').updateOne({_id:inbox._id},{$set:{'outcome.result':'accepted'}});
@@ -123,6 +127,7 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   expect(await Promise.all([model('MeasurementCurrentState').countDocuments(),model('MeasurementInbox').countDocuments(),model('MeasurementWorkFence').countDocuments()])).toEqual(beforeReads);
   expect(await model('MeasurementWorkFence').findOne({_id:fenceBefore._id}).lean()).toEqual(fenceBefore);
   const tenantFence=await model('MeasurementWorkFence').findOne({tenantId:'tenant-a',kind:'tenant_control'}).lean();
+  assertPresent(tenantFence,'Expected the active tenant control');
   await model('MeasurementWorkFence').deleteOne({_id:tenantFence._id});
   await expect(writer.readCurrentOutput(request)).rejects.toThrow('measurement_current_output_unavailable');
   await model('MeasurementWorkFence').create(tenantFence);
@@ -139,10 +144,17 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   expect(await model('MeasurementCurrentState').findOne({tenantId:'tenant-a',registryId:'resource-a',measurementBindingId:'queue'}).lean()).toMatchObject({sourceEventId:'source-first',sourcePayloadHash:inbox.payloadHash});
   expect((await writer.submitAssigned('tenant-a','worker-a',frame('source-next',2),work())).data.receipt.result).toBe('accepted');
   const later=await model('MeasurementInbox').findOne({tenantId:'tenant-a',eventId:'source-next'}).lean();
+  assertPresent(later,'Expected the later accepted inbox receipt');
   expect(await model('MeasurementCurrentState').findOne({tenantId:'tenant-a',registryId:'resource-a',measurementBindingId:'queue'}).lean()).toMatchObject({sourceEventId:'source-next',sourcePayloadHash:later.payloadHash});
+  const queue = async (historical: boolean) => (await (historical
+    ? writer.readLastRecordedAnalytics('tenant-a',['resource-a'])
+    : writer.readCurrentAnalytics('tenant-a',['resource-a']))).find(row=>row.measurementBindingId==='queue');
+  expect(await queue(true)).toMatchObject({ value: frame('unused',2).observations[0].queueDepth, quality:'good' });
   const revoked={authorityEventId:'output-revoked',expectedGeneration:1,fence:{...work(),state:'revoked' as const,workGeneration:2}};
   await writer.installMeasurementWork({...revoked,payloadHash:hash(revoked)});
   expect((await writer.readCurrentOutput(request))?.data.bindings[1].status).toBe('unavailable');
+  expect(await queue(false)).toMatchObject({ value: null });
+  expect(await queue(true)).toMatchObject({ value: frame('unused',2).observations[0].queueDepth, quality:'stale' });
  });
  it('serializes first plan installation against pre-cutover legacy writes',async()=>{
   const a=plan('tenant-a',1,'enabled'),[legacy,ack]=await Promise.all([writer.submit('tenant-a','legacy',frame('first-race',1)),writer.installMeasurementPlanControl(a)]);

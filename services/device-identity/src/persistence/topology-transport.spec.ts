@@ -13,9 +13,10 @@ function fixture() {
     calls.push({ sql, values });
     if (sql.startsWith('select document from device_identity_service_clients')) return { rows: [{ document: row }] };
     if (sql.includes('select document from device_identity_integration_subscriptions')) return { rows: [{ document: webhook }] };
-    if (sql.includes("jsonb_build_object('topologyWebhookDeliveryLease'")) row.topologyWebhookDeliveryLease = JSON.parse(String(values[2]));
-    if (sql.includes("document - 'topologyWebhookDeliveryLease'")) {
-      if ((row.topologyWebhookDeliveryLease as JsonRecord)?.id === values[2]) delete row.topologyWebhookDeliveryLease;
+    if (sql.includes('jsonb_build_object($3::text, $4::jsonb)')) row[String(values[2])] = JSON.parse(String(values[3]));
+    if (sql.includes('document - $4::text')) {
+      const field = String(values[3]);
+      if ((row[field] as JsonRecord)?.id === values[2]) delete row[field];
     }
     return { rows: [] };
   };
@@ -38,6 +39,21 @@ test('an admitted webhook delivery fences transport switching until its own leas
   assert.equal(update.values[2], false);
   assert.ok(Date.parse(String(update.values[3])) > Date.parse(String(f.webhook.updatedAt)));
   assert.ok(!update.sql.includes('webhookUrl'));
+});
+
+test('modern Watchlist webhook admission fences MQTT switch and keeps its destination draft', async () => {
+  const f = fixture();
+  f.row.requestedPurposes = ['watchlist_sync'];
+  f.row.aiDelivery = { mode: 'webhook', enabled: { topology: false, watchlist: true, forensics: false } };
+  f.row.aiDeliveryVersion = 2;
+  const change = { mode: 'mqtt' as const, enabled: { topology: false, watchlist: true, forensics: false }, expectedVersion: 2 };
+  const lease = await f.store.acquireTopologyWebhookDelivery('tenant-a', 'client-a', String(f.webhook.updatedAt), 'watchlist');
+  assert.ok(lease);
+  await assert.rejects(f.store.saveAiClientDelivery('tenant-a', 'client-a', change, 'admin-a'), /Watchlist webhook delivery is in progress/);
+  await f.store.releaseTopologyWebhookDelivery('tenant-a', 'client-a', lease.id, 'watchlist');
+  await assert.rejects(f.store.saveAiClientDelivery('tenant-a', 'client-a', { ...change, expectedVersion: 1 }, 'admin-a'), /changed; reload/);
+  await f.store.saveAiClientDelivery('tenant-a', 'client-a', change, 'admin-a');
+  assert.ok(f.calls.some(({ values }) => typeof values[2] === 'string' && values[2].includes('"aiDeliveryVersion":3')));
 });
 
 test('delivery acquisition denies stale webhook configuration, MQTT mode, and inactive clients', async () => {

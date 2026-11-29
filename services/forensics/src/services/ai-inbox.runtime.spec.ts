@@ -113,6 +113,30 @@ describe('AI inbox runtime owner ports', () => {
     await expect(authority.authorizeSourceRequest(request)).rejects.toThrow('source missing');
     expect(dependencies.send).toHaveBeenCalledTimes(2);
   });
+  it('fences new claim input on a stale delivery pin while preserving result settlement on the accepted assignment', async () => {
+    const saved = { ...request, requester: { ...request.requester, owner: 'forensics' as const } };
+    const source = {
+      assertCommittedSource: jest.fn(async () => undefined),
+      assertCommittedConfiguration: jest.fn(async () => undefined),
+      getClaimInput: jest.fn(),
+    };
+    const result = { validate: jest.fn(async () => undefined), apply: jest.fn() };
+    const current = { ...route, aiDeliveryVersion: 5,
+      aiDelivery: { mode: 'mqtt', enabled: { forensics: false, topology: false, watchlist: false } } };
+    const dependencies = { send: jest.fn(async () => ({ data: current })) };
+    const dispatch = { target: 'ai_inbox', tenantId: route.tenantId, delivery: {
+      clientId: route.serviceClientId, version: 4, associationVersion: route.associationVersion,
+    } };
+    const dispatches = { readTaskDispatch: jest.fn(async () => dispatch) };
+    const authority = new AiInboxRuntimeAuthority(dependencies as never, source, result, dispatches as never);
+    await expect(authority.getClaimInput(saved)).rejects.toThrow(/delivery route changed/);
+    expect(source.getClaimInput).not.toHaveBeenCalled();
+    await expect(authority.validateResult(saved, {} as AiInboxResult)).resolves.toBeUndefined();
+    expect(result.validate).toHaveBeenCalledTimes(1);
+
+    dependencies.send.mockResolvedValueOnce({ data: { ...current, associationVersion: 2 } });
+    await expect(authority.validateResult(saved, {} as AiInboxResult)).rejects.toThrow(/assignment is stale/);
+  });
   it('refuses submission when committed model/configuration revisions have no owner', async () => {
     const dependencies = { send: jest.fn() };
     const source = {

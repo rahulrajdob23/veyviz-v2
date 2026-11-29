@@ -94,7 +94,7 @@ for (const lifecycleState of TENANT_LIFECYCLE_STATES.filter((state) => state !==
 }
 
 test('uninitialised, malformed and unsafe plan or entitlement revisions never become eligible', async () => {
-  for (const field of ['planRevision', 'entitlementRevision']) for (const value of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity, '9']) {
+  for (const field of ['planRevision', 'entitlementRevision']) for (const value of [...(field === 'planRevision' ? [0] : []), -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity, '9']) {
     const f = fixture(catalogue(plan(true)), row({ [field]: value }));
     assert.equal((await f.service.readCurrent({ tenantId })).reason, 'tenant_metadata_invalid');
   }
@@ -170,4 +170,22 @@ test('release-only read binds the current release operation while public proof s
  f.state.current=row({measurementAIHold:{state:'held',withdrawOperationId:'withdraw-2'},measurementPlanControl:control});
  assert.equal((await f.service.readCurrentForRelease({tenantId},binding)).reason,'plan_unavailable');
  f.state.current=row(); assert.equal((await f.service.readCurrentForRelease({tenantId},binding)).reason,'plan_unavailable');
+});
+
+test('counting tenant status is independent of tier and fails closed for lifecycle, hold and scope', async () => {
+  const f = fixture(catalogue(plan(false)));
+  assert.deepEqual(await f.service.readCountingTenant({ tenantId }), { version: 1, tenantId, status: 'active' });
+  for (const invalid of [row({ lifecycleState: 'SUSPENDED' }), row({ measurementAIHold: {} }), row({ slug: 'foreign' }), null]) {
+    f.state.current = invalid;
+    assert.equal((await f.service.readCountingTenant({ tenantId })).status, 'denied');
+  }
+  f.state.failed = true;
+  await assert.rejects(f.service.readCountingTenant({ tenantId }));
+});
+
+test('explicit entitlement genesis revision zero is valid for an existing plan', async () => {
+  const f = fixture(catalogue(plan(true)), row({ entitlementRevision: 0 }));
+  const proof = await f.service.readCurrent({ tenantId });
+  assert.equal(proof.status, 'eligible');
+  assert.equal(proof.entitlementRevision, 0);
 });

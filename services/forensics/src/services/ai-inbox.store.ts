@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
-import { AiJobClaimRequest, AiWakeNotice, AI_WAKE_MQTT_OPTIONS } from '@veyviz/contracts';
+import { AiJobClaimRequest, AiWakeNotice, AiClientWakeSchema, type AiClientWake, AI_WAKE_MQTT_OPTIONS } from '@veyviz/contracts';
 import { ForensicsDbService } from '../persistence/forensics-db.service';
 import {
   AiClaimedJob,
@@ -45,6 +45,7 @@ export type AiNoticePublication = {
 };
 export interface AiWakePublisher {
   publish(topic: string, payload: string, options: typeof AI_WAKE_MQTT_OPTIONS): Promise<void>;
+  publishClientNotice?(notice: AiClientWake): Promise<void>;
 }
 
 /** Stable hash includes complete immutable source request/result, independent of JSON key order. */
@@ -445,6 +446,59 @@ export class AiInboxStore {
       published_at=CASE WHEN $3='published' THEN $5::timestamptz ELSE NULL END WHERE notice_id=$1 AND publication_token=$2 AND status='publishing'`,
       [item.noticeId, item.token, status === 'pending' ? 'retry' : status, nextAttemptAt, now],
     );
+  }
+
+  async readWakeDestinations(notice: AiWakeNotice, now: Date) {
+    const { rows } = await this.db.query<{ camera_ref: string; route_version: string | null }>(
+      `SELECT DISTINCT job.camera_ref, dispatch.request_json->'delivery'->>'version' AS route_version
+       FROM forensics_ai_jobs AS job
+       LEFT JOIN forensics_dispatch_attempts AS dispatch
+         ON dispatch.tenant_id = job.tenant_id AND dispatch.task_id = job.job_id
+        AND dispatch.search_id = job.request_json->'requester'->>'referenceId'
+       WHERE job.tenant_id = $1 AND job.service_client_id = $2 AND job.connector_agent_id = $3
+         AND job.association_version = $4 AND job.status IN ('queued','leased','accepted','running')
+         AND job.deadline_at > $5 AND job.created_at <= $6`,
+      [notice.tenantId, notice.serviceClientId, notice.connectorAgentId, notice.associationVersion,
+        now, new Date(notice.expiresAt)],
+    );
+    // One existing durable hint may cover multiple cameras. Each camera still receives
+    // its own route-scoped message with a stable receipt identity across publication retries.
+    return {
+      legacy: rows.some((row) => row.route_version === null),
+      recipients: rows.filter((row) => row.route_version !== null).map((row) => AiClientWakeSchema.parse({
+        schemaVersion: 'veyviz.ai-client-wake.v1',
+        noticeId: aiInboxHash([notice.noticeId, row.camera_ref, row.route_version]),
+        tenantId: notice.tenantId,
+        serviceClientId: notice.serviceClientId,
+        family: 'forensics',
+        scopeRef: row.camera_ref,
+        routeVersion: Number(row.route_version),
+        createdAt: notice.createdAt,
+        expiresAt: notice.expiresAt,
+      })),
+    };
+  }
+
+  async readLastCompletedClientJob(tenantId: string, serviceClientId: string, routeVersion: number) {
+    const { rows } = await this.db.query<{ updated_at: Date | string }>(
+      `SELECT job.updated_at
+       FROM forensics_ai_jobs AS job
+       JOIN forensics_dispatch_attempts AS dispatch
+         ON dispatch.tenant_id = job.tenant_id AND dispatch.task_id = job.job_id
+        AND dispatch.search_id = job.request_json->'requester'->>'referenceId'
+       WHERE job.tenant_id = $1 AND job.service_client_id = $2
+         AND job.status = 'completed' AND job.application_state = 'applied'
+         AND job.result_id IS NOT NULL AND job.result_hash IS NOT NULL
+         AND dispatch.request_json->>'target' = 'ai_inbox'
+         AND dispatch.request_json->'delivery'->>'clientId' = $2
+         AND dispatch.request_json->'delivery'->>'version' = $3
+         AND dispatch.request_json->'delivery'->>'associationVersion' = job.association_version::text
+       ORDER BY job.updated_at DESC LIMIT 1`,
+      [tenantId, serviceClientId, String(routeVersion)],
+    );
+    const at = rows[0]?.updated_at;
+    const timestamp = at instanceof Date ? at.getTime() : at ? Date.parse(at) : NaN;
+    return Number.isFinite(timestamp) ? { state: 'job_completed' as const, at: new Date(timestamp).toISOString() } : null;
   }
 
   private async lockJob(client: PoolClient, grant: AiInboxGrant, jobId: string): Promise<JobRow> {

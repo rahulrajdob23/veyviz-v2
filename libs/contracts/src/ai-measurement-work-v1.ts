@@ -52,6 +52,12 @@ export const MeasurementWorkTopologyProofSchema = z.object({ tenantId: id, regis
   measurementBindingIds: CameraMeasurementWorkSnapshotBindingIdsSchema, cameraRef: id, connectorAgentId: id, siteId: id,
   calibrationVersion: generation, projectionSeq: generation, enabled: z.literal(true),
 }).strict();
+export const MeasurementWorkDiscoveryScopeSchema = MeasurementWorkTopologyScopeSchema.pick({ tenantId: true, registryId: true }).strict();
+export const MeasurementWorkDiscoveryProofSchema = MeasurementWorkTopologyProofSchema.extend({
+  countingBindingIds: CameraMeasurementWorkSnapshotBindingIdsSchema,
+}).strict().refine(proof => proof.countingBindingIds.every(id => proof.measurementBindingIds.includes(id)),
+  'Counting work must be part of the current enabled projection');
+
 export const CameraMeasurementWorkSnapshotSchema = z.object({ data: CameraMeasurementWorkSnapshotRequestSchema.extend({
   calibrationVersion: generation, projectionSeq: generation, complete: z.literal(true),
   hasRetainedMembership: z.boolean(),
@@ -91,9 +97,11 @@ export type MeasurementWorkClaim=z.infer<typeof MeasurementWorkClaimSchema>;
 export const MeasurementWorkAdminChangeSchema=MeasurementWorkScopeSchema.omit({tenantId:true}).extend({
  commandId:id,action:z.enum(['grant','renew','takeover','revoke','expire']),
  expectedGeneration:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+ sessionLease:z.object({expiresAt:z.string().datetime({offset:true})}).strict().optional(),
  holder:MeasurementWorkHolderSchema.omit({publisherId:true}).optional(),reason:z.string().trim().min(1).max(1000),
 }).strict().superRefine((value,context)=>{
- if(['grant','renew','takeover'].includes(value.action)!==(value.holder!==undefined))context.addIssue({code:'custom',message:'active transition requires holder'});
+ const active=['grant','renew','takeover'].includes(value.action);
+ if(active ? Number(value.holder!==undefined)+Number(value.sessionLease!==undefined)!==1 : value.holder!==undefined||value.sessionLease!==undefined)context.addIssue({code:'custom',message:'active transition requires exactly one holder or current session lease'});
  if(value.action==='grant'&&value.expectedGeneration!==0)context.addIssue({code:'custom',message:'initial grant requires generation zero'});
 });
 export const CameraMeasurementWorkSnapshotBatchRequestSchema=z.object({tenantId:id,

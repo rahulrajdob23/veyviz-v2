@@ -104,7 +104,7 @@ test('delivery-state merge preserves enabled and every config field', async () =
     query: async (...args: unknown[]) => {
       calls.push(args);
       const params = args[1] as unknown[];
-      return { rows: [{ document: calls.length === 1 ? stored : JSON.parse(String(params[4])) }] };
+      return { rows: [{ document: { ...stored, ...JSON.parse(String(params[3])) } }] };
     },
   };
   const store = new IntegrationSubscriptionStore(db as never);
@@ -119,11 +119,9 @@ test('delivery-state merge preserves enabled and every config field', async () =
     lastAckedCursor: '1700000000000-0',
     lastError: null,
   });
-  assert.equal(
-    (calls[1]?.[1] as unknown[])[3],
-    true,
-    'enabled comes from the stored row, never from the patch',
-  );
+  assert.equal(calls.length, 1);
+  assert.match(String(calls[0][0]), /set document = document \|\| \$4::jsonb/);
+  assert.deepEqual(JSON.parse(String((calls[0][1] as unknown[])[3])), { lastAckedCursor: '1700000000000-0', lastError: null });
 });
 
 test('delivery-state merge writes nothing when the subscription does not exist', async () => {

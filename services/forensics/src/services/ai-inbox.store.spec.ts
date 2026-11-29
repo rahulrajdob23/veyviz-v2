@@ -102,6 +102,46 @@ describe('AiInboxStore result application transaction', () => {
     return { store: new AiInboxStore(db as never), db, client, state };
   }
 
+  it('expands a committed coalesced wake into exact camera routes with retry-stable notice identities', async () => {
+    const query = jest.fn(async () => ({ rows: [
+      { camera_ref: 'camera-a', route_version: '4' },
+      { camera_ref: 'camera-b', route_version: '4' },
+      { camera_ref: 'camera-c', route_version: null },
+    ] }));
+    const store = new AiInboxStore({ query } as never);
+    const notice = {
+      schemaVersion: 'veyviz.ai-wake.v1', kind: 'ai.jobs.available', noticeId: 'committed-notice-a',
+      tenantId: 'tenant-a', connectorAgentId: 'agent-a', serviceClientId: 'ai-client-a', associationVersion: 1,
+      createdAt: now.toISOString(), expiresAt: '2026-09-11T08:02:00.000Z',
+    } as const;
+    const delivery = await store.readWakeDestinations(notice, now);
+    expect(delivery).toEqual({ legacy: true, recipients: [
+      expect.objectContaining({ family: 'forensics', scopeRef: 'camera-a', routeVersion: 4 }),
+      expect.objectContaining({ family: 'forensics', scopeRef: 'camera-b', routeVersion: 4 }),
+    ] });
+    expect(delivery.recipients[0]?.noticeId).not.toBe(delivery.recipients[1]?.noticeId);
+    expect(await store.readWakeDestinations(notice, now)).toEqual(delivery);
+    expect(query).toHaveBeenCalledWith(expect.any(String), [
+      'tenant-a', 'ai-client-a', 'agent-a', 1, now, new Date(notice.expiresAt),
+    ]);
+  });
+
+  it('returns only a persisted completion timestamp for the pinned service-client generation', async () => {
+    const query = jest.fn()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ updated_at: now }] })
+      .mockResolvedValueOnce({ rows: [{ updated_at: 'invalid' }] });
+    const store = new AiInboxStore({ query } as never);
+    await expect(store.readLastCompletedClientJob('tenant-a', 'client-a', 4)).resolves.toBeNull();
+    await expect(store.readLastCompletedClientJob('tenant-a', 'client-a', 5)).resolves.toEqual({
+      state: 'job_completed', at: now.toISOString(),
+    });
+    expect(query).toHaveBeenLastCalledWith(expect.stringContaining("job.application_state = 'applied'"),
+      ['tenant-a', 'client-a', '5']);
+    expect(query.mock.calls[1][0]).toContain("dispatch.request_json->'delivery'->>'version' = $3");
+    await expect(store.readLastCompletedClientJob('tenant-a', 'client-a', 5)).resolves.toBeNull();
+  });
+
   it('applies the owner result and marks it applied on the same transaction client', async () => {
     const { store, db, client } = makeStore();
     const apply = jest.fn(async (tx: PoolClient, saved: AiInboxRequest) => {

@@ -252,6 +252,45 @@ describe('service-client helpers', () => {
     expect(detail?.certificateSummary?.fingerprint).toBe('AA:BB');
     expect(detail?.grantedRuntimePermissions).toEqual(['watchlist.sync.read']);
     expect(detail?.effectiveRuntimePermissions).toEqual(['watchlist.sync.read']);
+    expect(detail?.aiDelivery).toBeNull();
+    expect(detail?.aiDeliveryVersion).toBe(0);
+    expect(detail?.aiDeliveryStatus).toEqual({});
+  });
+
+  it('retains independent MQTT settings and distinguishes broker acceptance from receipt', () => {
+    const aiDelivery = { mode: 'mqtt', enabled: { topology: false, watchlist: true, forensics: true } };
+    const at = '2026-11-29T08:00:00Z';
+    const detail = normalizeServiceClientDetail({
+      data: {
+        clientId: 'outbound-ai',
+        aiDelivery,
+        aiDeliveryVersion: 6,
+        aiDeliveryStatus: {
+          topology: { state: 'off' },
+          watchlist: { state: 'broker_accepted', at },
+          forensics: { state: 'mqtt_received', at },
+          unknown: { state: 'applied', at },
+        },
+      },
+    });
+
+    expect(detail?.aiDelivery).toEqual(aiDelivery);
+    expect(detail?.aiDeliveryVersion).toBe(6);
+    expect(detail?.aiDeliveryStatus).toMatchObject({
+      topology: { state: 'off' },
+      watchlist: { state: 'broker_accepted', at },
+      forensics: { state: 'mqtt_received', at },
+    });
+    expect(detail?.aiDeliveryStatus).not.toHaveProperty('unknown');
+
+    const unconfirmed = normalizeServiceClientDetail({
+      clientId: 'outbound-ai',
+      aiDelivery,
+      aiDeliveryStatus: { watchlist: { state: 'delivered' }, forensics: { state: 'blocked', reason: 'Assignment unavailable' } },
+    });
+    expect(unconfirmed?.aiDeliveryVersion).toBeNull();
+    expect(unconfirmed?.aiDeliveryStatus.watchlist).toBeUndefined();
+    expect(unconfirmed?.aiDeliveryStatus.forensics?.reason).toBe('Assignment unavailable');
   });
 
   it('blocks scoped bootstrap issuance when no capability is selected', () => {
@@ -284,6 +323,8 @@ describe('service-client helpers', () => {
         'service_identity.cert_rotation.execute',
       ]),
     );
+    expect(detail?.effectiveRuntimePermissions).not.toContain('ai.jobs.execute');
+    expect(resolveServiceClientRequestedCapabilities(['ai_jobs'])).toEqual(['ai.jobs.execute']);
   });
 
   it('normalizes wrapped watchlist sync payloads', () => {

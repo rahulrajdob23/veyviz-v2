@@ -109,7 +109,7 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
     const bundle={...fence('mixed','queue'),measurementBindingIds:['crowd','queue']};await install(bundle);
     await writer.submit('tenant-a','worker-a',frame('queue','q-high',10,8),bundle);
     await writer.submit('tenant-a','worker-a',frame('crowd','c-low',2,8),bundle);
-    const both={...frame('queue','mixed-frame',5,99),observations:[...frame('queue','unused-q',5,99).observations,...frame('crowd','unused-c',5,4).observations]};
+    const both={...frame('queue','mixed-frame',5,99),observations:[...frame('queue','unused-q',5,99).observations,...frame('crowd','unused-c',5,0).observations]};
     const result=await writer.submitAssigned('tenant-a','worker-a',both,bundle);
     expect(result.data.receipt).toEqual({eventId:'mixed-frame',result:'accepted',reason:'stale_replay'});
     expect(result.data.bindings).toEqual([{measurementBindingId:'queue',status:'not_applied',reason:'stale_replay',workGeneration:1},{measurementBindingId:'crowd',status:'history_only',workGeneration:1}]);
@@ -119,6 +119,8 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
     expect(receipt?.frame).not.toHaveProperty('assignmentId');
     expect((await model('MeasurementCurrentState').findOne({tenantId:'tenant-a',registryId,measurementBindingId:'queue'}).lean())?.sequence).toBe(10);
     expect((await model('MeasurementCurrentState').findOne({tenantId:'tenant-a',registryId,measurementBindingId:'crowd'}).lean())?.sequence).toBe(5);
+    expect(await model('MeasurementHistory').findOne({tenantId:'tenant-a',registryId,measurementBindingId:'crowd',eventId:'mixed-frame'}).lean())
+      .toMatchObject({ observation: { occupancy: 0 } });
   });
 
   it('isolates retained generations for identical camera/binding IDs in another tenant',async()=>{

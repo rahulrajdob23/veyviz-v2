@@ -13,8 +13,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { TopologySyncBindingChangeSchema } from '@veyviz/contracts';
+import { AiClientDeliveryChangeSchema, AiClientDeliveryFamilySchema, AiClientDeliverySettingsSchema,
+  TopologySyncBindingChangeSchema, type AiClientDeliveryFamily } from '@veyviz/contracts';
 import { topologySyncVersion, topologySyncTransport, validateTopologySyncBinding } from './topology-sync-binding';
+import { readAiTopologyScopes } from './ai-client-delivery';
 import { CertificateAuthorityService } from './certificate-authority.service';
 import {
   DeviceIdentityStore,
@@ -402,16 +404,35 @@ export class DeviceIdentityAuthorityService {
   }
 
   acquireTopologyWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
-    return this.store.acquireTopologyWebhookDelivery(tenantId, clientId, this.required(body.updatedAt, 'updatedAt'));
+    if (body.domain !== undefined && body.domain !== 'topology' && body.domain !== 'watchlist')
+      throw new BadRequestException('Invalid webhook delivery domain');
+    return this.store.acquireTopologyWebhookDelivery(tenantId, clientId, this.required(body.updatedAt, 'updatedAt'), body.domain);
+  }
+
+  async acquireForensicsWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
+    const { routeVersion, associationVersion, endpointVersion } = body;
+    if (typeof routeVersion !== 'number' || !Number.isSafeInteger(routeVersion) || routeVersion < 1 ||
+        typeof associationVersion !== 'number' || !Number.isSafeInteger(associationVersion) || associationVersion < 1 ||
+        typeof endpointVersion !== 'string' || !Number.isFinite(Date.parse(endpointVersion)))
+      throw new BadRequestException('Invalid Forensics webhook version fence');
+    return { data: await this.store.acquireForensicsWebhookDelivery(tenantId, clientId, routeVersion, associationVersion, endpointVersion) };
+  }
+
+  releaseForensicsWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
+    return this.store.releaseForensicsWebhookDelivery(tenantId, clientId, this.required(body.leaseId, 'leaseId'));
   }
 
   releaseTopologyWebhookDelivery(tenantId: string, clientId: string, body: JsonRecord) {
-    return this.store.releaseTopologyWebhookDelivery(tenantId, clientId, this.required(body.leaseId, 'leaseId'));
+    if (body.domain !== undefined && body.domain !== 'topology' && body.domain !== 'watchlist')
+      throw new BadRequestException('Invalid webhook delivery domain');
+    return this.store.releaseTopologyWebhookDelivery(tenantId, clientId, this.required(body.leaseId, 'leaseId'), body.domain);
   }
 
   async serviceClientCreate(tenantId: string, body: JsonRecord, actorId: string) {
     if (Object.prototype.hasOwnProperty.call(body, 'topologySyncBinding'))
       throw new BadRequestException('register and onboard the client before enabling topology sync binding');
+    if (Object.prototype.hasOwnProperty.call(body, 'measurementRuntimeSession'))
+      throw new BadRequestException('Measurement runtime authority is owner managed');
     const clientId = this.required(body.clientId, 'clientId');
     const now = new Date().toISOString();
     const document = {
@@ -445,6 +466,8 @@ export class DeviceIdentityAuthorityService {
   }
 
   async serviceClientUpdate(tenantId: string, clientId: string, body: JsonRecord, actorId: string, trustedMeasurementWorkAuthority?:unknown) {
+    if (Object.prototype.hasOwnProperty.call(body, 'measurementRuntimeSession'))
+      throw new BadRequestException('Measurement runtime authority is owner managed');
     if(Object.prototype.hasOwnProperty.call(body,'measurementWorkAssignment')){
       if(Object.keys(body).some(key=>key!=='measurementWorkAssignment'))throw new BadRequestException('Save work and credential/profile changes separately');
       const parsed=MeasurementWorkAdminChangeSchema.safeParse(body.measurementWorkAssignment);
@@ -454,16 +477,25 @@ export class DeviceIdentityAuthorityService {
       if(!trusted||(v2.success&&v2.data.action!==parsed.data.action)||trusted.actorId!==actorId||actorId==='system'||actorId==='unknown'||trusted.reason!==parsed.data.reason)
         throw new ForbiddenException('Current human measurement work authority is required');
       await this.store.requireServiceClient(tenantId,clientId);
-      const {reason:_reason,holder,...change}=parsed.data;
-      const request=MeasurementWorkTransitionSchema.parse({...change,tenantId,...(holder?{holder:{...holder,publisherId:clientId}}:{})});
-      if(!holder){
+      const {reason:_reason,holder,sessionLease,...change}=parsed.data;
+      if(!this.measurementWorkAuthority)throw new Error('Measurement work authority unavailable');
+      const selectedHolder = sessionLease ? await this.measurementWorkAuthority.currentMeasurementHolder(tenantId,clientId,change.registryId,change.measurementBindingIds,sessionLease.expiresAt) : holder ? {...holder,publisherId:clientId} : undefined;
+      const request=MeasurementWorkTransitionSchema.parse({...change,tenantId,...(selectedHolder?{holder:selectedHolder}:{})});
+      if(!selectedHolder){
         const current=await this.store.getMeasurementWork(tenantId,request.registryId,request.assignmentId);
         const issued=MeasurementWorkFenceSchema.safeParse(current?.desired);
         if(!issued.success||issued.data.publisherId!==clientId)throw new ForbiddenException('Measurement work belongs to another registry client');
       }
-      if(!this.measurementWorkAuthority)throw new Error('Measurement work authority unavailable');
       // A separate owner branch, outside any credential save transaction. Core reacquires resource locks and stores intent atomically.
       return this.measurementWorkAuthority.transitionMeasurementWork(request,trusted);
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'aiDelivery')) {
+      if (Object.keys(body).some((key) => key !== 'aiDelivery'))
+        throw new BadRequestException('Save AI delivery settings separately');
+      const parsed = AiClientDeliveryChangeSchema.safeParse(body.aiDelivery);
+      if (!parsed.success) throw new BadRequestException('Invalid AI delivery settings');
+      await this.store.saveAiClientDelivery(tenantId, clientId, parsed.data, actorId);
+      return this.serviceClientGet(tenantId, clientId);
     }
     const patch = {
       ...this.copyAllowed(body, [
@@ -494,7 +526,11 @@ export class DeviceIdentityAuthorityService {
         : change.data.action === 'select-transport' ? change.data.transport : topologySyncTransport(current);
       if (change.data.action === 'enable') {
         const { action: _action, expectedAssociationVersion: _expected, ...selected } = change.data;
-        await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, selected, this.store, this.topology, false);
+        if (current.aiDelivery !== undefined) {
+          if (!this.strings(current.requestedPurposes).includes('topology_sync') ||
+              !(await readAiTopologyScopes(tenantId, selected, this.store, this.topology)).length)
+            throw new ForbiddenException('Current topology camera mapping required');
+        } else await validateTopologySyncBinding(tenantId, clientId, { ...current, ...patch }, selected, this.store, this.topology, false);
         binding = selected;
       } else if (change.data.action === 'select-transport') {
         binding = current.topologySyncBinding as JsonRecord | null ?? null;
@@ -836,6 +872,29 @@ export class DeviceIdentityAuthorityService {
       true,
     );
     const latest = certificates[0];
+    const delivery = AiClientDeliverySettingsSchema.safeParse(row.aiDelivery);
+    let aiDeliveryStatus = row.aiDeliveryStatus as Record<string, unknown> | undefined;
+    if (delivery.success) {
+      const ready = new Set<AiClientDeliveryFamily>();
+      const mqtt = delivery.data.mode === 'mqtt';
+      const listenerEnabled = process.env.AI_CLIENT_MQTT_ENABLED === 'true';
+      if (mqtt && listenerEnabled && typeof active?.fingerprint === 'string') {
+        try {
+          const grant = await this.measurementWorkAuthority?.mqttGrant({ tenantId, serviceClientId: clientId,
+            certificateFingerprint: active.fingerprint.toLowerCase().replace(/:/g, '') });
+          for (const route of grant?.data.routes ?? []) ready.add(route.family);
+        } catch (error) {
+          if (!(error instanceof ForbiddenException)) throw error;
+        }
+      }
+      const savedStatuses = aiDeliveryStatus;
+      aiDeliveryStatus = Object.fromEntries(AiClientDeliveryFamilySchema.options.map((family) => {
+        if (!delivery.data.enabled[family]) return [family, { state: 'off' }];
+        if (mqtt && !ready.has(family)) return [family, { state: 'blocked', reason: listenerEnabled
+          ? 'A current service-client certificate and family grant are required' : 'The AI MQTT entry point is unavailable' }];
+        return [family, savedStatuses?.[family] ?? { state: 'awaiting_delivery' }];
+      }));
+    }
     const requestedPurposes = this.strings(row.requestedPurposes);
     const requestedCapabilities = requestedPurposes
       .map((purpose) => SERVICE_CLIENT_CAPABILITY_PERMISSIONS[purpose])
@@ -848,7 +907,9 @@ export class DeviceIdentityAuthorityService {
         : row.lastBootstrapIssuedAt
           ? 'bootstrap_issued'
           : 'not_onboarded';
-    const { topologySyncAssociationVersion, topologyWebhookDeliveryLease: _lease, ...publicRow } = row;
+    const { topologySyncAssociationVersion, topologyWebhookDeliveryLease: _lease,
+      forensicsWebhookDeliveryLease: _processorLease, watchlistWebhookDeliveryLease: _watchlistLease,
+      measurementRuntimeSession: _measurementSession, ...publicRow } = row;
     const version =
       Number.isSafeInteger(topologySyncAssociationVersion) &&
       Number(topologySyncAssociationVersion) > 0
@@ -857,9 +918,14 @@ export class DeviceIdentityAuthorityService {
     let boundAssociation: { connectorAgentId: string; enabled: boolean } | undefined;
     if (row.topologySyncBinding) {
       try {
-        const current = await validateTopologySyncBinding(tenantId, clientId, row,
-          row.topologySyncBinding, this.store, this.topology);
-        boundAssociation = { connectorAgentId: current.association.connectorAgentId, enabled: true };
+        if (delivery.success) {
+          const scopes = await readAiTopologyScopes(tenantId, row.topologySyncBinding, this.store, this.topology);
+          boundAssociation = { connectorAgentId: String((row.topologySyncBinding as JsonRecord).connectorAgentId ?? ''), enabled: scopes.length > 0 };
+        } else {
+          const current = await validateTopologySyncBinding(tenantId, clientId, row,
+            row.topologySyncBinding, this.store, this.topology);
+          boundAssociation = { connectorAgentId: current.association.connectorAgentId, enabled: true };
+        }
       } catch (error) {
         if (!(error instanceof ForbiddenException)) throw error;
         boundAssociation = { connectorAgentId: String((row.topologySyncBinding as JsonRecord).connectorAgentId ?? ''), enabled: false };
@@ -867,6 +933,7 @@ export class DeviceIdentityAuthorityService {
     }
     return {
       ...publicRow,
+      ...(aiDeliveryStatus ? { aiDeliveryStatus } : {}),
       topologySyncTransport: topologySyncTransport(row),
       requestedPurposes,
       requestedCapabilities,

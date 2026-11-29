@@ -6,6 +6,8 @@ import {
   type AiCameraScopeCheck,
   MeasurementWorkTopologyScopeSchema,
   MeasurementWorkTopologyProofSchema,
+  MeasurementWorkDiscoveryScopeSchema,
+  MeasurementWorkDiscoveryProofSchema,
   CameraMeasurementWorkSnapshotRequestSchema,
 } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
@@ -57,6 +59,17 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
 
   listCameraReferences(tenantId: string) {
     return this.send(TOPOLOGY_IAM_REFERENCE_COMMAND, { tenantId });
+  }
+
+  async discoverMeasurementWork(tenantId: string, registryId: string) {
+    const scope = MeasurementWorkDiscoveryScopeSchema.parse({ tenantId, registryId });
+    const proof = MeasurementWorkDiscoveryProofSchema.parse(await this.send(
+      DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS.validateMappings,
+      { tenantId, body: { measurementWorkDiscovery: scope } },
+    ));
+    if (proof.tenantId !== tenantId || proof.registryId !== registryId)
+      throw new Error('Measurement discovery scope mismatch');
+    return proof;
   }
 
   async validateMeasurementWork(input: { tenantId: string; registryId: string; measurementBindingIds: string[] }, requireCompleteCurrentSet = false) {

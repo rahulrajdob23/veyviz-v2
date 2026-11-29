@@ -22,6 +22,10 @@ import {
 } from '../../common/internal-rpc-client';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
+import { AI_CLIENT_MQTT_GRANT, AI_CLIENT_MQTT_NOTICE_RECORD, AiClientMqttGrantSchema, aiClientDeliveryTopic,
+  AiClientDeliverySettingsSchema,
+  type AiClientMqttPeer, type AiClientNoticeRecord, type AiClientWake } from '@veyviz/contracts';
+import { ForensicsService } from '../forensics/forensics.service';
 import type { InternalMessage } from '../../common/internal-payload';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules. This one is `import type`, so it is erased at build time,
@@ -51,7 +55,8 @@ export class ServiceClientsService implements OnModuleDestroy {
   private readonly identityClient: ClientProxy;
   private tenancyClient?: ClientProxy;
 
-  constructor(@Optional() private readonly permissionsResolver?:PermissionsResolverService) {
+  constructor(@Optional() private readonly permissionsResolver?:PermissionsResolverService,
+    @Optional() private readonly forensics?: ForensicsService) {
     this.identityClient = createInternalTcpClient({
       hostEnvKeys: ['DEVICE_IDENTITY_SERVICE_HOST', 'DEVICE_IDENTITY_HOST'],
       portEnvKeys: ['DEVICE_IDENTITY_SERVICE_PORT', 'DEVICE_IDENTITY_PORT'],
@@ -63,6 +68,32 @@ export class ServiceClientsService implements OnModuleDestroy {
   async onModuleDestroy() {
     await this.identityClient.close();
     if (this.tenancyClient) await this.tenancyClient.close();
+  }
+
+  async readAiMqttGrant(peer: AiClientMqttPeer) {
+    const result = await this.sendIdentity<{ data: unknown }>(AI_CLIENT_MQTT_GRANT, this.withInternalToken(peer));
+    return { data: AiClientMqttGrantSchema.parse(result?.data) };
+  }
+
+  async discoverAiMqtt(peer: AiClientMqttPeer) {
+    const endpoint = process.env.AI_CLIENT_MQTT_URL?.trim();
+    if (!endpoint) throw new ServiceUnavailableException('AI MQTT entry point is unavailable');
+    const { data } = await this.readAiMqttGrant(peer);
+    return { data: { ...data, endpoint } };
+  }
+
+  async recordAiMqttNotice(record: AiClientNoticeRecord) {
+    return this.sendIdentity<{ data: { noticeId: string; stage: string } }>(
+      AI_CLIENT_MQTT_NOTICE_RECORD, this.withInternalToken({ ...record, tenantId: record.notice.tenantId }),
+    );
+  }
+
+  async recordAiMqttReceipt(peer: AiClientMqttPeer, notice: AiClientWake) {
+    const { data } = await this.readAiMqttGrant(peer);
+    if (Date.parse(notice.expiresAt) <= Date.now() ||
+        !data.routes.some((route) => aiClientDeliveryTopic(route) === aiClientDeliveryTopic(notice)))
+      throw new ForbiddenException('MQTT receipt route is no longer current');
+    return this.recordAiMqttNotice({ notice, stage: 'mqtt_received' });
   }
 
   async issueBootstrapToken(
@@ -110,14 +141,33 @@ export class ServiceClientsService implements OnModuleDestroy {
     return this.sendIdentity('service-client.registry.create', payload);
   }
 
-  async getServiceClient(tenantId: string, clientId: string) {
-    return this.sendIdentity(
+  async createMeasurementRuntimeSession(tenantId: string, clientId: string, certificateFingerprint: string, body: Record<string, unknown>) {
+    return this.sendIdentity('device_identity.measurement-runtime.session.v1', this.withInternalToken({ tenantId, clientId, certificateFingerprint, body }));
+  }
+
+  async getServiceClient(tenantId: string, clientId: string, user?: RequestUser) {
+    const reply = await this.sendIdentity<{ data?: Record<string, unknown> }>(
       'service-client.registry.get',
       this.withInternalToken({
         tenantId,
         clientId,
       }),
     );
+    const row = reply?.data;
+    const settings = AiClientDeliverySettingsSchema.safeParse(row?.aiDelivery);
+    const version = Number(row?.aiDeliveryVersion);
+    if (!row || !settings.success || !settings.data.enabled.forensics || settings.data.mode !== 'mqtt' ||
+        !user || user.principalType !== 'user' || user.tenantId !== tenantId || !Number.isSafeInteger(version) || !this.forensics) return reply;
+    const statuses = row.aiDeliveryStatus as Record<string, { state?: string; at?: string }> | undefined;
+    if (statuses?.forensics?.state === 'blocked') return reply;
+    try {
+      const completed = await this.forensics.lastAiDeliveryResult(tenantId, clientId, version, user);
+      if (completed && Date.parse(completed.at) >= (Date.parse(statuses?.forensics?.at ?? '') || 0))
+        return { ...reply, data: { ...row, aiDeliveryStatus: { ...statuses, forensics: completed } } };
+    } catch {
+      // Unavailable result readback leaves the last verified transport stage intact.
+    }
+    return reply;
   }
 
   async updateServiceClient(

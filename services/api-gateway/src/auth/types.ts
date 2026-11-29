@@ -17,5 +17,7 @@ export type RequestUser = {
   jti?: string;
   // Set by OidcGuard after bearer verification and tenant admission.
   verifiedOidcIssuer?: string;
+  // Set by OidcGuard after current verified service-client mTLS admission.
+  verifiedClientCertificateFingerprint?: string;
   raw: JWTPayload;
 };

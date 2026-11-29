@@ -570,8 +570,8 @@ export async function processSubscription(db, redis, subscription, options = {})
     return;
   }
 
-  // A cached topology subscription cannot authorize delivery after a transport switch.
-  const lease = subscription.domain === 'topology' && options.acquireTopologyWebhookDelivery
+  // A cached subscription cannot authorize delivery after a transport switch.
+  const lease = options.acquireTopologyWebhookDelivery
     ? await options.acquireTopologyWebhookDelivery(subscription) : undefined;
   if (lease === null) return;
   let delivery;

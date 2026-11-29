@@ -362,7 +362,7 @@ export class OperatorFactSiteReader {
     if (input.allowedCameraIds === undefined) return { tenantId, siteId };
     if (
       !Array.isArray(input.allowedCameraIds) ||
-      input.allowedCameraIds.length > this.limits.maxAssignments ||
+      input.allowedCameraIds.length > Math.max(256, this.limits.maxAssignments) ||
       new Set(input.allowedCameraIds).size !== input.allowedCameraIds.length
     )
       throw new Error('Invalid operator fact camera scope');

@@ -3,7 +3,7 @@ import {MeasurementWorkGatewayClient} from './measurement-work-gateway.client';
 import {CAPTURE_CLOCK_COMMANDS,CaptureClockChallengeRequestSchema,CaptureClockChallengeSchema,FreshAssignedFrameSchema} from '@veyviz/contracts/dist/measurement-capture-clock-v1';
 import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {readMeasurementWorkHeader} from '../../common/measurement-work-header';
-import { BadRequestException, ForbiddenException, HttpException, Injectable, Optional, PayloadTooLargeException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Optional, PayloadTooLargeException, ServiceUnavailableException } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
@@ -133,6 +133,8 @@ export class AiRuleMeasurementsService {
     if(!this.measurementWork)throw new ServiceUnavailableException('Current measurement assignment authority unavailable');
     const authority=await this.measurementWork.authorize(tenantId,body.registryId,body.observations.map(row=>row.measurementBindingId!),user,
       readMeasurementWorkHeader(workHeader),body.sourceInstanceId);
+    if (authority && (authority.calibrationVersion !== body.calibrationVersion || authority.projectionSeq !== body.projectionSeq))
+      throw new ConflictException('Measurement configuration changed; fetch the current projection');
     const response = await sendNestTcpInternalRpc(
       this.analyticsClient,
       {
@@ -182,6 +184,10 @@ export class AiRuleMeasurementsService {
           new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('deadline')), remaining()); }),
         ]).finally(() => { if (timer) clearTimeout(timer); });
         const fence = MeasurementWorkFenceSchema.parse(authority?.fence);
+        if (!authority || authority.calibrationVersion !== frame.calibrationVersion || authority.projectionSeq !== frame.projectionSeq) {
+          results.push({ index, eventId, outcome: retry('configuration_stale') });
+          continue;
+        }
         if (fence.tenantId !== tenantId || fence.registryId !== frame.registryId || fence.publisherId !== user.sub ||
             fence.assignmentId !== workClaim.assignmentId || fence.workGeneration !== workClaim.workGeneration ||
             fence.installationRef !== workClaim.installationRef || fence.sessionEpoch !== workClaim.sessionEpoch ||

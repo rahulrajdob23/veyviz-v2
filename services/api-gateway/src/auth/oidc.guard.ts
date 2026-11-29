@@ -96,6 +96,8 @@ const PUBLIC_PATHS = new Set([
   '/api/reports/provider-delivery-callbacks/v1',
 ]);
 const INTERNAL_BYPASS_PATHS = new Set([
+  '/api/service-clients/internal/ai-delivery/mqtt-grant',
+  '/api/service-clients/internal/ai-delivery/mqtt-notices',
   '/internal/policy-coverage/observe',
   // Reports authenticates this exact HTTPS bridge with x-internal-token; the handler still
   // enforces InternalServiceGuard because this path is reachable through public ingress.
@@ -130,7 +132,10 @@ const MTLS_DEVICE_PATHS = [
 ];
 const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/ai-jobs',
+  '/api/service-clients/ai-delivery/mqtt',
+  '/api/service-clients/ai-delivery/mqtt-receipts',
   '/api/service-clients/rotate-cert',
+  '/api/service-clients/measurement-runtime/session',
   '/api/media/alerts',
   '/api/media/recordings',
   '/api/lpr/recognitions',
@@ -152,6 +157,11 @@ const MTLS_SERVICE_CLIENT_PATHS = [
 ];
 const FRESH_MEDIA_CAPTURE_PATHS = new Set([
   '/api/media/alerts', '/api/media/alerts/upload-url', '/api/media/recordings', '/api/media/recordings/upload-url',
+  '/api/service-clients/measurement-runtime/session',
+  '/api/service-clients/ai-delivery/mqtt-receipts',
+  '/api/forensics/callbacks/search-results',
+  '/api/forensics/evidence/upload-url',
+  '/api/forensics/evidence/upload-complete',
 ]);
 
 @Injectable()
@@ -327,6 +337,7 @@ export class OidcGuard implements CanActivate {
         sub: clientId,
         principalType: 'client',
         authnMethod: 'service-client-mtls',
+        verifiedClientCertificateFingerprint: identity.fingerprint,
         tenantId,
         roles: ['client'],
         permissions,

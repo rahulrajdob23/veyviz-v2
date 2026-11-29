@@ -266,16 +266,35 @@ export class AiInboxService {
         continue;
       }
       try {
-        // Association authority is rechecked through the same server-owned resolver before routing.
-        // Notice authorization is a distinct port: no device/service identity is fabricated here.
-        if (!(await this.authority.authorizeNotice(item.notice)))
-          throw new ForbiddenException('AI notice association unavailable');
-        const { tenantId, connectorAgentId, serviceClientId } = item.notice;
-        await this.publisher.publish(
-          buildAiWakeTopic({ tenantId, connectorAgentId, serviceClientId }),
-          JSON.stringify(item.notice),
-          AI_WAKE_MQTT_OPTIONS,
-        );
+        const publishClientNotice = this.publisher.publishClientNotice?.bind(this.publisher);
+        const routes = publishClientNotice
+          ? await this.store.readWakeDestinations(item.notice, now)
+          : { legacy: true, recipients: [] };
+        let routeFailed = false;
+        if (publishClientNotice) {
+          for (const notice of routes.recipients) {
+            try {
+              await publishClientNotice(notice);
+            } catch {
+              routeFailed = true;
+            }
+          }
+        }
+        if (routes.legacy) {
+          if (!(await this.authority.authorizeNotice(item.notice)))
+            throw new ForbiddenException('AI notice association unavailable');
+          const { tenantId, connectorAgentId, serviceClientId } = item.notice;
+          await this.publisher.publish(
+            buildAiWakeTopic({ tenantId, connectorAgentId, serviceClientId }),
+            JSON.stringify(item.notice),
+            AI_WAKE_MQTT_OPTIONS,
+          );
+        }
+        if (!routes.legacy && !routes.recipients.length) {
+          await this.store.finishNotice(item, 'unavailable', this.clock());
+          continue;
+        }
+        if (routeFailed) throw new ServiceUnavailableException('AI client wake delivery unavailable');
         await this.store.finishNotice(item, 'published', this.clock());
         published++;
       } catch {

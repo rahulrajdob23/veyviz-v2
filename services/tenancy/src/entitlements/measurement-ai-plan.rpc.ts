@@ -30,6 +30,12 @@ export class MeasurementAIPlanRpc {
     throw new ServiceUnavailableException('Current measurement plan intent is unavailable');
   }
 
+  async readCountingTenant(input: InternalMessage & { tenantId?: unknown }) {
+    requireInternalServiceToken(input);
+    refusePlatformScope({ tenantId: input.tenantId });
+    return this.plans.readCountingTenant({ tenantId: input.tenantId });
+  }
+
   async readCurrent(input: unknown): Promise<MeasurementAIPlanCurrentProof> {
     const message = input && typeof input === 'object' && !Array.isArray(input)
       ? input as Record<string, unknown> : {};

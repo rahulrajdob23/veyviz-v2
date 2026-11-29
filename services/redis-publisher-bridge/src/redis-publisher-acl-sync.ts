@@ -9,6 +9,8 @@ const PASSWORD_HASH_PATTERN = /^#[a-f0-9]{64}$/;
 // scopes the grant to one ACL user, so Redis refuses a write under another publisher's name.
 const TENANT_KEY_PATTERN =
   /^~tenant:[a-z0-9][a-z0-9-]{1,62}:(?:publisher:redis_[a-z0-9_]{1,96}:)?(?:img:stream|analytics:(?:perimeter|footfall|lnpr|stream))$/;
+const MEASUREMENT_V2_KEY_PATTERN =
+  /^~tenant:[a-z0-9][a-z0-9-]{1,62}:publisher:redis_[a-z0-9_]{1,96}:analytics:measurements:v2$/;
 /** The publisher segment of a v2 grant. It must name the user the line grants, or the
  * key prefix stops being an identity: `user redis_a ... ~tenant:t:publisher:redis_b:...`
  * would let A write keys the bridge attributes to B. */
@@ -51,7 +53,7 @@ function parseAclLine(line: string): string[] {
     if (!keyRule.startsWith('~tenant:')) {
       throw new Error(`raw Redis key pattern is not allowed: ${keyRule}`);
     }
-    if (!TENANT_KEY_PATTERN.test(keyRule)) {
+    if (!TENANT_KEY_PATTERN.test(keyRule) && !MEASUREMENT_V2_KEY_PATTERN.test(keyRule)) {
       throw new Error(`unsupported Redis key pattern ${keyRule}`);
     }
     const keyOwner = V2_KEY_OWNER_PATTERN.exec(keyRule)?.[1];

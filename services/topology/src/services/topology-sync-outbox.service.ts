@@ -1,7 +1,7 @@
 import { Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { RuntimeConfigDeviceIdentitySource } from './runtime-config-device-identity.source';
-import { publishTopologySyncNotice } from './topology-sync-notice';
+import { publishDirectAiTopologyNotice, publishTopologySyncNotice } from './topology-sync-notice';
 import { randomUUID } from 'crypto';
 import type { ClientSession, Model } from 'mongoose';
 import type { CameraCalibrationTombstone } from '@veyviz/shared';
@@ -29,6 +29,7 @@ import {
 export class TopologySyncOutboxService {
   private readonly batchIds = new WeakMap<ClientSession, string>();
   private readonly pendingNotices = new WeakMap<ClientSession, Set<string>>();
+  private readonly pendingDirectNotices = new WeakMap<ClientSession, Map<string, Set<string>>>();
   private readonly logger = new Logger(TopologySyncOutboxService.name);
 
   constructor(
@@ -57,11 +58,14 @@ export class TopologySyncOutboxService {
       let value!: T;
       await session.withTransaction(async () => {
         this.pendingNotices.set(session, new Set());
+        this.pendingDirectNotices.set(session, new Map());
         this.batchIds.set(session, randomUUID());
         value = await operation(session);
       });
       for (const tenantId of this.pendingNotices.get(session) ?? [])
         await this.notifyChanged(tenantId);
+      for (const [tenantId, cameras] of this.pendingDirectNotices.get(session) ?? [])
+        for (const cameraRef of cameras) await this.notifyDirectAi(tenantId, cameraRef);
       return value;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -73,6 +77,7 @@ export class TopologySyncOutboxService {
       throw error;
     } finally {
       this.pendingNotices.delete(session);
+      this.pendingDirectNotices.delete(session);
       this.batchIds.delete(session);
       await session.endSession();
     }
@@ -143,13 +148,25 @@ export class TopologySyncOutboxService {
     tenantId: string,
     calibration: CameraCalibrationEntity,
   ) {
-    return this.appendEvent(session, tenantId, {
+    const sequence = await this.appendEvent(session, tenantId, {
       type: 'topology.cameraCalibration.upsert',
       entityType: 'cameraCalibration',
       entityId: calibration.id,
       entityVersion: calibration.calibrationVersion,
       payload: toTopologySyncCameraCalibration(calibration, true),
     });
+    if (calibration.tenantId === tenantId && calibration.status === 'published' && calibration.cameraId &&
+        Number.isSafeInteger(calibration.calibrationVersion) && Number(calibration.calibrationVersion) > 0) {
+      if (session) {
+        const pending = this.pendingDirectNotices.get(session);
+        if (pending) {
+          const cameras = pending.get(tenantId) ?? new Set<string>();
+          cameras.add(calibration.cameraId);
+          pending.set(tenantId, cameras);
+        }
+      } else await this.notifyDirectAi(tenantId, calibration.cameraId);
+    }
+    return sequence;
   }
 
   async appendCameraCalibrationDelete(
@@ -268,6 +285,16 @@ export class TopologySyncOutboxService {
       this.logger.warn(
         'Topology sync wake notification unavailable; clients must recover via HTTPS polling',
       );
+    }
+  }
+
+  private async notifyDirectAi(tenantId: string, cameraRef: string) {
+    if (process.env.AI_CLIENT_MQTT_ENABLED !== 'true') return;
+    try {
+      const routes = await this.deviceIdentity?.loadDirectAiTopologyRoutes(tenantId, cameraRef) ?? [];
+      for (const route of routes) await publishDirectAiTopologyNotice(route);
+    } catch {
+      this.logger.warn('AI MQTT topology notice unavailable; committed setup remains available through HTTPS');
     }
   }
 

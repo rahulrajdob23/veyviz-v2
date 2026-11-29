@@ -1,8 +1,11 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   AiAssignmentReadinessSchema,
   AiConfigurationAppliedRequestSchema,
+  AiClientProjectionAppliedSchema,
+  type AiClientProjectionApplied,
+  AiRouteIdSchema,
 } from '@veyviz/contracts';
 import type { Request } from 'express';
 import { RequirePermission } from '../../auth/permissions.decorator';
@@ -17,6 +20,26 @@ import { AiSyncService } from './ai-sync.service';
 @UseGuards(ServiceClientPrincipalGuard)
 export class AiSyncController {
   constructor(private readonly aiSync: AiSyncService) {}
+
+  @Get('cameras/:cameraRef/current-projection')
+  @RequirePermission('topology.sync.read')
+  getCurrentProjection(
+    @Tenant() tenantId: string,
+    @Param('cameraRef', new ZodValidationPipe(AiRouteIdSchema)) cameraRef: string,
+    @Req() request: Request & { user?: RequestUser },
+  ) {
+    return this.aiSync.getCurrentProjection(tenantId, cameraRef, request.user);
+  }
+
+  @Post('cameras/:cameraRef/current-projection/applied')
+  @RequirePermission('topology.sync.read')
+  recordProjectionApplied(@Tenant() tenantId: string,
+    @Param('cameraRef', new ZodValidationPipe(AiRouteIdSchema)) cameraRef: string,
+    @Body(new ZodValidationPipe(AiClientProjectionAppliedSchema)) report: AiClientProjectionApplied,
+    @Req() request: Request & { user?: RequestUser },
+  ) {
+    return this.aiSync.recordProjectionApplied(tenantId, cameraRef, report, request.user);
+  }
 
   @Get('association')
   @RequirePermission(

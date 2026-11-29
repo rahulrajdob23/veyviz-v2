@@ -100,6 +100,27 @@ describe('ForensicsDependencyFacadeService', () => {
     ).rejects.toThrow(/Invalid AI dependency request/);
     expect(send).toHaveBeenCalledTimes(1);
   });
+  it('forwards only tenant-bound delivery lease identities over the Device Identity credential', async () => {
+    const { service, send } = aiSetup();
+    const acquire = 'integration.subscriptions.forensics-delivery.acquire';
+    const release = 'integration.subscriptions.forensics-delivery.release';
+    const input = { tenantId: 'tenant-a', clientId: 'client-a',
+      body: { routeVersion: 4, associationVersion: 3, endpointVersion: '2026-11-29T01:00:00.000Z' } };
+    const finish = { tenantId: 'tenant-a', clientId: 'client-a', body: { leaseId: 'lease-1' } };
+    await service.execute(await aiRequest(acquire, input));
+    await service.execute(await aiRequest(release, finish));
+    expect(send.mock.calls).toEqual([
+      [{ cmd: acquire }, { ...input, internalToken: 'v41_publisher_identity' }],
+      [{ cmd: release }, { ...finish, internalToken: 'v41_publisher_identity' }],
+    ]);
+    for (const bad of [
+      { ...input, tenantId: 'tenant-b' }, { ...input, body: { ...input.body, routeVersion: 0 } },
+      { ...input, internalToken: 'untrusted' },
+    ]) {
+      await expect(service.execute(await aiRequest(acquire, bad))).rejects.toThrow();
+    }
+    expect(send).toHaveBeenCalledTimes(2);
+  });
   it('rechecks current association before wake publication and refuses revoked grants', async () => {
     const { service, send } = aiSetup();
     const publish = jest

@@ -20,6 +20,43 @@ describe('ForensicsProcessorConfigService', () => {
     await expect(build(send).resolveProcessorEndpointUrl('tenant-a')).resolves.toBeUndefined();
   });
 
+  it('requires the exact assigned and unchanged processor subscription before dispatch', async () => {
+    const route = { enabled: true, clientId: 'worker-a', domain: 'forensics',
+      updatedAt: '2026-11-29T00:00:00.000Z', processorEndpointUrl: 'https://approved.example.com/search' };
+    const send = jest.fn().mockResolvedValue({ data: route });
+    const config = build(send);
+    await expect(config.requireAssignedEndpoint('tenant-a', 'worker-a', route.updatedAt)).resolves.toEqual({
+      endpoint: route.processorEndpointUrl, version: route.updatedAt,
+    });
+    expect(send).toHaveBeenCalledWith('service-client.integration-subscription.get',
+      { tenantId: 'tenant-a', clientId: 'worker-a', domain: 'forensics' });
+    for (const data of [
+      null, { ...route, enabled: false }, { ...route, clientId: 'worker-b' },
+      { ...route, updatedAt: '2026-11-29T00:01:00.000Z' },
+    ]) {
+      send.mockResolvedValueOnce({ data });
+      await expect(config.requireAssignedEndpoint('tenant-a', 'worker-a', route.updatedAt)).rejects.toThrow(/destination changed/);
+    }
+    expect(send.mock.calls.every(([command]) => command === 'service-client.integration-subscription.get')).toBe(true);
+  });
+
+  it('acquires and releases the exact assigned delivery lease and rejects a missing lease', async () => {
+    const at = '2026-11-29T00:00:00.000Z';
+    const send = jest.fn().mockResolvedValueOnce({ data: { id: 'lease-1', expiresAt: at } })
+      .mockResolvedValueOnce({ released: true }).mockResolvedValueOnce({ data: null });
+    const config = build(send);
+    const body = { routeVersion: 2, associationVersion: 3, endpointVersion: at };
+    await expect(config.acquireDeliveryLease('tenant-a', 'worker-a', body)).resolves.toEqual({
+      id: 'lease-1', expiresAt: Date.parse(at),
+    });
+    await config.releaseDeliveryLease('tenant-a', 'worker-a', 'lease-1');
+    expect(send.mock.calls).toEqual([
+      ['integration.subscriptions.forensics-delivery.acquire', { tenantId: 'tenant-a', clientId: 'worker-a', body }],
+      ['integration.subscriptions.forensics-delivery.release', { tenantId: 'tenant-a', clientId: 'worker-a', body: { leaseId: 'lease-1' } }],
+    ]);
+    await expect(config.acquireDeliveryLease('tenant-a', 'worker-a', body)).rejects.toThrow(/lease is unavailable/);
+  });
+
   // The regression that matters: a failed lookup used to return undefined, which the
   // adapter reads as "no tenant endpoint" and answers with the shared default processor.
   // A tenant's face image would then be posted to another tenant's vendor.

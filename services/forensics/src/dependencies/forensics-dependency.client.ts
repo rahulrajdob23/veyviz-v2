@@ -31,7 +31,10 @@ export class ForensicsDependencyClient implements OnModuleDestroy {
         { tenantId, command, payload, internalToken },
       );
     const disposal = command === 'forensics.evidence.native-dispose' || command === 'forensics.photo.native-dispose';
-    const result = await firstValueFrom(disposal || command === 'tenancy.tenant.purge_authorize_owner' ? reply.pipe(timeout(15_000)) : reply);
+    const bounded = disposal || command === 'tenancy.tenant.purge_authorize_owner' ||
+      command === 'integration.subscriptions.forensics-delivery.acquire' ||
+      command === 'integration.subscriptions.forensics-delivery.release';
+    const result = await firstValueFrom(bounded ? reply.pipe(timeout(15_000)) : reply);
     return disposal ? ForensicsNativeDisposeResponseSchema.parse(result) as T : result;
   }
 }

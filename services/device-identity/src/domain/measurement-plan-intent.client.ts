@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { firstValueFrom, timeout } from 'rxjs';
 import { MEASUREMENT_PLAN_COMMANDS, MeasurementPlanIntentReadSchema,
   MeasurementPlanIntentReadResponseSchema } from '@veyviz/contracts/dist/measurement-plan-control-v1';
+import { MeasurementCountingTenantProofSchema } from '@veyviz/contracts/dist/measurement-ai-plan-v1';
 import { internalClientTlsOptions } from './internal-client-tls';
 
 @Injectable()
@@ -20,6 +21,16 @@ export class MeasurementPlanIntentClient implements OnModuleDestroy {
   private createClient() {
     return ClientProxyFactory.create({ transport: Transport.TCP, options: { host: this.host, port: this.port,
       tlsOptions: internalClientTlsOptions(this.host, 'TENANCY_SERVICE_TLS_ENABLED') } });
+  }
+
+  async assertCountingTenant(tenantId: string) {
+    const file = process.env.INTERNAL_SERVICE_TOKEN_FILE?.trim();
+    const internalToken = (file ? readFileSync(file, 'utf8') : process.env.INTERNAL_SERVICE_TOKEN)?.trim();
+    if (!internalToken) throw new Error('INTERNAL_SERVICE_TOKEN is required');
+    const proof = MeasurementCountingTenantProofSchema.parse(await firstValueFrom(
+      this.client.send({ cmd: 'tenancy.measurement-ai-plan.read-counting-tenant.v1' }, { tenantId, internalToken }).pipe(timeout(5000)),
+    ));
+    if (proof.tenantId !== tenantId || proof.status !== 'active') throw new Error('Measurement tenant is unavailable or held');
   }
 
   async readIntent(tenantId: string, authorityEventId: string) {

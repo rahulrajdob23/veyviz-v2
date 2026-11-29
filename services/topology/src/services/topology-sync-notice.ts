@@ -1,6 +1,8 @@
 import {
   AiWakeRuntimeSnapshotSchema,
   AiWakeNoticeSchema,
+  AiClientWakeSchema,
+  type AiClientDeliveryRoute,
   buildAiWakeTopic,
 } from '@veyviz/contracts';
 import { randomUUID } from 'node:crypto';
@@ -32,6 +34,18 @@ export async function publishTopologySyncNotice(
     expiresAt: new Date(now + 60000).toISOString(),
   });
   const topic = buildAiWakeTopic({ tenantId, connectorAgentId, serviceClientId });
+  await sendNotice('/bridge/ai-notices', { tenantId, topic, notice }, notice.noticeId, fetchImpl);
+}
+
+export async function publishDirectAiTopologyNotice(route: AiClientDeliveryRoute, fetchImpl = fetch) {
+  if (route.family !== 'topology') throw new Error('topology notice family mismatch');
+  const now = Date.now();
+  const notice = AiClientWakeSchema.parse({ ...route, schemaVersion: 'veyviz.ai-client-wake.v1',
+    noticeId: randomUUID(), createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 60000).toISOString() });
+  await sendNotice('/bridge/ai-client-notices', notice, notice.noticeId, fetchImpl);
+}
+
+async function sendNotice(path: string, body: unknown, noticeId: string, fetchImpl: typeof fetch) {
   const base = (
     process.env.MQTT_BRIDGE_INTERNAL_BASE?.trim() ||
     process.env.MQTT_BRIDGE_API_BASE?.trim() ||
@@ -51,16 +65,16 @@ export async function publishTopologySyncNotice(
     readFile: (path) => readFileSync(path, 'utf8'),
   });
   if (!token) throw new Error('topology notice bridge credential is unavailable');
-  const response = await fetchImpl(`${base}/bridge/ai-notices`, {
+  const response = await fetchImpl(`${base}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-internal-token': token },
-    body: JSON.stringify({ tenantId, topic, notice }),
+    body: JSON.stringify(body),
     redirect: 'error',
     cache: 'no-store',
     signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) throw new Error('topology notice bridge refused publication');
   const reply = (await response.json()) as { accepted?: boolean; noticeId?: string };
-  if (reply.accepted !== true || reply.noticeId !== notice.noticeId)
+  if (reply.accepted !== true || reply.noticeId !== noticeId)
     throw new Error('topology notice acknowledgement mismatch');
 }

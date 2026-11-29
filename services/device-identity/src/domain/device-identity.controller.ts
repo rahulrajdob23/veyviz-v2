@@ -374,6 +374,18 @@ export class DeviceIdentityController {
       this.authority.releaseTopologyWebhookDelivery(tenantId, this.clientId(payload), this.body(payload)));
   }
 
+  @MessagePattern({ cmd: 'integration.subscriptions.forensics-delivery.acquire' })
+  acquireForensicsWebhookDelivery(@Payload() payload: IdentityMessage) {
+    return this.checked(payload, (tenantId) =>
+      this.authority.acquireForensicsWebhookDelivery(tenantId, this.clientId(payload), this.body(payload)));
+  }
+
+  @MessagePattern({ cmd: 'integration.subscriptions.forensics-delivery.release' })
+  releaseForensicsWebhookDelivery(@Payload() payload: IdentityMessage) {
+    return this.checked(payload, (tenantId) =>
+      this.authority.releaseForensicsWebhookDelivery(tenantId, this.clientId(payload), this.body(payload)));
+  }
+
   @MessagePattern({ cmd: 'integration.subscriptions.report-delivery-state' })
   integrationSubscriptionsReportDeliveryState(@Payload() payload: IdentityMessage) {
     return this.checked(payload, (tenantId) =>

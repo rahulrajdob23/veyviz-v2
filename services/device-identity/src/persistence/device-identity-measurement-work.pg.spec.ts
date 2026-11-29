@@ -21,7 +21,7 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
  try{
   await admin.query(`create schema ${schema}`);
   pool=new Pool({connectionString:uri,options:`-c search_path=${schema}`,max:4});
-  for(const file of ['001_device_identity_authority.sql','002_service_client_ai_assignment_audit.sql','003_measurement_work_assignments.sql','004_measurement_plan_control.sql'])
+  for(const file of ['001_device_identity_authority.sql','002_service_client_ai_assignment_audit.sql','003_measurement_work_assignments.sql','004_measurement_plan_control.sql','005_generic_observation_grants.sql'])
    await pool.query(readFileSync(resolve(process.cwd(),'migrations',file),'utf8'));
   let failOutbox=false;
   const db={query:(sql:string,values:any[]=[])=>pool!.query(sql,values),transaction:async(work:any)=>{
@@ -110,6 +110,38 @@ test('REAL PG D1 concurrent generation CAS, rollback, immutable receipts, cutoff
   await pool.query("insert into device_identity_tenant_cutoffs(tenant_id,purge_id) values ('removed','purge-proof')");
   await assert.rejects(one.transitionMeasurementWork({...request,tenantId:'removed',commandId:'removed'},authority),(error:any)=>error.code==='55000');
   await one.transitionMeasurementWork({...request,tenantId:'tenant-b',registryId:'registry-b',commandId:'other-tenant'},authority);
+  const automatic = { version: 1 as const, principalType: 'device_identity_reconciler' as const, action: 'grant' as const,
+    calibrationVersion: 1, projectionSeq: 1, publisherId: 'worker-a' };
+  const credential = { client: { clientId: 'worker-a' }, connector: { deviceId: 'device-a' },
+    certificate: { validTo: new Date(Date.now() + 120_000).toISOString() } };
+  await pool.query('insert into device_identity_devices(tenant_id,device_id,document) values($1,$2,$3)', ['tenant-a','device-a',credential.connector]);
+  await pool.query('insert into device_identity_service_clients(tenant_id,client_id,document) values($1,$2,$3)', ['tenant-a','worker-a',credential.client]);
+  await pool.query('insert into device_identity_service_client_certificates(tenant_id,client_id,serial,document) values($1,$2,$3,$4)', ['tenant-a','worker-a','serial-a',credential.certificate]);
+  const grant = { ...request, registryId: 'count-registry', assignmentId: 'count-1', commandId: 'automatic-one',
+    measurementBindingIds: ['count-1'], holder: { ...request.holder!, expiresAt: new Date(Date.now() + 30_000).toISOString() } };
+  const both = await Promise.all([
+    one.transitionMeasurementWork(grant, automatic, credential),
+    two.transitionMeasurementWork(grant, automatic, credential),
+  ]);
+  assert.deepEqual(both[0], both[1], 'an identical concurrent command replays one immutable intent');
+  assert.equal((await one.getMeasurementWork('tenant-a', 'count-registry', 'count-1'))?.effective, null);
+  const installed = (both[0] as any).install;
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(installed)));
+  const renewal = await one.transitionMeasurementWork({
+    ...grant, action: 'renew', commandId: 'automatic-renew', expectedGeneration: 1,
+    holder: { ...grant.holder, expiresAt: credential.certificate.validTo },
+  }, { ...automatic, action: 'renew' }, credential);
+  const renewing = await one.getAuthorizedMeasurementWork('tenant-a', 'count-registry', 'count-1');
+  assert.equal(renewing?.pending, true);
+  assert.deepEqual(renewing?.effective, installed.fence, 'unacknowledged renewal retains the exact previous lease');
+  const renewedInstall = (renewal as any).install;
+  assert.equal(renewedInstall.fence.workGeneration, 1);
+  await one.acknowledgeMeasurementWork(destinationAcks(ack(renewedInstall)));
+  assert.deepEqual((await one.getAuthorizedMeasurementWork('tenant-a', 'count-registry', 'count-1'))?.effective, renewedInstall.fence);
+  const second = { ...grant, assignmentId: 'count-2', commandId: 'automatic-two', measurementBindingIds: ['count-2'] };
+  await one.transitionMeasurementWork(second, automatic, credential);
+  assert.equal((await one.getAuthorizedMeasurementWork('tenant-a','count-registry','count-1'))?.pending,false);
+  assert.equal((await one.getMeasurementWork('tenant-a','count-registry','count-2'))?.pending,true);
   const purge=new DeviceIdentityTenantPurgeService(db as never);
   assert.equal((await purge.purgeTenant('tenant-a')).ok,true);
   assert.deepEqual(await one.readRuntimeProjectionIntent(intentRead),{data:null});

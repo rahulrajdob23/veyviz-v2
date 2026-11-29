@@ -204,6 +204,7 @@ export const INTERNAL_COMMANDS = [
   'device_identity.ai-work.camera-snapshot.v1',
   'device_identity.ai-work.resolve.v1',
   'device_identity.ai-worker.resolve',
+  'device_identity.measurement-runtime.session.v1',
   'device_identity.runtime-projection.intent.read.v1',
   'device-identity.generic-observation-arm.verify.v1',
   'device-identity.generic-observation-grant.arm.v1',
@@ -571,6 +572,7 @@ export const INTERNAL_COMMANDS = [
   'tenancy.catalog.get',
   'tenancy.component-status.report',
   'tenancy.entitlements.resolve',
+  'tenancy.measurement-ai-plan.read-counting-tenant.v1',
   'tenancy.measurement-ai-plan.read-current.v1',
   'tenancy.measurement-ai-plan.read-intent.v1',
   'tenancy.measurement-ai-plan.release-hold.v1',
@@ -1678,6 +1680,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'device_identity.ai-worker.resolve',
     handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
     gatewaySenders: [],
+  },
+  {
+    command: 'device_identity.measurement-runtime.session.v1',
+    handlers: ['services/device-identity/src/domain/ai-worker.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/service-clients/service-clients.service.ts'],
   },
   {
     command: 'device_identity.runtime-projection.intent.read.v1',
@@ -3578,6 +3585,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   },
   {
     command: 'tenancy.entitlements.resolve',
+    handlers: ['services/tenancy/src/tenant-scoped-command.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'tenancy.measurement-ai-plan.read-counting-tenant.v1',
     handlers: ['services/tenancy/src/tenant-scoped-command.controller.ts'],
     gatewaySenders: [],
   },

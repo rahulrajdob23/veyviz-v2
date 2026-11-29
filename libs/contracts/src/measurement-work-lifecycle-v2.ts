@@ -15,3 +15,14 @@ export const MeasurementWorkLifecycleAuthorityV2Schema = z.discriminatedUnion('a
   active('grant'), active('renew'), active('takeover'), withdraw('revoke'), withdraw('expire'),
 ]);
 export type MeasurementWorkLifecycleAuthorityV2 = z.infer<typeof MeasurementWorkLifecycleAuthorityV2Schema>;
+
+/** Internal Device Identity decision derived from current owner reads and a verified sender. */
+export const MeasurementWorkReconciliationAuthorityV1Schema = z.object({
+  version: z.literal(1),
+  principalType: z.literal('device_identity_reconciler'),
+  publisherId: MeasurementWorkLifecycleAuthoritySchema.shape.actorId,
+  action: z.enum(['grant', 'renew']),
+  calibrationVersion: z.number().int().positive().safe(),
+  projectionSeq: z.number().int().positive().safe(),
+}).strict();
+export type MeasurementWorkReconciliationAuthorityV1 = z.infer<typeof MeasurementWorkReconciliationAuthorityV1Schema>;

@@ -10,6 +10,7 @@ import {Types} from 'mongoose';
 import {createHash,randomUUID} from 'node:crypto';
 import {MeasurementWorkInstallSchema,MeasurementWorkFenceSchema,measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MeasurementPlanControlInstallSchema,MeasurementPlanControlFenceSchema,MeasurementPlanWorkInstallV2Schema,MeasurementCommercialAuthoritySchema,type MeasurementCommercialAuthority} from '@veyviz/contracts/dist/measurement-plan-control-v1';
+import {measurementCommissioningAllows,type MeasurementAIPlanCurrentProof} from '@veyviz/contracts/dist/measurement-ai-plan-v1';
 import {readFileSync} from 'node:fs';
 import Redis from 'ioredis';
 import {resolveSecretEnvValue} from '@veyviz/shared/dist/config/secret-env';
@@ -243,12 +244,21 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
       const legacy=await model.updateOne({...filter,planGeneration:0,state:'legacy',...(current?{_id:current._id}:{})},
         {$setOnInsert:{...filter,planGeneration:0,state:'legacy'},$inc:{usageFence:1}},{session,upsert:!current});
       if(current&&legacy.matchedCount!==1)throw new FrameRejection('source_handover_required');
-      return undefined;
+      return { stamp: undefined, decision: undefined };
     }
     const result=await model.updateOne({...filter,_id:current!._id,planGeneration:stamp.planGeneration,state:'enabled',authorityEventId:stamp.authorityEventId,payloadHash:stamp.payloadHash},{$inc:{usageFence:1}},{session});
     if(result.matchedCount!==1)throw new FrameRejection('source_handover_required');
-    return stamp;
+    return { stamp, decision: MeasurementPlanControlFenceSchema.parse(current!.fence).decision };
   }
+
+  private commissioningAllows(decision: MeasurementAIPlanCurrentProof | undefined,
+    fence: Pick<MeasurementWorkFence,'tenantId'|'registryId'|'publisherId'|'measurementBindingIds'|'expiresAt'>, admission?: string) {
+    return admission === 'camera_counting_v1' || !decision || measurementCommissioningAllows(decision, {
+      tenantId: fence.tenantId, clientId: fence.publisherId, registryId: fence.registryId,
+      measurementBindingIds: fence.measurementBindingIds, expiresAt: fence.expiresAt,
+    });
+  }
+
   /** Maintenance can close or mark evidence lost while serializing with tenant withdrawal. */
   private async touchMeasurementMaintenancePlan(tenantId:string,session:ClientSession):Promise<boolean>{
     await touchMeasurementTenant(this.connection,session,tenantId);
@@ -277,8 +287,10 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         try{await session.withTransaction(async()=>{
           await touchMeasurementTenant(this.connection,session,fence.tenantId);
           const model=this.model('MeasurementWorkFence');
-          const commercial=fence.state==='active'?await this.touchMeasurementPlan(fence.tenantId,session,v2.success?v2.data.commercialAuthority:undefined):undefined;
-          if(fence.state==='active'&&commercial&&!v2.success)throw new Error('Commercial measurement authority is required');
+          const plan=fence.state==='active'?await this.touchMeasurementPlan(fence.tenantId,session,v2.success?v2.data.commercialAuthority:undefined):undefined;
+          const admission = v2.success ? v2.data.admission : undefined;
+          if (plan?.stamp && !v2.success) throw new Error('Commercial measurement authority is required');
+          if (!this.commissioningAllows(plan?.decision, fence, admission)) throw new FrameRejection('source_handover_required');
           const receiptFilter={kind:'install_receipt',tenantId:fence.tenantId,authorityEventId:install.authorityEventId};
           const receipt=await model.findOne(receiptFilter).session(session).lean();
           if(receipt){
@@ -294,7 +306,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               if(current.commercialAuthority!==undefined&&!MeasurementCommercialAuthoritySchema.safeParse(current.commercialAuthority).success)
                 throw new ServiceUnavailableException('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
               const identity=measurementWorkCanonical({fence:parsed.data,authorityEventId:current.authorityEventId,
-                payloadHash:current.payloadHash,commercialAuthority:current.commercialAuthority??null});
+                payloadHash:current.payloadHash,commercialAuthority:current.commercialAuthority??null,admission:current.admission??null});
               if(bundleIdentity!==undefined&&bundleIdentity!==identity)
                 throw new ServiceUnavailableException('MEASUREMENT_WORK_CURRENT_PROJECTION_UNAVAILABLE');
               bundleIdentity=identity;
@@ -321,9 +333,9 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
               (fence.workGeneration!==generation+1&&!(generation>0&&fence.workGeneration===generation&&fence.state==='active'&&current!.state==='active'&&
                 ['publisherId','installationRef','sessionEpoch','sourceInstanceId'].every(key=>current![key]===(fence as any)[key])&&Date.parse(fence.expiresAt)>Date.parse(current!.expiresAt))))throw new Error('Measurement writer generation CAS failed');
             const result=await model.updateOne({...filter,...(current?{_id:current._id,workGeneration:generation}:{})},
-              {$set:{...fence,authorityEventId:install.authorityEventId,payloadHash,...(v2.success?{commercialAuthority:v2.data.commercialAuthority}:{})},$inc:{usageFence:1},
+              {$set:{...fence,authorityEventId:install.authorityEventId,payloadHash,...(v2.success?{commercialAuthority:v2.data.commercialAuthority}:{}),...(admission?{admission}:{})},$inc:{usageFence:1},
                 $unset:{configuredEvaluationAuthorityRef:1,configuredEvaluationContract:1,configuredEvaluationProjectionHash:1,
-                  configuredEvaluationProjectionSeq:1,configuredEvaluationExpiresAt:1,...(!v2.success?{commercialAuthority:1}:{})}},{session,upsert:!current});
+                  configuredEvaluationProjectionSeq:1,configuredEvaluationExpiresAt:1,...(!v2.success?{commercialAuthority:1}:{}),...(!admission?{admission:1}:{})}},{session,upsert:!current});
             if(current&&result.matchedCount!==1)throw new Error('Measurement writer fence changed');
           }
           if(this.connection.models.MeasurementRuleCheckpoint){
@@ -345,7 +357,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
           await model.create([{...receiptFilter,payloadHash,fence,recordedAt:new Date()}],{session});
         });break;}catch(error){if((error as any).code===11000&&attempt<3)continue;throw error;}
       }
-      return {data:{...(v2.success?{version:2 as const,commercialAuthority:v2.data.commercialAuthority}:{}),authorityEventId:install.authorityEventId,payloadHash,fence}};
+      return {data:{...(v2.success?{version:2 as const,commercialAuthority:v2.data.commercialAuthority,...(v2.data.admission?{admission:v2.data.admission}:{})}:{}),authorityEventId:install.authorityEventId,payloadHash,fence}};
     }finally{await session.endSession();}
   }
 
@@ -364,12 +376,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
   private async fenceMeasurementFrame(tenantId:string,publisherId:string,frame:FrameAuthorityScope,assignment:MeasurementWorkFence|undefined,session:ClientSession,configured?:ConfiguredEvaluationProof){
     this.validateFrameAssignment(tenantId,publisherId,frame,assignment);
     const model=this.model('MeasurementWorkFence');
-    const commercial=await this.touchMeasurementPlan(tenantId,session);
+    const { stamp: commercial, decision }=await this.touchMeasurementPlan(tenantId,session);
     if(commercial&&!assignment)throw new FrameRejection('source_handover_required');
     for(const measurementBindingId of [...new Set(frame.observations.map(o=>o.measurementBindingId!))].sort()){
       const filter={kind:'binding',tenantId,registryId:frame.registryId,measurementBindingId};
       const current=await model.findOne(filter).session(session).lean();
       if(assignment){
+        if (!this.commissioningAllows(decision, assignment, current?.admission)) throw new FrameRejection('source_handover_required');
         this.validateMeasurementBinding(current,measurementBindingId,assignment,commercial,configured);
         const result=await model.updateOne({...filter,_id:current!._id,workGeneration:assignment.workGeneration,state:'active',expiresAt:current!.expiresAt,
           $expr:{$gt:[{$toDate:'$expiresAt'},'$$NOW']}},{$inc:{usageFence:1}},{session});
@@ -453,10 +466,12 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         marker==='true'&&(!tenant||tenant.state!=='enabled')||tenant&&tenant.state!=='enabled'&&tenant.state!=='legacy')throw new ServiceUnavailableException('measurement_current_output_unavailable');
       if(tenant?.state==='legacy'&&(tenant.fence!==undefined||tenant.authorityEventId!==undefined||tenant.payloadHash!==undefined))throw new ServiceUnavailableException('measurement_current_output_unavailable');
       let currentCommercial:MeasurementCommercialAuthority|undefined;
+      let decision:MeasurementAIPlanCurrentProof|undefined;
       if(tenant?.state==='enabled'){
         const control=MeasurementPlanControlFenceSchema.safeParse(tenant.fence),stamp=MeasurementCommercialAuthoritySchema.safeParse({version:1,planGeneration:tenant.planGeneration,authorityEventId:tenant.authorityEventId,payloadHash:tenant.payloadHash});
         if(!control.success||!stamp.success||control.data.tenantId!==scope.tenantId||control.data.state!=='enabled'||control.data.planGeneration!==stamp.data.planGeneration||createHash('sha256').update(measurementWorkCanonical({version:1,authorityEventId:stamp.data.authorityEventId,expectedGeneration:stamp.data.planGeneration-1,fence:control.data})).digest('hex')!==stamp.data.payloadHash)throw new ServiceUnavailableException('measurement_current_output_unavailable');
         currentCommercial=stamp.data;
+        decision=control.data.decision;
       }
       const flags=readMeasurementV2Flags(process.env);
       if(!isMeasurementV2EnabledForTenant(flags,scope.tenantId)||!(flags.ruleEngineMode==='active'||flags.countOnlyEnabled))throw new ServiceUnavailableException('measurement_current_output_unavailable');
@@ -484,6 +499,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const binding=projection.bindings.find(b=>b.measurementBindingId===id&&b.enabled&&b.currentAnalyticsEnabled);
         if(!binding||member?.status!=='active'||member.pendingWriterAck||!member.authority||Date.parse(member.authority.fence.expiresAt)<=Date.now()){bindings.push(unavailable);continue;}
         const authority=member.authority,works=workRows.filter(row=>row.measurementBindingId===id),work=works.length===1?works[0]:undefined;
+        if (!this.commissioningAllows(decision, authority.fence, work?.admission)){bindings.push(unavailable);continue;}
         const parsed=MeasurementWorkFenceSchema.safeParse(work&&Object.fromEntries(Object.keys(authority.fence).map(key=>[key,work[key]])));
         if(!work||!parsed.success||work.authorityEventId!==authority.authorityEventId||measurementWorkCanonical(parsed.data)!==measurementWorkCanonical(authority.fence)||measurementWorkCanonical(work.commercialAuthority??null)!==measurementWorkCanonical(currentCommercial??null)){bindings.push(unavailable);continue;}
         const matches=currentRows.filter(row=>row.measurementBindingId===id&&row.geometryId===binding.geometryId&&row.measurementKind===binding.measurementKind),current=matches.length===1?matches[0]:undefined;
@@ -509,6 +525,18 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
     if(!registryIds.length)return [];
     const configurations=await this.model(MeasurementConfigProjectionEntity.name).find({tenantId,registryId:{$in:registryIds}}).lean();
     const states=await this.model('MeasurementCurrentState').find({tenantId,registryId:{$in:registryIds}}).lean();
+    const hasAssignedReadings=states.some(row=>row.assignmentId);
+    const workModel=this.model('MeasurementWorkFence');
+    const [workRows,tenantControl]=hasAssignedReadings?await Promise.all([
+      workModel.find({kind:'binding',tenantId,registryId:{$in:registryIds}}).lean(),
+      workModel.findOne({kind:'tenant_control',tenantId}).lean(),
+    ]):[[],null];
+    const workByBinding=new Map(workRows.map(row=>[measurementWorkCanonical([row.registryId,row.measurementBindingId]),row]));
+    let planCurrent=true,commercial:MeasurementCommercialAuthority|undefined,decision:MeasurementAIPlanCurrentProof|undefined;
+    try {
+      commercial=this.validateMeasurementPlan(tenantId,tenantControl);
+      if(commercial)decision=MeasurementPlanControlFenceSchema.parse(tenantControl!.fence).decision;
+    } catch {planCurrent=false;}
     const flags=readMeasurementV2Flags(process.env);
     const available=isMeasurementV2EnabledForTenant(flags,tenantId)&&(flags.ruleEngineMode==='active'||flags.countOnlyEnabled);
     const readings:MeasurementAnalyticsReading[]=[];
@@ -524,7 +552,17 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
         const exact=current?.projectionSeq===p.projectionSeq&&current.bindingRevisionId===binding.bindingRevisionId&&current.bindingHash===binding.bindingHash;
         const fresh=typeof current?.occurredAt==='number'&&current.occurredAt<=now+120_000&&now-current.occurredAt<=binding.freshnessThresholdSeconds*1000;
         const recorded=typeof current?.occurredAt==='number'&&Number.isFinite(current.occurredAt)&&current.occurredAt<=now;
-        const visible=available&&binding.enabled&&binding.currentAnalyticsEnabled&&current?.analyticsEnabled===true&&exact&&(includeLastRecorded?recorded:fresh);
+        const holder=workByBinding.get(measurementWorkCanonical([p.registryId,binding.measurementBindingId]));
+        const workCurrent=!current?.assignmentId||!!holder&&planCurrent&&holder.state==='active'&&Date.parse(holder.expiresAt)>now&&
+          holder.assignmentId===current.assignmentId&&holder.workGeneration===current.workGeneration&&
+          holder.publisherId===current.publisherId&&holder.sourceInstanceId===current.sourceInstanceId&&
+          measurementWorkCanonical(holder.commercialAuthority??null)===measurementWorkCanonical(commercial??null)&&
+          this.commissioningAllows(decision,{
+            tenantId,registryId:p.registryId,publisherId:holder.publisherId,
+            measurementBindingIds:holder.measurementBindingIds,expiresAt:holder.expiresAt,
+          },holder.admission);
+        const visible=available&&binding.enabled&&binding.currentAnalyticsEnabled&&current?.analyticsEnabled===true&&exact&&
+          (includeLastRecorded?recorded:fresh&&workCurrent);
         const stored=current?.observation;
         const observation=visible&&stored?.geometryId===binding.geometryId&&stored?.measurementKind===binding.measurementKind&&stored?.objectClass===binding.objectClass&&stored?.measurementBindingId===binding.measurementBindingId&&stored?.bindingRevisionId===binding.bindingRevisionId&&stored?.bindingHash===binding.bindingHash?stored as Record<string,unknown>:undefined;
         readings.push({
@@ -536,7 +574,7 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
           freshnessThresholdSeconds:binding.freshnessThresholdSeconds,
           currentAnalyticsEnabled:binding.currentAnalyticsEnabled,historyAnalyticsEnabled:binding.historyAnalyticsEnabled,
           value:analyticsValue(observation),...(typeof current?.occurredAt==='number'?{occurredAt:current.occurredAt}:{}),...(observation?{observation}:{}),
-          ...(includeLastRecorded?{quality:fresh?'good' as const:'stale' as const}:{}),
+          ...(includeLastRecorded?{quality:fresh&&workCurrent?'good' as const:'stale' as const}:{}),
         });
       }
       // Withdrawn bindings retain an unavailable identity, never fall back to a legacy current value.
@@ -665,11 +703,13 @@ export class MeasurementV2Service implements OnModuleInit,OnModuleDestroy {
           const model=this.model('MeasurementWorkFence'),control=await model.findOne({kind:'tenant_control',tenantId}).session(session).lean();
           if(!control||control.purgedAt)return false;
           const commercial=this.validateMeasurementPlan(tenantId,control);
+          const decision=commercial ? MeasurementPlanControlFenceSchema.parse(control.fence).decision : undefined;
           const configRow=configured?await this.model(MeasurementConfigProjectionEntity.name).findOne({tenantId,registryId:frame.registryId}).session(session).lean():undefined;
           if(configured&&(!configRow||configRow.activeAvailable===false||configRow.handoffRequired===true&&configRow.configHandoff?.phase!=='complete'||
             configRow.projectionSeq!==frame.projectionSeq||configRow.payloadHash!==createHash('sha256').update(canonicalProjection(validateMeasurementProjection(tenantId,configRow.projection))).digest('hex')))return false;
           for(const measurementBindingId of [...new Set(frame.observations.map(o=>o.measurementBindingId!))].sort()){
             const current=await model.findOne({kind:'binding',tenantId,registryId:frame.registryId,measurementBindingId}).session(session).lean();
+            if (!this.commissioningAllows(decision, assignment, current?.admission)) return false;
             this.validateMeasurementBinding(current,measurementBindingId,assignment,commercial,configured);
             if(configured&&(current?.configuredEvaluationProjectionHash!==configRow?.payloadHash||current?.configuredEvaluationProjectionSeq!==frame.projectionSeq||current?.configuredEvaluationExpiresAt!==assignment.expiresAt))return false;
           }

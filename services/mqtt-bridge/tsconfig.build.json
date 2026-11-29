@@ -7,5 +7,5 @@
     "declarationMap": false,
     "sourceMap": false
   },
-  "exclude": ["**/*.spec.ts", "**/*.test.ts", "dist", "node_modules"]
+  "exclude": ["**/*.spec.ts", "**/*.test.ts", "**/*.test.mts", "dist", "node_modules"]
 }

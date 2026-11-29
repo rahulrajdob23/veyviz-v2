@@ -1,4 +1,4 @@
-import { publishAiWakeToBridge } from './ai-wake-bridge-publisher';
+import { publishAiClientWakeToBridge, publishAiWakeToBridge } from './ai-wake-bridge-publisher';
 
 describe('AI wake fixed bridge publisher', () => {
   const original = { ...process.env };
@@ -79,6 +79,19 @@ describe('AI wake fixed bridge publisher', () => {
       await expect(publishAiWakeToBridge('tenant-a', payload, fetcher)).rejects.toThrow();
     }
     expect(fetcher).not.toHaveBeenCalled();
+  });
+  it('posts an exact camera notice through the AI client endpoint and rejects a foreign audience or family', async () => {
+    const { noticeId, tenantId, serviceClientId, createdAt, expiresAt } = notice();
+    const wake = { schemaVersion: 'veyviz.ai-client-wake.v1', family: 'forensics', scopeRef: 'camera-01',
+      routeVersion: 4, noticeId, tenantId, serviceClientId, createdAt, expiresAt };
+    const fetcher = jest.fn().mockResolvedValue(new Response(JSON.stringify({ accepted: true, noticeId })));
+    await expect(publishAiClientWakeToBridge(tenantId, wake, fetcher)).resolves.toEqual({ data: { accepted: true, noticeId } });
+    expect(fetcher).toHaveBeenCalledWith('http://mqtt-bridge:4000/bridge/ai-client-notices',
+      expect.objectContaining({ method: 'POST', body: expect.any(String) }));
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual(wake);
+    for (const value of [{ ...wake, tenantId: 'other' }, { ...wake, family: 'topology' }, { ...wake, publicUrl: 'https://other' }])
+      await expect(publishAiClientWakeToBridge(tenantId, value, fetcher)).rejects.toThrow();
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it('fails closed when disabled, unapproved target or dedicated credential missing', async () => {
     const fetcher = jest.fn();

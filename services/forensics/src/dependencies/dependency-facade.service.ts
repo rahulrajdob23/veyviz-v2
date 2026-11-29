@@ -12,15 +12,19 @@ import {
   ForensicsNativeDisposeRequestSchema,
   ForensicsNativeDisposeResponseSchema,
   PhotoSubjectPurgeDisposeRequestSchema,
+  SERVICE_CLIENT_IDENTITY_COMMANDS,
 } from '@veyviz/contracts';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { verifyForensicsDependencyJwt } from './dependency-auth';
-import { publishAiWakeToBridge } from './ai-wake-bridge-publisher';
+import { publishAiClientWakeToBridge, publishAiWakeToBridge } from './ai-wake-bridge-publisher';
 
 const ALLOWED_COMMANDS = new Set([
   'iam.allowed_cameras.resolve',
   'iam.audit.record',
   'integration.subscription.active',
+  SERVICE_CLIENT_IDENTITY_COMMANDS.integrationSubscriptionGet,
+  'integration.subscriptions.forensics-delivery.acquire',
+  'integration.subscriptions.forensics-delivery.release',
   'watchlist.get',
   'recordings.get',
   'recordings.signed_url',
@@ -32,6 +36,7 @@ const ALLOWED_COMMANDS = new Set([
   'device_identity.ai-request.authorize',
   'device_identity.ai-notice.authorize',
   'mqtt.ai-notices.publish',
+  'mqtt.ai-client-notices.publish',
   'forensics.evidence.native-dispose',
   'forensics.photo.native-dispose',
   'tenancy.tenant.purge_authorize_owner',
@@ -161,7 +166,8 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
     if (command === 'forensics.realtime.publish') {
       return this.publishRealtime(tenantId, payload);
     }
-    if (command === 'mqtt.ai-notices.publish' || command.startsWith('device_identity.ai-')) {
+    if (command === 'mqtt.ai-notices.publish' || command === 'mqtt.ai-client-notices.publish' ||
+        command.startsWith('device_identity.ai-')) {
       try {
         return await this.executeAi(command, tenantId, payload);
       } catch (error) {
@@ -191,6 +197,39 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
         });
       }
     }
+    if (command === SERVICE_CLIENT_IDENTITY_COMMANDS.integrationSubscriptionGet) {
+      const route = z.object({
+        tenantId: z.string().min(1),
+        clientId: z.string().min(1).max(180),
+        domain: z.literal('forensics'),
+      }).strict().parse(payload);
+      if (route.tenantId !== tenantId)
+        throw new ForbiddenException('Forensics processor route tenant mismatch');
+      return firstValueFrom(
+        this.deviceIdentity
+          .send({ cmd: command }, { ...route, internalToken: readDeviceIdentityToken() })
+          .pipe(timeout(5000)),
+      );
+    }
+    if (command === 'integration.subscriptions.forensics-delivery.acquire' ||
+        command === 'integration.subscriptions.forensics-delivery.release') {
+      const version = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+      const bodySchema = command === 'integration.subscriptions.forensics-delivery.acquire'
+        ? z.object({ routeVersion: version, associationVersion: version, endpointVersion: z.string().datetime({ offset: true }) }).strict()
+        : z.object({ leaseId: z.string().min(1).max(180) }).strict();
+      const route = z.object({
+        tenantId: z.string().min(1),
+        clientId: z.string().min(1).max(180),
+        body: bodySchema,
+      }).strict().parse(payload);
+      if (route.tenantId !== tenantId)
+        throw new ForbiddenException('Forensics processor route tenant mismatch');
+      return firstValueFrom(
+        this.deviceIdentity
+          .send({ cmd: command }, { ...route, internalToken: readDeviceIdentityToken() })
+          .pipe(timeout(5000)),
+      );
+    }
     const sanitized = {
       ...payload,
       tenantId,
@@ -205,6 +244,9 @@ export class ForensicsDependencyFacadeService implements OnModuleDestroy {
   }
 
   private async executeAi(command: string, tenantId: string, payload: Record<string, unknown>) {
+    if (command === 'mqtt.ai-client-notices.publish') {
+      return publishAiClientWakeToBridge(tenantId, payload);
+    }
     if (command === 'mqtt.ai-notices.publish') {
       const bound = AiNoticeAuthorizeRequestSchema.parse({ tenantId, notice: payload.notice });
       const current = await firstValueFrom(

@@ -282,7 +282,8 @@ export class ForensicsOwnerFacade {
         provenance: 'external_ai_processor',
       },
       tasks: record.tasks.map((task) => {
-        const { evidenceUploads: _uploads, assignedCallbackClientId: _client, callbackAssignmentVersion: _version, ...publicTask } = task;
+        const { evidenceUploads: _uploads, assignedCallbackClientId: _client, callbackAssignmentVersion: _version,
+          target: _target, ...publicTask } = task;
         const taskResults = task.results
           ?.filter((item) => isVisible(item.cameraId))
           .map((item, index) => ({
@@ -315,10 +316,14 @@ export class ForensicsOwnerFacade {
     };
   }
 
-  assertCallbackIdentity(tenantId: string, principal: ForensicsPrincipalContext | undefined) {
+  assertCallbackIdentity(tenantId: string, principal: ForensicsPrincipalContext | undefined, assignedClient?: string) {
     const resolved = this.requirePrincipal(principal);
     if (resolved.principalType !== 'client') {
       throw new ForbiddenException('forensics callbacks require a client principal');
+    }
+    if (assignedClient) {
+      if (resolved.sub !== assignedClient) throw new ForbiddenException('unexpected callback client identity');
+      return resolved;
     }
     const expected = this.configuredCallbackClient(tenantId);
     if (!expected) {

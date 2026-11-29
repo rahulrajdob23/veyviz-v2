@@ -17,6 +17,7 @@
     "format:fix": "prettier --write \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
+    "aedes": "1.1.3",
     "@veyviz/contracts": "workspace:*",
     "@veyviz/shared": "workspace:*",
     "dotenv": "^16.4.5",

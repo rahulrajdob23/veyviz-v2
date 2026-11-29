@@ -375,7 +375,7 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
       if (DRAWING_INTENT_GEOMETRY[binding.intent] !== geometry.geometryType)
         throw new BadRequestException('Measurement binding intent does not match geometry');
       if (
-        ['queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'].includes(binding.intent) &&
+        ['count_zone', 'queue_zone', 'dwell_zone', 'restricted_zone', 'lpr_gate'].includes(binding.intent) &&
         !camera.enabledAiRuleIntents?.includes(binding.intent)
       )
         throw new BadRequestException(`Camera is not assigned AI intent ${binding.intent}`);
@@ -1140,13 +1140,18 @@ export class DrawingRevisionsService implements OnApplicationBootstrap {
     if (version === undefined) {
       return { data: null };
     }
+    const projectionSeq = await this.newestProjectionSeq(camera, version);
     const active = await this.collectActiveSet(null, camera, version);
+    if (projectionSeq !== await this.newestProjectionSeq(camera, version) ||
+        (calibrationVersion === undefined && version !== await this.currentCalibrationVersion(tenantId, camera.id))) {
+      throw new ConflictException('Measurement configuration changed during read; retry');
+    }
     return {
       data: this.parse(
         MeasurementConfigProjectionV2Schema,
         {
           ...active,
-          projectionSeq: await this.newestProjectionSeq(camera, version),
+          projectionSeq,
           projectedAt: new Date().toISOString(),
         },
         'measurement configuration projection',

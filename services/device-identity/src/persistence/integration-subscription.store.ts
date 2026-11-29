@@ -1,8 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { QueryResultRow } from 'pg';
 import { DeviceIdentityPostgresService } from './device-identity-postgres.service';
 import type { JsonRecord } from './device-identity.store';
 import { topologySyncTransport } from '../domain/topology-sync-binding';
+import { AiClientDeliveryFamilySchema, AiClientDeliverySettingsSchema } from '@veyviz/contracts';
 
 type SubscriptionRow = QueryResultRow & { document: JsonRecord };
 type TenantSubscriptionRow = SubscriptionRow & { tenant_id: string };
@@ -51,7 +52,7 @@ export class IntegrationSubscriptionStore {
            and c.client_id = device_identity_integration_subscriptions.client_id
            and c.document->>'adminStatus' = 'active'
            and c.document->'requestedPurposes' @> '["topology_sync"]'::jsonb
-           and coalesce(c.document->>'topologySyncTransport',
+           and coalesce(c.document->'aiDelivery'->>'mode', c.document->>'topologySyncTransport',
              case when c.document->'topologySyncBinding'->>'connectorDeviceId' is not null
                then 'mqtt' else 'webhook' end) = 'webhook'))
        order by tenant_id, client_id, domain`,
@@ -65,19 +66,11 @@ export class IntegrationSubscriptionStore {
    * config field survive untouched — the dispatcher reports state, it never edits config.
    */
   async updateDeliveryState(tenantId: string, clientId: string, domain: string, patch: JsonRecord) {
-    if (domain === 'topology') {
-      const result = await this.db.query<SubscriptionRow>(
-        `update device_identity_integration_subscriptions set document = document || $4::jsonb
-         where tenant_id = $1 and client_id = $2 and domain = $3 returning document`,
-        [tenantId, clientId, domain, JSON.stringify(patch)]);
-      return result.rows[0]?.document ?? null;
-    }
-    const existing = await this.get(tenantId, clientId, domain);
-    if (!existing) return null;
-    return this.upsert(tenantId, clientId, domain, existing.enabled === true, {
-      ...existing,
-      ...patch,
-    });
+    const result = await this.db.query<SubscriptionRow>(
+      `update device_identity_integration_subscriptions set document = document || $4::jsonb
+       where tenant_id = $1 and client_id = $2 and domain = $3 returning document`,
+      [tenantId, clientId, domain, JSON.stringify(patch)]);
+    return result.rows[0]?.document ?? null;
   }
 
   async upsert(
@@ -99,14 +92,20 @@ export class IntegrationSubscriptionStore {
     );
     return result.rows[0]?.document ?? document;
     };
-    if (domain !== 'topology') return save(this.db.query.bind(this.db));
     return this.db.transaction(async (client) => {
       const current = await client.query<SubscriptionRow>(
         'select document from device_identity_service_clients where tenant_id = $1 and client_id = $2 for update',
         [tenantId, clientId]);
       const row = current.rows[0]?.document;
-      if (!row) throw new NotFoundException('service client not found');
-      if (enabled && topologySyncTransport(row) !== 'webhook')
+      if (!row && domain === 'topology') throw new NotFoundException('service client not found');
+      const lease = row?.[`${domain}WebhookDeliveryLease`] as JsonRecord | undefined;
+      if (lease && Date.parse(String(lease.expiresAt)) > Date.now())
+        throw new ConflictException('Webhook delivery is in progress; retry after it finishes');
+      const mode = AiClientDeliverySettingsSchema.safeParse(row?.aiDelivery);
+      const family = AiClientDeliveryFamilySchema.safeParse(domain);
+      if (enabled && mode.success && family.success && (mode.data.mode !== 'webhook' || !mode.data.enabled[family.data]))
+        throw new BadRequestException('Enable Webhook/HTTPS for this family in AI delivery settings');
+      if (enabled && domain === 'topology' && row && topologySyncTransport(row) !== 'webhook')
         throw new BadRequestException('select Webhook/HTTPS transport before enabling webhook delivery');
       return save(client.query.bind(client) as typeof this.db.query);
     });

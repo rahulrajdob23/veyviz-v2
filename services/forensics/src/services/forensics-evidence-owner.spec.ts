@@ -23,7 +23,7 @@ describe('Forensics upload owner boundary', () => {
       internalStatus: 'running', assignedCallbackClientId: 'client-a', callbackAssignmentVersion: 1 }] } as ForensicsSearchRecord;
     const updateSearch = jest.fn(async (_tenant: string, _id: string, mutate: (value: ForensicsSearchRecord) => ForensicsSearchRecord) => mutate(search));
     const facade = Object.create(ForensicsOwnerFacade.prototype) as ForensicsOwnerFacade;
-    const owner = new ForensicsDomainService({ updateSearch } as never, {} as never, {} as never, facade, {} as never);
+    const owner = new ForensicsDomainService({ getSearch: async () => search, updateSearch } as never, {} as never, {} as never, facade, {} as never);
     return { owner, search, updateSearch };
   }
   const lookup = { searchId: request.searchId, taskId: request.taskId, requestId: request.requestId };
@@ -72,6 +72,19 @@ describe('Forensics upload owner boundary', () => {
     search.tasks[0].internalStatus = 'cancelled';
     await expect(owner.evidenceUpload({ tenantId: 'tenant-a', body: { lookup, operationId, receipt } }, 'complete')).rejects.toThrow(ConflictException);
     expect(search.tasks[0].evidenceUploads?.[0].completedAt).toBeUndefined();
+  });
+
+  it('honors the original pinned webhook recipient after the tenant default changes and refuses inbox tasks', async () => {
+    const { owner, search, updateSearch } = setup();
+    search.tasks[0].target = 'processor';
+    process.env.FORENSICS_CALLBACK_CLIENT_IDS_BY_TENANT_JSON = JSON.stringify({ 'tenant-a': 'client-new' });
+    await expect(owner.evidenceUpload({ tenantId: 'tenant-a', body: request }, 'reserve')).resolves.toMatchObject({
+      data: { cameraId: 'cam-1' },
+    });
+    search.tasks[0].target = 'ai_inbox';
+    const attempts = updateSearch.mock.calls.length;
+    await expect(owner.evidenceUpload({ tenantId: 'tenant-a', body: request }, 'reserve')).rejects.toThrow(/do not accept processor callbacks/);
+    expect(updateSearch).toHaveBeenCalledTimes(attempts);
   });
 
   it('does not clear a reserved native initialization after elapsed time or duplicate requests', async () => {

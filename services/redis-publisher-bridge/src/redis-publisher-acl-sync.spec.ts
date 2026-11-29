@@ -106,6 +106,26 @@ describe('RedisPublisherAclSync', () => {
     ).toThrow(/unsupported Redis key pattern/);
   });
 
+  it('reconciles a measurement grant only for its exact publisher-owned stream', async () => {
+    const redis = new FakeAclRedis();
+    const sync = new RedisPublisherAclSync(redis);
+    const user = 'redis_counting_writer';
+    const passwordHash = '#' + 'a'.repeat(64);
+    const stream = '~tenant:demo:publisher:redis_counting_writer:analytics:measurements:v2';
+    await sync.reconcileFragment('user ' + user + ' on ' + passwordHash + ' ' + stream + ' +xadd +ping');
+
+    expect(redis.calls).toContainEqual(['ACL', 'SETUSER', user, 'reset', 'on', passwordHash, stream, '+xadd', '+ping']);
+    for (const widened of [
+      '~analytics:measurements:v2',
+      '~tenant:demo:analytics:measurements:v2',
+      '~tenant:demo:publisher:*:analytics:measurements:v2',
+      '~tenant:demo:publisher:redis_other_writer:analytics:measurements:v2',
+      '~tenant:demo:publisher:redis_counting_writer:analytics:measurements:*',
+    ]) {
+      expect(() => parseAclFragment('user ' + user + ' on ' + passwordHash + ' ' + widened + ' +xadd')).toThrow();
+    }
+  });
+
   it('accepts the longest username the lifecycle can mint and refuses one character more', () => {
     const hash = `#${'a'.repeat(64)}`;
     // 102 characters is the lifecycle's ceiling (`MAX_REDIS_USERNAME_LENGTH`). One over, and

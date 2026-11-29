@@ -111,6 +111,55 @@ describe('ForensicsProcessorAdapterService', () => {
     expect(parsed.person.faceUrl).toBe('https://allowed.example.com/face.jpg');
   });
 
+  it('does not start an expired delivery or fall back to a default endpoint for a leased send', async () => {
+    const adapter = new ForensicsProcessorAdapterService();
+    const input = {
+      searchId: 'search-a', taskId: 'task-a', tenantId: 'tenant-a',
+      source: { type: 'approvedUrl' as const, url: 'https://allowed.example.com/video.mp4' },
+      person: { personId: 'person-a', personName: 'Person' },
+      callbackUrl: adapter.buildCallbackUrl(),
+    };
+    await expect(adapter.submitSearchTask({ ...input, deliveryLeaseExpiresAt: Date.now() + 1000 }))
+      .rejects.toThrow(/destination is unavailable/);
+    await expect(adapter.submitSearchTask({
+      ...input, processorEndpointUrl: 'https://processor.example.com/api/forensics/searches',
+      deliveryLeaseExpiresAt: Date.now(),
+    })).rejects.toThrow(/deadline elapsed/);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('continues enforcing the delivery lease after response headers while the processor body stalls', async () => {
+    jest.useFakeTimers();
+    try {
+      const stalledBody = jest.fn();
+      jest.mocked(global.fetch).mockImplementation(async (_url, init) => {
+        stalledBody.mockImplementation(() => new Promise<never>((_resolve, reject) =>
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true }),
+        ));
+        return { ok: true, headers: new Headers({ 'content-type': 'application/json' }), json: stalledBody } as unknown as Response;
+      });
+      const adapter = new ForensicsProcessorAdapterService();
+      const pending = adapter.submitSearchTask({
+        searchId: 'search-a', taskId: 'task-a', tenantId: 'tenant-a',
+        source: { type: 'approvedUrl', url: 'https://allowed.example.com/video.mp4' },
+        person: { personId: 'person-a', personName: 'Person' },
+        callbackUrl: adapter.buildCallbackUrl(), processorEndpointUrl: 'https://processor.example.com/api/forensics/searches',
+        deliveryLeaseExpiresAt: Date.now() + 20,
+      });
+      const outcome = expect(pending).rejects.toThrow(/deadline elapsed/);
+      await jest.advanceTimersByTimeAsync(19);
+      expect(stalledBody).toHaveBeenCalledTimes(1);
+      const init = jest.mocked(global.fetch).mock.calls[0][1];
+      expect(init?.signal?.aborted).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await outcome;
+      expect(init?.signal?.aborted).toBe(true);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('submits to a tenant-configured processor endpoint under the allowlist', async () => {
     const adapter = new ForensicsProcessorAdapterService();
 

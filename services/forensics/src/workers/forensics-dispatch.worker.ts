@@ -1,4 +1,6 @@
 import {
+  ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -29,7 +31,8 @@ import {
 } from '../orchestrator/forensics-outbox.store';
 import { ForensicsStore } from '../services/forensics.store';
 import { type ForensicsSearchRecord } from '../services/forensics.types';
-import { configuredForensicsDispatchTarget } from '../common/ai-service-deployment-mode';
+import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
+import { AiInboxRuntimeAuthority, assertCurrentForensicsDelivery } from '../services/ai-inbox.runtime';
 
 @Injectable()
 export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
@@ -54,6 +57,7 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     private readonly processor: ForensicsProcessorAdapterService,
     private readonly store: ForensicsStore,
     @Optional() @Inject(AiInboxService) private readonly aiInbox?: AiInboxService,
+    @Optional() private readonly aiInboxAuthority?: AiInboxRuntimeAuthority,
   ) {}
 
   async onModuleInit() {
@@ -75,9 +79,8 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
 
   async drainOnce(): Promise<number> {
     const eligibleTargets: Array<'processor' | 'ai_inbox'> = [];
-    const target = configuredForensicsDispatchTarget();
-    if (target === 'processor' && this.processor.isEnabled()) eligibleTargets.push('processor');
-    if (target === 'ai_inbox' && this.aiInbox) eligibleTargets.push('ai_inbox');
+    if (this.processor.isEnabled()) eligibleTargets.push('processor');
+    if (this.aiInbox && forensicsAiInboxEnabled()) eligibleTargets.push('ai_inbox');
     if (this.draining || this.stopping) {
       return 0;
     }
@@ -116,8 +119,6 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
     let processorSubmissionStarted = record.request.target === 'processor' && record.attemptCount > 1;
     try {
       if (this.stopping || !await this.outbox.isDispatchCurrent(record)) return;
-      if (record.request.target !== configuredForensicsDispatchTarget())
-        throw new Error('Forensics dispatch target does not match deployment mode');
       if (processorSubmissionStarted) throw new Error('processor acceptance unknown');
       if (record.attemptCount > record.maxAttempts) {
         throw new Error('Forensics dispatch attempts exhausted after an expired claim');
@@ -128,21 +129,65 @@ export class ForensicsDispatchWorker implements OnModuleInit, OnModuleDestroy {
         }
         await this.aiInbox.submit(record.request.aiRequest);
       } else {
-        const processorEndpointUrl = await this.processorConfig.resolveProcessorEndpointUrl(
-          record.tenantId,
-        );
-        const { target: _target, ...processorRequest } = record.request;
+        const { target: _target, delivery, ...processorRequest } = record.request;
+        let processorEndpointUrl: string | undefined;
+        if (delivery) {
+          const { source } = record.request;
+          if (source.type !== 'recording' || !source.cameraId || !(source.siteId || source.zoneId) || !this.aiInboxAuthority)
+            throw new ForbiddenException('Assigned Forensics processor scope is unavailable');
+          const current = await this.aiInboxAuthority.resolveRequestAssignment({
+            tenantId: record.tenantId, cameraRef: source.cameraId,
+            scopeKind: source.siteId ? 'site' : 'zone', scopeRef: source.siteId ?? source.zoneId,
+            capability: 'forensics.face_search.v1', kind: 'read_investigation',
+          });
+          assertCurrentForensicsDelivery(current, record.request);
+          processorEndpointUrl = (await this.processorConfig.requireAssignedEndpoint(
+            record.tenantId, delivery.clientId, delivery.endpointVersion,
+          )).endpoint;
+        } else {
+          processorEndpointUrl = await this.processorConfig.resolveProcessorEndpointUrl(record.tenantId);
+        }
         if (this.stopping || !await this.outbox.isDispatchCurrent(record)) return;
-        processorSubmissionStarted = true;
-        const result = await this.processor.submitSearchTask({
-          ...processorRequest,
-          processorEndpointUrl,
-        });
-        externalJobId = result.externalJobId;
+        const lease = delivery ? await this.processorConfig.acquireDeliveryLease(
+          record.tenantId, delivery.clientId, {
+            routeVersion: delivery.version,
+            associationVersion: delivery.associationVersion,
+            endpointVersion: delivery.endpointVersion,
+          },
+        ) : undefined;
+        try {
+          if (lease) {
+            if (this.stopping || !await this.outbox.isDispatchCurrent(record)) return;
+            if (!(lease.expiresAt > Date.now()))
+              throw new ConflictException('Forensics processor delivery lease expired before submission');
+          }
+          processorSubmissionStarted = true;
+          const result = await this.processor.submitSearchTask({
+            ...processorRequest,
+            processorEndpointUrl,
+            ...(lease ? { deliveryLeaseExpiresAt: lease.expiresAt } : {}),
+          });
+          externalJobId = result.externalJobId;
+        } finally {
+          if (lease && delivery) {
+            await this.processorConfig.releaseDeliveryLease(record.tenantId, delivery.clientId, lease.id)
+              .catch(() => this.logger.warn('Forensics processor delivery lease release failed; expiry remains enforced'));
+          }
+        }
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'forensics task failed';
       if (!await this.outbox.isDispatchCurrent(record)) return;
+      if (record.request.delivery && !processorSubmissionStarted &&
+          (error instanceof ForbiddenException || error instanceof ConflictException)) {
+        try {
+          await this.outbox.markDead(record, message, (current) => this.markTaskFailed(current, record, message));
+        } catch (fenceError) {
+          if (String(fenceError).includes('dispatch claim lost')) return;
+          throw fenceError;
+        }
+        return;
+      }
       if (processorSubmissionStarted) {
         try {
           await this.outbox.markDead(record, 'processor_acceptance_unknown', (current) => {

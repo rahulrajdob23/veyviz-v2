@@ -2042,6 +2042,10 @@
           "label": "إدخال قراءات لوحات المركبات",
           "description": "استقبال قراءات LPR من النظام الخارجي."
         },
+        "watchlist_recognitions_ingest": {
+          "label": "عمليات التعرّف لقائمة المراقبة",
+          "description": "حفظ عمليات الرصد مباشرة في قائمة المراقبة."
+        },
         "watchlist_sync": {
           "label": "مزامنة قائمة المراقبة",
           "description": "قراءة تحديثات مزامنة قائمة المراقبة للنظام الخارجي."
@@ -2057,6 +2061,10 @@
         "ai_rule_measurements_ingest": {
           "label": "إدخال قياسات قواعد الذكاء الاصطناعي",
           "description": "إرسال أحداث قياس قواعد الذكاء الاصطناعي لقواعد الرسم المعايرة."
+        },
+        "ai_jobs": {
+          "label": "تنفيذ مهام الذكاء الاصطناعي",
+          "description": "استلم مهام الذكاء الاصطناعي المعيّنة وأرسل نتائجها."
         },
         "forensics_callbacks": {
           "label": "استجابات التحقيقات",
@@ -2120,8 +2128,7 @@
         "revokeActiveCertificate": "سحب الشهادة النشطة",
         "save": "حفظ",
         "saveChanges": "حفظ التغييرات",
-        "saving": "جار الحفظ...",
-        "testDelivery": "اختبار الإرسال"
+        "saving": "جار الحفظ..."
       },
       "bootstrap": {
         "certificateCheckValue": "قيمة التحقق من الشهادة",
@@ -2162,10 +2169,40 @@
         "unavailable": "غير مسجل"
       },
       "delivery": {
-        "description": "آخر حالة إرسال رجعتها اشتراكات التكامل.",
+        "description": "آخر مرحلة إرسال مؤكدة لكل مسار.",
         "lastDelivery": "آخر إرسال: {value}",
         "lastFailure": "آخر إخفاق: {reason}",
-        "noDeliveryRecorded": "لا يوجد إرسال مسجل"
+        "noDeliveryRecorded": "لا يوجد إرسال مسجل",
+        "stages": {
+          "off": "متوقف",
+          "blocked": "محظور",
+          "awaiting_delivery": "لا يوجد إرسال مسجل",
+          "broker_accepted": "قبل وسيط الرسائل الإشعار",
+          "mqtt_received": "تم استلام إشعار MQTT",
+          "applied": "تم تطبيق الإعدادات",
+          "job_completed": "اكتملت المهمة",
+          "failed": "فشل الإرسال",
+          "webhook_delivered": "تم تسليم إشعار Webhook"
+        }
+      },
+      "deliverySettings": {
+        "title": "إعدادات الإرسال",
+        "modeLabel": "طريقة الإرسال",
+        "activeMode": "طريقة الإرسال المحفوظة: {mode}",
+        "mode": {
+          "legacy": "المسارات الحالية",
+          "mqtt": "MQTT",
+          "webhook": "Webhook / HTTPS"
+        },
+        "save": "حفظ إعدادات الإرسال",
+        "saved": "تم حفظ إعدادات الإرسال",
+        "saveFailed": "تعذّر حفظ إعدادات الإرسال",
+        "saveUnconfirmed": "لم يؤكد الخادم إعدادات الإرسال الجديدة.",
+        "versionUnavailable": "إصدار الإعدادات الحالي غير متاح. حدّث الصفحة قبل تعديل إعدادات الإرسال.",
+        "conflict": "تغيّرت إعدادات الإرسال. ألغِ هذا التعديل وراجع الإعدادات الحالية قبل المحاولة مجدداً.",
+        "destinationRequired": "احفظ عنوان Webhook وإعدادات التوقيع لهذه الخدمة قبل التبديل.",
+        "draftHint": "سيظل إرسال Webhook متوقفاً بعد حفظ هذا العنوان.",
+        "saveDraft": "حفظ مسودة عنوان الإرسال"
       },
       "forensicsAi": {
         "title": "إعداد تنفيذ الذكاء الاصطناعي للتحقيقات",
@@ -2381,8 +2418,6 @@
         "forensicsSaved": "تم حفظ معالج التحقيقات",
         "registered": "تمت إضافة عميل الخدمة",
         "saveFailed": "تعذر حفظ عميل الخدمة",
-        "testDeliveryUnavailable": "اختبار الإرسال غير متاح بعد",
-        "testDeliveryUnavailableDescription": "هذه الشاشة تحفظ الإعدادات. إثبات الكناري المباشر لا يزال يستخدم بوابة المورد.",
         "topologySaveFailed": "تعذر حفظ تحديثات المواقع والكاميرات",
         "topologySaved": "تم حفظ تحديثات المواقع والكاميرات",
         "updated": "تم تحديث عميل الخدمة",

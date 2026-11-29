@@ -5,6 +5,7 @@ import type {ClientProxy} from '@nestjs/microservices';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {firstValueFrom,timeout} from 'rxjs';
+import {measurementCommissioningAllows} from '@veyviz/contracts/dist/measurement-ai-plan-v1';
 import {z} from 'zod';
 import {MeasurementWorkFenceSchema,MeasurementWorkInstallSchema,MeasurementWorkAckSchema,measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
 import {MeasurementPlanControlInstallSchema,MeasurementPlanControlAckSchema,MeasurementPlanWorkInstallV2Schema,MeasurementPlanWorkAckV2Schema} from '@veyviz/contracts/dist/measurement-plan-control-v1';
@@ -142,7 +143,7 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
     const install=workInstall.parse(raw),{payloadHash,...content}=install,fence=install.fence;
     if(digest(content)!==payloadHash)throw new ServiceUnavailableException('notification_work_hash_conflict');
     const ack='version' in install?MeasurementPlanWorkAckV2Schema.parse({data:{version:2,authorityEventId:install.authorityEventId,payloadHash,fence,
-      commercialAuthority:install.commercialAuthority}}):MeasurementWorkAckSchema.parse({data:{authorityEventId:install.authorityEventId,payloadHash,fence}});
+      commercialAuthority:install.commercialAuthority,...(install.admission?{admission:install.admission}:{})}}):MeasurementWorkAckSchema.parse({data:{authorityEventId:install.authorityEventId,payloadHash,fence}});
     if(await this.maybeRetainedReplay('work',install))return ack;
     await this.ownerIntent('work',install);
     const tenantId=fence.tenantId,scope=policyCatalogFenceScope(tenantId),session=await this.connection.startSession();
@@ -165,6 +166,10 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
           const commercial={version:1,planGeneration:plan.data.fence.planGeneration,authorityEventId:plan.data.authorityEventId,payloadHash:planHash};
           if(digest(planPayload)!==planHash||measurementWorkCanonical(commercial)!==measurementWorkCanonical(install.commercialAuthority))
             throw new ServiceUnavailableException('notification_plan_unavailable');
+          if (install.admission !== 'camera_counting_v1' && !measurementCommissioningAllows(plan.data.fence.decision, {
+            tenantId, clientId: fence.publisherId, registryId: fence.registryId,
+            measurementBindingIds: fence.measurementBindingIds, expiresAt: fence.expiresAt,
+          })) throw new ServiceUnavailableException('notification_plan_unavailable');
           const touched=await this.records.updateOne({_id:planRow._id,data:planRow.data},{$inc:{fence:1}},{session}).exec();
           if(touched.matchedCount!==1)throw new ServiceUnavailableException('notification_plan_unavailable');
         }
@@ -309,6 +314,10 @@ export class AlertsWorkCurrentProjection implements OnModuleDestroy{
         const work=MeasurementPlanWorkInstallV2Schema.safeParse(row?.data);if(!work.success||work.data.authorityEventId!==authorityEventId||
           measurementWorkCanonical(work.data.fence)!==measurementWorkCanonical(fence)||
           measurementWorkCanonical(work.data.commercialAuthority)!==measurementWorkCanonical(commercial))return false;
+        if (!measurementCommissioningAllows(plan.data.fence.decision, {
+          tenantId: fence.tenantId, clientId: fence.publisherId, registryId: fence.registryId,
+          measurementBindingIds: fence.measurementBindingIds, expiresAt: fence.expiresAt,
+        })) return false;
         const {payloadHash,...payload}=work.data;if(digest(payload)!==payloadHash)return false;
         locked.push(row);
       }

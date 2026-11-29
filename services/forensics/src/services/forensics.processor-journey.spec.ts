@@ -353,7 +353,7 @@ describe('Forensics processor journey', () => {
     expect(readbackData.callbackHistory?.total).toBe(2);
   });
 
-  it('routes one persisted AI target through retry-safe submit, claim, and result owner methods', async () => {
+  it.each(['legacy', 'mqtt'] as const)('routes a %s AI target through retry-safe submit, claim, and result owner methods', async (mode) => {
     process.env = {
       ...originalEnv,
       FORENSICS_SERVICE_JWT_SECRETS: `journey=${TEST_SIGNING_KEY}`,
@@ -363,7 +363,7 @@ describe('Forensics processor journey', () => {
       FORENSICS_SERVICE_JWT_SUBJECT: 'api-gateway',
       FORENSICS_ALLOWED_SOURCE_HOSTS: 'allowed.example.com',
       FORENSICS_PROCESSOR_ENABLED: 'false',
-      FORENSICS_DISPATCH_TARGET: 'ai_inbox',
+      FORENSICS_DISPATCH_TARGET: mode === 'mqtt' ? 'processor' : 'ai_inbox',
       FORENSICS_AI_INBOX_ENABLED: 'true',
       AI_SERVICE_DEPLOYMENT_MODE: 'cloud',
       FORENSICS_DISPATCH_BATCH_SIZE: '10',
@@ -492,7 +492,13 @@ describe('Forensics processor journey', () => {
       { purgeTenant: jest.fn() } as never,
       {} as never,
       {
-        resolveRequestAssignment: jest.fn(async () => assignment),
+        resolveRequestAssignment: jest.fn(async () => ({
+          ...assignment,
+          ...(mode === 'mqtt' ? {
+            aiDelivery: { mode: 'mqtt', enabled: { topology: false, watchlist: false, forensics: true } },
+            aiDeliveryVersion: 4,
+          } : {}),
+        })),
       } as never,
       {
         readCommitted: jest.fn(async () => faceConfiguration),
@@ -528,6 +534,8 @@ describe('Forensics processor journey', () => {
     if (dispatchRequest?.target !== 'ai_inbox') {
       throw new Error('expected a single explicit AI Inbox dispatch target');
     }
+    expect(dispatchRequest.delivery).toEqual(mode === 'mqtt'
+      ? { clientId: assignment.serviceClientId, version: 4, associationVersion: 3 } : undefined);
     const request = dispatchRequest.aiRequest;
     expect(request.requestId).toBe(`forensics-${request.binding.jobId}`);
     expect(request.binding).toEqual(

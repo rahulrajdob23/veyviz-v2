@@ -19,7 +19,12 @@ import { readFileSync } from 'node:fs';
 import type { ClientProxy } from '@nestjs/microservices';
 import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
-import { loadWatchlistSyncAssociations, publishWatchlistSyncNotice } from './watchlist-sync-notice';
+import {
+  loadDirectAiWatchlistTargets,
+  loadWatchlistSyncAssociations,
+  publishDirectAiWatchlistNotice,
+  publishWatchlistSyncNotice,
+} from './watchlist-sync-notice';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -236,8 +241,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   private syncNoticePoller?: AdaptivePoller;
   private syncNoticeClient?: ClientProxy;
   private syncNoticeScanCursor = '0';
+  private syncNoticeScanRows: string[] = [];
   private drainingSyncNotices = false;
   private readonly aiDeploymentMode = resolveAiServiceDeploymentMode(process.env.AI_SERVICE_DEPLOYMENT_MODE);
+  private readonly directAiMqttEnabled = process.env.AI_CLIENT_MQTT_ENABLED === 'true';
   private projectingWithdrawals = false;
   private readonly defaultThreshold = this.readDefaultThreshold();
   private readonly durableAuthority = (process.env.WATCHLIST_DURABLE_AUTHORITY ?? '')
@@ -281,7 +288,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       this.redis = new Redis(this.redisUrl, { lazyConnect: true });
       await this.redis.connect();
       this.ready = true;
-      if (this.aiDeploymentMode === 'on_premise') {
+      if (this.aiDeploymentMode === 'on_premise' || this.directAiMqttEnabled) {
         this.syncNoticePoller = startAdaptivePoller(
           { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
           () => this.drainSyncNotices(),
@@ -1755,14 +1762,19 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
   }
 
   async drainSyncNotices() {
-    if (this.aiDeploymentMode !== 'on_premise' || this.drainingSyncNotices || !this.ready) return false;
+    const legacyMqttEnabled = this.aiDeploymentMode === 'on_premise';
+    if ((!legacyMqttEnabled && !this.directAiMqttEnabled) || this.drainingSyncNotices || !this.ready) return false;
     this.drainingSyncNotices = true;
     try {
       const redis = this.requireRedis('drainSyncNotices');
-      const [cursor, rows] = await redis.hscan(SYNC_NOTICE_PENDING_KEY, this.syncNoticeScanCursor, 'COUNT', 20);
-      this.syncNoticeScanCursor = cursor;
-      // HSCAN COUNT is advisory; untouched markers are retried on the next scan cycle.
-      for (let i = 0; i < Math.min(rows.length, 40); i += 2) {
+      if (!this.syncNoticeScanRows.length) {
+        const [cursor, rows] = await redis.hscan(SYNC_NOTICE_PENDING_KEY, this.syncNoticeScanCursor, 'COUNT', 20);
+        this.syncNoticeScanCursor = cursor;
+        this.syncNoticeScanRows = rows;
+      }
+      // Redis can return more than COUNT. Finish each page so retained markers cannot starve later tenants.
+      const rows = this.syncNoticeScanRows.splice(0, 40);
+      for (let i = 0; i < rows.length; i += 2) {
         const tenantId = rows[i], committedCursor = rows[i + 1];
         try {
           this.syncNoticeClient ??= createInternalTcpClient({
@@ -1770,16 +1782,29 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
             defaultHost: 'device-identity-service', defaultPort: 7012,
             tlsEnabledEnvKeys: ['DEVICE_IDENTITY_SERVICE_TLS_ENABLED'],
           });
-          const associations = await loadWatchlistSyncAssociations(tenantId, this.syncNoticeClient);
-          if (!associations.length) continue;
-          for (const association of associations) await publishWatchlistSyncNotice(tenantId, association);
+          const deliveries: Promise<number>[] = [];
+          if (legacyMqttEnabled) {
+            deliveries.push(loadWatchlistSyncAssociations(tenantId, this.syncNoticeClient).then(async (associations) => {
+              for (const association of associations) await publishWatchlistSyncNotice(tenantId, association);
+              return associations.length;
+            }));
+          }
+          if (this.directAiMqttEnabled) {
+            deliveries.push(loadDirectAiWatchlistTargets(tenantId, this.syncNoticeClient).then(async (routes) => {
+              for (const route of routes) await publishDirectAiWatchlistNotice(tenantId, route);
+              return routes.length;
+            }));
+          }
+          const outcomes = await Promise.allSettled(deliveries);
+          if (outcomes.some((outcome) => outcome.status === 'rejected')) throw new Error('Watchlist MQTT delivery failed');
+          if (!outcomes.some((outcome) => outcome.status === 'fulfilled' && outcome.value > 0)) continue;
           // A later journal commit must survive an acknowledgement of this earlier wake.
           await redis.eval(ACK_SYNC_NOTICE_LUA, 1, SYNC_NOTICE_PENDING_KEY, tenantId, committedCursor);
         } catch {
           this.logger.warn('Watchlist AI wake remains pending for retry.');
         }
       }
-      return rows.length > 0;
+      return rows.length > 0 || this.syncNoticeScanCursor !== '0';
     } finally { this.drainingSyncNotices = false; }
   }
 

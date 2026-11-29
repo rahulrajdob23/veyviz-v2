@@ -1,3 +1,5 @@
+import { MeasurementRuntimeIamClient } from './domain/measurement-runtime-iam.client';
+import { MeasurementRuntimeSession } from './domain/measurement-runtime-session';
 import {GenericObservationDeviceFence} from './domain/generic-observation-device-fence.service';
 import {GenericObservationDeviceController} from './domain/generic-observation-device.controller';
 import {GenericObservationIamArmClient} from './domain/generic-observation-iam-arm.client';
@@ -52,6 +54,8 @@ import { MeasurementPlanIntentClient } from './domain/measurement-plan-intent.cl
     MeasurementPlanIntentClient,
     IamDeviceRuntimeClient,
     AiWorkerAuthorityService,
+    MeasurementRuntimeIamClient,
+    MeasurementRuntimeSession,
     ForensicsAssignmentValidationClient,
     { provide: AI_ASSIGNMENT_VALIDATOR, useExisting: ForensicsAssignmentValidationClient },
   ],

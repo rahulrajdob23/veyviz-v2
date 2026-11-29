@@ -25,10 +25,19 @@ type DispatchRequestBase = {
   requestId?: string;
 };
 
+const DispatchDeliverySchema = z.object({
+  clientId: z.string().min(1).max(180),
+  version: z.number().int().positive(),
+  associationVersion: z.number().int().positive(),
+}).strict();
+type DispatchDelivery = z.infer<typeof DispatchDeliverySchema>;
+
 export type ForensicsDispatchRequest =
-  | (DispatchRequestBase & { target: 'processor'; callbackUrl: string })
-  | (DispatchRequestBase & { target: 'ai_inbox'; aiRequest: AiInboxRequest })
-  | (Omit<DispatchRequestBase, 'person'> & { target: 'ai_inbox'; subjectKind: 'photo'; subjectRef: string; aiRequest: AiInboxRequest });
+  | (DispatchRequestBase & { target: 'processor'; callbackUrl: string; delivery?: DispatchDelivery & { endpointVersion: string } })
+  | (DispatchRequestBase & { target: 'ai_inbox'; aiRequest: AiInboxRequest; delivery?: DispatchDelivery })
+  | (Omit<DispatchRequestBase, 'person'> & {
+      target: 'ai_inbox'; subjectKind: 'photo'; subjectRef: string; aiRequest: AiInboxRequest; delivery?: DispatchDelivery;
+    });
 
 type DispatchRecordStatus = 'pending' | 'processing' | 'retry' | 'accepted' | 'dead';
 
@@ -73,14 +82,17 @@ const DispatchRequestSchema = z.preprocess(
     DispatchRequestBaseSchema.extend({
       target: z.literal('processor'),
       callbackUrl: z.string().trim().min(1),
+      delivery: DispatchDeliverySchema.extend({ endpointVersion: z.string().min(1) }).optional(),
     }).passthrough(),
     DispatchRequestBaseSchema.extend({
       target: z.literal('ai_inbox'),
       aiRequest: AiInboxRequestSchema,
+      delivery: DispatchDeliverySchema.optional(),
     }).passthrough(),
     DispatchRequestBaseSchema.omit({ person: true }).extend({
       target: z.literal('ai_inbox'), subjectKind: z.literal('photo'),
       subjectRef: z.string().trim().min(1), aiRequest: AiInboxRequestSchema,
+      delivery: DispatchDeliverySchema.optional(),
     }).strict(),
   ]),
 );
@@ -120,6 +132,11 @@ const DispatchRecordSchema = z
       record.request.aiRequest.requester.referenceId !== record.searchId
       : !record.personId || record.subjectRef || !person.success || record.personId !== person.data.personId)) {
       context.addIssue({ code: z.ZodIssueCode.custom, message: 'Dispatch subject binding mismatch' });
+    }
+    if (record.request.target === 'ai_inbox' && record.request.delivery &&
+        (record.request.delivery.clientId !== record.request.aiRequest.binding.serviceClientId ||
+          record.request.delivery.associationVersion !== record.request.aiRequest.binding.associationVersion)) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Dispatch recipient binding mismatch' });
     }
   });
 
@@ -317,6 +334,15 @@ export class ForensicsDispatchOutboxStore {
       );
       return rows.map((row) => this.mapRowToDispatchRecord(row));
     });
+  }
+
+  async readTaskDispatch(tenantId: string, searchId: string, taskId: string) {
+    const { rows } = await this.db.query<Pick<DispatchRow, 'request_json'>>(
+      `SELECT request_json FROM forensics_dispatch_attempts
+       WHERE tenant_id = $1 AND search_id = $2 AND task_id = $3`,
+      [tenantId, searchId, taskId],
+    );
+    return rows[0] ? DispatchRequestSchema.parse(rows[0].request_json) : undefined;
   }
 
   async isDispatchCurrent(record: ForensicsDispatchRecord): Promise<boolean> {

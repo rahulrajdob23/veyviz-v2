@@ -1,3 +1,5 @@
+import { MeasurementRuntimeSession } from './measurement-runtime-session';
+import { MeasurementRuntimeSessionBodySchema, MeasurementRuntimeWorkBodySchema } from '@veyviz/contracts/dist/measurement-runtime-session-v1';
 import { Controller, ConflictException, HttpException, Optional } from '@nestjs/common';
 import { MessagePattern, Payload, RpcException } from '@nestjs/microservices';
 import { requireDeviceIdentityInternalToken, requireMeasurementPlanControlToken } from '../auth/internal-auth';
@@ -12,7 +14,19 @@ import { MeasurementPlanControlCurrentRequestSchema,
 @Controller()
 export class AiWorkerController {
   constructor(private readonly authority: AiWorkerAuthorityService, private readonly store?: DeviceIdentityStore,
-    @Optional() private readonly plans?: MeasurementPlanIntentClient) {}
+    @Optional() private readonly plans?: MeasurementPlanIntentClient,
+    @Optional() private readonly measurementSessions?: MeasurementRuntimeSession) {}
+
+  @MessagePattern({cmd:'device_identity.measurement-runtime.session.v1'})
+  createMeasurementRuntimeSession(@Payload() input: Record<string,unknown>) {
+    return this.checked(input, async request => {
+      if (!this.measurementSessions || typeof request.tenantId !== 'string' || typeof request.clientId !== 'string' || typeof request.certificateFingerprint !== 'string') throw new ConflictException('Measurement session authority unavailable');
+      const work = MeasurementRuntimeWorkBodySchema.safeParse(request.body);
+      if (work.success) return this.authority.reconcileMeasurementRuntimeWork(
+        request.tenantId, request.clientId, request.certificateFingerprint, work.data, this.measurementSessions);
+      return this.measurementSessions.create(request.tenantId, request.clientId, request.certificateFingerprint, MeasurementRuntimeSessionBodySchema.parse(request.body));
+    });
+  }
 
   @MessagePattern({cmd:'device_identity.ai-plan.control.accept.v1'})
   acceptMeasurementPlanControl(@Payload() input:Record<string,unknown>){
@@ -58,6 +72,26 @@ export class AiWorkerController {
   @MessagePattern({ cmd: 'device_identity.ai-notice.authorize' })
   authorizeNotice(@Payload() input: Record<string, unknown>) {
     return this.checked(input, (request) => this.authority.authorizeNotice(request));
+  }
+
+  @MessagePattern({ cmd: 'device_identity.ai-client.mqtt-grant.v1' })
+  mqttGrant(@Payload() input: Record<string, unknown>) {
+    return this.checked(input, (request) => this.authority.mqttGrant(request));
+  }
+
+  @MessagePattern({ cmd: 'device_identity.ai-client.mqtt-targets.v1' })
+  mqttTargets(@Payload() input: Record<string, unknown>) {
+    return this.checked(input, (request) => this.authority.mqttTargets(request));
+  }
+
+  @MessagePattern({ cmd: 'device_identity.ai-client.mqtt-notice-record.v1' })
+  recordMqttNotice(@Payload() input: Record<string, unknown>) {
+    return this.checked(input, (request) => this.authority.recordMqttNotice(request));
+  }
+
+  @MessagePattern({ cmd: 'device_identity.ai-client.projection-applied.v1' })
+  recordProjectionApplied(@Payload() input: Record<string, unknown>) {
+    return this.checked(input, (request) => this.authority.recordMqttProjectionApplied(request));
   }
 
   @MessagePattern({ cmd: 'device_identity.ai-associations.runtime_snapshot' })

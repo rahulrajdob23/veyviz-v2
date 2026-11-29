@@ -131,6 +131,18 @@ function setup(owner = authority(), clock = now) {
 }
 
 describe('OperatorFactSiteReader', () => {
+  it('keeps named-area reads within camera authorization independently of the crossing assignment limit', async () => {
+    const s = setup();
+    const allowedCameraIds = ['food-camera', ...Array.from({ length: limits.maxAssignments }, (_, index) => 'camera-' + index)];
+    const request = { ...target, allowedCameraIds };
+    const result = await s.reader.current(request);
+    expect(s.readAuthority).toHaveBeenCalledWith(request);
+    expect(result.areas[0]).toMatchObject({ status: 'available', value: 87 });
+
+    const duplicate = { ...target, allowedCameraIds: [...allowedCameraIds, 'food-camera'] };
+    await expect(s.reader.current(duplicate)).rejects.toThrow('Invalid operator fact camera scope');
+  });
+
   it('reuses only the supplied history-request owner snapshot and skips unrelated area reads',async()=>{
     const s=setup();
     const ownerSnapshot=await s.readAuthority();s.readAuthority.mockClear();

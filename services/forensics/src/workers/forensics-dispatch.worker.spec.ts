@@ -71,6 +71,9 @@ describe('ForensicsDispatchWorker', () => {
 
   const processorConfig = {
     resolveProcessorEndpointUrl: jest.fn(async () => 'https://processor.example.com/api/search'),
+    requireAssignedEndpoint: jest.fn(async () => ({ endpoint: 'https://approved.example.com/search', version: 'endpoint-v1' })),
+    acquireDeliveryLease: jest.fn(async () => ({ id: 'lease-a', expiresAt: Date.now() + 15_000 })),
+    releaseDeliveryLease: jest.fn(async () => undefined),
   };
 
   const requireCurrentSearch = () => {
@@ -176,6 +179,92 @@ describe('ForensicsDispatchWorker', () => {
     await new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never, store as never).drainOnce();
     expect(processor.submitSearchTask).not.toHaveBeenCalled();
     expect(outbox.markAccepted).not.toHaveBeenCalled();
+    expect(outbox.markRetry).not.toHaveBeenCalled();
+  });
+
+  const pinnedWebhook = {
+    id: 'webhook-dispatch', tenantId: 'tenant-a', searchId: 'search-1', taskId: 'task-1', personId: 'person-1',
+    attemptCount: 1, maxAttempts: 3,
+    request: {
+      target: 'processor', tenantId: 'tenant-a',
+      source: { type: 'recording', recordingId: 'recording-a', cameraId: 'camera-01', siteId: 'site-a' },
+      delivery: { clientId: 'worker-a', version: 4, associationVersion: 3, endpointVersion: 'endpoint-v1' },
+    },
+  };
+  const currentWebhook = {
+    tenantId: 'tenant-a', serviceClientId: 'worker-a', connectorAgentId: 'agent-a', associationVersion: 3, aiDeliveryVersion: 4,
+    aiDelivery: { mode: 'webhook', enabled: { topology: false, watchlist: false, forensics: true } },
+  };
+
+  it('sends pinned webhook and inbox jobs side by side without consulting a default processor', async () => {
+    process.env.FORENSICS_AI_INBOX_ENABLED = 'true';
+    process.env.FORENSICS_DISPATCH_TARGET = 'processor';
+    const aiRequest = { requestId: 'inbox-request' };
+    const inboxDispatch = { ...pinnedWebhook, id: 'inbox-dispatch', request: { target: 'ai_inbox', aiRequest } };
+    outbox.claimDueDispatches.mockResolvedValueOnce([pinnedWebhook]).mockResolvedValueOnce([inboxDispatch]).mockResolvedValueOnce([]);
+    processor.submitSearchTask.mockResolvedValueOnce({ externalJobId: 'processor-job' });
+    const inbox = { submit: jest.fn(async () => ({ jobId: 'inbox-job' })) };
+    const authority = { resolveRequestAssignment: jest.fn(async () => currentWebhook) };
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never,
+      store as never, inbox as never, authority as never);
+
+    await worker.drainOnce();
+
+    expect(outbox.claimDueDispatches).toHaveBeenCalledWith(1, ['processor', 'ai_inbox']);
+    expect(authority.resolveRequestAssignment).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraRef: 'camera-01', scopeRef: 'site-a' }));
+    expect(processorConfig.requireAssignedEndpoint).toHaveBeenCalledWith('tenant-a', 'worker-a', 'endpoint-v1');
+    expect(processorConfig.acquireDeliveryLease).toHaveBeenCalledWith('tenant-a', 'worker-a', {
+      routeVersion: 4, associationVersion: 3, endpointVersion: 'endpoint-v1',
+    });
+    expect(processorConfig.acquireDeliveryLease.mock.invocationCallOrder[0]).toBeLessThan(processor.submitSearchTask.mock.invocationCallOrder[0]);
+    expect(processorConfig.releaseDeliveryLease.mock.invocationCallOrder[0]).toBeGreaterThan(processor.submitSearchTask.mock.invocationCallOrder[0]);
+    expect(processorConfig.releaseDeliveryLease).toHaveBeenCalledWith('tenant-a', 'worker-a', 'lease-a');
+    expect(processorConfig.resolveProcessorEndpointUrl).not.toHaveBeenCalled();
+    const processorInput = processor.submitSearchTask.mock.calls[0][0];
+    expect(processorInput.processorEndpointUrl).toBe('https://approved.example.com/search');
+    expect(processorInput.deliveryLeaseExpiresAt).toEqual(expect.any(Number));
+    expect(processorInput).not.toHaveProperty('delivery');
+    expect(inbox.submit).toHaveBeenCalledWith(aiRequest);
+  });
+
+  it('releases a lease after a failed processor response and records acceptance ambiguity', async () => {
+    outbox.claimDueDispatches.mockResolvedValueOnce([pinnedWebhook]).mockResolvedValueOnce([]);
+    processor.submitSearchTask.mockRejectedValueOnce(new Error('HTTP delivery aborted at its deadline'));
+    const authority = { resolveRequestAssignment: jest.fn(async () => currentWebhook) };
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never,
+      store as never, undefined, authority as never);
+    await worker.drainOnce();
+    expect(processorConfig.releaseDeliveryLease).toHaveBeenCalledWith('tenant-a', 'worker-a', 'lease-a');
+    expect(outbox.markDead).toHaveBeenCalledWith(pinnedWebhook, 'processor_acceptance_unknown', expect.any(Function));
+  });
+
+  it('releases an expired acquired lease without starting or retrying a processor send', async () => {
+    outbox.claimDueDispatches.mockResolvedValueOnce([pinnedWebhook]).mockResolvedValueOnce([]);
+    processorConfig.acquireDeliveryLease.mockResolvedValueOnce({ id: 'lease-expired', expiresAt: Date.now() - 1 });
+    const authority = { resolveRequestAssignment: jest.fn(async () => currentWebhook) };
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never,
+      store as never, undefined, authority as never);
+    await worker.drainOnce();
+    expect(processorConfig.releaseDeliveryLease).toHaveBeenCalledWith('tenant-a', 'worker-a', 'lease-expired');
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
+    expect(outbox.markRetry).not.toHaveBeenCalled();
+    expect(outbox.markDead).toHaveBeenCalledWith(pinnedWebhook, expect.stringContaining('lease expired'), expect.any(Function));
+  });
+
+  it.each([
+    { ...currentWebhook, serviceClientId: 'worker-b' },
+    { ...currentWebhook, aiDeliveryVersion: 5 },
+    { ...currentWebhook, aiDelivery: { ...currentWebhook.aiDelivery, enabled: { ...currentWebhook.aiDelivery.enabled, forensics: false } } },
+  ])('refuses a changed pinned route before selecting or sending a processor request', async (route) => {
+    outbox.claimDueDispatches.mockResolvedValueOnce([pinnedWebhook]).mockResolvedValueOnce([]);
+    const authority = { resolveRequestAssignment: jest.fn(async () => route) };
+    const worker = new ForensicsDispatchWorker(outbox as never, processorConfig as never, processor as never,
+      store as never, undefined, authority as never);
+    await worker.drainOnce();
+    expect(processorConfig.resolveProcessorEndpointUrl).not.toHaveBeenCalled();
+    expect(processorConfig.requireAssignedEndpoint).not.toHaveBeenCalled();
+    expect(processor.submitSearchTask).not.toHaveBeenCalled();
+    expect(outbox.markDead).toHaveBeenCalledWith(pinnedWebhook, expect.stringContaining('delivery route'), expect.any(Function));
     expect(outbox.markRetry).not.toHaveBeenCalled();
   });
 

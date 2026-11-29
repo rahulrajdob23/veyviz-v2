@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Save,
   Search,
-  Send,
   Settings,
   ShieldCheck,
 } from 'lucide-react';
@@ -51,6 +50,7 @@ import {
 } from '@/lib/access-control';
 import { downloadTextFile } from '@/lib/download-file';
 import {
+  AI_DELIVERY_FAMILIES,
   buildBootstrapBundleFilename,
   formatAdminStatus,
   formatPermissionModelLabel,
@@ -69,6 +69,9 @@ import {
   resolveServiceClientEffectiveRuntimePermissions,
   SERVICE_CLIENT_PURPOSE_OPTIONS,
   SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS,
+  type AiDeliveryFamily,
+  type AiDeliverySettings,
+  type AiDeliveryStatus,
   type BootstrapBundle,
   type ServiceClientCertificate,
   type ServiceClientDetail,
@@ -115,6 +118,8 @@ type IntegrationSyncFormState = {
   signingSecretRef: string;
   clearSigningSecret: boolean;
 };
+
+type SaveWebhook = (enabled?: boolean) => Promise<void>;
 
 type ForensicsAiExecutionConfigFormState = {
   state: 'active' | 'disabled';
@@ -381,7 +386,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
   }, [onboardingFilter, searchTerm, serviceClients, statusFilter]);
 
   const load = React.useCallback(
-    async (options: { quiet?: boolean } = {}) => {
+    async (options: { quiet?: boolean; savedWebhook?: AiDeliveryFamily } = {}) => {
       const showLoadingState = !options.quiet;
       if (showLoadingState) setLoading(true);
       setError(null);
@@ -417,9 +422,12 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
           normalizedDetail.forensicsProcessor = normalizeIntegrationSync(forensicsPayload);
           const executionConfig = normalizeForensicsAiExecutionConfig(forensicsAiPayload);
           setDetail(normalizedDetail);
-          setWatchlistForm(syncFormFromConfig(normalizedDetail.watchlistSync));
-          setTopologyForm(syncFormFromConfig(normalizedDetail.topologySync));
-          setForensicsForm(syncFormFromConfig(normalizedDetail.forensicsProcessor));
+          if (!options.savedWebhook || options.savedWebhook === 'watchlist')
+            setWatchlistForm(syncFormFromConfig(normalizedDetail.watchlistSync));
+          if (!options.savedWebhook || options.savedWebhook === 'topology')
+            setTopologyForm(syncFormFromConfig(normalizedDetail.topologySync));
+          if (!options.savedWebhook || options.savedWebhook === 'forensics')
+            setForensicsForm(syncFormFromConfig(normalizedDetail.forensicsProcessor));
           setForensicsAiConfig(executionConfig);
           setForensicsAiForm(forensicsAiExecutionConfigFormFrom(executionConfig));
         } else {
@@ -602,7 +610,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
     }
   };
 
-  const saveWatchlistSync = async () => {
+  const saveWatchlistSync: SaveWebhook = async (enabled = watchlistForm.enabled) => {
     if (!currentClient) return;
     setWatchlistSaving(true);
     try {
@@ -613,7 +621,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       await requestJson(`/web-api/service-clients/${currentClient.clientId}/watchlist-sync`, {
         method: 'PUT',
         body: JSON.stringify({
-          enabled: watchlistForm.enabled,
+          enabled,
           webhookUrl: watchlistForm.webhookUrl,
           subscribedEvents,
           replayWindowSeconds: watchlistForm.replayWindowMinutes
@@ -626,7 +634,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
         },
       });
       toast({ title: t('toasts.watchlistSaved') });
-      await load();
+      await load({ quiet: true, savedWebhook: 'watchlist' });
     } catch (saveError) {
       toast({
         title: t('toasts.watchlistSaveFailed'),
@@ -638,7 +646,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
     }
   };
 
-  const saveTopologySync = async () => {
+  const saveTopologySync: SaveWebhook = async (enabled = topologyTransport === 'webhook' && topologyForm.enabled) => {
     if (!currentClient) return;
     setTopologySaving(true);
     try {
@@ -649,7 +657,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       await requestJson(`/web-api/service-clients/${currentClient.clientId}/topology-sync`, {
         method: 'PUT',
         body: JSON.stringify({
-          enabled: topologyTransport === 'webhook' && topologyForm.enabled,
+          enabled,
           webhookUrl: topologyForm.webhookUrl,
           subscribedEvents,
           replayWindowSeconds: topologyForm.replayWindowMinutes
@@ -662,7 +670,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
         },
       });
       toast({ title: t('toasts.topologySaved') });
-      await load();
+      await load({ quiet: true, savedWebhook: 'topology' });
     } catch (saveError) {
       toast({
         title: t('toasts.topologySaveFailed'),
@@ -674,7 +682,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
     }
   };
 
-  const saveForensicsProcessor = async () => {
+  const saveForensicsProcessor: SaveWebhook = async (enabled = forensicsForm.enabled) => {
     if (!currentClient) return;
     setForensicsSaving(true);
     try {
@@ -685,7 +693,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       await requestJson(`/web-api/service-clients/${currentClient.clientId}/forensics-processor`, {
         method: 'PUT',
         body: JSON.stringify({
-          enabled: forensicsForm.enabled,
+          enabled,
           processorEndpointUrl: forensicsForm.webhookUrl,
           subscribedEvents,
           replayWindowSeconds: forensicsForm.replayWindowMinutes
@@ -699,7 +707,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
         },
       });
       toast({ title: t('toasts.forensicsSaved') });
-      await load();
+      await load({ quiet: true, savedWebhook: 'forensics' });
     } catch (saveError) {
       toast({
         title: t('toasts.forensicsSaveFailed'),
@@ -708,6 +716,43 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
       });
     } finally {
       setForensicsSaving(false);
+    }
+  };
+
+  const saveAiDelivery = async (settings: AiDeliverySettings, expectedVersion: number) => {
+    if (!currentClient || currentClient.aiDeliveryVersion !== expectedVersion) return false;
+    try {
+      const payload = await requestJson<unknown>(`/web-api/service-clients/${encodeURIComponent(currentClient.clientId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aiDelivery: { ...settings, expectedVersion } }),
+      });
+      const saved = normalizeServiceClientDetail(payload);
+      if (saved?.clientId !== currentClient.clientId || !saved.aiDelivery ||
+          saved.aiDeliveryVersion === null || saved.aiDeliveryVersion <= expectedVersion ||
+          saved.aiDelivery.mode !== settings.mode ||
+          AI_DELIVERY_FAMILIES.some((family) => saved.aiDelivery?.enabled[family] !== settings.enabled[family])) {
+        throw new Error(t('deliverySettings.saveUnconfirmed'));
+      }
+      setDetail((current) => current?.clientId === saved.clientId ? {
+        ...current,
+        aiDelivery: saved.aiDelivery,
+        aiDeliveryVersion: saved.aiDeliveryVersion,
+        aiDeliveryStatus: saved.aiDeliveryStatus,
+        updatedAt: saved.updatedAt,
+      } : current);
+      await load({ quiet: true });
+      toast({ title: t('deliverySettings.saved') });
+      return true;
+    } catch (error) {
+      const stale = error instanceof OpsConsoleRequestError && error.status === 409;
+      if (stale) await load({ quiet: true });
+      toast({
+        title: t('deliverySettings.saveFailed'),
+        description: stale ? t('deliverySettings.conflict') : describeRequestFailure(error, failureCopy),
+        variant: 'destructive',
+      });
+      return false;
     }
   };
 
@@ -895,6 +940,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
               onSaved={() => { void load({ quiet: true }); }} />
           ) : null}
           <ServiceClientDetailTabs
+            key={currentClient.clientId}
             client={currentClient}
             watchlistForm={watchlistForm}
             topologyForm={topologyForm}
@@ -916,6 +962,7 @@ export function ServiceClientOpsScreen({ clientId }: { clientId?: string }) {
             onSaveWatchlist={saveWatchlistSync}
             onSaveTopology={saveTopologySync}
             onSaveForensics={saveForensicsProcessor}
+            onSaveAiDelivery={saveAiDelivery}
             onForensicsAiFormChange={(next) => {
               setForensicsAiForm(next);
               setForensicsAiFormError(null);
@@ -1214,6 +1261,7 @@ function ServiceClientDetailTabs({
   onSaveWatchlist,
   onSaveTopology,
   onSaveForensics,
+  onSaveAiDelivery,
   onForensicsAiFormChange,
   onSaveForensicsAi,
   onForensicsAiRevokeOpenChange,
@@ -1240,9 +1288,10 @@ function ServiceClientDetailTabs({
   onWatchlistFormChange: (next: IntegrationSyncFormState) => void;
   onTopologyFormChange: (next: IntegrationSyncFormState) => void;
   onForensicsFormChange: (next: IntegrationSyncFormState) => void;
-  onSaveWatchlist: () => Promise<void>;
-  onSaveTopology: () => Promise<void>;
-  onSaveForensics: () => Promise<void>;
+  onSaveWatchlist: SaveWebhook;
+  onSaveTopology: SaveWebhook;
+  onSaveForensics: SaveWebhook;
+  onSaveAiDelivery: (settings: AiDeliverySettings, expectedVersion: number) => Promise<boolean>;
   onForensicsAiFormChange: (next: ForensicsAiExecutionConfigFormState) => void;
   onSaveForensicsAi: () => Promise<void>;
   onForensicsAiRevokeOpenChange: (open: boolean) => void;
@@ -1255,12 +1304,55 @@ function ServiceClientDetailTabs({
   const format = useFormatter();
   const locale = useLocale();
   const selectDirection = locale === 'ar' ? 'rtl' : 'ltr';
+  const [deliveryDraft, setDeliveryDraft] = React.useState<{
+    settings: AiDeliverySettings;
+    expectedVersion: number | null;
+  } | null>(null);
+  const [deliverySaving, setDeliverySaving] = React.useState(false);
+  const delivery = deliveryDraft?.settings ?? client.aiDelivery;
+  const webhookForms = {
+    topology: { saved: client.topologySync, form: topologyForm, onChange: onTopologyFormChange,
+      onSave: onSaveTopology, saving: topologySaving, allowedBaseUrls: webhookPolicy?.topologyAllowedWebhookBaseUrls },
+    watchlist: { saved: client.watchlistSync, form: watchlistForm, onChange: onWatchlistFormChange,
+      onSave: onSaveWatchlist, saving: watchlistSaving, allowedBaseUrls: webhookPolicy?.watchlistAllowedWebhookBaseUrls },
+    forensics: { saved: client.forensicsProcessor, form: forensicsForm, onChange: onForensicsFormChange,
+      onSave: onSaveForensics, saving: forensicsSaving, allowedBaseUrls: webhookPolicy?.forensicsAllowedProcessorBaseUrls },
+  };
+  const webhookEnabled = (family: AiDeliveryFamily) => client.aiDelivery
+    ? client.aiDelivery.mode === 'webhook' && client.aiDelivery.enabled[family]
+    : webhookForms[family].saved?.enabled === true && (family !== 'topology' || topologyTransport === 'webhook');
+  const updateDelivery = (settings: AiDeliverySettings) => setDeliveryDraft({
+    settings,
+    expectedVersion: deliveryDraft ? deliveryDraft.expectedVersion : client.aiDeliveryVersion,
+  });
+  const missingDestinations = delivery?.mode === 'webhook'
+    ? AI_DELIVERY_FAMILIES.filter((family) => {
+      if (!delivery.enabled[family]) return false;
+      const { saved, form } = webhookForms[family];
+      const savedForm = syncFormFromConfig(saved);
+      return !saved?.webhookUrl || !saved.signingSecretRef ||
+        form.webhookUrl.trim() !== savedForm.webhookUrl || form.signingSecretRef.trim() !== '' ||
+        form.clearSigningSecret || form.subscribedEvents !== savedForm.subscribedEvents ||
+        form.replayWindowMinutes !== savedForm.replayWindowMinutes;
+    })
+    : [];
+  const staleDelivery = deliveryDraft !== null && deliveryDraft.expectedVersion !== client.aiDeliveryVersion;
+  const webhookSaving = topologySaving || watchlistSaving || forensicsSaving;
+  const saveDelivery = async () => {
+    if (!deliveryDraft || deliveryDraft.expectedVersion === null || staleDelivery || missingDestinations.length) return;
+    setDeliverySaving(true);
+    try {
+      if (await onSaveAiDelivery(deliveryDraft.settings, deliveryDraft.expectedVersion)) setDeliveryDraft(null);
+    } finally {
+      setDeliverySaving(false);
+    }
+  };
   return (
     <Tabs defaultValue="overview" className="space-y-4">
       <TabsList className="bg-card/60 h-auto w-full justify-start gap-2 overflow-x-auto p-1">
         <TabsTrigger value="overview">{t('tabs.overview')}</TabsTrigger>
         <TabsTrigger value="credentials">{t('tabs.credentials')}</TabsTrigger>
-        <TabsTrigger value="webhooks">{t('tabs.webhooks')}</TabsTrigger>
+        <TabsTrigger value="webhooks">{t(client.aiDelivery ? 'deliverySettings.title' : 'tabs.webhooks')}</TabsTrigger>
         <TabsTrigger value="delivery">{t('tabs.delivery')}</TabsTrigger>
         <TabsTrigger value="audit">{t('tabs.audit')}</TabsTrigger>
       </TabsList>
@@ -1378,50 +1470,95 @@ function ServiceClientDetailTabs({
         </Card>
       </TabsContent>
       <TabsContent value="webhooks" className="space-y-3">
-        <div className="text-muted-foreground text-sm">{t('webhooks.description')}</div>
-        <IntegrationSyncSection
-          client={client}
-          domain="topology"
-          topologyTransport={topologyTransport}
-          title={t('webhooks.topologyTitle')}
-          description={t('webhooks.topologyDescription')}
-          form={topologyForm}
-          currentSecretRef={client.topologySync?.signingSecretRef}
-          allowedBaseUrls={webhookPolicy?.topologyAllowedWebhookBaseUrls}
-          onChange={onTopologyFormChange}
-          onSave={onSaveTopology}
-          saving={topologySaving}
-        />
-        <IntegrationSyncSection
-          client={client}
-          domain="watchlist"
-          title={t('webhooks.watchlistTitle')}
-          description={t('webhooks.watchlistDescription')}
-          form={watchlistForm}
-          currentSecretRef={client.watchlistSync?.signingSecretRef}
-          allowedBaseUrls={webhookPolicy?.watchlistAllowedWebhookBaseUrls}
-          onChange={onWatchlistFormChange}
-          onSave={onSaveWatchlist}
-          saving={watchlistSaving}
-        />
-        <IntegrationSyncSection
-          client={client}
-          domain="forensics"
-          title={t('webhooks.forensicsTitle')}
-          description={t('webhooks.forensicsDescription')}
-          form={forensicsForm}
-          currentSecretRef={client.forensicsProcessor?.signingSecretRef}
-          allowedBaseUrls={webhookPolicy?.forensicsAllowedProcessorBaseUrls}
-          callbackEndpoint={
-            webhookPolicy?.forensicsProcessorCallbackBaseUrl &&
-            webhookPolicy?.forensicsCallbackRouteRef
-              ? `${webhookPolicy.forensicsProcessorCallbackBaseUrl}${webhookPolicy.forensicsCallbackRouteRef}`
-              : undefined
-          }
-          onChange={onForensicsFormChange}
-          onSave={onSaveForensics}
-          saving={forensicsSaving}
-        />
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('deliverySettings.title')}</CardTitle>
+            <CardDescription>{t('deliverySettings.activeMode', {
+              mode: t(`deliverySettings.mode.${client.aiDelivery?.mode ?? 'legacy'}`),
+            })}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="max-w-xs space-y-2">
+              <Label htmlFor="aiDeliveryMode">{t('deliverySettings.modeLabel')}</Label>
+              <Select value={delivery?.mode ?? 'legacy'} disabled={deliverySaving || webhookSaving || client.aiDeliveryVersion === null}
+                onValueChange={(mode) => {
+                  if (mode === 'legacy') setDeliveryDraft(null);
+                  if (mode === 'mqtt' || mode === 'webhook') updateDelivery({
+                    mode,
+                    enabled: delivery?.enabled ?? { topology: false, watchlist: false, forensics: false },
+                  });
+                }}>
+                <SelectTrigger id="aiDeliveryMode"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {!client.aiDelivery ? <SelectItem value="legacy">{t('deliverySettings.mode.legacy')}</SelectItem> : null}
+                  <SelectItem value="mqtt">{t('deliverySettings.mode.mqtt')}</SelectItem>
+                  <SelectItem value="webhook">{t('deliverySettings.mode.webhook')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {client.aiDeliveryVersion === null ? (
+              <p role="status" className="text-muted-foreground text-sm">{t('deliverySettings.versionUnavailable')}</p>
+            ) : null}
+            {delivery ? (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {AI_DELIVERY_FAMILIES.map((family) => (
+                  <div key={family} className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Switch id={`aiDelivery-${family}`} checked={delivery.enabled[family]} disabled={deliverySaving || webhookSaving}
+                        onCheckedChange={(checked) => updateDelivery({ ...delivery, enabled: { ...delivery.enabled, [family]: checked } })} />
+                      <Label htmlFor={`aiDelivery-${family}`}>{t(`domains.${family}`)}</Label>
+                    </div>
+                    {missingDestinations.includes(family) ? <p className="text-muted-foreground text-xs">{t('deliverySettings.destinationRequired')}</p> : null}
+                    {delivery.enabled[family] && client.aiDelivery?.mode === delivery.mode && client.aiDeliveryStatus[family]?.state === 'blocked' ? (
+                      <p className="text-muted-foreground text-xs">{client.aiDeliveryStatus[family]?.reason || t('delivery.stages.blocked')}</p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {staleDelivery ? <p role="alert" className="text-destructive text-sm">{t('deliverySettings.conflict')}</p> : null}
+            {deliveryDraft ? (
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" onClick={() => void saveDelivery()}
+                  disabled={deliverySaving || webhookSaving || staleDelivery || deliveryDraft.expectedVersion === null || missingDestinations.length > 0}>
+                  {t(deliverySaving ? 'actions.saving' : 'deliverySettings.save')}
+                </Button>
+                <Button type="button" variant="outline" disabled={deliverySaving} onClick={() => setDeliveryDraft(null)}>{t('actions.cancel')}</Button>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+        {delivery?.mode !== 'mqtt' ? (
+          <>
+            <div className="text-muted-foreground text-sm">{t('webhooks.description')}</div>
+            {AI_DELIVERY_FAMILIES.map((family) => {
+              const { saved, form, onChange, onSave, saving, allowedBaseUrls } = webhookForms[family];
+              const enabled = delivery ? webhookEnabled(family) : undefined;
+              const draft = Boolean(delivery && !enabled);
+              return (
+                <IntegrationSyncSection
+                  key={family}
+                  client={client}
+                  domain={family}
+                  topologyTransport={topologyTransport}
+                  title={t(`webhooks.${family}Title`)}
+                  description={t(`webhooks.${family}Description`)}
+                  form={form}
+                  currentSecretRef={saved?.signingSecretRef}
+                  allowedBaseUrls={allowedBaseUrls}
+                  callbackEndpoint={family === 'forensics' && webhookPolicy?.forensicsProcessorCallbackBaseUrl && webhookPolicy.forensicsCallbackRouteRef
+                    ? `${webhookPolicy.forensicsProcessorCallbackBaseUrl}${webhookPolicy.forensicsCallbackRouteRef}` : undefined}
+                  onChange={onChange}
+                  onSave={() => onSave(enabled)}
+                  saving={saving || deliverySaving}
+                  managed={Boolean(delivery)}
+                  managedEnabled={enabled}
+                  draft={draft}
+                />
+              );
+            })}
+          </>
+        ) : null}
         <Card>
           <CardHeader>
             <CardTitle>{t('forensicsAi.title')}</CardTitle>
@@ -1606,7 +1743,7 @@ function ServiceClientDetailTabs({
             </Dialog>
           </CardContent>
         </Card>
-        <div className="text-muted-foreground text-xs">{t('webhooks.signedPayloads')}</div>
+        {delivery?.mode !== 'mqtt' ? <div className="text-muted-foreground text-xs">{t('webhooks.signedPayloads')}</div> : null}
       </TabsContent>
       <TabsContent value="delivery" className="space-y-4">
         <Card>
@@ -1615,9 +1752,16 @@ function ServiceClientDetailTabs({
             <CardDescription>{t('delivery.description')}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 md:grid-cols-3">
-            <DeliveryStatus title={t('domains.topology')} sync={client.topologySync} />
-            <DeliveryStatus title={t('domains.watchlist')} sync={client.watchlistSync} />
-            <DeliveryStatus title={t('domains.forensics')} sync={client.forensicsProcessor} />
+            {AI_DELIVERY_FAMILIES.map((family) => (
+              <DeliveryStatus
+                key={family}
+                title={t(`domains.${family}`)}
+                sync={webhookForms[family].saved}
+                mode={client.aiDelivery?.mode ?? (family === 'topology' ? topologyTransport : webhookForms[family].saved ? 'webhook' : null)}
+                enabled={client.aiDelivery?.enabled[family]}
+                status={client.aiDeliveryStatus[family]}
+              />
+            ))}
           </CardContent>
         </Card>
       </TabsContent>
@@ -1662,28 +1806,38 @@ function InfoField({ label, value }: { label: string; value: string }) {
 function DeliveryStatus({
   title,
   sync,
+  mode,
+  enabled,
+  status,
 }: {
   title: string;
   sync?: ServiceClientIntegrationSync | ServiceClientWatchlistSync | null;
+  mode: AiDeliverySettings['mode'] | null;
+  enabled?: boolean;
+  status?: AiDeliveryStatus;
 }) {
   const t = useTranslations('settings.serviceClients');
   const format = useFormatter();
+  const webhook = mode === 'webhook' ? sync : null;
+  const state = enabled === false ? 'off' : status?.state ??
+    (webhook?.enabled === false && enabled === undefined ? 'off' :
+      webhook?.lastError ? 'failed' : webhook?.lastDeliveredAt ? 'webhook_delivered' : 'awaiting_delivery');
+  const reason = (status?.state === state ? status.reason : null) ?? (state === 'failed' ? webhook?.lastError : null);
+  const at = (status?.state === state ? status.at : null) ?? (state === 'webhook_delivered' ? webhook?.lastDeliveredAt : null);
   return (
     <div className="border-border/70 bg-muted/10 rounded-lg border p-4 text-sm">
       <div className="font-medium">{title}</div>
-      <div className={cn('mt-2', sync?.enabled ? 'text-emerald-500' : 'text-muted-foreground')}>
-        {sync?.enabled ? t('states.enabled') : t('states.disabled')}
+      {mode ? <div className="text-muted-foreground text-xs">{t(`deliverySettings.mode.${mode}`)}</div> : null}
+      <div className={cn('mt-2', state === 'failed' ? 'text-destructive' : 'text-muted-foreground')}>
+        {t(`delivery.stages.${state}`)}
       </div>
-      <div className="text-muted-foreground mt-2 break-all text-xs">
-        {t('delivery.lastDelivery', {
-          value: formatMoment(format, sync?.lastDeliveredAt, t('delivery.noDeliveryRecorded')),
-        })}
-      </div>
-      {sync?.lastError ? (
-        <div className="text-destructive mt-2 text-xs">
-          {t('delivery.lastFailure', { reason: sync.lastError })}
+      {at ? <div className="text-muted-foreground mt-2 text-xs">{formatMoment(format, at, '')}</div> : null}
+      {webhook?.lastDeliveredAt && webhook.lastDeliveredAt !== at ? (
+        <div className="text-muted-foreground mt-2 text-xs">
+          {t('delivery.lastDelivery', { value: formatMoment(format, webhook.lastDeliveredAt, '') })}
         </div>
       ) : null}
+      {reason ? <div className="mt-2 break-words text-xs">{reason}</div> : null}
     </div>
   );
 }
@@ -2312,6 +2466,8 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
   const [stale, setStale] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const managed = Boolean(client.aiDelivery);
+  const showScope = managed || transport === 'mqtt';
   const eligible = client.adminStatus === 'active' && client.onboardingState === 'certificate_active';
 
   const reload = React.useCallback(async () => {
@@ -2331,12 +2487,12 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
       const page = await requestJson<{ data?: ScopeConnector[]; page?: { hasMore?: boolean } }>(
         '/web-api/device?limit=500',
       ).catch(() => {
-        setNotice(t('connectorsFailed'));
+        setNotice(t(managed ? 'managedConnectorsFailed' : 'connectorsFailed'));
         return { data: [], page: { hasMore: false } };
       });
       const devices = Array.isArray(page.data) ? page.data : [];
       if (page.page?.hasMore === true) setNotice(t('connectorLimit'));
-      setConnectors(devices.filter((row) => row.status === 'active' && row.mqttIdentityEnabled === true));
+      setConnectors(devices.filter((row) => row.status === 'active' && (managed || row.mqttIdentityEnabled === true)));
       setStale(false);
     } catch {
       setError(t('loadFailed'));
@@ -2344,7 +2500,7 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
     } finally {
       setLoading(false);
     }
-  }, [client.clientId, onTransportLoaded, t]);
+  }, [client.clientId, managed, onTransportLoaded, t]);
 
   React.useEffect(() => { void reload(); }, [reload, client.updatedAt]);
 
@@ -2376,9 +2532,9 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
   const agentMissing = Boolean(selection.connectorAgentId) && !agents.includes(selection.connectorAgentId);
   const busy = loading || saving;
   const canSave = !busy && !stale && snapshot?.associationVersion != null &&
-    (transport === 'webhook'
+    (!showScope
       ? client.adminStatus === 'active' && Boolean(client.topologySync?.webhookUrl && client.topologySync?.signingSecretRef)
-      : eligible && !mappingLoading && canSaveTopologyScope(selection, snapshot, connectors, mappingsDeviceId, cameras));
+      : eligible && !mappingLoading && canSaveTopologyScope(selection, snapshot, connectors, mappingsDeviceId, cameras, !managed));
 
   const save = async () => {
     if (!snapshot || !canSave) return;
@@ -2386,7 +2542,7 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
     setError(null);
     setNotice(null);
     try {
-      const topologySyncBinding = topologyTransportUpdate(transport, selection, snapshot);
+      const topologySyncBinding = topologyTransportUpdate(managed ? 'mqtt' : transport, selection, snapshot);
       const payload = await requestJson<unknown>(`/web-api/service-clients/${encodeURIComponent(client.clientId)}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ topologySyncBinding }),
@@ -2399,7 +2555,7 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
         connectorDeviceId: '', connectorAgentId: '', cameraRefs: [],
       });
       setStale(next.associationVersion === null);
-      setNotice(t('transportSaved'));
+      setNotice(t(managed ? 'managedSaved' : 'transportSaved'));
       onSaved();
     } catch (cause) {
       if (cause instanceof OpsConsoleRequestError && cause.status === 409) {
@@ -2417,13 +2573,13 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
   return (
     <Card className="border-border/70">
       <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
+        <CardTitle>{t(managed ? 'managedTitle' : 'title')}</CardTitle>
+        <CardDescription>{t(managed ? 'managedDescription' : 'description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div role="status" aria-live="polite" className="text-sm">
-          {snapshot ? <p>{t('activeTransport', { transport: t(snapshot.transport === 'mqtt' ? 'mqttTransport' : 'webhookTransport') })}</p> : null}
-          {loading ? t('loading') : !snapshot ? t('unavailable') : snapshot.binding ? t(snapshot.enabled ? 'enabled' : 'disabled') : t('notBound')}
+          {!managed && snapshot ? <p>{t('activeTransport', { transport: t(snapshot.transport === 'mqtt' ? 'mqttTransport' : 'webhookTransport') })}</p> : null}
+          {loading ? t('loading') : !snapshot ? t('unavailable') : snapshot.binding ? t(managed ? 'managedBound' : snapshot.enabled ? 'enabled' : 'disabled') : t('notBound')}
           {' · '}{t('version', { version: snapshot?.associationVersion ?? t('unavailable') })}
           {snapshot?.binding ? (
             <p className="mt-1 break-all text-muted-foreground">
@@ -2431,12 +2587,12 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
                 cameras: snapshot.binding.cameraRefs.join(', ') })}
             </p>
           ) : null}
-          {snapshot?.binding && !snapshot.enabled ? <p className="mt-1">{snapshot.disabledReason ?? t('disabledReason')}</p> : null}
-          {transport === 'mqtt' && !eligible ? <p className="mt-1">{t('onboardingRequired')}</p> : null}
+          {!managed && snapshot?.binding && !snapshot.enabled ? <p className="mt-1">{snapshot.disabledReason ?? t('disabledReason')}</p> : null}
+          {showScope && !eligible ? <p className="mt-1">{t('onboardingRequired')}</p> : null}
         </div>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         {notice ? <p role="status" className="text-sm">{notice}</p> : null}
-        <div className="space-y-2">
+        {!managed ? <div className="space-y-2">
           <Label htmlFor="topologyTransport">{t('transport')}</Label>
           <Select value={transport} disabled={busy || stale} onValueChange={(value) => setTransport(value as TopologySyncTransport)}>
             <SelectTrigger id="topologyTransport"><SelectValue /></SelectTrigger>
@@ -2448,11 +2604,11 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
           <p className="text-muted-foreground text-sm">{t('transportHint')}</p>
           {transport === 'webhook' && !(client.topologySync?.webhookUrl && client.topologySync?.signingSecretRef)
             ? <p className="text-sm">{t('webhookSetupRequired')}</p> : null}
-        </div>
-        {transport === 'mqtt' ? <>
+        </div> : null}
+        {showScope ? <>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="topologyScopeConnector">{t('connector')}</Label>
+            <Label htmlFor="topologyScopeConnector">{t(managed ? 'managedConnector' : 'connector')}</Label>
             <Select value={selection.connectorDeviceId} disabled={busy || !eligible || stale}
               onValueChange={(connectorDeviceId) => {
                 setError(null);
@@ -2464,7 +2620,7 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
                 {connectors.map((row) => <SelectItem key={row.deviceId} value={row.deviceId}>{row.deviceId}</SelectItem>)}
               </SelectContent>
             </Select>
-            {!loading && !connectors.length ? <p className="text-sm text-muted-foreground">{t('noConnectors')}</p> : null}
+            {!loading && !connectors.length ? <p className="text-sm text-muted-foreground">{t(managed ? 'managedNoConnectors' : 'noConnectors')}</p> : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="topologyScopeAgent">{t('agent')}</Label>
@@ -2503,7 +2659,7 @@ function TopologyScopePanel({ client, onTransportLoaded, onSaved }: {
         ) : null}
         </> : null}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => void save()} disabled={!canSave}>{saving ? t('saving') : t('saveTransport')}</Button>
+          <Button type="button" onClick={() => void save()} disabled={!canSave}>{t(saving ? 'saving' : managed ? 'save' : 'saveTransport')}</Button>
           <Button type="button" variant="outline" onClick={() => void reload()} disabled={busy}>{t('reload')}</Button>
         </div>
       </CardContent>
@@ -2524,6 +2680,9 @@ function IntegrationSyncSection({
   onChange,
   onSave,
   saving,
+  managed,
+  managedEnabled,
+  draft,
 }: {
   client: ServiceClientDetail;
   domain: 'watchlist' | 'topology' | 'forensics';
@@ -2537,6 +2696,9 @@ function IntegrationSyncSection({
   onChange: (next: IntegrationSyncFormState) => void;
   onSave: () => Promise<void>;
   saving: boolean;
+  managed: boolean;
+  managedEnabled?: boolean;
+  draft: boolean;
 }) {
   const t = useTranslations('settings.serviceClients');
   const shouldShow =
@@ -2546,11 +2708,11 @@ function IntegrationSyncSection({
         ? client.requestedPurposes.includes('topology_sync') || Boolean(client.topologySync)
         : client.requestedPurposes.includes('forensics_callbacks') ||
           Boolean(client.forensicsProcessor);
-  if (!shouldShow) return null;
+  if (!managed && !shouldShow) return null;
 
   const fieldPrefix = `${domain}Sync`;
-  const webhookDisabledByTransport = domain === 'topology' && topologyTransport !== 'webhook';
-  const webhookEnabled = form.enabled && !webhookDisabledByTransport;
+  const webhookDisabledByTransport = !managed && domain === 'topology' && topologyTransport !== 'webhook';
+  const webhookEnabled = managed ? managedEnabled === true : form.enabled && !webhookDisabledByTransport;
   const endpointLabel =
     domain === 'forensics' ? t('webhooks.processorEndpointUrl') : t('webhooks.exactWebhookUrl');
   const selectedBase = resolveAllowedBase(form.webhookUrl, allowedBaseUrls);
@@ -2561,7 +2723,7 @@ function IntegrationSyncSection({
     .filter(Boolean);
   const replayWindow = Number(form.replayWindowMinutes);
   const isSaveDisabled =
-    webhookEnabled &&
+    (webhookEnabled || draft) &&
     (!form.webhookUrl.trim() ||
       !subscribedEvents.length ||
       !Number.isFinite(replayWindow) ||
@@ -2569,13 +2731,6 @@ function IntegrationSyncSection({
       (!platformManagedSigning &&
         !form.signingSecretRef.trim() &&
         (!currentSecretRef || form.clearSigningSecret)));
-
-  const testDelivery = () => {
-    toast({
-      title: t('toasts.testDeliveryUnavailable'),
-      description: t('toasts.testDeliveryUnavailableDescription'),
-    });
-  };
 
   return (
     <Card className="border-border/70">
@@ -2593,17 +2748,17 @@ function IntegrationSyncSection({
                 : t('states.invalidBase')
               : t('states.disabled')}
           </Badge>
+          {draft ? <p className="mt-2 text-sm">{t('deliverySettings.draftHint')}</p> : null}
           {webhookDisabledByTransport ? <p className="mt-2 text-sm">{t('scope.webhookInactive')}</p> : null}
         </div>
         <div className="grid gap-4 xl:grid-cols-[5rem_minmax(0,1.5fr)_10rem_minmax(0,1.15fr)]">
-          <div className="space-y-2">
-            <Label>{t('fields.enabled')}</Label>
-            <Switch
-              checked={webhookEnabled}
-              disabled={webhookDisabledByTransport}
-              onCheckedChange={(checked) => onChange({ ...form, enabled: checked })}
-            />
-          </div>
+          {!managed ? (
+            <div className="space-y-2">
+              <Label htmlFor={`${fieldPrefix}Enabled`}>{t('fields.enabled')}</Label>
+              <Switch id={`${fieldPrefix}Enabled`} checked={webhookEnabled} disabled={webhookDisabledByTransport}
+                onCheckedChange={(checked) => onChange({ ...form, enabled: checked })} />
+            </div>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor={`${fieldPrefix}WebhookUrl`}>{endpointLabel} *</Label>
             <Input
@@ -2702,13 +2857,9 @@ function IntegrationSyncSection({
             </div>
           ) : null}
           <div className="flex items-end justify-end gap-2 xl:col-start-4">
-            <Button type="button" variant="outline" onClick={testDelivery}>
-              <Send className="mr-2 h-4 w-4" />
-              {t('actions.testDelivery')}
-            </Button>
             <Button type="button" onClick={onSave} disabled={saving || isSaveDisabled}>
               <Save className="mr-2 h-4 w-4" />
-              {saving ? t('actions.saving') : t('actions.save')}
+              {t(saving ? 'actions.saving' : draft ? 'deliverySettings.saveDraft' : 'actions.save')}
             </Button>
           </div>
         </div>

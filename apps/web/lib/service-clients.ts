@@ -1,5 +1,13 @@
 export const SERVICE_CLIENT_PURPOSE_OPTIONS = [
   {
+    value: 'watchlist_recognitions_ingest',
+    label: 'Watchlist recognitions',
+    labelKey: 'purposeOptions.watchlist_recognitions_ingest.label',
+    capability: 'watchlist.recognitions.ingest',
+    description: 'Save sightings directly in Watchlist.',
+    descriptionKey: 'purposeOptions.watchlist_recognitions_ingest.description',
+  },
+  {
     value: 'alerts_ingest',
     label: 'Alerts ingest',
     labelKey: 'purposeOptions.alerts_ingest.label',
@@ -64,6 +72,14 @@ export const SERVICE_CLIENT_PURPOSE_OPTIONS = [
     descriptionKey: 'purposeOptions.forensics_callbacks.description',
   },
   {
+    value: 'ai_jobs',
+    label: 'AI job execution',
+    labelKey: 'purposeOptions.ai_jobs.label',
+    capability: 'ai.jobs.execute',
+    description: 'Claim assigned AI jobs and submit their results.',
+    descriptionKey: 'purposeOptions.ai_jobs.description',
+  },
+  {
     value: 'self_cert_rotation',
     label: 'Self cert rotation',
     labelKey: 'purposeOptions.self_cert_rotation.label',
@@ -89,9 +105,9 @@ export const SERVICE_CLIENT_PERMISSION_MODEL_OPTIONS = [
   },
 ] as const;
 
-const SERVICE_CLIENT_LEGACY_RUNTIME_PERMISSIONS = SERVICE_CLIENT_PURPOSE_OPTIONS.map(
-  (option) => option.capability,
-);
+const SERVICE_CLIENT_LEGACY_RUNTIME_PERMISSIONS = SERVICE_CLIENT_PURPOSE_OPTIONS
+  .filter((option) => option.value !== 'ai_jobs')
+  .map((option) => option.capability);
 
 export type ServiceClientAdminStatus = string;
 export type ServiceClientOnboardingState = string;
@@ -193,11 +209,32 @@ export type ServiceClientMachinePrincipalOption = {
 
 export type ServiceClientTranslator = (key: string) => string;
 
+export const AI_DELIVERY_FAMILIES = ['topology', 'watchlist', 'forensics'] as const;
+export type AiDeliveryFamily = (typeof AI_DELIVERY_FAMILIES)[number];
+export type AiDeliverySettings = {
+  mode: 'mqtt' | 'webhook';
+  enabled: Record<AiDeliveryFamily, boolean>;
+};
+
+const AI_DELIVERY_STATES = [
+  'off', 'blocked', 'awaiting_delivery', 'broker_accepted', 'mqtt_received',
+  'applied', 'job_completed', 'failed',
+] as const;
+
+export type AiDeliveryStatus = {
+  state: (typeof AI_DELIVERY_STATES)[number];
+  reason?: string;
+  at?: string;
+};
+
 export type ServiceClientDetail = ServiceClientSummary & {
   certificates: ServiceClientCertificate[];
   watchlistSync?: ServiceClientWatchlistSync | null;
   topologySync?: ServiceClientIntegrationSync | null;
   forensicsProcessor?: ServiceClientIntegrationSync | null;
+  aiDelivery: AiDeliverySettings | null;
+  aiDeliveryVersion: number | null;
+  aiDeliveryStatus: Partial<Record<AiDeliveryFamily, AiDeliveryStatus>>;
 };
 
 export type ServiceClientForensicsAiExecutionConfig = {
@@ -225,6 +262,7 @@ export type BootstrapBundle = {
   alertsIngestEndpoint?: string;
   recordingsIngestEndpoint?: string;
   lprRecognitionsIngestEndpoint?: string;
+  watchlistRecognitionsIngestEndpoint?: string;
   watchlistSnapshotEndpoint?: string;
   watchlistChangesEndpoint?: string;
   topologySnapshotEndpoint?: string;
@@ -641,6 +679,32 @@ export function normalizeServiceClientDetail(value: unknown): ServiceClientDetai
   const forensicsProcessor = normalizeIntegrationSync(
     obj.forensicsProcessor ?? obj.forensicsProcessorConfig,
   );
+  const delivery = asObject(obj.aiDelivery);
+  const enabled = asObject(delivery?.enabled);
+  const aiDelivery: AiDeliverySettings | null =
+    (delivery?.mode === 'mqtt' || delivery?.mode === 'webhook') &&
+    typeof enabled?.topology === 'boolean' &&
+    typeof enabled.watchlist === 'boolean' &&
+    typeof enabled.forensics === 'boolean'
+      ? { mode: delivery.mode, enabled: { topology: enabled.topology, watchlist: enabled.watchlist, forensics: enabled.forensics } }
+      : null;
+  const version = obj.aiDeliveryVersion;
+  const aiDeliveryVersion = aiDelivery && typeof version === 'number' && Number.isSafeInteger(version) && version > 0
+    ? version
+    : obj.aiDelivery == null && (version === undefined || version === 0) ? 0 : null;
+  const aiDeliveryStatus: ServiceClientDetail['aiDeliveryStatus'] = {};
+  const status = asObject(obj.aiDeliveryStatus);
+  for (const family of AI_DELIVERY_FAMILIES) {
+    const row = asObject(status?.[family]);
+    const state = AI_DELIVERY_STATES.find((candidate) => candidate === row?.state);
+    if (state) {
+      aiDeliveryStatus[family] = {
+        state,
+        reason: asString(row?.reason) || undefined,
+        at: asString(row?.at) || undefined,
+      };
+    }
+  }
 
   return {
     ...summary,
@@ -648,6 +712,9 @@ export function normalizeServiceClientDetail(value: unknown): ServiceClientDetai
     watchlistSync,
     topologySync,
     forensicsProcessor,
+    aiDelivery,
+    aiDeliveryVersion,
+    aiDeliveryStatus,
   };
 }
 
@@ -772,6 +839,7 @@ export function normalizeBootstrapBundle(value: unknown): BootstrapBundle | null
     alertsIngestEndpoint: asString(obj.alertsIngestEndpoint) || undefined,
     recordingsIngestEndpoint: asString(obj.recordingsIngestEndpoint) || undefined,
     lprRecognitionsIngestEndpoint: asString(obj.lprRecognitionsIngestEndpoint) || undefined,
+    watchlistRecognitionsIngestEndpoint: asString(obj.watchlistRecognitionsIngestEndpoint) || undefined,
     watchlistSnapshotEndpoint: asString(obj.watchlistSnapshotEndpoint) || undefined,
     watchlistChangesEndpoint: asString(obj.watchlistChangesEndpoint) || undefined,
     topologySnapshotEndpoint: asString(obj.topologySnapshotEndpoint) || undefined,

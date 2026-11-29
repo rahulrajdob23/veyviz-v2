@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, GoneException, Injectable } fro
 import {
   AiAssignmentReadinessSchema,
   AiConfigurationAppliedRequestSchema,
+  AiClientProjectionAppliedSchema,
   AiRouteIdSchema,
 } from '@veyviz/contracts';
 import { isDeepStrictEqual } from 'node:util';
@@ -14,7 +15,7 @@ import { requireInternalServiceToken, type InternalMessage } from '../domains/in
 type AiSyncReportMessage = InternalMessage & {
   tenantId: string;
   serviceClientId: string;
-  reportType: 'applied' | 'readiness';
+  reportType: 'applied' | 'readiness' | 'projection-applied';
   report: unknown;
 };
 
@@ -42,6 +43,13 @@ export class AiSyncReportService {
     requireInternalServiceToken(input, 'topology service');
     const tenantId = AiRouteIdSchema.parse(input.tenantId);
     const serviceClientId = AiRouteIdSchema.parse(input.serviceClientId);
+
+    if (input.reportType === 'projection-applied') {
+      const report = AiClientProjectionAppliedSchema.parse(input.report);
+      return this.save({ tenantId, serviceClientId, associationVersion: report.routeVersion,
+        reportType: 'applied', reportKey: `projection:${report.registryId}:${report.calibrationVersion}`,
+        orderingValue: report.projectionSeq, appliedRevision: String(report.calibrationVersion), report });
+    }
 
     if (input.reportType === 'applied') {
       const report = AiConfigurationAppliedRequestSchema.parse(input.report);

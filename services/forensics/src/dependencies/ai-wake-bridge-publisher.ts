@@ -1,5 +1,5 @@
 import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
-import { AiWakeNoticeSchema, AI_WAKE_MAX_BYTES, buildAiWakeTopic } from '@veyviz/contracts';
+import { AiWakeNoticeSchema, AiClientWakeSchema, AI_WAKE_MAX_BYTES, buildAiWakeTopic } from '@veyviz/contracts';
 import { existsSync, readFileSync } from 'node:fs';
 import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
 
@@ -35,6 +35,27 @@ export async function publishAiWakeToBridge(
     Date.parse(notice.expiresAt) <= now
   )
     throw new ForbiddenException('AI wake notice invalid');
+  return submitNoticeToBridge('/bridge/ai-notices', JSON.stringify({ tenantId, topic, notice }), notice.noticeId, fetchImpl);
+}
+
+export async function publishAiClientWakeToBridge(
+  tenantId: string,
+  payload: Record<string, unknown>,
+  fetchImpl: typeof fetch = fetch,
+) {
+  if (!forensicsAiInboxEnabled())
+    throw new ServiceUnavailableException('AI wake transport is disabled');
+  const notice = AiClientWakeSchema.parse(payload);
+  const serialized = JSON.stringify(notice);
+  const now = Date.now();
+  if (notice.tenantId !== tenantId || notice.family !== 'forensics' ||
+      Buffer.byteLength(serialized, 'utf8') > AI_WAKE_MAX_BYTES ||
+      Date.parse(notice.createdAt) > now || Date.parse(notice.expiresAt) <= now)
+    throw new ForbiddenException('Forensics client wake notice invalid');
+  return submitNoticeToBridge('/bridge/ai-client-notices', serialized, notice.noticeId, fetchImpl);
+}
+
+async function submitNoticeToBridge(pathname: string, serialized: string, noticeId: string, fetchImpl: typeof fetch) {
   const base = (
     process.env.MQTT_BRIDGE_INTERNAL_BASE?.trim() ||
     process.env.MQTT_BRIDGE_API_BASE?.trim() ||
@@ -49,10 +70,10 @@ export async function publishAiWakeToBridge(
   if (!token) throw new ServiceUnavailableException('AI wake bridge credential is unavailable');
   let response: Response;
   try {
-    response = await fetchImpl(`${base}/bridge/ai-notices`, {
+    response = await fetchImpl(`${base}${pathname}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-internal-token': token },
-      body: JSON.stringify({ tenantId, topic, notice }),
+      body: serialized,
       redirect: 'error',
       signal: AbortSignal.timeout(3000),
       cache: 'no-store',
@@ -65,7 +86,7 @@ export async function publishAiWakeToBridge(
     accepted?: unknown;
     noticeId?: unknown;
   } | null;
-  if (reply?.accepted !== true || reply.noticeId !== notice.noticeId)
+  if (reply?.accepted !== true || reply.noticeId !== noticeId)
     throw new ServiceUnavailableException('AI wake bridge acknowledgement invalid');
-  return { data: { accepted: true, noticeId: notice.noticeId } };
+  return { data: { accepted: true, noticeId } };
 }

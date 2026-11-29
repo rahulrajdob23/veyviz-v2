@@ -8,6 +8,11 @@ import { ForensicsDomainService } from './forensics.service';
 export class ForensicsDomainController {
   constructor(private readonly forensicsService: ForensicsDomainService) {}
 
+  @MessagePattern({ cmd: 'forensics.ai-delivery.last-job-result.v1' })
+  lastCompletedClientJob(@Payload() payload: Parameters<ForensicsDomainService['readLastCompletedClientJob']>[0]) {
+    return this.forensicsService.readLastCompletedClientJob(payload);
+  }
+
   @MessagePattern({ cmd: 'forensics.photo-subject.reserve' })
   photoReserve(@Payload() payload: Parameters<ForensicsDomainService['photoSubject']>[0]) { return this.forensicsService.photoSubject(payload, 'reserve'); }
   @MessagePattern({ cmd: 'forensics.photo-subject.lookup' })

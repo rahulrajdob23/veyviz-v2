@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { TopologySyncBindingSchema } from '@veyviz/contracts';
+import { AiClientDeliverySettingsSchema, TopologySyncBindingSchema } from '@veyviz/contracts';
 import type { DeviceIdentityStore, JsonRecord } from '../persistence/device-identity.store';
 import type { TopologyIdentityDependenciesClient } from './topology-identity-dependencies.client';
 
@@ -9,6 +9,8 @@ export function topologySyncVersion(client: JsonRecord): number {
 }
 
 export function topologySyncTransport(client: JsonRecord): 'mqtt' | 'webhook' {
+  const settings = AiClientDeliverySettingsSchema.safeParse(client.aiDelivery);
+  if (settings.success) return settings.data.mode;
   return client.topologySyncTransport === 'webhook' ? 'webhook'
     : client.topologySyncTransport === 'mqtt' || client.topologySyncBinding ? 'mqtt' : 'webhook';
 }

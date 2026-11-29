@@ -431,6 +431,7 @@ const ForensicsSearchTaskBaseSchema = z
   .object({
     assignedCallbackClientId: z.string().min(1).max(MAX_ID_LEN).optional(),
     callbackAssignmentVersion: z.literal(1).optional(),
+    target: z.enum(['processor', 'ai_inbox']).optional(),
     evidenceUploads: z.array(ForensicsEvidenceUploadGrantSchema).max(1000).optional(),
     taskId: z.string().trim().min(1).max(MAX_ID_LEN),
     personId: z.string().trim().min(1).max(MAX_ID_LEN).optional(),

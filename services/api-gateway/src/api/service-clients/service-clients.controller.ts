@@ -1,3 +1,6 @@
+import { ForbiddenException } from '@nestjs/common';
+import { z } from 'zod';
+import { MeasurementRuntimeSessionBodySchema, MeasurementRuntimeWorkBodySchema, type MeasurementRuntimeSessionBody, type MeasurementRuntimeWorkBody } from '@veyviz/contracts/dist/measurement-runtime-session-v1';
 import {
   Body,
   Controller,
@@ -11,6 +14,9 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { AiClientMqttPeerSchema, AiClientNoticeRecordSchema, AiClientWakeSchema,
+  type AiClientMqttPeer, type AiClientNoticeRecord, type AiClientWake } from '@veyviz/contracts';
+import { InternalServiceGuard } from '../../auth/internal-service.guard';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { ServiceClientPrincipalGuard } from '../../auth/service-client-principal.guard';
@@ -42,6 +48,53 @@ import { ServiceClientsService } from './service-clients.service';
 @Controller('api/service-clients')
 export class ServiceClientsController {
   constructor(private readonly serviceClientsService: ServiceClientsService) {}
+
+  @Get('ai-delivery/mqtt')
+  @UseGuards(ServiceClientPrincipalGuard)
+  discoverAiMqtt(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }) {
+    const user = req.user;
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' ||
+        user.tenantId !== tenantId || !user.verifiedClientCertificateFingerprint) throw new ForbiddenException();
+    return this.serviceClientsService.discoverAiMqtt({ tenantId, serviceClientId: user.sub,
+      certificateFingerprint: user.verifiedClientCertificateFingerprint.replace(/:/g, '').toLowerCase() });
+  }
+
+  @Post('internal/ai-delivery/mqtt-grant')
+  @UseGuards(InternalServiceGuard)
+  readAiMqttGrant(@Body(new ZodValidationPipe(AiClientMqttPeerSchema)) peer: AiClientMqttPeer) {
+    return this.serviceClientsService.readAiMqttGrant(peer);
+  }
+
+  @Post('internal/ai-delivery/mqtt-notices')
+  @UseGuards(InternalServiceGuard)
+  recordAiMqttNotice(@Body(new ZodValidationPipe(AiClientNoticeRecordSchema)) record: AiClientNoticeRecord) {
+    if (record.stage === 'mqtt_received') throw new ForbiddenException('Subscriber identity is required');
+    return this.serviceClientsService.recordAiMqttNotice(record);
+  }
+
+  @Post('ai-delivery/mqtt-receipts')
+  @UseGuards(ServiceClientPrincipalGuard)
+  recordAiMqttReceipt(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser },
+    @Body(new ZodValidationPipe(AiClientWakeSchema)) notice: AiClientWake) {
+    const user = req.user;
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' || user.tenantId !== tenantId ||
+        !user.verifiedClientCertificateFingerprint || notice.tenantId !== tenantId || notice.serviceClientId !== user.sub)
+      throw new ForbiddenException();
+    return this.serviceClientsService.recordAiMqttReceipt({ tenantId, serviceClientId: user.sub,
+      certificateFingerprint: user.verifiedClientCertificateFingerprint.replace(/:/g, '').toLowerCase() }, notice);
+  }
+
+  @Post('measurement-runtime/session')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseGuards(ServiceClientPrincipalGuard)
+  createMeasurementRuntimeSession(@Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(z.union([MeasurementRuntimeSessionBodySchema, MeasurementRuntimeWorkBodySchema])))
+    body: MeasurementRuntimeSessionBody | MeasurementRuntimeWorkBody,
+    @Req() req: Request & { user?: RequestUser }) {
+    const user = req.user;
+    if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' || user.tenantId !== tenantId || !user.verifiedClientCertificateFingerprint || !user.permissions.includes('topology.ai_rule_measurements.ingest')) throw new ForbiddenException('Current measurement service-client authority required');
+    return this.serviceClientsService.createMeasurementRuntimeSession(tenantId, user.sub, user.verifiedClientCertificateFingerprint, body);
+  }
 
   @Get()
   @Roles('admin')
@@ -144,8 +197,9 @@ export class ServiceClientsController {
   getServiceClient(
     @Param('clientId') clientId: string,
     @Tenant() tenantId: string,
+    @Req() request?: Request & { user?: RequestUser },
   ) {
-    return this.serviceClientsService.getServiceClient(tenantId, clientId);
+    return this.serviceClientsService.getServiceClient(tenantId, clientId, request?.user);
   }
 
   @Put(':clientId')

@@ -1,7 +1,8 @@
+import {configuredHandoffOwnerFixture} from './__fixtures__/configured-handoff-owner.fixture';
 import {createConnection,type Connection} from 'mongoose';
 import {createHash,randomUUID} from 'node:crypto';
 import {measurementWorkCanonical,type MeasurementWorkFence} from '@veyviz/contracts/dist/ai-measurement-work-v1';
-import {MEASUREMENT_V2_DURABLE_MODELS,MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema} from '../models/measurement-v2.model';
+import {MEASUREMENT_V2_DURABLE_MODELS,MeasurementConfigProjectionEntity,MeasurementConfigProjectionSchema,MeasurementConfigHandoffReceiptEntity,MeasurementConfigHandoffReceiptSchema} from '../models/measurement-v2.model';
 import {MeasurementConfigProjectionService} from './measurement-config-projection.service';
 import {MeasurementV2Service} from './measurement-v2.service';
 import {projectionFixture} from './__fixtures__/measurement-config.fixture';
@@ -10,13 +11,14 @@ import {CONFIGURED_EVALUATION_CONTRACT,type ConfiguredEvaluationAuthorityPort} f
 
 const uri=process.env.ANALYTICS_V2_MONGO_URI;
 (uri?describe:describe.skip)('REAL Mongo D1 commercial writer fence',()=>{
+ let handoff:Awaited<ReturnType<typeof configuredHandoffOwnerFixture>>;
  let connection:Connection,writer:MeasurementV2Service,projector:MeasurementConfigProjectionService,holderExpiry:string;
  const oldEnv={...process.env},dbName=`d1_commercial_${randomUUID().replaceAll('-','')}`;
  const model=(name:string)=>connection.model<Record<string,any>>(name);
  const hash=(value:unknown)=>createHash('sha256').update(measurementWorkCanonical(value)).digest('hex');
  const plan=(tenantId:string,generation:number,state:'enabled'|'disabled',event=`event-${tenantId}-${generation}`)=>{
   const payload={version:1 as const,authorityEventId:event,expectedGeneration:generation-1,fence:{tenantId,planGeneration:generation,state,actorId:'fixture-admin',sourceOperationId:`operation-${generation}`,
-   decision:{version:1 as const,tenantId,planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:1,status:state==='enabled'?'eligible':'ineligible',reason:state==='enabled'?'plan_includes_ai':'plan_excludes_ai'}}};
+   decision:{version:1 as const,tenantId,planId:'synthetic-unit-plan',planRevision:1,entitlementRevision:0,status:state==='enabled'?'eligible':'ineligible',reason:state==='enabled'?'plan_includes_ai':'plan_excludes_ai'}}};
   return {...payload,payloadHash:hash(payload)};
  };
  const stamp=(x:ReturnType<typeof plan>)=>({version:1 as const,planGeneration:x.fence.planGeneration,authorityEventId:x.authorityEventId,payloadHash:x.payloadHash});
@@ -26,16 +28,19 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
  beforeAll(async()=>{
   const u=new URL(uri!);expect(['localhost','127.0.0.1','[::1]']).toContain(u.hostname);expect(dbName).toMatch(/^d1_commercial_[a-f0-9]{32}$/);
   connection=await createConnection(uri!,{dbName}).asPromise();const config=connection.model(MeasurementConfigProjectionEntity.name,MeasurementConfigProjectionSchema);
+  await connection.model(MeasurementConfigHandoffReceiptEntity.name,MeasurementConfigHandoffReceiptSchema).createIndexes();
   for(const {name,schema} of MEASUREMENT_V2_DURABLE_MODELS)await connection.model(name,schema).createIndexes();
   writer=new MeasurementV2Service(connection);projector=new MeasurementConfigProjectionService(config);await projector.onModuleInit();
+  handoff=await configuredHandoffOwnerFixture(uri!,projector);
  });
  beforeEach(async()=>{
   holderExpiry=new Date(Date.now()+120000).toISOString();
   for(const collection of Object.values(connection.collections))await collection.deleteMany({});
+  await handoff.reset();
   process.env.MEASUREMENT_V2_INGEST_ENABLED='true';process.env.MEASUREMENT_V2_RULE_ENGINE_MODE='active';process.env.MEASUREMENT_V2_TENANT_ALLOWLIST='tenant-a,tenant-b';delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
   await projector.project('tenant-a',projectionFixture());
  });
- afterAll(async()=>{process.env=oldEnv;if(connection){await connection.dropDatabase();await connection.close();}});
+ afterAll(async()=>{await handoff?.close();process.env=oldEnv;if(connection){await connection.dropDatabase();await connection.close();}});
  it('retains pre-cutover legacy compatibility and closes absent/deleted controls after the strict marker',async()=>{
   expect((await writer.submit('tenant-a','legacy',frame('legacy-before',1))).data.result).toBe('accepted');
   process.env.MEASUREMENT_PLAN_FENCE_REQUIRED='true';expect((await writer.submit('tenant-a','legacy',frame('missing',2))).data.reason).toBe('source_handover_required');
@@ -59,6 +64,24 @@ const uri=process.env.ANALYTICS_V2_MONGO_URI;
   expect(await model('MeasurementInbox').countDocuments({tenantId:'tenant-a',eventId:'invalid-enabled-marker'})).toBe(0);
   delete process.env.MEASUREMENT_PLAN_FENCE_REQUIRED;
   expect((await writer.submit('tenant-a','worker-a',frame('unstamped',2))).data.reason).toBe('source_handover_required');
+ });
+ it('admits scoped synthetic work without plan changes and refuses other senders, cameras, bindings and leases',async()=>{
+  const base=plan('tenant-a',1,'enabled'),at=Date.now();
+  const commissioning={tenantId:'tenant-a',grantId:'fixture-commissioning',issuerRef:'fixture-operator',clientId:'worker-a',mode:'synthetic' as const,
+   issuedAt:new Date(at-1000).toISOString(),expiresAt:new Date(at+300000).toISOString(),expectedPlanId:'synthetic-unit-plan',expectedPlanRevision:1,expectedEntitlementRevision:0,
+   scopes:[{registryId:'resource-a',measurementBindingIds:['queue']}]};
+  const payload={...base,fence:{...base.fence,decision:{...base.fence.decision,status:'eligible' as const,reason:'commissioning_grant' as const,commissioning}}};
+  const {payloadHash:_old,...content}=payload;const issued={...content,payloadHash:hash(content)};
+  await writer.installMeasurementPlanControl(issued);
+  for(const changed of [{...work(),publisherId:'other-worker'},{...work(),registryId:'other-camera'},
+   {...work(),measurementBindingIds:['other-binding']},{...work(),expiresAt:new Date(at+300001).toISOString()}])
+   await expect(writer.installMeasurementWork(bundle(changed,stamp(issued)))).rejects.toThrow();
+  expect(await model('MeasurementWorkFence').countDocuments({kind:'binding'})).toBe(0);
+  await writer.installMeasurementWork(bundle(work(),stamp(issued)));
+  expect((await writer.submit('tenant-a','worker-a',frame('synthetic-valid',1),work())).data.result).toBe('accepted');
+  const clock=jest.spyOn(Date,'now').mockReturnValue(at+300001);
+  try{expect((await writer.submit('tenant-a','worker-a',frame('synthetic-expired',2),work())).data.result).toBe('rejected');}finally{clock.mockRestore();}
+  expect(await model('MeasurementInbox').countDocuments({eventId:'synthetic-expired'})).toBe(0);
  });
  it('serializes first plan installation against pre-cutover legacy writes',async()=>{
   const a=plan('tenant-a',1,'enabled'),[legacy,ack]=await Promise.all([writer.submit('tenant-a','legacy',frame('first-race',1)),writer.installMeasurementPlanControl(a)]);

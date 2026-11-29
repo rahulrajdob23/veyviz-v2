@@ -2,6 +2,7 @@ import {
   Injectable,
   Inject,
   Logger,
+  Optional,
   OnModuleInit,
   OnModuleDestroy,
   ForbiddenException,
@@ -17,6 +18,8 @@ import {
   AiForensicsPhotoSearchInput,
   AiWakeNotice,
   AiWorkerIdentity,
+  type AiClientWake,
+  type AiResolvedAssignmentRoute,
 } from '@veyviz/contracts';
 import { forensicsAiInboxEnabled } from '../common/ai-service-deployment-mode';
 import type { PoolClient } from 'pg';
@@ -24,6 +27,7 @@ import { ForensicsDependencyClient } from '../dependencies/forensics-dependency.
 import { AiInboxAuthority } from './ai-inbox.types';
 import { AiWakePublisher } from './ai-inbox.store';
 import { AiInboxService } from './ai-inbox.service';
+import { ForensicsDispatchOutboxStore, type ForensicsDispatchRequest } from '../orchestrator/forensics-outbox.store';
 
 export const AI_INBOX_SOURCE_VALIDATOR = Symbol('AI_INBOX_SOURCE_VALIDATOR');
 export const AI_INBOX_RESULT_VALIDATOR = Symbol('AI_INBOX_RESULT_VALIDATOR');
@@ -60,6 +64,7 @@ export class AiInboxRuntimeAuthority implements AiInboxAuthority {
     private readonly dependencies: ForensicsDependencyClient,
     @Inject(AI_INBOX_SOURCE_VALIDATOR) private readonly source: AiInboxSourceValidator,
     @Inject(AI_INBOX_RESULT_VALIDATOR) private readonly result: AiInboxResultValidator,
+    @Optional() private readonly dispatches?: ForensicsDispatchOutboxStore,
   ) {}
   async resolveWorker(identity: AiWorkerIdentity) {
     const reply = await this.dependencies.send<{ data: unknown }>(
@@ -72,7 +77,7 @@ export class AiInboxRuntimeAuthority implements AiInboxAuthority {
     // Identity authority cannot prove a record exists in another domain's database.
     await this.source.assertCommittedSource(request);
     await this.source.assertCommittedConfiguration(request);
-    await this.assertCurrentRequestAssignment(request);
+    await this.assertCurrentRequestAssignment(request, true);
     const reply = await this.dependencies.send<{ data: unknown }>(
       'device_identity.ai-request.authorize',
       { tenantId: request.binding.tenantId, request },
@@ -83,7 +88,7 @@ export class AiInboxRuntimeAuthority implements AiInboxAuthority {
     if (!this.source.getClaimInput) return undefined;
     await this.source.assertCommittedSource(request);
     await this.source.assertCommittedConfiguration(request);
-    await this.assertCurrentRequestAssignment(request);
+    await this.assertCurrentRequestAssignment(request, true);
     return leaseUntil === undefined ? this.source.getClaimInput(request) : this.source.getClaimInput(request, leaseUntil);
   }
   async getPhotoFetchGrant(request: AiInboxRequest) {
@@ -110,16 +115,20 @@ export class AiInboxRuntimeAuthority implements AiInboxAuthority {
     await this.result.apply(request, result, client);
   }
 
-  async resolveRequestAssignment(input: unknown) {
-    const request = AiRequestAssignmentResolveSchema.parse(input);
+  async resolveRequestAssignment(input: unknown): Promise<AiResolvedAssignmentRoute>;
+  async resolveRequestAssignment(input: unknown, allowUnassigned: true): Promise<AiResolvedAssignmentRoute | null>;
+  async resolveRequestAssignment(input: unknown, allowUnassigned?: true) {
+    const request = AiRequestAssignmentResolveSchema.parse(
+      allowUnassigned ? { ...(input as Record<string, unknown>), allowUnassigned } : input,
+    );
     const reply = await this.dependencies.send<{ data: unknown }>(
       'device_identity.ai-request.resolve',
       request,
     );
-    return AiResolvedAssignmentRouteSchema.parse(reply.data);
+    return allowUnassigned && reply.data === null ? null : AiResolvedAssignmentRouteSchema.parse(reply.data);
   }
 
-  private async assertCurrentRequestAssignment(request: AiInboxRequest) {
+  private async assertCurrentRequestAssignment(request: AiInboxRequest, forNewDelivery = false) {
     const binding = request.binding;
     if (!binding.scopeKind) {
       if (request.capability === 'forensics.face_search.v1') {
@@ -143,6 +152,29 @@ export class AiInboxRuntimeAuthority implements AiInboxAuthority {
     ) {
       throw new ForbiddenException('AI request assignment is stale or ambiguous');
     }
+    if (forNewDelivery && request.requester.owner === 'forensics' && this.dispatches) {
+      const dispatch = await this.dispatches.readTaskDispatch(
+        binding.tenantId, request.requester.referenceId, binding.jobId,
+      );
+      if (dispatch?.target === 'processor')
+        throw new ForbiddenException('Forensics job belongs to the webhook processor');
+      if (dispatch?.delivery) assertCurrentForensicsDelivery(route, dispatch);
+      else if (route.aiDelivery)
+        throw new ForbiddenException('Forensics job belongs to a previous delivery route');
+    }
+  }
+}
+
+export function assertCurrentForensicsDelivery(
+  route: AiResolvedAssignmentRoute,
+  request: ForensicsDispatchRequest,
+) {
+  const pin = request.delivery;
+  const expectedMode = request.target === 'ai_inbox' ? 'mqtt' : 'webhook';
+  if (!pin || route.tenantId !== request.tenantId || route.serviceClientId !== pin.clientId ||
+      route.associationVersion !== pin.associationVersion || route.aiDeliveryVersion !== pin.version ||
+      route.aiDelivery?.mode !== expectedMode || !route.aiDelivery.enabled.forensics) {
+    throw new ForbiddenException('Forensics delivery route changed or is disabled');
   }
 }
 
@@ -157,6 +189,14 @@ export class AiInboxRuntimePublisher implements AiWakePublisher {
     );
     if (reply.data?.accepted !== true)
       throw new ServiceUnavailableException('AI wake transport unavailable');
+  }
+
+  async publishClientNotice(notice: AiClientWake) {
+    const reply = await this.dependencies.send<{ data?: { accepted?: unknown; noticeId?: unknown } }>(
+      'mqtt.ai-client-notices.publish', notice,
+    );
+    if (reply.data?.accepted !== true || reply.data.noticeId !== notice.noticeId)
+      throw new ServiceUnavailableException('AI client wake transport unavailable');
   }
 }
 

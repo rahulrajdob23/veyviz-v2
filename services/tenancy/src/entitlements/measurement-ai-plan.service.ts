@@ -5,6 +5,7 @@ import { planIdSchema, type PlanCatalogue } from '@veyviz/contracts';
 import {
   MeasurementAIPlanCurrentProofSchema,
   MeasurementAIPlanCurrentRequestSchema,
+  MeasurementCountingTenantProofSchema,
   type MeasurementAIPlanCurrentProof,
   type MeasurementAIPlanUnavailableReason,
 } from '@veyviz/contracts/dist/measurement-ai-plan-v1';
@@ -27,6 +28,16 @@ export class MeasurementAIPlanService {
 
   async readCurrent(input: unknown): Promise<MeasurementAIPlanCurrentProof> {
     return this.read(input);
+  }
+
+  async readCountingTenant(input: unknown) {
+    const { tenantId } = MeasurementAIPlanCurrentRequestSchema.parse(input);
+    const row = await this.tenants.findOne({ slug: tenantId }, projection).maxTimeMS(3_000).lean<CurrentPlanRow>().exec();
+    return MeasurementCountingTenantProofSchema.parse({
+      version: 1, tenantId,
+      status: row?.slug === tenantId && row.lifecycleState === 'ACTIVE' && row.measurementAIHold === undefined
+        ? 'active' : 'denied',
+    });
   }
 
   /** Internal only: release has already pinned the held withdrawal and operation in its CAS. */
@@ -67,7 +78,7 @@ export class MeasurementAIPlanService {
           !(fence?.state === 'enabled' && fence.sourceOperationId === binding.releaseOperationId && desired?.expectedGeneration === binding.disabledGeneration))
         return unavailable('plan_unavailable', metadata);
     }
-    if (row.planRevision === 0 || row.entitlementRevision === 0) return unavailable('tenant_metadata_invalid', metadata);
+    if (row.planRevision === 0) return unavailable('tenant_metadata_invalid', metadata);
     const plan = findPlan(this.catalogue, row.planId);
     if (!plan) return unavailable('plan_unavailable', metadata);
     if (!validRevision(plan.catalogueRevision) || plan.catalogueRevision === 0 || plan.catalogueRevision !== row.planRevision)

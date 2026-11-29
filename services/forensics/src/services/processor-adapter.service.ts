@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { isIP } from 'node:net';
 import { existsSync, readFileSync } from 'node:fs';
+import { setTimeout as wait } from 'node:timers/promises';
 
 import { readPositiveInt } from '../common/values';
 import { aggregateForensicsStatus, flattenForensicsResults } from './forensics.store';
@@ -16,6 +17,7 @@ type ProcessorRequest = {
   taskId: string;
   tenantId: string;
   processorEndpointUrl?: string;
+  deliveryLeaseExpiresAt?: number;
   source: ForensicsSearchSource;
   person: ForensicsSearchPerson;
   callbackUrl: string;
@@ -119,48 +121,60 @@ export class ForensicsProcessorAdapterService {
       throw new Error('Forensics processor integration is disabled.');
     }
     this.assertSourceAllowed(input.source);
+    if (input.deliveryLeaseExpiresAt !== undefined && !input.processorEndpointUrl?.trim())
+      throw new ConflictException('Assigned Forensics processor destination is unavailable');
 
     const targetUrl = resolveProcessorTargetUrl(input.processorEndpointUrl, this.processorBaseUrl);
     const allowedBaseUrls = input.processorEndpointUrl
       ? this.allowedProcessorBaseUrls
       : [this.processorBaseUrl];
 
-    const response = await fetchWithTimeoutAndRetry(targetUrl, {
-      method: 'POST',
-      headers: buildHeaders(this.authToken, input.tenantId),
-      body: JSON.stringify({
-        searchId: input.searchId,
-        taskId: input.taskId,
-        tenantId: input.tenantId,
-        requestId: input.requestId,
-        callbackUrl: input.callbackUrl,
-        source: { ...input.source },
-        person: { ...input.person },
-      }),
-      timeoutMs: this.timeoutMs,
-      retries: 0,
-      policy: this.enforceProcessorAllowlist
-        ? {
-            label: 'forensics processor',
-            allowedBaseUrls,
-          }
-        : undefined,
-    });
+    const deadlineMs = input.deliveryLeaseExpiresAt === undefined
+      ? undefined : Math.min(input.deliveryLeaseExpiresAt, Date.now() + this.timeoutMs);
+    assertDeliveryDeadline(deadlineMs);
+    const controller = deadlineMs === undefined ? undefined : new AbortController();
+    const totalTimer = controller && deadlineMs !== undefined
+      ? setTimeout(() => controller.abort(), Math.max(1, deadlineMs - Date.now()))
+      : undefined;
+    try {
+      const response = await fetchWithTimeoutAndRetry(targetUrl, {
+        method: 'POST',
+        headers: buildHeaders(this.authToken, input.tenantId),
+        body: JSON.stringify({
+          searchId: input.searchId,
+          taskId: input.taskId,
+          tenantId: input.tenantId,
+          requestId: input.requestId,
+          callbackUrl: input.callbackUrl,
+          source: { ...input.source },
+          person: { ...input.person },
+        }),
+        timeoutMs: this.timeoutMs,
+        retries: 0,
+        deadlineMs,
+        signal: controller?.signal,
+        policy: this.enforceProcessorAllowlist
+          ? {
+              label: 'forensics processor',
+              allowedBaseUrls,
+            }
+          : undefined,
+      });
 
-    if (!response.ok) {
-      const message = await readResponseText(response);
-      throw new Error(
-        `forensics processor rejected task ${input.taskId} (${response.status}): ${message}`,
-      );
+      if (!response.ok) {
+        const message = await readResponseText(response);
+        throw new Error(
+          `forensics processor rejected task ${input.taskId} (${response.status}): ${message}`,
+        );
+      }
+
+      const raw = await parseMaybeJson(response);
+      assertDeliveryDeadline(deadlineMs, controller?.signal);
+      return { accepted: true, externalJobId: readJobId(raw), raw };
+    } finally {
+      if (totalTimer) clearTimeout(totalTimer);
+      controller?.abort();
     }
-
-    const raw = await parseMaybeJson(response);
-    const externalJobId = readJobId(raw);
-    return {
-      accepted: true,
-      externalJobId,
-      raw,
-    };
   }
 }
 
@@ -251,24 +265,26 @@ async function fetchWithTimeoutAndRetry(
   init: RequestInit & {
     timeoutMs: number;
     retries: number;
+    deadlineMs?: number;
     policy?: { label: string; allowedBaseUrls: string[] };
   },
 ): Promise<Response> {
-  const { timeoutMs, retries, policy, ...requestInit } = init;
+  const { timeoutMs, retries, deadlineMs, policy, signal, ...requestInit } = init;
   assertAllowedOutboundUrl(url, policy);
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt += 1) {
+    assertDeliveryDeadline(deadlineMs, signal);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
         ...requestInit,
         redirect: requestInit.redirect ?? 'error',
-        signal: controller.signal,
+        signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal,
       });
       if (response.status >= 500 && attempt < retries) {
-        await wait(200 * (attempt + 1));
+        await wait(200 * (attempt + 1), undefined, { signal: signal ?? undefined });
         continue;
       }
       return response;
@@ -277,13 +293,18 @@ async function fetchWithTimeoutAndRetry(
       if (attempt >= retries) {
         throw error;
       }
-      await wait(200 * (attempt + 1));
+      await wait(200 * (attempt + 1), undefined, { signal: signal ?? undefined });
     } finally {
       clearTimeout(timeout);
     }
   }
 
   throw lastError instanceof Error ? lastError : new Error('internal fetch failed');
+}
+
+function assertDeliveryDeadline(deadlineMs: number | undefined, signal?: AbortSignal | null) {
+  if (signal?.aborted || (deadlineMs !== undefined && !(deadlineMs > Date.now())))
+    throw new ConflictException('Forensics processor delivery deadline elapsed');
 }
 
 function assertAllowedOutboundUrl(
@@ -518,10 +539,6 @@ function readJobId(raw: unknown): string | undefined {
           ? record.taskId
           : undefined;
   return jobId?.trim() || undefined;
-}
-
-function wait(ms: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
 function readSecretFile(path: string | undefined): string | undefined {

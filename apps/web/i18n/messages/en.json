@@ -2054,8 +2054,7 @@
         "revokeActiveCertificate": "Withdraw the active certificate",
         "save": "Save",
         "saveChanges": "Save changes",
-        "saving": "Saving...",
-        "testDelivery": "Test delivery"
+        "saving": "Saving..."
       },
       "bootstrap": {
         "certificateCheckValue": "Certificate check value",
@@ -2096,10 +2095,40 @@
         "unavailable": "Not recorded"
       },
       "delivery": {
-        "description": "Latest delivery status returned by integration subscriptions.",
+        "description": "The latest confirmed stage for each delivery route.",
         "lastDelivery": "Last delivery: {value}",
         "lastFailure": "Last failure: {reason}",
-        "noDeliveryRecorded": "No delivery recorded"
+        "noDeliveryRecorded": "No delivery recorded",
+        "stages": {
+          "off": "Off",
+          "blocked": "Blocked",
+          "awaiting_delivery": "No delivery recorded",
+          "broker_accepted": "Broker accepted",
+          "mqtt_received": "MQTT received",
+          "applied": "Configuration applied",
+          "job_completed": "Job completed",
+          "failed": "Failed",
+          "webhook_delivered": "Webhook delivered"
+        }
+      },
+      "deliverySettings": {
+        "title": "Delivery settings",
+        "modeLabel": "Delivery mode",
+        "activeMode": "Saved delivery mode: {mode}",
+        "mode": {
+          "legacy": "Existing routes",
+          "mqtt": "MQTT",
+          "webhook": "Webhook / HTTPS"
+        },
+        "save": "Save delivery settings",
+        "saved": "Delivery settings saved",
+        "saveFailed": "We could not save delivery settings",
+        "saveUnconfirmed": "The server did not confirm the new delivery settings.",
+        "versionUnavailable": "The current settings version is unavailable. Refresh before editing delivery settings.",
+        "conflict": "Delivery settings changed. Cancel this edit and review the current settings before trying again.",
+        "destinationRequired": "Save the webhook destination and signing settings for this service before switching.",
+        "draftHint": "Saving this destination leaves webhook delivery off.",
+        "saveDraft": "Save destination draft"
       },
       "forensicsAi": {
         "title": "Forensics AI execution",
@@ -2274,6 +2303,10 @@
           "label": "LPR recognitions ingest",
           "description": "Receive LPR recognition ingests for the external runtime."
         },
+        "watchlist_recognitions_ingest": {
+          "label": "Watchlist recognitions",
+          "description": "Save sightings directly in Watchlist."
+        },
         "watchlist_sync": {
           "label": "Watchlist sync",
           "description": "Read watchlist sync updates for the external runtime."
@@ -2289,6 +2322,10 @@
         "ai_rule_measurements_ingest": {
           "label": "AI rule measurements ingest",
           "description": "Write AI rule measurement events for calibrated drawing rules."
+        },
+        "ai_jobs": {
+          "label": "AI job execution",
+          "description": "Claim assigned AI jobs and submit their results."
         },
         "forensics_callbacks": {
           "label": "Forensics callbacks",
@@ -2385,8 +2422,6 @@
         "reportReference": "Report",
         "requestId": "Request ID",
         "saveFailed": "We could not save this service client",
-        "testDeliveryUnavailable": "Test delivery not available yet",
-        "testDeliveryUnavailableDescription": "This screen saves configuration. Live canary proof still uses the vendor gate.",
         "topologySaveFailed": "We could not save the sites and cameras updates",
         "topologySaved": "Sites and cameras updates saved",
         "updated": "Service client updated",
