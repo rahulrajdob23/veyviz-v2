@@ -135,7 +135,7 @@ describe('Watchlist durable MQTT notices', () => {
   it('drains cloud Watchlist using only direct MQTT targets and retries with the current route', async () => {
     process.env.AI_SERVICE_DEPLOYMENT_MODE = 'cloud';
     process.env.AI_CLIENT_MQTT_ENABLED = 'true';
-    const redis = { hscan: jest.fn().mockResolvedValue(['0', ['tenant-a', '10-0']]), eval: jest.fn() };
+    const redis = { hscan: jest.fn(async () => ['0', ['tenant-a', '10-0']]), eval: jest.fn() };
     const store = new WatchlistStore();
     Object.assign(store, { redis, ready: true, syncNoticeClient: {} });
     const legacy = jest.spyOn(notices, 'loadWatchlistSyncAssociations');
@@ -148,13 +148,14 @@ describe('Watchlist durable MQTT notices', () => {
     const updated = { ...directRoute, routeVersion: 5 };
     load.mockResolvedValue([updated]);
     await store.drainSyncNotices();
+    expect(redis.hscan).toHaveBeenCalledTimes(2);
     expect(publish).toHaveBeenLastCalledWith('tenant-a', updated);
     expect(redis.eval).toHaveBeenCalledWith(expect.any(String), 1, 'watchlist:sync:notice:pending', 'tenant-a', '10-0');
   });
 
   it('continues legacy publication when direct delivery fails and retains the shared pending marker', async () => {
     process.env.AI_CLIENT_MQTT_ENABLED = 'true';
-    const redis = { hscan: jest.fn().mockResolvedValue(['0', ['tenant-a', '10-0']]), eval: jest.fn() };
+    const redis = { hscan: jest.fn(async () => ['0', ['tenant-a', '10-0']]), eval: jest.fn() };
     const store = new WatchlistStore();
     Object.assign(store, { redis, ready: true, syncNoticeClient: {} });
     jest.spyOn(notices, 'loadWatchlistSyncAssociations').mockResolvedValue([association]);
@@ -167,6 +168,7 @@ describe('Watchlist durable MQTT notices', () => {
     expect(redis.eval).not.toHaveBeenCalled();
 
     await store.drainSyncNotices();
+    expect(redis.hscan).toHaveBeenCalledTimes(2);
     expect(direct).toHaveBeenCalledTimes(2);
     expect(redis.eval).toHaveBeenCalledTimes(1);
   });

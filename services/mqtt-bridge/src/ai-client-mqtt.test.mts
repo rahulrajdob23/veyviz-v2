@@ -50,10 +50,13 @@ test('native MQTT enforces the TLS leaf, topic, and connected revocation', { tim
       const [actualTopic, payload] = await received;
       assert.equal(actualTopic, topic);
       assert.equal(JSON.parse(payload.toString()).noticeId, 'notice-a');
-      const disconnected = once(client, 'close');
+      const deliveredAfterRevocation: string[] = [];
+      client.on('message', (_topic, body) => deliveredAfterRevocation.push(JSON.parse(body.toString()).noticeId));
+      const disconnected = new Promise<void>((resolve) => client.once('close', resolve));
       revoked = true;
       await broker.publish({ ...wake, noticeId: 'notice-b' });
       await disconnected;
+      assert.deepEqual(deliveredAfterRevocation, []);
       await assert.rejects(connect(mqttClientId), /Not authorized/i);
     } finally {
       client.end(true);

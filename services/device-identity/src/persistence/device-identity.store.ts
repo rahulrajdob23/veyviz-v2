@@ -1450,13 +1450,14 @@ export class DeviceIdentityStore {
   ) {
     const table = this.certificateTable(kind);
     const subjectColumn = this.subjectColumn(kind);
-    const result = await (transactionClient ?? this.db).query<CertificateRow>(
-      `select document, revoked_at from ${table}
+    const query = `select document, revoked_at from ${table}
        where tenant_id = $1 and ${subjectColumn} = $2
          and ($3::boolean or revoked_at is null)
-       order by created_at desc`,
-      [tenantId, subjectId, includeRevoked],
-    );
+       order by created_at desc`;
+    const parameters = [tenantId, subjectId, includeRevoked];
+    const result = transactionClient
+      ? await transactionClient.query<CertificateRow>(query, parameters)
+      : await this.db.query<CertificateRow>(query, parameters);
     return result.rows.map((row) => ({
       ...row.document,
       ...(row.revoked_at ? { revokedAt: row.revoked_at.toISOString() } : {}),
