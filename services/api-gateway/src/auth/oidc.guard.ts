@@ -325,12 +325,15 @@ export class OidcGuard implements CanActivate {
           path,
         }),
       );
+      const legacyTopologyRead = /^\/api\/topology\/(?:snapshot|changes)\/?$/u.test(path);
+      if (legacyTopologyRead && !this.certificateStatus)
+        throw new UnauthorizedException('Current service client delivery mode is required');
       const permissions =
         (await this.certificateStatus?.assertServiceClientCertificateActive(
           tenantId,
           clientId,
           identity.fingerprint,
-          freshMediaCapture || path === '/api/live/ai-sessions' ||
+          legacyTopologyRead ? 'legacy-topology' : freshMediaCapture || path === '/api/live/ai-sessions' ||
             path.startsWith('/api/live/ai-sessions/'),
         )) ?? [];
       req.user = {

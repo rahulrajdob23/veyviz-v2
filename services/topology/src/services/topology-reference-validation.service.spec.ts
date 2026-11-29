@@ -29,6 +29,22 @@ function fixture(cameraRows = [{ id: 'camera-a', siteId: 'site-a', zoneId: 'zone
 }
 
 describe('TopologyReferenceValidationService AI camera scope proof', () => {
+  it('issues a canonical route for the mapped agent when two agents report the same local camera ID', async () => {
+    const camera = { id: 'registry-a', cameraId: 'camera-shared', agentId: 'agent-a', siteId: 'site-a', zoneId: 'zone-a' };
+    const other = { ...camera, id: 'registry-b', agentId: 'agent-b' };
+    const f = fixture([camera, other]);
+    f.cameras.find.mockImplementation(({ tenantId, agentId, cameraId }) => {
+      f.cameras.query.exec.mockResolvedValue([camera, other].filter(row =>
+        tenantId === 'tenant-a' && row.agentId === agentId && row.cameraId === cameraId));
+      return f.cameras.query;
+    });
+    const mapping = { cameraId: 'camera-shared', agentId: 'agent-a', siteId: 'site-a' };
+    await expect(f.service.validateIdentityMappings('tenant-a', ['agent-a'], [mapping], true))
+      .resolves.toEqual({ valid: true, canonicalCameraIds: ['registry-a'] });
+    await expect(f.service.validateIdentityMappings('tenant-a', ['agent-a'], [{ ...mapping, agentId: undefined }], true))
+      .rejects.toThrow('one exact camera agent');
+  });
+
   it('resolves measurement work by canonical registry ID and an active complete parent graph', async () => {
     const camera = { id: 'registry-a', cameraId: 'alias-a', agentId: 'agent-a', siteId: 'site-a', zoneId: 'zone-a' };
     const f = fixture([camera]);

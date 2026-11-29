@@ -23,7 +23,13 @@ function fixture() {
     getActiveCertificate: async () => certificate,
     getDevice: async () => device,
   };
-  const topology = { validateMappings: async () => ({ valid: true }) };
+  const topology = { validateMappings: async (_tenant: string, agents: string[], cameras: Record<string, unknown>[],
+    _unused: unknown, canonical: boolean) => {
+    assert.deepEqual(agents, ['agent-a']);
+    assert.deepEqual(cameras, [{ cameraId: 'camera-a', agentId: 'agent-a' }]);
+    assert.equal(canonical, true);
+    return { valid: true, canonicalCameraIds: ['registry-a'] };
+  } };
   return { enabled, client, certificate, device,
     read: (identity: unknown = peer) => readAiClientMqttGrant(identity, owners, topology, async () => ['camera-a'], now) };
 }
@@ -41,9 +47,10 @@ test('Watchlist and Forensics are independently routable with Topology off', asy
 
 test('publishes only a current mapped camera without requiring the connector certificate', async () => {
   const { enabled, device, read } = fixture();
+  device.cameras.push({ cameraId: 'camera-a', agentId: 'agent-b' });
   enabled.watchlist = false;
   enabled.topology = true;
-  assert.deepEqual((await read()).routes.map(aiClientDeliveryTopic), ['tenants/tenant-a/ai-clients/ai-a/topology/camera-a/4']);
+  assert.deepEqual((await read()).routes.map(aiClientDeliveryTopic), ['tenants/tenant-a/ai-clients/ai-a/topology/registry-a/4']);
   device.cameras[0].agentId = 'agent-b';
   await assert.rejects(read(), /Current AI MQTT grant required/);
 });

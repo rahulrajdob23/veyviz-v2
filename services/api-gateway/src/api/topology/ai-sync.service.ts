@@ -103,7 +103,7 @@ export class AiSyncService implements OnModuleDestroy {
     const result = await firstValueFrom(this.topology.send<{ data: unknown }>({ cmd: 'measurement-config-projection.read' },
       withInternalToken({ tenantId, registryId: cameraRef, expectedCameraRef: cameraRef })).pipe(timeout(5000)));
     const projection = MeasurementConfigProjectionV2Schema.nullable().parse(result.data);
-    if (projection && (projection.tenantId !== tenantId || (projection.cameraId !== cameraRef && projection.registryId !== cameraRef)))
+    if (projection && (projection.tenantId !== tenantId || projection.registryId !== cameraRef))
       throw new ForbiddenException('Camera projection scope changed');
     if ((await assertCurrent()).routeVersion !== route.routeVersion)
       throw new ForbiddenException('AI topology delivery route changed');

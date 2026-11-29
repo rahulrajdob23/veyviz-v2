@@ -1030,13 +1030,12 @@ export class TopologyDomainService {
 
   async measurementConfigProjectionRead(payload: DrawingRevisionMessage) {
     const { tenantId, registryId } = this.drawingScope(payload);
-    const result = await this.drawingRevisions.readProjection(
-      tenantId,
-      registryId,
-      this.drawingCalibrationVersion(payload),
-    );
-    if (payload.expectedCameraRef !== undefined && result.data && result.data.cameraId !== payload.expectedCameraRef &&
-        result.data.registryId !== payload.expectedCameraRef) throw new ForbiddenException('Camera projection scope changed');
+    if (payload.expectedCameraRef !== undefined && payload.expectedCameraRef !== registryId)
+      throw new ForbiddenException('Camera projection scope changed');
+    if (payload.expectedCameraRef !== undefined) await this.referenceValidation.resolveMeasurementWorkCamera(tenantId, registryId);
+    const result = await this.drawingRevisions.readProjection(tenantId, registryId, this.drawingCalibrationVersion(payload));
+    if (payload.expectedCameraRef !== undefined && result.data && result.data.registryId !== registryId)
+      throw new ForbiddenException('Camera projection scope changed');
     return result;
   }
 
@@ -1197,11 +1196,11 @@ export class TopologyDomainService {
             typeof (value as { cameraId?: unknown }).cameraId === 'string',
         )
       : [];
-    const result = await this.referenceValidation.validateIdentityMappings(
-      tenantId,
-      agents,
-      cameras,
-    );
+    if (body.resolveCanonicalCameraIds !== undefined && typeof body.resolveCanonicalCameraIds !== 'boolean')
+      throw new BadRequestException('Invalid canonical camera resolution selector');
+    const result = body.resolveCanonicalCameraIds
+      ? await this.referenceValidation.validateIdentityMappings(tenantId, agents, cameras, true)
+      : await this.referenceValidation.validateIdentityMappings(tenantId, agents, cameras);
     if (body.aiScopeCheck === undefined) return result;
     const scopeCheck = AiCameraScopeCheckSchema.safeParse(body.aiScopeCheck);
     if (!scopeCheck.success) throw new BadRequestException('invalid AI camera scope check');

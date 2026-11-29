@@ -84,6 +84,21 @@ describe('MtlsCertificateStatusService', () => {
       .rejects.toThrow('authority');
   });
 
+  it('fences tenant-wide Topology reads as soon as a verified client switches to MQTT', async () => {
+    const certs = { data: [{ fingerprint: 'aabbcc', validTo: '2036-01-01T00:00:00.000Z' }] };
+    const { service, identityClient } = makeService(certs);
+    await service.assertServiceClientCertificateActive('tenant-a', 'client-a', 'aabbcc');
+    let mode = 'mqtt';
+    identityClient.send.mockImplementation(({ cmd }) => of(cmd === 'service-client.registry.get'
+      ? { data: { adminStatus: 'active', aiDelivery: { mode }, effectiveRuntimePermissions: ['topology.sync.read'] } }
+      : certs));
+    await expect(service.assertServiceClientCertificateActive('tenant-a', 'client-a', 'aabbcc', 'legacy-topology'))
+      .rejects.toThrow('camera-scoped Topology projection');
+    mode = 'webhook';
+    await expect(service.assertServiceClientCertificateActive('tenant-a', 'client-a', 'aabbcc', 'legacy-topology'))
+      .resolves.toEqual(['topology.sync.read']);
+  });
+
   it('accepts Google load balancer base64 SHA-256 service-client fingerprints', async () => {
     const fingerprintHex = 'aa'.repeat(32);
     const { service } = makeService({

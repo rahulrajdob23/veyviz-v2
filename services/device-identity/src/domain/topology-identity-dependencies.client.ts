@@ -50,10 +50,12 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
     agents: string[],
     cameras: JsonRecord[],
     aiScopeCheck?: AiCameraScopeCheck,
+    resolveCanonicalCameraIds = false,
   ) {
     return this.send(DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS.validateMappings, {
       tenantId,
-      body: { agents, cameras, ...(aiScopeCheck ? { aiScopeCheck } : {}) },
+      body: { agents, cameras, ...(aiScopeCheck ? { aiScopeCheck } : {}),
+        ...(resolveCanonicalCameraIds ? { resolveCanonicalCameraIds } : {}) },
     });
   }
 

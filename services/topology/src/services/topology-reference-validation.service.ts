@@ -145,6 +145,7 @@ export class TopologyReferenceValidationService {
     tenantId: string,
     agentIds: string[],
     cameraMappings: CameraMappingReference[],
+    resolveCanonicalCameraIds = false,
   ) {
     const normalizedAgentIds = this.unique(agentIds);
     const mappedAgentIds = this.unique(cameraMappings.map((mapping) => mapping.agentId));
@@ -154,23 +155,33 @@ export class TopologyReferenceValidationService {
       this.assertKnownSiteIds(tenantId, siteIds),
     ]);
 
+    const canonicalCameraIds: string[] = [];
     for (const mapping of cameraMappings) {
       const cameraId = mapping.cameraId.trim();
       const filter: Record<string, unknown> = {
         tenantId,
-        $or: [{ id: cameraId }, { cameraId }],
+        ...(resolveCanonicalCameraIds ? { cameraId } : { $or: [{ id: cameraId }, { cameraId }] }),
       };
       if (mapping.agentId?.trim()) filter.agentId = mapping.agentId.trim();
       if (mapping.siteId?.trim()) filter.siteId = mapping.siteId.trim();
+      if (resolveCanonicalCameraIds) {
+        if (normalizedAgentIds.length !== 1 || filter.agentId !== normalizedAgentIds[0])
+          throw new BadRequestException('Canonical AI routes require one exact camera agent');
+        filter.permitted = { $ne: false };
+        filter.siteArchived = { $ne: true };
+      }
       const matches = await this.cameraModel.find(filter, { id: 1 }).limit(2).lean().exec();
       if (!matches.length) {
         throw new BadRequestException(`cameraId ${cameraId} is not registered for this tenant`);
       }
-      if (!mapping.agentId?.trim() && matches.length > 1) {
+      if (resolveCanonicalCameraIds) {
+        if (matches.length !== 1 || !matches[0].id) throw new BadRequestException('Canonical AI camera is ambiguous');
+        canonicalCameraIds.push(matches[0].id);
+      } else if (!mapping.agentId?.trim() && matches.length > 1) {
         throw new BadRequestException(`cameraId ${cameraId} is ambiguous; provide agentId`);
       }
     }
-    return { valid: true };
+    return { valid: true, ...(resolveCanonicalCameraIds ? { canonicalCameraIds } : {}) };
   }
 
   async resolveMeasurementWorkCamera(tenantId: string, registryId: string) {

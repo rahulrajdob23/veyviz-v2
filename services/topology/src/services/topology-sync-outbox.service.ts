@@ -155,16 +155,16 @@ export class TopologySyncOutboxService {
       entityVersion: calibration.calibrationVersion,
       payload: toTopologySyncCameraCalibration(calibration, true),
     });
-    if (calibration.tenantId === tenantId && calibration.status === 'published' && calibration.cameraId &&
+    if (calibration.tenantId === tenantId && calibration.status === 'published' && calibration.registryId &&
         Number.isSafeInteger(calibration.calibrationVersion) && Number(calibration.calibrationVersion) > 0) {
       if (session) {
         const pending = this.pendingDirectNotices.get(session);
         if (pending) {
           const cameras = pending.get(tenantId) ?? new Set<string>();
-          cameras.add(calibration.cameraId);
+          cameras.add(calibration.registryId);
           pending.set(tenantId, cameras);
         }
-      } else await this.notifyDirectAi(tenantId, calibration.cameraId);
+      } else await this.notifyDirectAi(tenantId, calibration.registryId);
     }
     return sequence;
   }

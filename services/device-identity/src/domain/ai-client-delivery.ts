@@ -4,6 +4,7 @@ import {
   AiClientDeliverySettingsSchema,
   AiClientMqttGrantSchema,
   AiClientMqttPeerSchema,
+  AiRouteIdSchema,
   TopologySyncBindingSchema,
   type AiClientDeliveryRoute,
 } from '@veyviz/contracts/dist';
@@ -22,8 +23,14 @@ export async function readAiTopologyScopes(tenantId: string, rawBinding: unknown
     .map((row) => ({ cameraId: String(row.cameraId), agentId: connectorAgentId,
       ...(typeof row.siteId === 'string' ? { siteId: row.siteId } : {}) }));
   if (new Set(cameras.map((row) => row.cameraId)).size !== cameraRefs.length) return [];
-  const result = await topology.validateMappings(tenantId, [connectorAgentId], cameras);
-  return result && typeof result === 'object' && 'valid' in result && result.valid === true ? cameraRefs : [];
+  const result = await topology.validateMappings(tenantId, [connectorAgentId], cameras, undefined, true);
+  if (!result || typeof result !== 'object' || !('valid' in result) || result.valid !== true ||
+      !('canonicalCameraIds' in result) || !Array.isArray(result.canonicalCameraIds) ||
+      result.canonicalCameraIds.length !== cameraRefs.length) return [];
+  const ids = result.canonicalCameraIds.map((value: unknown) => AiRouteIdSchema.safeParse(value));
+  if (ids.some((value) => !value.success)) return [];
+  const canonical = ids.flatMap((value) => value.success ? [value.data] : []);
+  return new Set(canonical).size === canonical.length ? canonical : [];
 }
 
 export async function readAiClientMqttGrant(

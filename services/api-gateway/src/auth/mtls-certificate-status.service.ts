@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -33,6 +34,7 @@ type ServiceClientCertificateMessage = {
 
 type ServiceClientRegistryRow = {
   adminStatus?: string;
+  aiDelivery?: { mode?: unknown };
   effectiveRuntimePermissions?: unknown;
   grantedRuntimePermissions?: unknown;
 };
@@ -318,8 +320,10 @@ export class MtlsCertificateStatusService {
     tenantId: string,
     clientId: string,
     fingerprint: string,
-    requireFresh = false,
+    verification: boolean | 'legacy-topology' = false,
   ) {
+    const requireFresh = verification !== false;
+    const legacyTopologyRead = verification === 'legacy-topology';
     return this.resolveStatus(
       {
         checkType: 'service-client',
@@ -361,6 +365,8 @@ export class MtlsCertificateStatusService {
         if (requireFresh && registry?.data?.adminStatus !== 'active') {
           throw new UnauthorizedException('active service client registration required');
         }
+        if (legacyTopologyRead && registry?.data?.aiDelivery?.mode === 'mqtt')
+          throw new ForbiddenException('MQTT clients must use their camera-scoped Topology projection');
         return this.permissionList(
           registry?.data?.effectiveRuntimePermissions ??
             registry?.data?.grantedRuntimePermissions,

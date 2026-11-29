@@ -86,6 +86,23 @@ describe('AI synchronization Gateway', () => {
           : { send: topologySend, close: jest.fn() },
     );
   });
+  it('rejects a shared connector alias and a different canonical camera before reading Topology', async () => {
+    const peer = { tenantId: 'tenant-a', serviceClientId: 'sync-client-a', certificateFingerprint: 'a'.repeat(64) };
+    const user = { ...serviceClient, verifiedClientCertificateFingerprint: peer.certificateFingerprint };
+    identitySend.mockReturnValue(of({ data: { peer, mqttClientId: 'scoped-client', expiresAt: '2036-01-01T00:00:00Z',
+      routes: [{ tenantId: peer.tenantId, serviceClientId: peer.serviceClientId, family: 'topology',
+        scopeRef: 'registry-a', routeVersion: 1 }],
+    } }));
+    const service = new AiSyncService();
+    for (const camera of ['shared-camera-alias', 'registry-b'])
+      await expect(service.getCurrentProjection(peer.tenantId, camera, user)).rejects.toThrow(ForbiddenException);
+    expect(topologySend).not.toHaveBeenCalled();
+    topologySend.mockReturnValue(of({ data: null }));
+    await expect(service.getCurrentProjection(peer.tenantId, 'registry-a', user)).resolves.toMatchObject({ data: null });
+    expect(topologySend).toHaveBeenCalledWith({ cmd: 'measurement-config-projection.read' },
+      expect.objectContaining({ tenantId: peer.tenantId, registryId: 'registry-a', expectedCameraRef: 'registry-a' }));
+  });
+
   it('binds HTTPS ACK to the maintained topology agent and rejects the independent job epoch', async () => {
     identitySend.mockReturnValue(of({ data: { ...registration, topologySyncAssociation: {
       ...currentAssociation, connectorAgentId: 'agent-a', associationVersion: 17,
