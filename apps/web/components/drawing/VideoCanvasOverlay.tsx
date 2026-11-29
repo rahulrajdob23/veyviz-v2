@@ -7,6 +7,7 @@ import { AlertTypeDefinitionSchema, type AlertTypeDefinition } from '@veyviz/sha
 import type {
   AiRuleCriteria,
   AiRuleCriteriaSeverity,
+  CameraCalibrationDraftInput,
   CameraCalibrationModel,
   CameraCalibrationValidationError,
 } from '@veyviz/shared';
@@ -20,7 +21,7 @@ import DrawingRuleSetEditor from './DrawingRuleSetEditor';
 import { ResponsePolicyCameraWorkspace } from '@/components/alerts/response-policy/response-policy-camera-workspace';
 import { drawingRequestErrorMessage } from './VideoCanvasOverlay.errors';
 import { clearDrawingCheckpoint, drawingCheckpointMatches, drawingCheckpointStorage, drawingCheckpointStateSchema, readDrawingCheckpoint, writeDrawingCheckpoint } from '@/lib/calibration/drawing-checkpoint';
-import { retryUncertainDrawingPublication } from '@/lib/calibration/drawing-publication-recovery';
+import { prepareDrawingPublicationDraft, retryUncertainDrawingPublication } from '@/lib/calibration/drawing-publication-recovery';
 import {
   createDrawingRuleSet,
   addDrawingRule,
@@ -1222,6 +1223,7 @@ export default function VideoCanvasOverlay() {
   const [, setSaving] = useState(false);
   const [, setQueueCount] = useState(0);
   const [calibrationDraft, setCalibrationDraft] = useState<CameraCalibrationModel | null>(null);
+  const publishedDraftUpdatedAtRef = useRef<string | undefined>(undefined);
   const [calibrationPublished, setCalibrationPublished] = useState<CameraCalibrationModel | null>(
     null,
   );
@@ -2484,6 +2486,7 @@ export default function VideoCanvasOverlay() {
     setCurrentPoints([]);
     setRois([]);
     setCalibrationDraft(null);
+    publishedDraftUpdatedAtRef.current = undefined;
     setCalibrationPublished(null);
     setCalibrationDirty(false);
     setCalibrationReadiness(null);
@@ -2514,6 +2517,7 @@ export default function VideoCanvasOverlay() {
         setCanonicalRuntime(runtime.success ? runtime.data : null);
         const published = payload.data?.published ?? null;
         setCalibrationDraft(draft);
+        publishedDraftUpdatedAtRef.current = payload.data?.publishedDraftUpdatedAt;
         setCalibrationPublished(published);
         setCalibrationDirty(false);
 
@@ -3608,7 +3612,7 @@ export default function VideoCanvasOverlay() {
   }, [buildCalibrationDraft, capturedFrame, handleCaptureCalibrationFrame]);
 
   const handleSaveCalibrationDraft = useCallback(
-    async (options?: { silent?: boolean }) => {
+    async (options?: { silent?: boolean; savedInput?: CameraCalibrationDraftInput }) => {
       if (sourceType !== 'camera' || !calibrationRegistryId) {
         toast({
           title: UI_TEXT.noCamera,
@@ -3622,7 +3626,7 @@ export default function VideoCanvasOverlay() {
       setSavingCalibrationDraft(true);
       setCalibrationError(null);
       try {
-        const draft = await buildCalibrationDraftWithCurrentFrame();
+        const draft = options?.savedInput ?? await buildCalibrationDraftWithCurrentFrame();
         if (!draft || !request.current() || !request.unchanged()) return null;
         const payload = await saveCameraCalibrationDraft(calibrationRegistryId, draft, { scope, signal: pwaLifetime.controller.signal });
         if (!request.current()) return null;
@@ -3847,6 +3851,7 @@ export default function VideoCanvasOverlay() {
       const runtime = DrawingRuntimeCapabilitiesV2Schema.safeParse(latest.data?.canonicalRuntimeCapabilities);
       setCanonicalRuntime(runtime.success ? runtime.data : null);
       setCalibrationDraft(nextDraft);
+      publishedDraftUpdatedAtRef.current = latest.data?.publishedDraftUpdatedAt;
       setCalibrationError(null);
     } catch {
       if (request.current() && request.unchanged()) setCanonicalRuntime(null);
@@ -3892,10 +3897,13 @@ export default function VideoCanvasOverlay() {
         if (!request.current()) return;
         setPublicationPending(false);
       }
-      const draft =
-        calibrationDirty || !calibrationDraft
-          ? await handleSaveCalibrationDraft({ silent: true })
-          : calibrationDraft;
+      const draft = await prepareDrawingPublicationDraft(
+        calibrationDraft,
+        calibrationDirty,
+        publishedDraftUpdatedAtRef.current,
+        recovered ? pending?.expectedDraftUpdatedAt : undefined,
+        (savedInput) => handleSaveCalibrationDraft({ silent: true, savedInput }),
+      );
       if (!draft || !request.current() || !request.unchanged()) return;
       const publication = {
         changeReason: 'operator-ui-calibration-v1',
@@ -3913,6 +3921,7 @@ export default function VideoCanvasOverlay() {
       if (!request.current()) return;
       clearPendingCameraPublication(scope, calibrationRegistryId);
       setPublicationPending(false);
+      publishedDraftUpdatedAtRef.current = draft.audit.updatedAt;
       setCalibrationPublished(payload.data);
       if (request.unchanged()) {
         setCalibrationDraft({ ...draft, validationErrors: payload.data.validationErrors });
@@ -3951,8 +3960,11 @@ export default function VideoCanvasOverlay() {
       if (!request.unchanged()) return;
       void getCameraCalibration(calibrationRegistryId, { scope, signal: pwaLifetime.controller.signal })
         .then((latest) => {
-          if (request.current() && request.unchanged()) setCalibrationDraft((current) =>
-            sameSavedDrawingDraft(current, latest.data?.draft ?? null) ? latest.data!.draft! : current);
+          if (request.current() && request.unchanged()) {
+            publishedDraftUpdatedAtRef.current = latest.data?.publishedDraftUpdatedAt;
+            setCalibrationDraft((current) =>
+              sameSavedDrawingDraft(current, latest.data?.draft ?? null) ? latest.data!.draft! : current);
+          }
         }).catch(() => { /* Keep the existing saved snapshot when the refresh fails. */ });
       const message = drawingRequestErrorMessage('publish', UI_TEXT, pending);
       setCalibrationError(message);

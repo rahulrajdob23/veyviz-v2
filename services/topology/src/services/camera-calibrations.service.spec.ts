@@ -81,6 +81,24 @@ describe('CameraCalibrationsService', () => {
     expect(criteria.activateRevision).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, '2026-04-14T10:00:00.000Z', reviewed.expectedDraftUpdatedAt])(
+    'returns the published marker only if %s is the still-current draft revision', async (consumedStamp) => {
+      const stamp = new Date(reviewed.expectedDraftUpdatedAt);
+      const draft = { ...draftInput, ...camera, registryId: camera.id, id: 'draft', status: 'draft',
+        createdAt: stamp, updatedAt: stamp, lastPublishedDraftUpdatedAt: consumedStamp };
+      const model = { findOne: jest.fn().mockReturnValueOnce(query(draft)).mockReturnValueOnce(query(null)) };
+      const service = new CameraCalibrationsService(model as any, { findOne: () => query(camera) } as any,
+        {} as any, {} as any, {} as any);
+      const result = await service.getForCamera('tenant-a', camera.id);
+      expect(result.data).toHaveProperty('draft.audit.updatedAt', reviewed.expectedDraftUpdatedAt);
+      if (consumedStamp === reviewed.expectedDraftUpdatedAt) {
+        expect(result.data).toHaveProperty('publishedDraftUpdatedAt', consumedStamp);
+      } else {
+        expect(result.data).not.toHaveProperty('publishedDraftUpdatedAt');
+      }
+    },
+  );
+
   it.each(['Mars/Olympus_Mons', 'Asia/Kolkataa'])('refuses canonical schedule %s before the draft CAS, revision, projection, or receipt writes', async (timezone) => {
     const draft = {
       schemaVersion: '1', frame: draftInput.frame, entranceLines: [], ignoreRegions: [],

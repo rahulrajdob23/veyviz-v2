@@ -1,3 +1,19 @@
+import type { CameraCalibrationDraftInput, CameraCalibrationModel } from '@veyviz/shared';
+
+export function prepareDrawingPublicationDraft(
+  draft: CameraCalibrationModel | null,
+  dirty: boolean,
+  publishedDraftUpdatedAt: string | undefined,
+  recoveredDraftUpdatedAt: string | undefined,
+  save: (input?: CameraCalibrationDraftInput) => Promise<CameraCalibrationModel | null>,
+) {
+  if (!draft || dirty) return save();
+  if (draft.audit.updatedAt !== publishedDraftUpdatedAt || draft.audit.updatedAt === recoveredDraftUpdatedAt) return draft;
+  const { frame, entranceLines, perimeterPolygons, ignoreRegions, detectionGate, drawingRuleSet, validationErrors } = draft;
+  return save({ frame, entranceLines, perimeterPolygons, ignoreRegions, detectionGate, drawingRuleSet,
+    validationErrors, expectedDraftUpdatedAt: draft.audit.updatedAt });
+}
+
 // Called only by the operator's explicit Publish action. A transport failure preserves the
 // pending identity; resolving it never generates a replacement request or saves a draft.
 export async function retryUncertainDrawingPublication<T, P>(

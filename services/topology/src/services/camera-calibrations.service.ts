@@ -85,10 +85,15 @@ export class CameraCalibrationsService {
       this.findDraft(tenantId, camera.id),
       this.findLatestPublished(tenantId, camera.id),
     ]);
+    const editorDraft = draft ? toTopologySyncCameraCalibration(draft) : null;
+    const publishedDraftUpdatedAt = draft?.lastPublishedDraftUpdatedAt;
     return {
       data: {
-        draft: draft ? toTopologySyncCameraCalibration(draft) : null,
+        draft: editorDraft,
         published: published ? toTopologySyncCameraCalibration(published) : null,
+        ...(editorDraft && publishedDraftUpdatedAt === editorDraft.audit.updatedAt
+          ? { publishedDraftUpdatedAt }
+          : {}),
         ...(published?.calibrationVersion && !published.drawingRuleSet
           ? { legacyCriteriaReadiness: (await this.aiRuleCriteria.validateCriteriaForPublishedCalibration(tenantId, camera.id, published.calibrationVersion)).data }
           : {}),

@@ -26,6 +26,7 @@ export type CameraCalibrationState = {
   data?: {
     draft?: CameraCalibrationModel | null;
     published?: CameraCalibrationModel | null;
+    publishedDraftUpdatedAt?: string;
     canonicalRuntimeCapabilities?: DrawingRuntimeCapabilitiesV2 | null;
   };
 };
