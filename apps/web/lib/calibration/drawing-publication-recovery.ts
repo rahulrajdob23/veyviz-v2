@@ -9,8 +9,8 @@ export function prepareDrawingPublicationDraft(
 ) {
   if (!draft || dirty) return save();
   if (draft.audit.updatedAt !== publishedDraftUpdatedAt || draft.audit.updatedAt === recoveredDraftUpdatedAt) return draft;
-  const { frame, entranceLines, perimeterPolygons, ignoreRegions, detectionGate, drawingRuleSet, validationErrors } = draft;
-  return save({ frame, entranceLines, perimeterPolygons, ignoreRegions, detectionGate, drawingRuleSet,
+  const { schemaVersion, frame, entranceLines, perimeterPolygons, ignoreRegions, detectionGate, drawingRuleSet, validationErrors } = draft;
+  return save({ schemaVersion, frame, entranceLines, perimeterPolygons, ignoreRegions, detectionGate, drawingRuleSet,
     validationErrors, expectedDraftUpdatedAt: draft.audit.updatedAt });
 }
 

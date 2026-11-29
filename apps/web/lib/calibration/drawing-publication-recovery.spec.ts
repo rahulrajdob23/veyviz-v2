@@ -2,18 +2,25 @@ import type { CameraCalibrationModel } from '@veyviz/shared';
 import { prepareDrawingPublicationDraft, retryUncertainDrawingPublication } from './drawing-publication-recovery';
 
 describe('preparing the reviewed Drawing draft', () => {
-  const draft = {
+  const draft: CameraCalibrationModel = {
     id: 'draft-1',
-    audit: { updatedAt: '2026-11-29T10:00:00.000Z' },
+    schemaVersion: '1',
+    status: 'draft',
+    tenantId: 'tenant-a',
+    siteId: 'site-a',
+    registryId: 'registry-a',
+    cameraId: 'camera-a',
+    agentId: 'agent-a',
+    audit: { createdAt: '2026-11-29T09:00:00.000Z', updatedAt: '2026-11-29T10:00:00.000Z' },
     frame: { streamVariant: 'hd_ai', width: 1920, height: 1080, rotationDegrees: 0, mirrored: false },
     entranceLines: [], perimeterPolygons: [], ignoreRegions: [], validationErrors: [],
-  } as CameraCalibrationModel;
+  };
 
   it('resaves the exact reviewed configuration only when that revision has already been published', async () => {
     const fresh = { ...draft, audit: { ...draft.audit, updatedAt: '2026-11-29T10:01:00.000Z' } };
     const save = jest.fn().mockResolvedValue(fresh);
     expect(await prepareDrawingPublicationDraft(draft, false, draft.audit.updatedAt, undefined, save)).toBe(fresh);
-    expect(save).toHaveBeenCalledWith({ frame: draft.frame, entranceLines: [], perimeterPolygons: [],
+    expect(save).toHaveBeenCalledWith({ schemaVersion: '1', frame: draft.frame, entranceLines: [], perimeterPolygons: [],
       ignoreRegions: [], validationErrors: [], expectedDraftUpdatedAt: draft.audit.updatedAt });
   });
 
