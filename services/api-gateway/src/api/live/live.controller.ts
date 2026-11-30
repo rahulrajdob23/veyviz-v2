@@ -169,12 +169,20 @@ const AiSessionCreateSchema = z.object({
 }).strict();
 const AiSessionIdSchema = z.object({ sessionId: z.string().uuid() });
 
+const ConnectorCameraIdSchema = z.string().regex(/^[A-Za-z0-9._-]{1,128}$/);
 export const LiveCamerasQuerySchema = z.object({
   siteId: z.string().trim().min(1).max(160).optional(),
   cursor: z.string().min(1).max(4096).optional(),
   limit: z.coerce.number().int().min(1).max(1000).optional(),
   includeIncidentCounts: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
-});
+  agentId: ConnectorCameraIdSchema.optional(),
+  cameraId: ConnectorCameraIdSchema.optional(),
+  resourceId: ConnectorCameraIdSchema.optional(),
+}).refine(({ agentId, cameraId, resourceId, cursor, limit, siteId, includeIncidentCounts }) =>
+  (!agentId && !cameraId && !resourceId) ||
+  Boolean(agentId && cameraId && resourceId && cursor === undefined && limit === undefined &&
+    siteId === undefined && includeIncidentCounts === undefined),
+{ message: 'Connector camera routing requires agentId, cameraId and resourceId without list filters' });
 
 type LiveCamerasQuery = z.infer<typeof LiveCamerasQuerySchema>;
 
@@ -206,6 +214,12 @@ export class LiveController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = this.resolveSourceIp(req);
+    if (query.agentId && query.cameraId && query.resourceId) {
+      const { agentId, cameraId, resourceId } = query;
+      return { data: await this.liveService.resolveConnectorCamera(tenantId, req.user, sourceIp, {
+        agentId, cameraId, resourceId,
+      }) };
+    }
     if (query.cursor !== undefined || query.limit !== undefined) {
       return this.liveService.listCameraPage(tenantId, req.user, sourceIp, {
         siteId: query.siteId,

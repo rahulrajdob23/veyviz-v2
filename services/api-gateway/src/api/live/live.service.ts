@@ -383,6 +383,45 @@ export class LiveService {
     };
   }
 
+  async resolveConnectorCamera(
+    tenantId: string,
+    user: RequestUser | undefined,
+    sourceIp: string | undefined,
+    target: StreamAccessTarget & { resourceId: string },
+  ) {
+    if (user?.principalType !== 'user' || getPrincipalIds(user).length === 0)
+      throw new ForbiddenException('viewer camera binding denied');
+
+    const cameras = await this.listAuthorizedCameras(tenantId, user, sourceIp);
+    if (!Array.isArray(cameras))
+      throw new ServiceUnavailableException('camera authority is temporarily unavailable');
+    const candidates = cameras.filter((camera) => camera &&
+      (camera.id === target.resourceId || (camera.agentId === target.agentId && camera.cameraId === target.cameraId)));
+    const camera = candidates[0];
+    if (candidates.length !== 1 || !camera || camera.id !== target.resourceId ||
+        camera.agentId !== target.agentId || camera.cameraId !== target.cameraId)
+      throw new ForbiddenException('viewer camera binding denied');
+
+    const peer = camera.streamRuntime?.viewerPeer;
+    // Projection can promote an otherwise ready connector to online when its media path is ready.
+    const [selected] = camera.status !== 'online' && peer?.ready === true && peer.running === true
+      ? await this.projectCameras(tenantId, user, [camera], { includeIncidentCounts: false })
+      : [camera];
+    if (!selected || selected.id !== camera.id || selected.agentId !== camera.agentId || selected.cameraId !== camera.cameraId)
+      throw new ServiceUnavailableException('camera routing is temporarily unavailable');
+
+    return {
+      id: selected.id,
+      agentId: selected.agentId,
+      cameraId: selected.cameraId,
+      status: selected.status,
+      streamRuntime: peer ? { viewerPeer: {
+        running: peer.running, ready: peer.ready, reportedAt: peer.reportedAt,
+        signalingScope: peer.signalingScope,
+      } } : undefined,
+    };
+  }
+
   private async listAuthorizedCameraReferences(access: AuthorizedStreamAccess, sourceIp?: string) {
     if (access.principalIds.length === 0) throw new UnauthorizedException('subject is required');
     const response = await firstValueFrom(this.topologyClient.send<{ items?: LiveCameraRow[] }>(

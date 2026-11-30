@@ -31,6 +31,7 @@ function createHarness() {
   const liveService = {
     listCameras: jest.fn().mockResolvedValue([]),
     listCameraPage: jest.fn().mockResolvedValue({ data: [], nextCursor: 'next-page' }),
+    resolveConnectorCamera: jest.fn().mockResolvedValue({ id: 'registry-1' }),
     authorizeStreamAccess: jest.fn().mockResolvedValue({}),
     issueRtspReadAccess: jest.fn().mockResolvedValue({}),
     requestPtz: jest.fn().mockResolvedValue({}),
@@ -114,7 +115,21 @@ describe('LiveController source IP forwarding', () => {
     });
   });
 
-  it.each([{ limit: '1001' }, { limit: '0' }, { cursor: '' }, { includeIncidentCounts: 'no' }])(
+  it('routes the exact connector target through the existing authorized camera endpoint', async () => {
+    const { controller, liveService } = createHarness();
+    const req = trustedProxyRequest();
+    const target = { agentId: 'agent-1', cameraId: 'camera-1', resourceId: 'registry-1' };
+    await expect(controller.cameras(LiveCamerasQuerySchema.parse(target), 'demo', req))
+      .resolves.toEqual({ data: { id: 'registry-1' } });
+    expect(liveService.resolveConnectorCamera).toHaveBeenCalledWith('demo', req.user, '198.51.100.77', target);
+    expect(liveService.listCameras).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { limit: '1001' }, { limit: '0' }, { cursor: '' }, { includeIncidentCounts: 'no' },
+    { resourceId: 'registry-1' },
+    { agentId: 'agent-1', cameraId: 'camera-1', resourceId: 'registry-1', limit: '1' },
+  ])(
     'rejects an invalid inventory query %o', (query) => {
       expect(LiveCamerasQuerySchema.safeParse(query).success).toBe(false);
     },

@@ -20,6 +20,33 @@ function baseUser(input?: Partial<RequestUser>): RequestUser {
 }
 
 describe('LiveService authorizeStreamAccess', () => {
+  it('resolves exact connector scope from the fresh camera grant and excludes unrelated owner fields', async () => {
+    const target = { agentId: 'agent', cameraId: 'cam', resourceId: 'canonical' };
+    const peer = { ready: true, running: true, reportedAt: 1000, signalingScope: 'camera' as const };
+    const row = { id: target.resourceId, agentId: target.agentId, cameraId: target.cameraId, status: 'online',
+      rtspUrl: 'rtsp://fixture.invalid', streamRuntime: { viewerPeer: peer, sdRunning: true } };
+    const control = { identity: jest.fn(), project: jest.fn() };
+    const service = new LiveService({} as never, undefined, control as never);
+    const list = jest.spyOn(service, 'listAuthorizedCameras').mockResolvedValue([row]);
+    const user = baseUser();
+    await expect(service.resolveConnectorCamera('demo', user, undefined, target)).resolves.toEqual({
+      id: row.id, agentId: row.agentId, cameraId: row.cameraId, status: 'online', streamRuntime: { viewerPeer: peer },
+    });
+    expect(list).toHaveBeenCalledWith('demo', user, undefined);
+    expect(control.project).not.toHaveBeenCalled();
+    list.mockResolvedValueOnce([{ ...row, status: 'offline' }]);
+    control.project.mockResolvedValueOnce([row]);
+    await expect(service.resolveConnectorCamera('demo', user, undefined, target)).resolves.toMatchObject({
+      status: 'online',
+    });
+    expect(control.project).toHaveBeenCalledWith(undefined, [expect.objectContaining({ id: row.id, status: 'offline' })]);
+    expect(control.project.mock.calls[0][1][0]).not.toHaveProperty('rtspUrl');
+    list.mockResolvedValueOnce([]);
+    await expect(service.resolveConnectorCamera('demo', user, undefined, target)).rejects.toBeInstanceOf(ForbiddenException);
+    list.mockResolvedValueOnce([row, { ...row, id: 'other' }]);
+    await expect(service.resolveConnectorCamera('demo', user, undefined, target)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('binds viewer admission to canonical camera and denies machine identities', async () => {
     const issuer = {
       issueViewerPeerTicket: jest.fn().mockResolvedValue({ ticket: 'signed' }),
