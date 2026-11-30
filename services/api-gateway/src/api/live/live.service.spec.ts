@@ -1,5 +1,5 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import { of } from 'rxjs';
+import { ForbiddenException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { of, throwError } from 'rxjs';
 import type { RequestUser } from '../../auth/types';
 import { LiveService } from './live.service';
 import { MobileLiveService } from '../mobile/mobile-live.service';
@@ -70,6 +70,38 @@ describe('LiveService authorizeStreamAccess', () => {
       listReadyPublishPaths: jest.fn().mockResolvedValue(new Set()),
     } as never);
   }
+
+  it('uses current scoped registry membership for viewing leases without loading stream telemetry', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-token';
+    const service = createService();
+    const camera = { id: 'canonical', agentId: 'agent', cameraId: 'cam' };
+    const send = jest.fn().mockReturnValue(of({ items: [camera] }));
+    (service as any).topologyClient = { send };
+    const listLive = jest.spyOn(service, 'listAuthorizedCameras');
+    const user = baseUser();
+    const sourceIp = '198.51.100.10';
+    const target = { agentId: 'agent', cameraId: 'cam' };
+
+    await expect(service.authorizeStreamAccess('demo', user, sourceIp, target, 'registry'))
+      .resolves.toMatchObject({ camera });
+    expect(send).toHaveBeenCalledWith({ cmd: 'cameras.registry' }, {
+      tenantId: 'demo',
+      internalToken: 'test-token',
+      authContext: {
+        principalType: 'user', principalIds: ['user-sub'],
+        permissionId: 'camera.streams.read', sourceIp,
+      },
+    });
+    await expect(service.authorizeStreamAccess('demo', user, sourceIp, { ...target, agentId: 'wrong' }, 'registry'))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    send.mockReturnValueOnce(of({ items: [] }));
+    await expect(service.authorizeStreamAccess('demo', user, sourceIp, target, 'registry'))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    send.mockReturnValueOnce(throwError(() => new Error('owner unavailable')));
+    await expect(service.authorizeStreamAccess('demo', user, sourceIp, target, 'registry'))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(listLive).not.toHaveBeenCalled();
+  });
 
   afterEach(() => {
     jest.restoreAllMocks();

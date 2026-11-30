@@ -42,6 +42,7 @@ export class LiveSdTranscodeLeaseService {
       user,
       sourceIp,
       { agentId: input.agentId, cameraId: input.cameraId },
+      viewerDemand ? 'registry' : 'live',
     );
     return viewerDemand
       ? await this.owner.createSd({ ...input, ...identity }, true)
@@ -69,6 +70,7 @@ export class LiveSdTranscodeLeaseService {
         user,
         sourceIp,
         { agentId: context.agentId, cameraId: context.cameraId },
+        viewerDemand ? 'registry' : 'live',
       );
     }
     return viewerDemand
@@ -97,6 +99,7 @@ export class LiveSdTranscodeLeaseService {
         user,
         sourceIp,
         { agentId: context.agentId, cameraId: context.cameraId },
+        viewerDemand ? 'registry' : 'live',
       );
     }
     return viewerDemand

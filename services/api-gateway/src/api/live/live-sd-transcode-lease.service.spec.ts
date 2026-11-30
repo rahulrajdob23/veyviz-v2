@@ -53,6 +53,7 @@ describe('LiveSdTranscodeLeaseService signaling owner adapter', () => {
       user,
       undefined,
       { agentId: 'agent-a', cameraId: 'cam-a' },
+      'live',
     );
     expect(owner.createSd).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -109,11 +110,15 @@ describe('general SD demand authorization', () => {
   it('authorizes pre-media demand and keeps renewal in the separate viewer namespace', async () => {
     const { service, live, owner } = harness();
     await service.createLease({ agentId:'agent-a',cameraId:'cam-a' }, 'tenant-a', user, undefined, true);
-    expect(live.authorizeStreamAccess).toHaveBeenCalledTimes(1);
+    expect(live.authorizeStreamAccess).toHaveBeenNthCalledWith(
+      1, 'tenant-a', user, undefined, { agentId: 'agent-a', cameraId: 'cam-a' }, 'registry',
+    );
     expect(owner.createSd).toHaveBeenCalledWith(expect.objectContaining({cameraId:'cam-a'}), true);
     await service.renewLease('viewer-1', {}, 'tenant-a', user, undefined, true);
     expect(owner.leaseContext).toHaveBeenCalledWith('sd_viewer','tenant-a','viewer-1','viewer-a');
-    expect(live.authorizeStreamAccess).toHaveBeenCalledTimes(2);
+    expect(live.authorizeStreamAccess).toHaveBeenNthCalledWith(
+      2, 'tenant-a', user, undefined, { agentId: 'agent-a', cameraId: 'cam-a' }, 'registry',
+    );
     expect(owner.renewSd).toHaveBeenCalledWith('viewer-1',expect.any(Object),true);
   });
   it('never creates viewer demand when camera authorization fails', async () => {

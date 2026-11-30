@@ -347,6 +347,7 @@ export class LiveService {
     user?: RequestUser,
     sourceIp?: string,
     target?: StreamAccessTarget,
+    cameraSource: 'live' | 'registry' = 'live',
   ): Promise<AuthorizedStreamAccess> {
     const resolvedTenantId = requireTenant(tenantId);
     const principalIds = getPrincipalIds(user);
@@ -363,11 +364,9 @@ export class LiveService {
 
     const agentId = this.requireNonEmpty(target.agentId, 'agentId');
     const cameraId = this.requireNonEmpty(target.cameraId, 'cameraId');
-    const cameras = (await this.listAuthorizedCameras(
-      resolvedTenantId,
-      user,
-      sourceIp,
-    )) as LiveCameraRow[];
+    const cameras = cameraSource === 'registry'
+      ? await this.listAuthorizedCameraReferences(access, sourceIp)
+      : await this.listAuthorizedCameras(resolvedTenantId, user, sourceIp);
     const camera = Array.isArray(cameras)
       ? cameras.find((row) => this.cameraMatches(row, agentId, cameraId))
       : undefined;
@@ -382,6 +381,25 @@ export class LiveService {
       cameraId,
       camera,
     };
+  }
+
+  private async listAuthorizedCameraReferences(access: AuthorizedStreamAccess, sourceIp?: string) {
+    if (access.principalIds.length === 0) throw new UnauthorizedException('subject is required');
+    const response = await firstValueFrom(this.topologyClient.send<{ items?: LiveCameraRow[] }>(
+      { cmd: 'cameras.registry' },
+      withInternalToken({
+        tenantId: access.tenantId,
+        authContext: {
+          principalType: access.principalType,
+          principalIds: access.principalIds,
+          permissionId: 'camera.streams.read',
+          sourceIp: sourceIp?.trim() || undefined,
+        },
+      }),
+    )).catch(() => {
+      throw new ServiceUnavailableException('camera inventory is temporarily unavailable');
+    });
+    return response?.items;
   }
 
   async issueViewerPeerAccess(
