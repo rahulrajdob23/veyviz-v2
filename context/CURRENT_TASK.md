@@ -1,6 +1,12 @@
 # Current handoff: 13 November 2026 IST
 
-## 30 November Dashboard named-area counts
+## 30 November Dashboard card removal
+
+The owner removed Dashboard Area counts from the current scope. Root owns the Web follow-up. Its pass condition is that the signed-in Dashboard retains the people-estimate history and camera status, with Area counts available in Analytics only. Source restores the exact pre-r448 Dashboard behavior and keeps the Analytics fixes. Both Web check sets passed. Web-only r449 converged and Gateway health returned 200. Post-rollout signed-in visibility is pending because the browser redirected to sign-in. See the [current Web and fixture evidence](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-dashboard-card-removal).
+
+The pre-rollout signed-in session showed two published v3 Count Zones in Sparemate Drawings, without matching application receipts or per-measurement reports. Current machine recovery, two genuine area readings in Analytics, rotation or expiry, stale-authority denials and initial ambiguity remain open.
+
+## 30 November Dashboard named-area counts (r448 historical)
 
 Root owns the U3 Dashboard and Analytics named-area readback and the scoped Web release. The first incomplete connection was Dashboard presentation and refresh of the scoped facts response while site-history streaming was active. The distinguishing check is an approved site with two issued and applied named areas carrying independent readings of 3 and 0. Select both in Analytics and Dashboard, then observe an area-only update on Dashboard with live site history. The Web delta passed both Cloud check sets and is installed at r448. Only Web rolled. Signed-in product proof is open. See the [Web delta and proof states](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-dashboard-named-area-counts).
 
@@ -12,7 +18,7 @@ Batch 1 remains open. Root owns the camera 01 Drawings and Analytics proof. The 
 
 RCA boundary is authenticated reconnect at the Device Identity owner. The first incomplete connection was fresh request admission on a retained session. The next distinguishing check is one new UUID from the authorized camera 01 client and stable instance, with the same epoch and one holder. The same owner must prove rotation or natural expiry with valid replacement authority, old authority denied, and exact ACKs from both writers. Then publish the second named counting area, prove both issued/applied configurations and independent values 3 and explicit 0 in signed-in Analytics, and verify initial ambiguity on an approved camera with zero retained holders. Preserve accepted history during cleanup.
 
-Source edited on the installed lineage and ported to a branch off audited master. Cloud qualification passed 303 Device Identity and one Topology case. Staging still needs a current authorized Camera 01 client credential handoff, a signed-in browser and an approved zero-holder fixture. Preimage and Cloud receipts are under `artifacts/batch1-counting-recovery/`. See the current Dashboard named-area checkpoint above for the P0 Web delta.
+Source edited on the installed lineage and ported to a branch off audited master. Cloud qualification passed 303 Device Identity and one Topology case. Pre-rollout browser checks used the signed-in session. Further proof needs a current signed-in session, an authorized Camera 01 client credential handoff and an approved zero-holder fixture. Preimage and Cloud receipts are under `artifacts/batch1-counting-recovery/`. See the Dashboard card removal checkpoint above for the current Web scope.
 
 ## 30 November crossing commissioning source follow-up
 
