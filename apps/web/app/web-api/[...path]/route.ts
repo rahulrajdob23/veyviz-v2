@@ -295,7 +295,9 @@ async function forward(req: NextRequest, ctx: RouteContext) {
     return blocked;
   }
 
+  const authStartedAt = process.hrtime.bigint();
   const auth = await requireRequestAuth(req);
+  const authDurationMs = elapsedDurationMs(authStartedAt);
   if (auth instanceof NextResponse) {
     auth.headers.set('x-request-id', rid);
     return auth;
@@ -353,13 +355,16 @@ async function forward(req: NextRequest, ctx: RouteContext) {
   }
 
   try {
+    const upstreamStartedAt = process.hrtime.bigint();
     const upstream = await fetch(upstreamUrl, {
       method,
       headers: upstreamHeaders,
       body,
+      signal: path[0] === 'live' && path[1] === 'sd-demand-leases' ? req.signal : undefined,
       cache: 'no-store',
       redirect: 'manual',
     });
+    const upstreamDurationMs = elapsedDurationMs(upstreamStartedAt);
 
     const responseHeaders = new Headers();
     copyResponseHeader(upstream.headers, responseHeaders, 'content-type');
@@ -388,6 +393,7 @@ async function forward(req: NextRequest, ctx: RouteContext) {
               : 'core',
         statusCode: upstream.status,
         durationMs,
+        ...(path[0] === 'live' ? { authDurationMs, upstreamDurationMs } : {}),
       });
     }
 

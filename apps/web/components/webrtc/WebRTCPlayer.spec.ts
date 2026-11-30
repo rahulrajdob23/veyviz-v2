@@ -291,6 +291,46 @@ describe('WebRTCPlayer route lifetime', () => {
     expect(container.querySelector('video')?.srcObject).toBe(latestCloudStream);
   });
 
+  it('uses the same viewing key on a restart and releases only when the tile changes', async () => {
+    const Player = (jest.requireActual('./WebRTCPlayer') as typeof import('./WebRTCPlayer')).default;
+    const starts: Array<{ key: string; signal?: AbortSignal | null }> = [];
+    const releases: string[] = [];
+    let resolveFirstStart: ((value: Response) => void) | undefined;
+    global.fetch = jest.fn(async (path, init) => {
+      const url = String(path);
+      if (!url.includes('/sd-demand-leases')) return response({});
+      if (init?.method === 'DELETE') {
+        releases.push(url);
+        return response({});
+      }
+      if (init?.method !== 'POST') return response({});
+      const { idempotencyKey, cameraId } = JSON.parse(String(init.body));
+      starts.push({ key: idempotencyKey, signal: init.signal });
+      if (starts.length === 1) {
+        return new Promise<Response>((resolve) => { resolveFirstStart = resolve; });
+      }
+      return response({ leaseId: cameraId === 'first-tile' ? 'first-lease' : 'next-lease' });
+    });
+    const renderTile = (cameraId: string, whepUrl: string) =>
+      act(async () => root.render(React.createElement(Player, {
+        agentId: 'same-agent', cameraId, streamPathSuffix: 'sd', whepUrl,
+      })));
+
+    await renderTile('first-tile', '/path/one');
+    await renderTile('first-tile', '/path/two');
+
+    expect(starts).toHaveLength(2);
+    expect(starts[0].signal?.aborted).toBe(true);
+    expect(starts[1].key).toBe(starts[0].key);
+    await act(async () => resolveFirstStart?.(response({ leaseId: 'first-lease' })));
+    expect(releases).toEqual([]);
+
+    await renderTile('second-tile', '/path/two');
+    expect(starts).toHaveLength(3);
+    expect(starts[2].key).not.toBe(starts[1].key);
+    expect(releases).toEqual(['/web-api/live/sd-demand-leases/first-lease']);
+  });
+
   it('closes a cloud peer created during successful connector presentation', async () => {
     const Player = (jest.requireActual('./WebRTCPlayer') as typeof import('./WebRTCPlayer')).default;
     const connector = jest.requireActual('@/lib/live/connector-peer') as typeof import('@/lib/live/connector-peer');

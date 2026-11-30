@@ -521,7 +521,8 @@ function attemptSignal(parent: AbortSignal, deadline: number) {
     Math.min(STREAM_CONNECT_ATTEMPT_MS, remaining),
   );
   const abort = () => controller.abort(parent.reason);
-  parent.addEventListener('abort', abort, { once: true });
+  if (parent.aborted) abort();
+  else parent.addEventListener('abort', abort, { once: true });
   return {
     signal: controller.signal,
     dispose: () => {
@@ -529,6 +530,47 @@ function attemptSignal(parent: AbortSignal, deadline: number) {
       parent.removeEventListener('abort', abort);
     },
   };
+}
+
+type SdViewingLease = {
+  key: string;
+  id?: string;
+  closed?: boolean;
+};
+
+async function requestSdViewingLease(
+  scope: string,
+  method: 'POST' | 'PATCH' | 'DELETE',
+  leaseId: string | undefined,
+  body?: unknown,
+  parentSignal?: AbortSignal,
+) {
+  const timeoutMs = 3000;
+  const attempt = parentSignal && attemptSignal(parentSignal, Date.now() + timeoutMs);
+  const path = leaseId
+    ? '/web-api/live/sd-demand-leases/' + encodeURIComponent(leaseId)
+    : '/web-api/live/sd-demand-leases';
+  try {
+    const response = await authenticatedFetch(scope, path, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: attempt?.signal ?? AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) {
+      throw Object.assign(new Error('SD demand authorization unavailable'), {
+        status: response.status,
+      });
+    }
+    return response.status === 204 ? {} : await response.json();
+  } finally {
+    attempt?.dispose();
+  }
+}
+
+function releaseSdViewingLease(scope: string, leaseId: string) {
+  void requestSdViewingLease(scope, 'DELETE', leaseId, { reason: 'route_changed' })
+    .catch(() => undefined);
 }
 
 function isRetryableWhepStatus(status: number) {
@@ -626,6 +668,7 @@ function ScopedWebRTCPlayer({
 }: Props & { routeScope: string }) {
   const t = useTranslations('live.media');
   const effectiveStreamPathSuffix = normalizeStreamPathSuffix(streamPathSuffix);
+  const sdPlayback = effectiveStreamPathSuffix === 'sd' || effectiveStreamPathSuffix === 'sd_h264';
   const effectivePosterCacheKey = posterCacheKey(
     routeScope, agentId, cameraId, effectiveStreamPathSuffix,
   );
@@ -770,6 +813,26 @@ function ScopedWebRTCPlayer({
     }
   }, [demandActive, effectivePosterCacheKey]);
 
+  const viewingLeaseRef = useRef<SdViewingLease>();
+  useLayoutEffect(() => {
+    if (!demandActive || !sdPlayback || !agentId) return;
+    const lease: SdViewingLease = { key: crypto.randomUUID() };
+    viewingLeaseRef.current = lease;
+    const release = () => {
+      if (lease.closed) return;
+      lease.closed = true;
+      if (viewingLeaseRef.current === lease) viewingLeaseRef.current = undefined;
+      if (lease.id) releaseSdViewingLease(routeScope, lease.id);
+    };
+    window.addEventListener(LIVE_MEDIA_RESET_EVENT, release);
+    window.addEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, release);
+    return () => {
+      window.removeEventListener(LIVE_MEDIA_RESET_EVENT, release);
+      window.removeEventListener(AUTHENTICATED_SCOPE_CHANGED_EVENT, release);
+      release();
+    };
+  }, [agentId, cameraId, demandActive, routeScope, sdPlayback]);
+
   useLayoutEffect(() => {
     activeRef.current = true;
     const playbackVideo = videoRef.current;
@@ -799,31 +862,14 @@ function ScopedWebRTCPlayer({
     const cloudController = new AbortController();
     let cloudTimer: ReturnType<typeof setTimeout> | undefined;
     let connectorTimer: ReturnType<typeof setTimeout> | undefined;
-    let demandLeaseId: string | undefined;
+    const viewingLease = viewingLeaseRef.current;
     let demandRenewTimer: ReturnType<typeof setTimeout> | undefined;
-    const sdPlayback =
-      effectiveStreamPathSuffix === 'sd' || effectiveStreamPathSuffix === 'sd_h264';
-    const demandRequest = async (method: string, body?: unknown) => {
-      const response = await authenticatedFetch(
-        routeScope,
-        `/web-api/live/sd-demand-leases${demandLeaseId ? `/${encodeURIComponent(demandLeaseId)}` : ''}`,
-        {
-          method,
-          headers: { 'content-type': 'application/json' },
-          body: body === undefined ? undefined : JSON.stringify(body),
-          signal: AbortSignal.timeout(3000),
-        },
-      );
-      if (!response.ok)
-        throw Object.assign(new Error('SD demand authorization unavailable'), {
-          status: response.status,
-        });
-      return response.status === 204 ? {} : response.json();
-    };
+    const demandRequest = (body?: unknown) =>
+      requestSdViewingLease(routeScope, 'PATCH', viewingLease?.id, body, startupSignal);
     const renewDemand = async () => {
-      if (cancelled || !demandLeaseId) return;
+      if (cancelled || !viewingLease?.id) return;
       try {
-        await demandRequest('PATCH');
+        await demandRequest();
         if (!cancelled) {
           startupReconnectCountRef.current = 0;
           demandRenewTimer = setTimeout(() => void renewDemand(), 10000);
@@ -1151,10 +1197,10 @@ function ScopedWebRTCPlayer({
         if (cancelled || connectorSelected || startupSignal.aborted)
           throw new DOMException('Playback startup aborted', 'AbortError');
       }
-      if (demandLeaseId) await demandRequest('PATCH', { cloudActive: true });
+      if (viewingLease?.id) await demandRequest({ cloudActive: true });
       if (cancelled) return;
       if (connectorSelected) {
-        if (demandLeaseId) await demandRequest('PATCH', { cloudActive: false });
+        if (viewingLease?.id) await demandRequest({ cloudActive: false });
         await onCloudDemand?.(false);
         return;
       }
@@ -1433,20 +1479,28 @@ function ScopedWebRTCPlayer({
         }, Math.max(0, connectorStartupDeadline - performance.now()));
       }
       if (sdPlayback && agentId) {
-        const id = crypto.randomUUID();
-        const lease = await demandRequest('POST', {
-          agentId,
-          cameraId,
-          surfaceId: 'live_grid',
-          tabId: id,
-          idempotencyKey: id,
-        });
-        demandLeaseId = lease.data?.leaseId ?? lease.leaseId;
-        if (!demandLeaseId) throw new Error('SD demand lease missing');
-        if (cancelled) {
-          void demandRequest('DELETE', { reason: 'route_changed' }).catch(() => undefined);
+        if (!viewingLease || viewingLease.closed) return;
+        const lease = await requestSdViewingLease(
+          routeScope,
+          'POST',
+          undefined,
+          {
+            agentId,
+            cameraId,
+            surfaceId: 'live_grid',
+            tabId: viewingLease.key,
+            idempotencyKey: viewingLease.key,
+          },
+          startupSignal,
+        );
+        const leaseId = lease.data?.leaseId ?? lease.leaseId;
+        if (!leaseId) throw new Error('SD demand lease missing');
+        if (viewingLease.closed) {
+          releaseSdViewingLease(routeScope, leaseId);
           return;
         }
+        if (cancelled) return;
+        viewingLease.id = leaseId;
         demandRenewTimer = setTimeout(() => void renewDemand(), 10000);
       }
       if (!sdPlayback || !agentId) {
@@ -1563,7 +1617,7 @@ function ScopedWebRTCPlayer({
           }).catch(() => undefined);
           sessionUrlRef.current = null;
         }
-        if (demandLeaseId) await demandRequest('PATCH', { cloudActive: false });
+        if (viewingLease?.id) await demandRequest({ cloudActive: false });
         if (cancelled) return;
         await onCloudDemand?.(false);
         if (cancelled) return;
@@ -1591,8 +1645,6 @@ function ScopedWebRTCPlayer({
       clearTimeout(cloudTimer);
       clearTimeout(connectorTimer);
       clearTimeout(demandRenewTimer);
-      if (demandLeaseId)
-        void demandRequest('DELETE', { reason: 'route_changed' }).catch(() => undefined);
       clearTimeout(targetTimer);
       startupAbortController.abort();
       stopFallbackTimer();

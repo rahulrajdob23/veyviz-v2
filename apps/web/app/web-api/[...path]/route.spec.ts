@@ -15,7 +15,7 @@ jest.mock('@/lib/server/upstream-policy', () => ({
 
 import { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { GET, PUT } from './route';
+import { GET, POST, PUT } from './route';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { guardMutationRequest } from '@/app/web-api/request-guards';
 
@@ -71,6 +71,25 @@ describe('web-api catch-all routing', () => {
     expect(response.headers.get('location')).toBe('/alerts/next');
     expect(response.headers.get('x-request-id')).toBeTruthy();
     expect(await response.text()).toBe('alerts-ok');
+  });
+
+  it('forwards browser cancellation to the SD viewing lease request', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response('{}'));
+    const browser = new AbortController();
+    const request = new NextRequest('https://hub.localtest.me/web-api/live/sd-demand-leases', {
+      method: 'POST',
+      body: '{}',
+      signal: browser.signal,
+    });
+
+    await POST(request, { params: Promise.resolve({ path: ['live', 'sd-demand-leases'] }) });
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://core-gateway.example/api/live/sd-demand-leases',
+      expect.objectContaining({ signal: request.signal }),
+    );
+    browser.abort();
+    expect(request.signal.aborted).toBe(true);
   });
 
   it('keeps non-alert paths on the core upstream', async () => {
