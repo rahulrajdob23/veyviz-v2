@@ -107,6 +107,11 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId, renderCurrentPage }
   const { agents } = useAgents();
   const { zones } = useZonesRegistry();
   const parentRef = useRef<HTMLDivElement | null>(null);
+  const hasScrolled = useRef(false);
+  const canStartViewportImmediately = useCallback(
+    () => !hasScrolled.current && parentRef.current?.scrollTop === 0 && window.scrollY === 0,
+    [],
+  );
   const { ref: shellRef, size } = useResizeObserver<HTMLDivElement>();
   const [agentFilter, setAgentFilter] = useState<'all' | string>('all');
   const [zoneFilter, setZoneFilter] = useState<'all' | string>('all');
@@ -769,6 +774,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId, renderCurrentPage }
       </section>
       <div
         ref={parentRef}
+        onScroll={() => { hasScrolled.current = true; }}
         role="grid"
         aria-label={t('cameraGrid')}
         className="border-border/60 bg-card/40 relative h-full overflow-y-auto rounded-xl border p-4 sm:p-6"
@@ -853,6 +859,7 @@ export function LiveGrid({ allowedCameraIds, requiredSiteId, renderCurrentPage }
                           role="gridcell"
                           camera={cameraWithLabel}
                           quality={quality}
+                          canStartViewportImmediately={canStartViewportImmediately}
                           // The grid container is the single tab stop; arrow keys move
                           // focusedIndex inside it, so the tiles are not individually tabbable.
                           tabIndex={-1}

@@ -40,6 +40,7 @@ export interface CameraCardProps {
   hdError?: string | null;
   onHdPlaybackFailure?: () => void | Promise<void>;
   onViewportDemandChange?: (cameraId: string, active: boolean) => void;
+  canStartViewportImmediately?: () => boolean;
 }
 
 function resolveHdCameraId(camera: LiveCamera) {
@@ -73,6 +74,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
       onFocus,
       onHdPlaybackFailure,
       onViewportDemandChange,
+      canStartViewportImmediately,
       tabIndex = -1,
       role = 'gridcell',
     },
@@ -103,6 +105,7 @@ export const CameraCard = React.forwardRef<HTMLDivElement, CameraCardProps>(
     const viewportDemandActive = useStreamViewportDemand(cardRef, {
       enabled: streamOnline,
       forceActive: Boolean(isFocused),
+      canStartImmediately: canStartViewportImmediately,
     });
     const streamDemandActive = streamOnline && viewportDemandActive;
     const playbackScope = JSON.stringify([scope ?? null, camera.id, mode]);

@@ -49,11 +49,12 @@ const TAB_HIDDEN_RELEASE_GRACE_MS = Math.max(
 type Options = {
   enabled?: boolean;
   forceActive?: boolean;
+  canStartImmediately?: () => boolean;
 };
 
 export function useStreamViewportDemand<TElement extends Element>(
   targetRef: React.RefObject<TElement | null>,
-  { enabled = true, forceActive = false }: Options = {},
+  { enabled = true, forceActive = false, canStartImmediately }: Options = {},
 ) {
   const [active, setActive] = React.useState(forceActive && enabled);
 
@@ -62,6 +63,7 @@ export function useStreamViewportDemand<TElement extends Element>(
     let releaseTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
     let currentlyVisible = false;
+    let sawIntersection = false;
 
     const clearActivation = () => {
       if (activationTimer) {
@@ -89,9 +91,10 @@ export function useStreamViewportDemand<TElement extends Element>(
       }
     };
 
-    const scheduleActivation = () => {
+    const scheduleActivation = (immediate: boolean) => {
       clearRelease();
-      if (ACTIVATE_DELAY_MS === 0) {
+      if (immediate || ACTIVATE_DELAY_MS === 0) {
+        clearActivation();
         setActive(true);
       } else if (!activationTimer) {
         activationTimer = setTimeout(() => {
@@ -101,13 +104,13 @@ export function useStreamViewportDemand<TElement extends Element>(
       }
     };
 
-    const applyDemand = (nextVisible: boolean) => {
+    const applyDemand = (nextVisible: boolean, immediate = false) => {
       if (disposed) return;
       const tabHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
       const nextActive = enabled && (forceActive || nextVisible);
 
       if (nextActive) {
-        scheduleActivation();
+        scheduleActivation(immediate && !tabHidden);
         if (tabHidden && !forceActive) {
           scheduleRelease(TAB_HIDDEN_RELEASE_GRACE_MS, { keepActivation: true });
         }
@@ -134,10 +137,12 @@ export function useStreamViewportDemand<TElement extends Element>(
 
     const observer = new IntersectionObserver(
       ([entry]) => {
+        if (!entry) return;
+        const initialViewport = !sawIntersection && canStartImmediately?.() === true;
+        sawIntersection = true;
         currentlyVisible =
-          Boolean(entry?.isIntersecting) &&
-          Number(entry?.intersectionRatio ?? 0) >= VISIBLE_THRESHOLD;
-        applyDemand(currentlyVisible);
+          entry.isIntersecting && entry.intersectionRatio >= VISIBLE_THRESHOLD;
+        applyDemand(currentlyVisible, initialViewport);
       },
       { threshold: [0, VISIBLE_THRESHOLD, 1] },
     );
@@ -155,7 +160,7 @@ export function useStreamViewportDemand<TElement extends Element>(
       clearActivation();
       clearRelease();
     };
-  }, [enabled, forceActive, targetRef]);
+  }, [canStartImmediately, enabled, forceActive, targetRef]);
 
   return active;
 }
