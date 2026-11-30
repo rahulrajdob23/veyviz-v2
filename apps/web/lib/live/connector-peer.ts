@@ -1,6 +1,7 @@
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 
 type Target = { agentId: string; cameraId: string; resourceId?: string; sessionId: string };
+const connectorOfferPath = '/web-api/live/connector-transport/offer';
 
 /** Keep the old peer alive until the player confirms a frame from the new stream. */
 export async function presentConnectorFrame(
@@ -95,7 +96,14 @@ export async function openConnectorPeer(input: {
         body: JSON.stringify(body),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error('Connector request failed');
+      if (!response.ok) {
+        if (path === connectorOfferPath && response.status === 503) {
+          const failure = await response.json().catch(() => null);
+          // Signaling rejects this result before publishing the offer to the connector.
+          if (failure?.error === 'connector_not_ready') opened = false;
+        }
+        throw new Error('Connector request failed');
+      }
       return await response.json();
     } finally {
       clearTimeout(timer);
@@ -164,7 +172,7 @@ export async function openConnectorPeer(input: {
     if (offerTimeoutMs <= 0) throw new Error('Connector startup timed out');
     opened = true;
     const answer = await post(
-      '/web-api/live/connector-transport/offer',
+      connectorOfferPath,
       {
         ...target,
         ticket: signedTicket,

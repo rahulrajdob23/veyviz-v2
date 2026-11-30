@@ -114,6 +114,7 @@ describe('browser connector media session', () => {
     iceMs?: number;
     authMs?: number;
     answerMs?: number;
+    offerUnavailable?: string;
     frames?: 'none' | 'frozen' | 'pending';
     ignoreAbort?: boolean;
     cookieScope?: string;
@@ -174,6 +175,8 @@ describe('browser connector media session', () => {
           else init?.signal?.addEventListener('abort', abort, { once: true });
         }
       });
+      if (offer && options.offerUnavailable)
+        return Response.json({ error: options.offerUnavailable }, { status: 503 });
       return Response.json(offer ? { answer: { sdp: 'v=0\r\n' } } : {
         data: { ticket: 'ticket', target: { agentId: 'box', cameraId: 'cam', resourceId: 'box-cam' } },
       });
@@ -257,6 +260,17 @@ describe('browser connector media session', () => {
     await rejection;
     expect(fixture.peers[0].close).toHaveBeenCalledTimes(1);
     expect(performance.now()).toBeLessThanOrEqual(15000);
+  });
+
+  it.each([
+    ['connector_not_ready', false],
+    ['service_unavailable', true],
+  ] as const)('handles a %s offer refusal and closes only a possibly opened session', async (offerUnavailable, close) => {
+    const fixture = setup({ offerUnavailable });
+    await expect(fixture.open()).rejects.toThrow('Connector request failed');
+    await jest.advanceTimersByTimeAsync(0);
+    expect(fixture.peers[0].close).toHaveBeenCalledTimes(1);
+    expect(fixture.calls.some((call) => call.body.action === 'close')).toBe(close);
   });
 
   it.each(['none', 'frozen', 'pending'] as const)('rejects SDP without advancing frames (%s) at the original deadline', async (frames) => {
