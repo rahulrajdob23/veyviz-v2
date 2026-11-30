@@ -323,39 +323,39 @@ describe('OperatorFactsPanel site total and selected areas', () => {
     expect(value('site-total-summary')).toBeNull();
   });
 
-  it('shows separate named readings in area mode even without site reporting or an estimate', async () => {
+  it('shows separate named readings even without site reporting or an estimate', async () => {
     facts.areas = [area('entrance', 'Entrance', 3), area('reception', 'Reception', 0)];
     facts.boundaries = [];
-    await render({ areasOnly: true });
+    await render();
     await search('entr'); await choose('Entrance');
     expect(value('area-fact-entrance-value')?.textContent).toBe('3');
     await search('recep'); await choose('Reception');
     expect(value('area-fact-reception-value')?.textContent).toBe('0');
     expect(value('area-fact-entrance-value')).toBeNull();
-    expect(value('site-total-summary')).toBeNull();
-    expect(value('reporting-time-policy')).toBeNull();
+    expect(value('whole-site-estimate-value')?.textContent).toBe('Unavailable');
+    expect(value('reporting-time-policy')?.getAttribute('data-status')).toBe('unavailable');
   });
 
   it('distinguishes initial loading, no areas, and translated reading reasons', async () => {
-    await render({ areasOnly: true, facts: null, loading: true });
+    await render({ facts: null, loading: true });
     expect(value('operator-facts-loading')).not.toBeNull();
     facts.areas = [];
-    await render({ areasOnly: true });
+    await render();
     expect(value('operator-facts-empty')).not.toBeNull();
 
     facts.areas = [{ ...area('lobby', 'Lobby', null), reason: 'direct_reading_missing' }];
-    await render({ areasOnly: true }); await choose('Lobby');
+    await render(); await choose('Lobby');
     expect(value('area-fact-lobby-value')?.textContent).toBe('Unavailable');
     expect(value('area-fact-lobby-value-reason')?.textContent).toBe('No area reading has arrived yet.');
     facts.areas = [{ ...facts.areas[0], reason: 'raw-internal-identifier' }];
-    await render({ areasOnly: true });
+    await render();
     expect(value('area-fact-lobby-value-reason')?.textContent).toBe('The verified source did not return a usable answer.');
     expect(host.textContent).not.toContain('raw-internal-identifier');
   });
 
   it('forgets a retained area that was retired while the panel was unmounted', async () => {
     const readingScope = 'demo:actor:session-a';
-    const props = { areasOnly: true, readingScope, accessPolicy: 'policy-a' };
+    const props = { readingScope, accessPolicy: 'policy-a' };
     activateOperatorReadingScope(readingScope, props.accessPolicy);
     await render(props); await choose('Reception');
     await act(async () => root.unmount()); root = createRoot(host);
@@ -369,7 +369,7 @@ describe('OperatorFactsPanel site total and selected areas', () => {
   });
 
   it.each(['actor', 'policy'])('clears a mounted selection on %s change even when an area ID matches', async (change) => {
-    const before = { areasOnly: true, readingScope: 'demo:actor:session-a', accessPolicy: 'policy-a' };
+    const before = { readingScope: 'demo:actor:session-a', accessPolicy: 'policy-a' };
     activateOperatorReadingScope(before.readingScope, before.accessPolicy);
     await render(before); await choose('Reception');
     const after = change === 'actor' ? { ...before, readingScope: 'demo:actor:session-b' }
