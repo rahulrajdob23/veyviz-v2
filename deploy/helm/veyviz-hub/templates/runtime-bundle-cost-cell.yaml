@@ -2070,6 +2070,7 @@ metadata:
 apiVersion: v1
 data:
   API_GATEWAY_BASE: {{ printf "https://%s" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "hub-domain-overlay")) | quote }}
+  SIGNALING_LIVE_GATEWAY_BASE: http://api-gateway-core:3001
   RTSP_PUBLISH_JWT_ISSUER: {{ .Values.streamTicket.issuer | default "veyviz-hub" | quote }}
   NODE_EXTRA_CA_CERTS: /run/gateway-authority-ca/node-extra-ca-bundle.crt
   CONFIG_PROFILE: live-video
@@ -10547,6 +10548,7 @@ spec:
       annotations:
         bindings.veyviz.com/profile: live-video-config-secret-bindings
         config.veyviz.com/configmap-ref: signaling-config
+        connectivity.veyviz.com/live-permission-authority: api-gateway-core
         connectivity.veyviz.com/private-machine-media: connector-signaling-websocket
         connectivity.veyviz.com/public-https-control-plane: signaling-ice,signaling-offer,signaling-events-websocket
         connectivity.veyviz.com/raw-mqtt-public: 'false'

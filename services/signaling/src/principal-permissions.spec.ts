@@ -94,6 +94,27 @@ test('the gateway is asked for the caller own access with the caller own bearer'
   assert.equal(seenAuthorization, 'Bearer keycloak-access-token');
 });
 
+test('live authority uses the private Gateway and preserves the caller bearer', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
+    assert.equal(input, BASE_URL + '/api/iam/me');
+    assert.deepEqual(init.headers, { authorization: 'Bearer viewer-token', accept: 'application/json' });
+    return jsonResponse(200, { permissions: [] });
+  });
+  const previousLive = process.env.SIGNALING_LIVE_GATEWAY_BASE;
+  const previousDefault = process.env.API_GATEWAY_BASE;
+  t.after(() => {
+    if (previousLive === undefined) delete process.env.SIGNALING_LIVE_GATEWAY_BASE;
+    else process.env.SIGNALING_LIVE_GATEWAY_BASE = previousLive;
+    if (previousDefault === undefined) delete process.env.API_GATEWAY_BASE;
+    else process.env.API_GATEWAY_BASE = previousDefault;
+  });
+  process.env.SIGNALING_LIVE_GATEWAY_BASE = BASE_URL;
+  process.env.API_GATEWAY_BASE = 'https://public-gateway.example';
+  assert.deepEqual(await new PrincipalPermissionResolver().resolve('viewer-token'), {
+    ok: true, permissions: [],
+  });
+});
+
 test('a principal who holds camera.streams.read is introduced to the connector', async () => {
   const resolver = resolverReturning(async () =>
     jsonResponse(200, {

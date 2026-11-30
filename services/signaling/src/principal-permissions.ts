@@ -67,7 +67,8 @@ export class PrincipalPermissionResolver {
     // that down over one malformed environment variable would trade a refused
     // connector introduction for a full outage. Disabled still refuses.
     this.baseUrl = httpOriginOrNull(
-      options.baseUrl ?? process.env.API_GATEWAY_BASE ?? 'http://api-gateway-core:3001',
+      options.baseUrl ?? process.env.SIGNALING_LIVE_GATEWAY_BASE ?? process.env.API_GATEWAY_BASE ??
+        'http://api-gateway-core:3001',
     );
     this.timeoutMs = Math.max(100, Math.min(Math.floor(options.timeoutMs ?? 2_000), 5_000));
   }
