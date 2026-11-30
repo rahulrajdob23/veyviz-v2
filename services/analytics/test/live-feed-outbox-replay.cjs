@@ -73,8 +73,8 @@ async function replay() {
     await publish(2000);
     for (let i = 0; i < replicas; i++) workers.push(fork(__filename, [dbName]));
     await Promise.all(workers.map(async (worker) => {
-      const result = await Promise.race([once(worker, 'message'), once(worker, 'exit')]);
-      assert.deepEqual(result, ['ready']);
+      const [ready] = await Promise.race([once(worker, 'message'), once(worker, 'exit')]);
+      assert.equal(ready, 'ready');
     }));
     const startedAt = Date.now();
     for (let elapsed = 5000; elapsed <= duration; elapsed += 5000) {
