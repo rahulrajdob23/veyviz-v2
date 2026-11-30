@@ -64,10 +64,10 @@ test('a renewal in flight during cleanup cannot resurrect the old viewing lease'
   const paused = new Promise<void>((resolve) => { reachedStaleWrite = resolve; });
   const gate = new Promise<void>((resolve) => { allowStaleWrite = resolve; });
   class PausedStore extends RedisLiveControlStore {
-    override async setLease(lease: LiveControlLease) {
+    override async refreshViewerLease(lease: LiveControlLease) {
       reachedStaleWrite();
       await gate;
-      await super.setLease(lease);
+      return await super.refreshViewerLease(lease);
     }
   }
   const slowOwner = new LiveControlService(new PausedStore(() => redis), async () => {});
@@ -82,7 +82,7 @@ test('a renewal in flight during cleanup cannot resurrect the old viewing lease'
     successor = await owner.createSd(input, viewer, kind);
   } finally {
     allowStaleWrite();
-    await stale;
+    assert.equal((await stale).state, 'missing');
   }
 
   const retry = await owner.createSd(input, viewer, kind);

@@ -23,6 +23,14 @@ class MemoryStore implements LiveControlStore {
   async setLease(lease: LiveControlLease) {
     this.leases.set(`${lease.kind}:${lease.tenantId}:${lease.leaseId}`, lease);
   }
+  async refreshViewerLease(lease: LiveControlLease) {
+    const current = await this.getLease('sd_viewer', lease.tenantId, lease.leaseId);
+    const winner = await this.getIdempotentLeaseId('sd_viewer', lease.tenantId, lease.ownerSubject, lease.idempotencyKey);
+    if (!current || winner !== lease.leaseId) return false;
+    await this.setLease(lease);
+    await this.addCameraLease(lease);
+    return true;
+  }
   async deleteLease(kind: LiveLeaseKind, tenantId: string, leaseId: string) {
     this.leases.delete(`${kind}:${tenantId}:${leaseId}`);
   }

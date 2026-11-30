@@ -84,6 +84,7 @@ export interface LiveControlStore {
     leaseId: string,
   ): Promise<LiveControlLease | null>;
   setLease(lease: LiveControlLease): Promise<void>;
+  refreshViewerLease(lease: LiveControlLease): Promise<boolean>;
   deleteLease(kind: LiveLeaseKind, tenantId: string, leaseId: string): Promise<void>;
   getIdempotentLeaseId(
     kind: LiveLeaseKind,

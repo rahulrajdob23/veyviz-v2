@@ -44,6 +44,16 @@ if legacy then redis.call('DEL', KEYS[2]) end
 return ARGV[2]
 `;
 
+const REFRESH_VIEWER_LEASE_SCRIPT = `
+local winner = redis.call('GET', KEYS[2]) or redis.call('GET', KEYS[3])
+if winner ~= ARGV[1] or not redis.call('GET', KEYS[1]) then return 0 end
+
+redis.call('ZADD', KEYS[4], ARGV[4], ARGV[1])
+redis.call('SET', KEYS[1], ARGV[2], 'PX', ARGV[3])
+redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[3])
+return 1
+`;
+
 const CLAIM_TRANSCODER_TARGET_SCRIPT = `
 local currentRaw = redis.call('GET', KEYS[1])
 if currentRaw then
@@ -165,6 +175,23 @@ export class RedisLiveControlStore implements LiveControlStore {
       'PX',
       this.ttlMs(expiresAt),
     );
+  }
+
+  async refreshViewerLease(lease: LiveControlLease) {
+    const kind = 'sd_viewer';
+    const result = await this.redisProvider().eval(
+      REFRESH_VIEWER_LEASE_SCRIPT,
+      4,
+      this.leaseKey(kind, lease.tenantId, lease.leaseId),
+      this.idempotencyKey(kind, lease.tenantId, lease.ownerSubject, lease.idempotencyKey),
+      this.legacyIdempotencyKey(kind, lease.tenantId, lease.ownerSubject, lease.idempotencyKey),
+      this.cameraKey(kind, lease.tenantId, lease.agentId, lease.cameraId),
+      lease.leaseId,
+      JSON.stringify(lease),
+      String(this.ttlMs(lease.expiresAt)),
+      String(lease.expiresAt),
+    );
+    return result === 1;
   }
 
   async addCameraLease(lease: LiveControlLease) {

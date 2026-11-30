@@ -562,7 +562,11 @@ async function requestSdViewingLease(
         status: response.status,
       });
     }
-    return response.status === 204 ? {} : await response.json();
+    const lease = response.status === 204 ? {} : await response.json();
+    if (method === 'PATCH' && (lease.data?.state ?? lease.state) === 'missing') {
+      throw Object.assign(new Error('SD viewing lease expired'), { status: 503 });
+    }
+    return lease;
   } finally {
     attempt?.dispose();
   }

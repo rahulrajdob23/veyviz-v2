@@ -381,12 +381,13 @@ export class LiveControlService {
           expiresAt: now + ttlSec * 1000,
           updatedAt: now,
         };
-        await this.persistRenewed(renewed);
-        return this.sdResponse(
-          renewed,
-          'active',
-          await this.sdAggregate(identity.tenantId, agentId, cameraId, now, kind),
-        );
+        if (await this.persistRenewed(renewed)) {
+          return this.sdResponse(
+            renewed,
+            'active',
+            await this.sdAggregate(identity.tenantId, agentId, cameraId, now, kind),
+          );
+        }
       }
       const lease = this.newLease({
         kind,
@@ -474,7 +475,8 @@ export class LiveControlService {
       expiresAt: now + ttlSec * 1000,
       updatedAt: now,
     };
-    await this.storeCall(() => this.persistRenewed(renewed));
+    const refreshed = await this.storeCall(() => this.persistRenewed(renewed));
+    if (!refreshed) return this.missingSd(lease.leaseId);
     return this.sdResponse(
       renewed,
       'active',
@@ -747,6 +749,7 @@ export class LiveControlService {
   }
 
   private async persistRenewed(lease: LiveControlLease) {
+    if (lease.kind === 'sd_viewer') return await this.store.refreshViewerLease(lease);
     await this.store.setLease(lease);
     await this.store.addCameraLease(lease);
     await this.store.setIdempotentLeaseId(
@@ -757,6 +760,7 @@ export class LiveControlService {
       lease.leaseId,
       lease.expiresAt,
     );
+    return true;
   }
 
   private async hdAggregate(
