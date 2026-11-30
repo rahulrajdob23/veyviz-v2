@@ -13,6 +13,16 @@
 {{- $authorities = append $authorities (dict "name" "topology-policy-locations" "secretPath" "TOPOLOGY_URI" "migrations" (list $migration)) -}}
 {{- end -}}
 {{- end -}}
+{{- if hasKey $plan "analyticsOutboxClaimIndexes" -}}
+{{- if not (kindIs "bool" $plan.analyticsOutboxClaimIndexes) -}}{{- fail "mongodbIndexMigrations.analyticsOutboxClaimIndexes must be boolean" -}}{{- end -}}
+{{- if $plan.analyticsOutboxClaimIndexes -}}
+{{- $pending := dict "name" "analytics_outbox_tenant_pending_priority" "key" (list (list "tenantId" 1) (list "status" 1) (list "priority" 1) (list "nextAttemptAt" 1) (list "_id" 1)) -}}
+{{- $expiredUrgent := dict "name" "analytics_outbox_tenant_expired_urgent" "key" (list (list "tenantId" 1) (list "status" 1) (list "command" 1) (list "claimExpiresAt" 1) (list "_id" 1)) -}}
+{{- $outbox := dict "name" "analytics_business_outbox" "indexes" (list $pending $expiredUrgent) -}}
+{{- $migration := dict "id" "20261130-analytics-outbox-claim-v1" "addOnly" true "collections" (list $outbox) -}}
+{{- $authorities = append $authorities (dict "name" "analytics-outbox-claim" "secretPath" "ANALYTICS_URI" "migrations" (list $migration)) -}}
+{{- end -}}
+{{- end -}}
 {{- if hasKey $plan "policyCoverageIndexes" -}}
 {{- if not (kindIs "bool" $plan.policyCoverageIndexes) -}}{{- fail "mongodbIndexMigrations.policyCoverageIndexes must be boolean" -}}{{- end -}}
 {{- if $plan.policyCoverageIndexes -}}

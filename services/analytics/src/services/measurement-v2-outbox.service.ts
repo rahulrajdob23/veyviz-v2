@@ -23,18 +23,21 @@ export class MeasurementV2OutboxService implements OnModuleInit,OnModuleDestroy 
   private manual=false;
   private readonly deliveries=new Set<Promise<DeliveryResult>>();
   private nextTenant=0;
+  private readonly maxDeliveries = [1, 2].find(
+    (size) => String(size) === process.env.ANALYTICS_MEASUREMENT_OUTBOX_CONCURRENCY,
+  ) ?? 4;
   private client?:ClientProxy;
   constructor(@InjectConnection() private readonly connection:Connection){}
   onModuleInit(){this.worker??=this.run();}
   async onModuleDestroy(){this.stopped=true;await this.worker;await Promise.allSettled([...this.deliveries]);this.client?.close();}
   health(){return {running:!!this.worker&&!this.stopped,inFlight:this.deliveries.size};}
   private pause(){return new Promise<void>(resolve=>setTimeout(resolve,1000));}
-  /** One tracked scheduler, four independent deliveries, bounded claim quanta; no Mongo session is shared. */
+  /** One tracked scheduler, independent deliveries, bounded claim quanta; no Mongo session is shared. */
   private async run(){
     while(!this.stopped){
       try{
         let claims=0;
-        while(!this.stopped&&this.deliveries.size<4&&claims<32){
+        while(!this.stopped&&this.deliveries.size<this.maxDeliveries&&claims<32){
           const row=await this.claimFair(Date.now());
           if(!row)break;
           claims++;
@@ -71,13 +74,22 @@ export class MeasurementV2OutboxService implements OnModuleInit,OnModuleDestroy 
     const tenants=[...new Set(flags.tenantAllowlist)].sort(),model=this.connection.model<Record<string,any>>('AnalyticsBusinessOutbox');
     for(let checked=0;checked<Math.min(32,tenants.length);checked++){
       const tenantId=tenants[this.nextTenant++%tenants.length],claimToken=randomUUID();
-      const due={tenantId,$or:[{status:'pending',nextAttemptAt:{$lte:now}},{status:'sending',claimExpiresAt:{$lte:now}}]};
-      const update={$set:{status:'sending',claimToken,claimExpiresAt:now+30_000},$inc:{attempts:1}};
-      const options={sort:{nextAttemptAt:1 as const,_id:1 as const},new:true};
-      const critical=await model.findOneAndUpdate({...due,command:{$in:['alerts.rule-episode.open','alerts.rule-episode.close'] }},update,options).lean();
-      if(critical)return critical;
-      const row=await model.findOneAndUpdate(due,update,{...options,sort:{priority:1,nextAttemptAt:1,_id:1}}).lean();
-      if(row)return row;
+      const pending = { tenantId, status: 'pending', nextAttemptAt: { $lte: now } };
+      const expired = { tenantId, status: 'sending', claimExpiresAt: { $lte: now } };
+      const urgent = { $in: ['alerts.rule-episode.open', 'alerts.rule-episode.close'] };
+      const byAttempt = { nextAttemptAt: 1, _id: 1 } as const;
+      const byExpiry = { claimExpiresAt: 1, _id: 1 } as const;
+      const update = { $set: { status: 'sending', claimToken, claimExpiresAt: now + 30_000 }, $inc: { attempts: 1 } };
+      const selections = [
+        { filter: { ...expired, command: urgent }, sort: byExpiry, hint: 'analytics_outbox_tenant_expired_urgent' },
+        { filter: { ...pending, command: urgent }, sort: byAttempt, hint: 'analytics_outbox_tenant_due_critical' },
+        { filter: expired, sort: byExpiry, hint: 'analytics_outbox_tenant_expired_lease' },
+        { filter: pending, sort: { priority: 1, ...byAttempt } as const, hint: 'analytics_outbox_tenant_pending_priority' },
+      ];
+      for (const { filter, sort, hint } of selections) {
+        const row = await model.findOneAndUpdate(filter, update, { sort, hint, new: true }).lean();
+        if (row) return row;
+      }
     }
     return null;
   }

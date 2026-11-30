@@ -126,6 +126,8 @@ MeasurementRuleDecisionSchema.index({tenantId:1,registryId:1,ruleId:1,episodeId:
 AnalyticsBusinessOutboxSchema.index({tenantId:1,registryId:1,ruleId:1,episodeId:1,protocol:1,operationSequence:1},{name:'analytics_outbox_scoped_protocol_order'});
 AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,command:1,nextAttemptAt:1,_id:1},{name:'analytics_outbox_tenant_due_critical'});
 AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,claimExpiresAt:1,_id:1},{name:'analytics_outbox_tenant_expired_lease'});
+AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,priority:1,nextAttemptAt:1,_id:1},{name:'analytics_outbox_tenant_pending_priority'});
+AnalyticsBusinessOutboxSchema.index({tenantId:1,status:1,command:1,claimExpiresAt:1,_id:1},{name:'analytics_outbox_tenant_expired_urgent'});
 
 // This unique index is admitted separately; runtime only verifies it, never creates it.
 export const MeasurementConfiguredActionSchema = new MongoSchema({tenantId:requiredString,registryId:requiredString,actionId:requiredString,receiptHash:requiredString,receipt:{type:Object,required:true}}, {collection:'measurement_configured_actions',versionKey:false,autoIndex:false,minimize:false});

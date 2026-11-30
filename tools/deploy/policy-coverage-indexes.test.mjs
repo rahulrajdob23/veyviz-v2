@@ -22,4 +22,20 @@ test('Ledger index is separate, add-only and disabled unless explicitly selected
  const script=render(['--set','mongodbIndexMigrations.ledgerAcceptanceIndexes=true']),p=payload(script,'ledger-acceptance-due');assert.equal(p.authority,'ledger-acceptance-due');assert.equal(p.migrations.length,1);assert.equal(p.migrations[0].id,'20261106-ledger-acceptance-due-v1');assert.equal(p.migrations[0].addOnly,true);
  assert.deepEqual(p.migrations[0].collections,[{name:'operations_ledger_events',indexes:[{name:'operations_ledger_acceptance_due',key:[['tenantId',1],['task.state',1],['task.nextAcceptanceCheckAt',1],['id',1]]}]}]);assert.match(script.slice(script.indexOf('migrations-ledger-acceptance-due.json'),script.indexOf('MIGRATIONS_FILE=',script.indexOf('migrations-ledger-acceptance-due.json'))),/AUTHORITY_URI=\"\$\(cat \/run\/secrets\/veyviz\/OPERATIONS_LEDGER_URI\)\"/);
 });
-test('nonboolean index flags fail closed',()=>{for(const name of ['policyCoverageIndexes','ledgerAcceptanceIndexes'])assert.notEqual(run(['--set-string',`mongodbIndexMigrations.${name}=true`]).status,0);});
+test('Analytics outbox installation is additive and targets only the Analytics authority', () => {
+  const filename = 'migrations-analytics-outbox-claim.json';
+  assert.ok(!render([]).includes(filename));
+  const script = render(['--set', 'mongodbIndexMigrations.analyticsOutboxClaimIndexes=true']);
+  const p = payload(script, 'analytics-outbox-claim');
+  assert.equal(p.authority, 'analytics-outbox-claim');
+  assert.deepEqual(p.migrations, [{
+    id: '20261130-analytics-outbox-claim-v1', addOnly: true,
+    collections: [{ name: 'analytics_business_outbox', indexes: [
+      { name: 'analytics_outbox_tenant_pending_priority', key: [['tenantId', 1], ['status', 1], ['priority', 1], ['nextAttemptAt', 1], ['_id', 1]] },
+      { name: 'analytics_outbox_tenant_expired_urgent', key: [['tenantId', 1], ['status', 1], ['command', 1], ['claimExpiresAt', 1], ['_id', 1]] },
+    ] }],
+  }]);
+  const compared = script.slice(script.indexOf(filename), script.indexOf('MIGRATIONS_FILE=', script.indexOf(filename)));
+  assert.ok(compared.includes('/run/secrets/veyviz/ANALYTICS_URI'));
+});
+test('nonboolean index flags fail closed',()=>{for(const name of ['policyCoverageIndexes','ledgerAcceptanceIndexes','analyticsOutboxClaimIndexes'])assert.notEqual(run(['--set-string',`mongodbIndexMigrations.${name}=true`]).status,0);});

@@ -70,6 +70,52 @@ const uri = process.env.ANALYTICS_V2_MONGO_URI;
     await service.onModuleDestroy();
   });
 
+  it('selects urgent claims before ordinary work and fences completion after takeover', async () => {
+    const urgent = payload('tenant-a', 'urgent', 'original-urgent');
+    const ordinary = payload('tenant-a', 'ordinary', 'original-ordinary');
+    const now = Date.now();
+    await model().create([
+      { ...episodeOutboxRow('open', urgent, urgent.registryId, 1), status: 'sending',
+        claimToken: 'expired-original', claimExpiresAt: now - 1 },
+      { ...episodeOutboxRow('observe', ordinary, ordinary.registryId, 2), status: 'sending',
+        claimToken: 'expired-ordinary', claimExpiresAt: now - 2 },
+    ]);
+    const first = new MeasurementV2OutboxService(connection);
+    const second = new MeasurementV2OutboxService(connection);
+    let entered!: () => void;
+    let release!: () => void;
+    const firstSend = new Promise<void>((resolve) => { entered = resolve; });
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    const effects = new Set<string>();
+    const calls: string[] = [];
+    const deliver = async (command: string, input: Record<string, unknown>) => {
+      calls.push(command);
+      const effect = String(input.sourceEventId);
+      const duplicate = effects.has(effect);
+      effects.add(effect);
+      const receipt = ack(command, input);
+      return { data: { ...receipt.data, status: duplicate ? 'duplicate' : 'accepted' } };
+    };
+    const oldWorker = first.drainOnce(async (command, input) => {
+      entered();
+      await hold;
+      return deliver(command, input);
+    }, now);
+    try {
+      await Promise.race([firstSend, oldWorker.then(() => { throw new Error('Urgent claim did not reach its sender'); })]);
+      expect(await second.drainOnce(deliver, now + 31_000)).toBe(true);
+      expect(calls).toEqual(['alerts.rule-episode.open']);
+    } finally {
+      release();
+      expect(await oldWorker).toBe(false);
+    }
+    expect(effects).toEqual(new Set(['original-urgent']));
+    const winner = await model().findOne({ idempotencyKey: episodeOutboxRow('open', urgent, urgent.registryId, 1).idempotencyKey }).lean();
+    expect(winner?.status).toBe('delivered');
+    expect(winner?.ownerReceipt).toMatchObject({ status: 'accepted' });
+    expect((await model().findOne({ ruleId: ordinary.ruleId }).lean())?.claimToken).toBe('expired-ordinary');
+  });
+
   it('new milestone requires exact camera/hash/sequence receipt; held means durable intake and is not an actionable policy result', async () => {
     const p = validateMeasurementProjection('tenant-a', projectionFixture()), binding = p.bindings[0], at = new Date().toISOString();
     const observation = { measurementBindingId: binding.measurementBindingId, bindingRevisionId: binding.bindingRevisionId, bindingHash: binding.bindingHash,
