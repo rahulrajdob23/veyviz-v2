@@ -28,6 +28,7 @@ export class LiveSdTranscodeLeaseService {
     user: RequestUser | undefined,
     sourceIp: string | undefined,
     viewerDemand: boolean,
+    requestId?: string,
   ): Promise<Omit<LiveSdTranscodeLeaseResponse, 'playback'>>;
   async createLease(
     input: LiveSdTranscodeLeaseCreateInput,
@@ -35,8 +36,10 @@ export class LiveSdTranscodeLeaseService {
     user?: RequestUser,
     sourceIp?: string,
     viewerDemand = false,
+    requestId?: string,
   ) {
     const identity = this.owner.identity(tenantId, user);
+    const startedAt = performance.now();
     await this.liveService.authorizeStreamAccess(
       identity.tenantId,
       user,
@@ -44,9 +47,12 @@ export class LiveSdTranscodeLeaseService {
       { agentId: input.agentId, cameraId: input.cameraId },
       viewerDemand ? 'registry' : 'live',
     );
-    return viewerDemand
+    const authorizedAt = performance.now();
+    const result = viewerDemand
       ? await this.owner.createSd({ ...input, ...identity }, true)
       : await this.owner.createSd({ ...input, ...identity });
+    this.logViewerLeaseTiming(requestId, 'create', startedAt, startedAt, authorizedAt);
+    return result;
   }
 
   async renewLease(
@@ -56,14 +62,17 @@ export class LiveSdTranscodeLeaseService {
     user?: RequestUser,
     sourceIp?: string,
     viewerDemand = false,
+    requestId?: string,
   ) {
     const identity = this.owner.identity(tenantId, user);
+    const startedAt = performance.now();
     const context = await this.owner.leaseContext(
       viewerDemand ? 'sd_viewer' : 'sd_h264',
       identity.tenantId,
       leaseId,
       identity.ownerSubject,
     );
+    const contextAt = performance.now();
     if (context.state === 'active') {
       await this.liveService.authorizeStreamAccess(
         identity.tenantId,
@@ -73,9 +82,12 @@ export class LiveSdTranscodeLeaseService {
         viewerDemand ? 'registry' : 'live',
       );
     }
-    return viewerDemand
+    const authorizedAt = performance.now();
+    const result = viewerDemand
       ? await this.owner.renewSd(leaseId, { ...input, ...identity }, true)
       : await this.owner.renewSd(leaseId, { ...input, ...identity });
+    this.logViewerLeaseTiming(requestId, 'renew', startedAt, contextAt, authorizedAt);
+    return result;
   }
 
   async releaseLease(
@@ -140,6 +152,25 @@ export class LiveSdTranscodeLeaseService {
     throw new ServiceUnavailableException(
       'compatible stream is still preparing',
     );
+  }
+
+  private logViewerLeaseTiming(
+    requestId: string | undefined,
+    operation: 'create' | 'renew',
+    startedAt: number,
+    contextAt: number,
+    authorizedAt: number,
+  ) {
+    if (!requestId) return;
+    console.info(JSON.stringify({
+      ts: new Date().toISOString(),
+      event: 'gateway_viewer_lease_timing',
+      requestId,
+      operation,
+      contextMs: Math.round(contextAt - startedAt),
+      scopeMs: Math.round(authorizedAt - contextAt),
+      ownerMs: Math.round(performance.now() - authorizedAt),
+    }));
   }
 }
 

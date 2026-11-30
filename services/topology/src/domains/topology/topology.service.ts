@@ -1116,11 +1116,24 @@ export class TopologyDomainService {
       ) {
         throw new BadRequestException('invalid permission context');
       }
-      return this.referenceValidation.resolvePermissionContext(
-        tenantId,
-        payload.context,
-        payload.principalType!,
-      );
+      const startedAt = performance.now();
+      try {
+        return await this.referenceValidation.resolvePermissionContext(
+          tenantId,
+          payload.context,
+          payload.principalType!,
+        );
+      } finally {
+        const requestId = this.readRequestId(payload);
+        if (requestId && /^[a-f0-9-]{36}$/u.test(requestId)) {
+          console.info(JSON.stringify({
+            ts: new Date().toISOString(),
+            event: 'topology_iam_context_complete',
+            requestId,
+            durationMs: Math.round(performance.now() - startedAt),
+          }));
+        }
+      }
     }
     const registry = await this.cameras.registry(tenantId);
     return {

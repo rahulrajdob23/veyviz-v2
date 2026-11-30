@@ -17,7 +17,7 @@ import type { RequestUser } from '../../auth/types';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
-import { resolveRequestSourceIp } from '../../common/request-audit';
+import { getOrCreateRequestId, resolveRequestSourceIp } from '../../common/request-audit';
 import { ZodValidationPipe } from '../../common/zod.pipe';
 import { LiveHdLeaseService } from './live-hd-lease.service';
 import { LiveSdTranscodeLeaseService } from './live-sd-transcode-lease.service';
@@ -473,7 +473,7 @@ export class LiveController {
     @Req() req: Request & { user?: RequestUser },
   ) {
     const sourceIp = this.resolveSourceIp(req);
-    return this.sdH264Leases.createLease(body, tenantId, req.user, sourceIp, true);
+    return this.sdH264Leases.createLease(body, tenantId, req.user, sourceIp, true, getOrCreateRequestId(req));
   }
 
   @Patch('/sd-demand-leases/:leaseId')
@@ -494,6 +494,7 @@ export class LiveController {
       req.user,
       sourceIp,
       true,
+      getOrCreateRequestId(req),
     );
   }
 

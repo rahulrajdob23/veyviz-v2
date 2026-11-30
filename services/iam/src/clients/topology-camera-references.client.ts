@@ -17,10 +17,15 @@ export type IamCameraReference = {
 export class TopologyCameraReferencesClient implements OnModuleDestroy {
   private client?: ClientProxy;
 
-  async resolveContext(tenantId: string, principalType: IamPrincipalType, context: PermissionResolveContext) {
+  async resolveContext(
+    tenantId: string,
+    principalType: IamPrincipalType,
+    context: PermissionResolveContext,
+    requestId?: string,
+  ) {
     const response = await firstValueFrom(this.getClient().send(
       { cmd: TOPOLOGY_IAM_REFERENCE_COMMAND },
-      { tenantId, principalType, context: { siteId: context.siteId, zoneId: context.zoneId, cameraId: context.cameraId,
+      { tenantId, principalType, ...(requestId ? { requestId } : {}), context: { siteId: context.siteId, zoneId: context.zoneId, cameraId: context.cameraId,
           ...(context.cameraRegistration ? { cameraRegistration: context.cameraRegistration } : {}),
           ...(context.zoneCreation ? { zoneCreation: context.zoneCreation } : {}),
           ...(context.siteUpsert === true ? { siteUpsert: true } : {}) },

@@ -2348,6 +2348,8 @@ export class IamService implements OnModuleInit {
     requestId?: string,
   ) {
     const startedAt = process.hrtime.bigint();
+    let topologyContextMs: number | undefined;
+    let topologyRequestId: string | undefined;
     let bindingsQueryMs = 0;
     let bindingFilterMs = 0;
     let rolePermissionQueryMs = 0;
@@ -2359,6 +2361,8 @@ export class IamService implements OnModuleInit {
         requestId,
         tenantId,
         principalType,
+        topologyContextMs,
+        topologyRequestId,
         bindingsQueryMs,
         bindingFilterMs,
         rolePermissionQueryMs,
@@ -2374,9 +2378,18 @@ export class IamService implements OnModuleInit {
     };
 
     try {
-      const evaluationContexts = context && (context.siteId !== undefined || context.zoneId !== undefined || context.cameraId !== undefined || context.zoneCreation !== undefined)
-        ? await this.topologyReferences?.resolveContext(tenantId, principalType as 'user' | 'client' | 'device', context) ?? []
-        : [context];
+      let evaluationContexts = [context];
+      if (context && (context.siteId !== undefined || context.zoneId !== undefined || context.cameraId !== undefined || context.zoneCreation !== undefined)) {
+        const topologyStartedAt = process.hrtime.bigint();
+        topologyRequestId = requestId && context.cameraId ? randomUUID() : undefined;
+        try {
+          evaluationContexts = await this.topologyReferences?.resolveContext(
+            tenantId, principalType as 'user' | 'client' | 'device', context, topologyRequestId,
+          ) ?? [];
+        } finally {
+          topologyContextMs = elapsedDurationMs(topologyStartedAt);
+        }
+      }
       if (!evaluationContexts.length) return finish([]);
       const creatingSite = principalType === 'user' && context?.siteUpsert === true &&
         context.siteId !== undefined && context.zoneId === undefined && context.cameraId === undefined &&
@@ -2433,6 +2446,8 @@ export class IamService implements OnModuleInit {
           requestId,
           tenantId,
           principalType,
+          topologyContextMs,
+          topologyRequestId,
           bindingsQueryMs,
           bindingFilterMs,
           rolePermissionQueryMs,
