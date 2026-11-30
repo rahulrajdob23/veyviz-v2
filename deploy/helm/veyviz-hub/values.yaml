@@ -25,6 +25,7 @@ measurementV2:
   redisSourceStartId: ""
   ruleEngineMode: off
   tenantAllowlist: []
+  # Set outboxConcurrency to a qualified per-process count of 1, 2 or 4. Default is 4.
 
 # Alert-only runtime overrides keep WhatsApp routing changes from restarting every service.
 # Complete feature bindings stay enabled on fresh deployments. A reviewed

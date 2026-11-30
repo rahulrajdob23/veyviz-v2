@@ -7757,6 +7757,12 @@ spec:
               value: /run/secrets/veyviz/REDIS_PUBLISHER_LIFECYCLE_INTERNAL_SERVICE_TOKEN
             - name: DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN_FILE
               value: /run/secrets/veyviz/DEVICE_IDENTITY_INTERNAL_SERVICE_TOKEN
+{{- if hasKey $measurementV2 "outboxConcurrency" }}
+{{- $outboxConcurrency := toString $measurementV2.outboxConcurrency }}
+{{- if not (has $outboxConcurrency (list "1" "2" "4")) }}{{ fail "measurementV2.outboxConcurrency must be 1, 2 or 4" }}{{ end }}
+            - name: ANALYTICS_MEASUREMENT_OUTBOX_CONCURRENCY
+              value: {{ $outboxConcurrency | quote }}
+{{- end }}
             - name: ANALYTICS_MONGO_URI_FILE
               value: /run/secrets/veyviz/MONGO_URI
             - name: ANALYTICS_EXACT_CROSSING_ENABLED

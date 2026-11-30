@@ -2146,6 +2146,17 @@ export function materializeMeasurementV2Runtime(dumped, document) {
       ? checksum.replace('"tenantAllowlist" $measurementV2Tenants', '"tenantAllowlist" $measurementV2Tenants "analyticsServiceHost" "analytics-service" "analyticsServicePort" "7001" "analyticsServiceTlsEnabled" (include "veyviz-hub.runtimeValue" (dict "root" . "name" "analytics-service-tls-enabled"))')
       : checksum;
     dumped = dumped.replace(re, (line) => line + '\n' + ownerChecksum);
+    if (name === 'analytics-service') {
+      const marker = '            - name: ANALYTICS_MONGO_URI_FILE';
+      if (!dumped.includes(marker)) throw new Error('Analytics outbox concurrency marker missing');
+      const outboxConcurrency = `{{- if hasKey $measurementV2 "outboxConcurrency" }}
+{{- $outboxConcurrency := toString $measurementV2.outboxConcurrency }}
+{{- if not (has $outboxConcurrency (list "1" "2" "4")) }}{{ fail "measurementV2.outboxConcurrency must be 1, 2 or 4" }}{{ end }}
+            - name: ANALYTICS_MEASUREMENT_OUTBOX_CONCURRENCY
+              value: {{ $outboxConcurrency | quote }}
+{{- end }}`;
+      dumped = dumped.replace(marker, outboxConcurrency + '\n' + marker);
+    }
   }
   return dumped;
 }
