@@ -1,5 +1,11 @@
 # Current handoff: 13 November 2026 IST
 
+## 30 November Camera 01 live reconnect
+
+Root owns the remaining live proof. The authorized original Camera 01 sender recovered against r450 using a fresh UUID and replayed the byte-identical request. Both returned HTTP 201. Session and installation stayed stable at epoch 1, with one active assignment at generation 1 and the original writer acknowledgement for v3/projection 7. [Camera 01 live evidence](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-camera-01-live-reconnect).
+
+The first attempt received HTTP 503 before the route reached measurement session recovery. In the same window MongoDB failed readiness and the browser's signed-in legal status lookup returned HTTP 504. The same UUID succeeded after MongoDB became ready. Sparemate Analytics reopened and still displayed the empty Area counts state. The [post-recovery Cloud read](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/3f0205d5-960f-4ba9-89a1-7e7aa9d3df8f?project=veyviz-staging) verified the persisted UUID receipt plus the unchanged two readiness gaps and absence of observations on the current projections. The remaining distinction is per-measurement readiness and independently observed values, followed by signed-in readback. The authorized fixture currently has one Camera 01 area. Camera 02 has a different enrolled processor. Rotation or expiry, stale authority, two Area counts values and initial ambiguity remain open.
+
 ## 30 November Sparemate application receipts
 
 Root owns the r449 live proof. The first incomplete connection is the enrolled processor reporting readiness against the current published Count Zone and its active writer assignment. The [Cloud owner read](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/2c4ffcc8-11db-46b0-94d8-3d76c7a378b9?project=veyviz-staging) verified that both v3 projections reached Analytics. Camera 01 projection 7 has only a v1/projection 2 receipt. Camera 02 projection 19 has no receipt. Both have an effective writer, under different clients. The distinguishing check is an exact current per-measurement receipt from each approved processor, followed by Analytics readback. The historical Batch 1 acceptance still requires two independently measured areas on Camera 01 and both values, 3 and explicit 0. See the [Sparemate owner-chain evidence](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-sparemate-application-receipts).
@@ -10,7 +16,7 @@ The [Cloud custody read](https://console.cloud.google.com/cloud-build/builds;reg
 
 The owner removed Dashboard Area counts from the current scope. Root owns the Web follow-up. Its pass condition is that the signed-in Dashboard retains the people-estimate history and camera status, with Area counts available in Analytics only. Source restores the exact pre-r448 Dashboard behavior and keeps the Analytics fixes. Both Web check sets passed. Web-only r449 converged and Gateway health returned 200. Signed-in r449 proof passed after reauthentication. Rameez Dashboard showed the people-estimate history and Cameras Online with no Area counts card. Rameez Analytics showed the Area counts section and its empty state. See the [current Web and fixture evidence](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-dashboard-card-removal).
 
-The pre-rollout signed-in session showed two published v3 Count Zones in Sparemate Drawings, without matching application receipts or per-measurement reports. Current machine recovery, two genuine area readings in Analytics, rotation or expiry, stale-authority denials and initial ambiguity remain open.
+The pre-rollout signed-in session showed two published v3 Count Zones in Sparemate Drawings, without matching application receipts or per-measurement reports. The latest Camera 01 recovery result and remaining proofs are recorded above.
 
 ## 30 November Dashboard named-area counts (r448 historical)
 
