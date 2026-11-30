@@ -17,7 +17,6 @@ type Props = {
   loading: boolean;
   error: string | null;
   className?: string;
-  areasOnly?: boolean;
   recordedActivity?: RecordedCrossingActivity | null;
   recordedRange?: EntryFlowRange;
   expectedTenantId?: string;
@@ -120,9 +119,9 @@ function areaSelectionKey(tenantId: string, siteId: string) {
   return JSON.stringify(['operator-area-selection', tenantId, siteId]);
 }
 
-function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingScope, accessPolicy, areasOnly }: {
+function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingScope, accessPolicy }: {
   facts: OperatorSiteFacts; delayed: boolean; recordedActivity?: RecordedCrossingActivity | null; recordedRange?: EntryFlowRange;
-  readingScope: string | null; accessPolicy: string | null; areasOnly: boolean;
+  readingScope: string | null; accessPolicy: string | null;
 }) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
@@ -172,7 +171,7 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
       {delayed ? (
         <p className="text-muted-foreground text-sm" role="status">{t('updatesDelayed')}</p>
       ) : null}
-      {!areasOnly ? <article
+      <article
         data-testid="site-total-summary"
         className="border-border bg-muted/20 rounded-lg border p-4"
       >
@@ -210,10 +209,10 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
             </div>}
           </dl>
         ) : recorded ? <dl className="mt-4 text-xs"><RecordedCounts activity={recorded} range={recordedRange} /></dl> : null}
-      </article> : null}
+      </article>
 
       <div className="border-border rounded-lg border p-4" data-testid="area-counts-selector">
-        {!areasOnly ? <h3 className="text-foreground text-sm font-semibold">{t('areaCounts')}</h3> : null}
+        <h3 className="text-foreground text-sm font-semibold">{t('areaCounts')}</h3>
         <p className="text-muted-foreground mt-1 text-sm">{t('areaCountsDescription')}</p>
         {areas.length ? (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -271,7 +270,7 @@ function SiteCounts({ facts, delayed, recordedActivity, recordedRange, readingSc
   );
 }
 
-export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '', areasOnly = false, recordedActivity, recordedRange, expectedTenantId, readingScope = null, accessPolicy = null }: Props) {
+export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, error, className = '', recordedActivity, recordedRange, expectedTenantId, readingScope = null, accessPolicy = null }: Props) {
   const locale = useLocale();
   const t = useTranslations('analytics.operatorFacts');
   const titleId = useId();
@@ -294,9 +293,7 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
       className={`border-border bg-card rounded-xl border p-4 shadow-sm sm:p-5 ${className}`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        {areasOnly ? (
-          <h2 id={titleId} className="text-foreground text-lg font-semibold">{t('areaCounts')}</h2>
-        ) : <div>
+        <div>
           <div className="text-muted-foreground flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em]">
             <Users className="h-4 w-4" aria-hidden />
             {t('eyebrow')}
@@ -305,8 +302,8 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
             {t('title')}
           </h2>
           <p className="text-muted-foreground mt-1 max-w-3xl text-sm">{t('description')}</p>
-        </div>}
-        {!areasOnly && (facts?.reportingTime.status === 'available' ? (
+        </div>
+        {facts?.reportingTime.status === 'available' ? (
           <div
             data-testid="reporting-time-policy"
             className="border-border bg-muted/30 text-muted-foreground flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs"
@@ -329,7 +326,7 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
             <Clock3 className="h-4 w-4" aria-hidden />
             {t('reportingTimeUnavailable')}
           </div>
-        ) : null)}
+        ) : null}
       </div>
 
       {!siteId ? (
@@ -354,9 +351,9 @@ export function OperatorFactsPanel({ siteId, facts: receivedFacts, loading, erro
       ) : (
         <SiteCounts key={JSON.stringify([facts.tenantId, facts.siteId, readingScope, accessPolicy])}
           facts={facts} delayed={delayed} recordedActivity={recordedActivity} recordedRange={recordedRange}
-          readingScope={readingScope} accessPolicy={accessPolicy} areasOnly={areasOnly} />
+          readingScope={readingScope} accessPolicy={accessPolicy} />
       )}
-      {!areasOnly && !facts && recordedActivity?.status === 'available' && recordedActivity.siteId === siteId && recordedActivity.tenantId === expectedTenantId ? (
+      {!facts && recordedActivity?.status === 'available' && recordedActivity.siteId === siteId && recordedActivity.tenantId === expectedTenantId ? (
         <dl className="border-border mt-4 rounded-lg border p-4 text-xs">
           <RecordedCounts activity={recordedActivity} range={recordedRange} />
         </dl>
