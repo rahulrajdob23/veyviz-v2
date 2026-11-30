@@ -49,6 +49,11 @@ export type PrincipalPermissionsResult =
   | { ok: true; permissions: string[] }
   | { ok: false; reason: PrincipalPermissionsFailure };
 
+type ConnectorTarget = { resourceId: string; agentId: string; cameraId: string };
+export type ConnectorTargetResult =
+  | { ok: true; target: ConnectorTarget; scope: ConnectorSignalingScope }
+  | { ok: false; reason: 'camera_access_denied' | 'tenant_suspended' | 'permission_source_unavailable' | 'connector_not_ready' };
+
 type Options = {
   fetch?: typeof fetch;
   baseUrl?: string;
@@ -106,40 +111,39 @@ export class PrincipalPermissionResolver {
     return readPermissions(body);
   }
 
-  /** Resolve exactly one camera through the existing scope-authorized endpoint. */
-  async resolveConnectorScope(
-    bearer: string,
-    target: { resourceId: string; agentId: string; cameraId: string },
-  ): Promise<ConnectorSignalingScope | null> {
-    if (!this.baseUrl || !bearer.trim()) return null;
+  /** Fetch current canonical authorization and readiness in the same Gateway request. */
+  async resolveConnectorTarget(bearer: string, input: unknown): Promise<ConnectorTargetResult> {
+    const target = readConnectorTarget(input);
+    if (!target || !bearer.trim()) return { ok: false, reason: 'camera_access_denied' };
+    if (!this.baseUrl) return { ok: false, reason: 'permission_source_unavailable' };
     try {
-      const response = await this.fetchImpl(`${this.baseUrl}/api/live/cameras`, {
+      const query = new URLSearchParams(target);
+      const response = await this.fetchImpl(`${this.baseUrl}/api/live/cameras?${query}`, {
         headers: { authorization: `Bearer ${bearer}`, accept: 'application/json' },
+        redirect: 'error',
         signal: AbortSignal.timeout(this.timeoutMs),
       });
-      if (!response.ok) return null;
-      const payload = (await response.json()) as { data?: unknown[] };
-      if (!Array.isArray(payload.data)) return null;
-      const matches = payload.data.filter(
-        (row) =>
-          row && typeof row === 'object' && (row as { id?: unknown }).id === target.resourceId,
-      );
-      return matches.length === 1 ? selectConnectorScope(matches[0], target) : null;
+      if (response.status === 403 && await readsAsTenantSuspended(response))
+        return { ok: false, reason: 'tenant_suspended' };
+      if ([401, 403, 404].includes(response.status))
+        return { ok: false, reason: 'camera_access_denied' };
+      if (!response.ok) return { ok: false, reason: 'permission_source_unavailable' };
+      const { data } = (await response.json()) as { data?: Record<string, unknown> };
+      if (!data || data.id !== target.resourceId || data.cameraId !== target.cameraId || data.agentId !== target.agentId)
+        return { ok: false, reason: 'permission_source_unavailable' };
+      const scope = selectConnectorScope(data, target);
+      return scope ? { ok: true, target, scope } : { ok: false, reason: 'connector_not_ready' };
     } catch {
-      return null;
+      return { ok: false, reason: 'permission_source_unavailable' };
     }
   }
 
   async resolveCamera(
     bearer: string,
     target: unknown,
-  ): Promise<{ resourceId: string; agentId: string; cameraId: string } | null> {
-    if (!this.baseUrl || !bearer.trim() || !target || typeof target !== 'object') return null;
-    const requested = target as Record<string, unknown>;
-    const safe = (value: unknown): value is string =>
-      typeof value === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(value);
-    if (!safe(requested.agentId) || !safe(requested.cameraId) || !safe(requested.resourceId))
-      return null;
+  ): Promise<ConnectorTarget | null> {
+    const requested = readConnectorTarget(target);
+    if (!this.baseUrl || !bearer.trim() || !requested) return null;
     try {
       const query = new URLSearchParams({
         agentId: requested.agentId,
@@ -170,6 +174,16 @@ export class PrincipalPermissionResolver {
       return null;
     }
   }
+}
+
+function readConnectorTarget(value: unknown): ConnectorTarget | null {
+  if (!value || typeof value !== 'object') return null;
+  const { resourceId, agentId, cameraId } = value as Record<string, unknown>;
+  const isIdentifier = (part: unknown): part is string =>
+    typeof part === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(part);
+  return isIdentifier(resourceId) && isIdentifier(agentId) && isIdentifier(cameraId)
+    ? { resourceId, agentId, cameraId }
+    : null;
 }
 
 /**

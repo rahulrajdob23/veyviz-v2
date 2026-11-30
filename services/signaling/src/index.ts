@@ -30,6 +30,7 @@ import {
 } from './connector-peer-authority.js';
 import {
   activePrincipalPermissions,
+  type ConnectorTargetResult,
   PrincipalPermissionResolver,
   realmAdmissionFrom,
 } from './principal-permissions.js';
@@ -974,6 +975,14 @@ function refuseSignalingBearer(res: ExpressResponse, error: unknown): ExpressRes
   return res.status(401).json({ error: 'token verification failed' });
 }
 
+function refuseConnectorTarget(res: ExpressResponse, failure: Extract<ConnectorTargetResult, { ok: false }>) {
+  if (failure.reason === 'tenant_suspended')
+    return refuseSignalingBearer(res, new TenantSuspendedError());
+  const status = failure.reason === 'camera_access_denied' ? 403 : 503;
+  log('info', 'connector_target_refused', { status, reason: failure.reason });
+  return res.status(status).json({ error: failure.reason });
+}
+
 function extractBearer(value: string | string[] | undefined): string | undefined {
   const token = Array.isArray(value) ? value[0] : value;
   if (typeof token !== 'string') return undefined;
@@ -1355,7 +1364,7 @@ app.post('/signaling/offer', async (req, res) => {
   }
   let verifiedUser: VerifiedUser;
   try {
-    verifiedUser = await verifySignalingBearerJwt(bearer);
+    verifiedUser = await SIGNALING_TOKEN_VERIFIER.verifyBearerJwt(bearer);
   } catch (error) {
     return refuseSignalingBearer(res, error);
   }
@@ -1382,17 +1391,16 @@ app.post('/signaling/offer', async (req, res) => {
   if (requestedTenantId && requestedTenantId !== tenantId) {
     return res.status(403).json({ error: 'tenant mismatch' });
   }
-  const target = await principalPermissionResolver.resolveCamera(bearer, {
+  if (typeof ticket !== 'string' || !ticket || ticket.length > 16384)
+    return res.status(403).json({ error: 'camera_access_denied' });
+  // The required Gateway authorization below also enforces current tenant suspension.
+  const resolution = await principalPermissionResolver.resolveConnectorTarget(bearer, {
     agentId: reqAgentId,
     cameraId,
     resourceId,
   });
-  if (!target || typeof ticket !== 'string' || ticket.length > 16384) {
-    return res.status(403).json({ error: 'camera_access_denied' });
-  }
-
-  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, target);
-  if (!signalingScope) return res.status(503).json({ error: 'connector_not_ready' });
+  if (!resolution.ok) return refuseConnectorTarget(res, resolution);
+  const { target, scope: signalingScope } = resolution;
 
   if (MOCK_ANSWER) {
     const answer = {
@@ -1491,7 +1499,7 @@ app.post('/signaling/peer-session', async (req, res) => {
     return res.status(401).json({ error: 'authorization_required' });
   let user: VerifiedUser;
   try {
-    user = await verifySignalingBearerJwt(bearer);
+    user = await SIGNALING_TOKEN_VERIFIER.verifyBearerJwt(bearer);
   } catch (error) {
     return refuseSignalingBearer(res, error);
   }
@@ -1504,16 +1512,15 @@ app.post('/signaling/peer-session', async (req, res) => {
     ticket.length > 16384
   )
     return res.status(400).json({ error: 'invalid_request' });
-  const target = await principalPermissionResolver.resolveCamera(bearer, {
+  const resolution = await principalPermissionResolver.resolveConnectorTarget(bearer, {
     agentId,
     cameraId,
     resourceId,
   });
-  if (!target) return res.status(403).json({ error: 'camera_access_denied' });
+  if (!resolution.ok) return refuseConnectorTarget(res, resolution);
+  const { target, scope: signalingScope } = resolution;
   if (!mq.connected) return res.status(503).json({ error: 'connector_control_unavailable' });
   const tenantId = normalizeTenantId(user.tenantId);
-  const signalingScope = await principalPermissionResolver.resolveConnectorScope(bearer, target);
-  if (!signalingScope) return res.status(503).json({ error: 'connector_not_ready' });
   mq.publish(
     connectorOfferTopic(tenantId, { ...target, scope: signalingScope }),
     JSON.stringify({ tenantId, ...target, sessionId, ticket, action }),

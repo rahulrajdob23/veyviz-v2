@@ -422,16 +422,15 @@ test('realmAdmissionFrom admits an ok result only, and asks with the caller own 
 // mutation. A test that cannot distinguish the thing it names is worse than no test, because it
 // counts.
 
-test('connector route readiness is fetched fresh with caller bearer and fails closed', async () => {
+test('each connector operation uses one fresh canonical route lookup with the caller bearer', async () => {
   const target = { resourceId: 'box-cam-05', agentId: 'box', cameraId: 'cam-05' };
   let calls = 0;
   const resolver = resolverReturning(async (url, init) => {
     calls++;
-    assert.equal(url, BASE_URL + '/api/live/cameras');
+    assert.equal(url, BASE_URL + '/api/live/cameras?resourceId=box-cam-05&agentId=box&cameraId=cam-05');
     assert.equal((init?.headers as Record<string, string>).authorization, 'Bearer camera-reader');
     return jsonResponse(200, {
-      data: [
-        {
+      data: {
           id: target.resourceId,
           agentId: target.agentId,
           cameraId: target.cameraId,
@@ -444,17 +443,31 @@ test('connector route readiness is fetched fresh with caller bearer and fails cl
               signalingScope: calls === 1 ? 'camera' : 'agent',
             },
           },
-        },
-      ],
+      },
     });
   });
-  assert.equal(await resolver.resolveConnectorScope('camera-reader', target), 'camera');
-  assert.equal(await resolver.resolveConnectorScope('camera-reader', target), 'agent');
+  assert.deepEqual(await resolver.resolveConnectorTarget('camera-reader', target), { ok: true, target, scope: 'camera' });
+  assert.deepEqual(await resolver.resolveConnectorTarget('camera-reader', target), { ok: true, target, scope: 'agent' });
   assert.equal(calls, 2);
-  const denied = resolverReturning(async () => jsonResponse(403, {}));
-  assert.equal(await denied.resolveConnectorScope('camera-reader', target), null);
-  const duplicated = resolverReturning(async () =>
-    jsonResponse(200, { data: [{ id: target.resourceId }, { id: target.resourceId }] }),
-  );
-  assert.equal(await duplicated.resolveConnectorScope('camera-reader', target), null);
+});
+
+test('connector target authority fails closed and classifies revocation, suspension and outages', async () => {
+  const target = { resourceId: 'box-cam-05', agentId: 'box', cameraId: 'cam-05' };
+  const row = { id: target.resourceId, cameraId: target.cameraId, agentId: target.agentId };
+  const cases = [
+    [403, {}, 'camera_access_denied'],
+    [403, { code: 'tenant_suspended' }, 'tenant_suspended'],
+    [503, {}, 'permission_source_unavailable'],
+    [200, { data: [row] }, 'permission_source_unavailable'],
+    [200, { data: { ...row, agentId: 'wrong-agent' } }, 'permission_source_unavailable'],
+    [200, { data: { ...row, status: 'offline' } }, 'connector_not_ready'],
+  ] as const;
+  for (const [status, payload, reason] of cases) {
+    const resolver = resolverReturning(async () => jsonResponse(status, payload));
+    assert.deepEqual(await resolver.resolveConnectorTarget('camera-reader', target), { ok: false, reason });
+  }
+  const unreachable = resolverReturning(async () => { throw new Error('timeout'); });
+  assert.deepEqual(await unreachable.resolveConnectorTarget('camera-reader', target), {
+    ok: false, reason: 'permission_source_unavailable',
+  });
 });

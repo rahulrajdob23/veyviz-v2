@@ -9,11 +9,11 @@ test('MQTT offer path authorizes the canonical camera before mock or live media 
     source.indexOf("app.post('/signaling/offer'"),
     source.indexOf("app.post('/signaling/peer-session'"),
   );
-  const authorization = route.indexOf('principalPermissionResolver.resolveCamera');
+  const authorization = route.indexOf('principalPermissionResolver.resolveConnectorTarget');
   assert.ok(authorization > 0);
   assert.ok(authorization < route.indexOf('if (MOCK_ANSWER)'));
   assert.ok(authorization < route.indexOf('publishOffer('));
-  assert.ok(route.includes("return res.status(403).json({ error: 'camera_access_denied' })"));
+  assert.ok(route.includes('if (!resolution.ok) return refuseConnectorTarget(res, resolution)'));
   assert.match(route, /ticket,\s*target\.resourceId/);
 });
 
@@ -22,10 +22,10 @@ test('viewer renew and close require bearer verification and exact camera access
     source.indexOf("app.post('/signaling/peer-session'"),
     source.indexOf('const wss ='),
   );
-  assert.ok(route.includes('verifySignalingBearerJwt(bearer)'));
-  assert.ok(route.includes('principalPermissionResolver.resolveCamera'));
+  assert.ok(route.includes('SIGNALING_TOKEN_VERIFIER.verifyBearerJwt(bearer)'));
+  assert.ok(route.includes('if (!resolution.ok) return refuseConnectorTarget(res, resolution)'));
   assert.ok(
-    route.indexOf('principalPermissionResolver.resolveCamera') < route.indexOf('mq.publish('),
+    route.indexOf('principalPermissionResolver.resolveConnectorTarget') < route.indexOf('mq.publish('),
   );
   assert.ok(route.includes("['renew', 'close']"));
 });
@@ -41,8 +41,8 @@ test('MQTT answers cannot cross camera scope or bypass binding through legacy re
     source.indexOf("app.post('/signaling/offer'"),
     source.indexOf("app.post('/signaling/peer-session'"),
   );
-  const readiness = route.search(/resolveConnectorScope\(\s*bearer,\s*target,?\s*\)/);
+  const readiness = route.indexOf('resolveConnectorTarget(bearer,');
   assert.ok(readiness >= 0);
   assert.ok(readiness < route.indexOf('publishOffer('));
-  assert.match(route, /error:\s*'connector_not_ready'/);
+  assert.match(route, /scope:\s*signalingScope.*=\s*resolution/);
 });
