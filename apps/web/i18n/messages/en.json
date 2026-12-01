@@ -1441,7 +1441,10 @@
         "enabled": "Switched on",
         "disabled": "Switched off",
         "new": "New",
-        "acked": "Acknowledged"
+        "acked": "Acknowledged",
+        "recognition_pending": "Alert decision pending",
+        "recognition_not_required": "No alert needed",
+        "recognition_created": "Alert raised"
       },
       "fields": {
         "watchlist": "List",
@@ -1506,6 +1509,7 @@
       "matchContext": {
         "match": "this person",
         "faceMatch": "Face recognised {value}",
+        "recognition": "Sighting recorded {value}",
         "evidenceAlt": "Photo taken when {name} was spotted",
         "noSnapshot": "No photo was saved for this sighting."
       },

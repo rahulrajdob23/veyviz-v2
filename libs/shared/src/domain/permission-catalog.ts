@@ -202,6 +202,7 @@ export const CANONICAL_PERMISSION_CATALOG = {
     calibration_readiness: ['write'],
   },
   watchlist: {
+    recognitions: ['ingest'],
     people: ['read', 'write', 'delete'],
     matches: ['read'],
     subscribers: ['configure'],

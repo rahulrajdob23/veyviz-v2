@@ -45,6 +45,7 @@ export const ServiceClientRequestedPurposeSchema = z.enum([
   'recordings_ingest',
   'lpr_recognitions_ingest',
   'watchlist_sync',
+  'watchlist_recognitions_ingest',
   'topology_sync',
   'calibration_readiness',
   'ai_rule_measurements_ingest',

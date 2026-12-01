@@ -45,6 +45,7 @@ const SERVICE_CLIENT_CAPABILITY_PERMISSIONS: Record<string, string> = {
   recordings_ingest: 'recordings.ingest.write',
   lpr_recognitions_ingest: 'lpr.recognitions.ingest',
   watchlist_sync: 'watchlist.sync.read',
+  watchlist_recognitions_ingest: 'watchlist.recognitions.ingest',
   topology_sync: 'topology.sync.read',
   calibration_readiness: 'topology.calibration_readiness.write',
   ai_rule_measurements_ingest: 'topology.ai_rule_measurements.ingest',

@@ -38,6 +38,7 @@ export class ServiceClientLifecycleOwnerService {
         lprRecognitionsIngestEndpoint: `${ingestApiBase}/api/lpr/recognitions`,
         watchlistSnapshotEndpoint: `${ingestApiBase}/api/watchlist/snapshot`,
         watchlistChangesEndpoint: `${ingestApiBase}/api/watchlist/changes`,
+        watchlistRecognitionsIngestEndpoint: `${ingestApiBase}/api/watchlist/recognitions`,
         topologySnapshotEndpoint: `${ingestApiBase}/api/topology/snapshot`,
         topologyChangesEndpoint: `${ingestApiBase}/api/topology/changes`,
         aiRuleMeasurementsIngestEndpoint: `${ingestApiBase}/api/topology/ai-rule-measurements`,

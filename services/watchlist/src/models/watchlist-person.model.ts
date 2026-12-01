@@ -13,6 +13,9 @@ export type WatchlistWithdrawal = {
 
 @Schema({ collection: 'watchlist_people', versionKey: false, timestamps: true })
 export class WatchlistPersonEntity {
+  @Prop({ type: Number })
+  recognitionWrites?: number;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 

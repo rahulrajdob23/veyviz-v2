@@ -7,6 +7,7 @@ import { WatchlistStore } from '../services/watchlist.store';
 import { WatchlistService } from '../services/watchlist.service';
 import { StorageService } from '../services/storage.service';
 import { WatchlistAlertPolicyService } from '../services/watchlist-alert-policy.service';
+import { WatchlistRecognitionsService } from '../services/watchlist-recognitions.service';
 
 @Module({
   imports: DOMAIN_BASE_IMPORTS,
@@ -18,6 +19,7 @@ import { WatchlistAlertPolicyService } from '../services/watchlist-alert-policy.
     WatchlistAlertPolicyService,
     WatchlistTenantPurgeService,
     WatchlistDomainService,
+    WatchlistRecognitionsService,
   ],
 })
 export class WatchlistModule {}

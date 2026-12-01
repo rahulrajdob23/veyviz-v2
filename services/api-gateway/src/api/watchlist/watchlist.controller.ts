@@ -11,6 +11,7 @@ import {
   Put,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -30,7 +31,8 @@ import {
   WatchlistUpdateSchema,
 } from '../../dto/watchlist.dto';
 import { WatchlistService } from './watchlist.service';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { WatchlistRecognitionSchema, type WatchlistRecognition } from '@veyviz/contracts/dist/watchlist-recognition-v1';
 import type { RequestUser } from '../../auth/types';
 
 @ApiTags('watchlist')
@@ -38,13 +40,29 @@ import type { RequestUser } from '../../auth/types';
 export class WatchlistController {
   constructor(private readonly watchlistService: WatchlistService) {}
 
+  @Post('recognitions')
+  @UseGuards(ServiceClientPrincipalGuard)
+  async ingestRecognition(
+    @Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(WatchlistRecognitionSchema)) body: WatchlistRecognition,
+    @Req() req: Request & { user?: RequestUser },
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const receipt = await this.watchlistService.ingestRecognition(tenantId, body, req.user, req.ip ?? req.socket.remoteAddress);
+    response.status(receipt.data.result === 'saved' ? 201 : 200);
+    return receipt;
+  }
+
   @Get()
   @RequirePermission('watchlist.people.read')
-  list(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Query('siteId') siteId?: string) {
+  list(@Tenant() tenantId: string, @Req() req: Request & { user?: RequestUser }, @Query('siteId') siteId?: string, @Query('personId') personId?: string) {
     if (siteId !== undefined && (typeof siteId !== 'string' || !siteId.trim() || siteId.length > 500)) {
       throw new BadRequestException('Invalid siteId');
     }
-    return this.watchlistService.list(tenantId, siteId?.trim(), req.user, req.ip ?? req.socket?.remoteAddress);
+    if (personId !== undefined && (typeof personId !== 'string' || !personId.trim() || personId.length > 128)) {
+      throw new BadRequestException('Invalid personId');
+    }
+    return this.watchlistService.list(tenantId, siteId?.trim(), req.user, req.ip ?? req.socket?.remoteAddress, personId?.trim());
   }
 
   @Get('alert-policy')

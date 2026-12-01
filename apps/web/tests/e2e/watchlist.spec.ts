@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seedLocalSession } from '@/tests/e2e/helpers/local-auth';
-import { createAccessSummary, mockForensicsApis } from '@/tests/e2e/helpers/forensics-fixtures';
+import { createAccessSummary, mockForensicsApis, watchlistPeople } from '@/tests/e2e/helpers/forensics-fixtures';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -344,6 +344,51 @@ test.describe('Watchlist responsive workspace', () => {
         alertTags: ['VIP entrance', 'High risk'],
       },
     });
+  });
+
+  test('keeps the person cutoff and alert switches through refresh, save and reopen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const people = watchlistPeople.map((person) => ({ ...person }));
+    const savedPeople: Record<string, unknown>[] = [];
+    await mockForensicsApis(page, {
+      watchlistPeople: people,
+      onSaveWatchlistPerson: (body) => {
+        savedPeople.push(body);
+        Object.assign(people[0], body, { similarityThresholdSource: 'person' });
+      },
+    });
+    await seedLocalSession(page.context(), 'admin');
+    await page.goto('/watchlist');
+    const personRow = page.getByTestId('watchlist-person-row-person-1');
+    const openEditor = async () => {
+      await personRow.getByRole('button', { name: 'More about Ava Sentinel' }).click();
+      await page.getByRole('button', { name: 'Edit details' }).click();
+    };
+    await openEditor();
+    const policy = page.getByRole('switch', { name: 'Use person-specific alert policy' });
+    const alerts = page.getByRole('switch', { name: 'Enable alerts for this person' });
+    const cutoff = page.getByLabel('Custom similarity threshold');
+    await policy.click();
+    await alerts.click();
+    await page.getByLabel('Match threshold policy').click();
+    await page.getByRole('option', { name: 'Use custom person threshold' }).click();
+    await cutoff.fill('0.80');
+
+    people[0].name = 'Server update during edit';
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(personRow).toContainText('Server update during edit');
+    await expect(policy).toBeChecked();
+    await expect(alerts).not.toBeChecked();
+    await expect(cutoff).toHaveValue('0.80');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect.poll(() => savedPeople.length).toBe(1);
+    expect(savedPeople[0]).toMatchObject({
+      similarityThreshold: 0.8, alertPolicy: { enabled: false },
+    });
+    await page.getByRole('button', { name: 'Edit details' }).click();
+    await expect(policy).toBeChecked();
+    await expect(alerts).not.toBeChecked();
+    await expect(cutoff).toHaveValue('0.80');
   });
 
   test('opens match context as desktop drawer and routes to Forensics from the match', async ({

@@ -303,6 +303,9 @@ export type WatchlistPerson = {
 export type WatchlistMatch = {
   id: string;
   alertId?: string;
+  recognitionId?: string;
+  alertState?: 'pending' | 'not_required' | 'created';
+  alertReason?: string;
   personId: string;
   cameraId: string;
   cameraName: string;
@@ -530,6 +533,7 @@ export type ServiceClientRequestedPurpose =
   | 'recordings_ingest'
   | 'lpr_recognitions_ingest'
   | 'watchlist_sync'
+  | 'watchlist_recognitions_ingest'
   | 'topology_sync'
   | 'calibration_readiness'
   | 'ai_rule_measurements_ingest'

@@ -168,15 +168,8 @@ export class WatchlistEventsService implements OnModuleInit, OnModuleDestroy {
       return null;
     }
 
-    const internalToken = process.env.INTERNAL_SERVICE_TOKEN?.trim();
-    if (!internalToken) {
-      this.logger.error(
-        'INTERNAL_SERVICE_TOKEN is required to resolve watchlist policies.',
-      );
-      return null;
-    }
-
     try {
+      const internalToken = readInternalServiceToken();
       const result = await firstValueFrom(
         this.client
           .send(

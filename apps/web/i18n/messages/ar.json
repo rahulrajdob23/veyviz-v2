@@ -1441,7 +1441,10 @@
         "enabled": "قيد التشغيل",
         "disabled": "متوقف",
         "new": "جديد",
-        "acked": "تم الاطلاع"
+        "acked": "تم الاطلاع",
+        "recognition_pending": "قرار التنبيه قيد الانتظار",
+        "recognition_not_required": "لا حاجة إلى تنبيه",
+        "recognition_created": "تم إنشاء تنبيه"
       },
       "fields": {
         "watchlist": "القائمة",
@@ -1506,6 +1509,7 @@
       "matchContext": {
         "match": "هذا الشخص",
         "faceMatch": "تم التعرّف على الوجه {value}",
+        "recognition": "تم تسجيل الرصد {value}",
         "evidenceAlt": "صورة التُقطت عند رصد {name}",
         "noSnapshot": "لم تُحفظ صورة لهذا الرصد."
       },

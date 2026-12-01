@@ -169,6 +169,7 @@ type AlertAcknowledgeMessage = AlertObjectScopeMessage & {
 };
 
 type CreateMessage = InternalMessage & {
+  watchlistRecognition?: { lookupOnly: boolean };
   body: {
     id?: string;
     cameraId: string;
@@ -256,6 +257,9 @@ export class AlertsDomainService {
     const tenantId = this.requireTenant(payload);
     if (!payload.body || typeof payload.body !== 'object') {
       throw new BadRequestException('body is required');
+    }
+    if (payload.watchlistRecognition) {
+      return this.appService.createFromWatchlistRecognition(payload.body, tenantId, payload.watchlistRecognition.lookupOnly);
     }
     return this.appService.create(payload.body, tenantId);
   }
