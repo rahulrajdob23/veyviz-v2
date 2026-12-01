@@ -813,6 +813,8 @@ mongodb:
     timeoutSeconds: 5
     failureThreshold: 3
   livenessProbe:
+    # Optional main-container image containing the loopback protocol probe.
+    protocolImage: ''
     initialDelaySeconds: 30
     periodSeconds: 20
     timeoutSeconds: 5

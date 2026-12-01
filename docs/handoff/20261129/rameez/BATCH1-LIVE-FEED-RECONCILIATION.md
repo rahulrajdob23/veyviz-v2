@@ -2,6 +2,8 @@
 
 1 December 2026 IST. This records the latest evidence from five chats and the source brought forward to `master`. Staging results below describe their recorded revisions. Git integration does not establish a running image, change tenant configuration, or close an acceptance case.
 
+See the [2 December follow-up](#2-december-source-and-release-reconciliation) for the r461 probe, viewer revocation, newer Cam7 measurements and current source custody.
+
 | Chat | Work carried forward |
 | --- | --- |
 | [Implement Batch 1 counting flow](codex://threads/01a223e1-0e91-7f11-87ab-35f28fce0b5c) | Automatic work from camera-scoped authorization and published geometry, retirement of the raw-ID form, count and crossing delivery, replay protection, and the r446 crossing retry. The [original report](BATCH1-THREAD-REPORT.md) has the owner and image receipts. |
@@ -33,3 +35,26 @@
 - Operator evidence remains under `artifacts/batch1-counting-recovery/`, `artifacts/crossing-first-request/`, and `artifacts/live-feed-stage-timing/recovery-20261130/` in the primary checkout. These folders include historical requests and outputs. The linked Cloud jobs and PR receipts are the durable references for engineering.
 
 Google `google/gemini-decision-1-20261111` (`gen-dec-1796138329-kXgHYUknyJy6uFnfbDH2`) and Jev `typesafe/jev-1.14-20261014` (`gen-dec-1796138329-ZsKrbnS1nktSqyb4MtDD`) favored integrating checked source, retaining exact historical lineage and recording open acceptance. The Git and staging evidence above determines the status of each flow.
+
+## 2 December source and release reconciliation
+
+The [previous reconciliation](codex://threads/01a2201f-f49d-78f3-afe1-ad4b92735fb1) ended at `2e41e542a`. Direct GitHub checks confirmed that point, merged [PR #55](https://github.com/accumenbridge/veyviz-mobile-app-v2/pull/55), and the earlier programme and Rameez handoff commits `a7bdbec7` and `8b7dd334`. This follow-up combines the [staging closure](codex://threads/01a2326f-7571-7c11-ba23-30b567e1b503), [Live Feed recovery](codex://threads/01a22d61-e701-73a3-ab6c-f8fc7669c535) and [programme](codex://threads/01a2165f-34a2-7471-a9ec-d788257bfd2e) records.
+
+| Scope | Reconciled disposition |
+| --- | --- |
+| Live Feed, Analytics and Policy Audit | PR #55 source and separate r450 timing traces were already in `master`. The r460 audit writer remains on the previously qualified compatibility lineage. Cleanup and Cloud RTSPS service-client trust remain disabled in the recorded rollout. The paired Cloud SQL sample gave 17.68 days of fixed-quota runway with auto-resize enabled. |
+| MongoDB r461 | The exact qualified probe is carried forward in the standard staging Helm values. It uses the same main image digest and `/usr/local/bin/veyviz-mongo-ping --port=27017 --timeout=3s` as the installed StatefulSet. The canonical render keeps the authenticated 15-second readiness, the 300m CPU request and 1-core limit, the init image path and PVC. The historical executor is on [the exact branch commit](https://github.com/accumenbridge/veyviz-mobile-app-v2/commit/85b58d734e9ddeb1f00a6e2c420296ea04282354). The scoped runtime rollback preimage is r460. Confirm the current Helm revision before any rollback and preserve intervening changes. [Hung-process check](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/a8cdcee4-b687-44b9-880a-d73dc82cbbe3?project=veyviz-staging) · [Image qualification](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/686235c4-01f8-4ff7-8a49-c3a7456a1890?project=veyviz-staging) · [r461 rollout](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/018f6331-5aaa-4418-aef6-2a56fdd7b4fa?project=veyviz-staging) |
+| Viewer and Cam7 | Both renewal requests and signed-in reopen returned 403 after the sole grant was removed, and both players stopped. The later Cam7 offers returned 200, with 8.47 seconds after idle and 9.43 seconds on warm reopen. Its 4-second target, active connector SHA and the source of the delay remain open. The connected staging path is the follow-up scope. [Exact IDs and timings](../../../../context/rca/20261202/LINKED-STAGING-THREADS.md) |
+| Programme work | The canonical RCA includes the programme continuation and its 135 failed or cancelled Cloud Build outcomes. The scoped acceptance and lineage limits below govern pending integration. [RCA continuation](../../../../context/DELIVERY_RCA_20261108.md#rca-continuation--28-november-to-2-december-2026-ist) |
+
+Branch custody was checked against live GitHub refs. The older installed-lineage patches below have source differences from current `master`. Their exact changes are available for targeted forward-porting, with current-lineage Cloud qualification still required. This preserves the older staging evidence and the newer owner implementations.
+
+| Held source | Verified GitHub ref |
+| --- | --- |
+| Ticketing closure evidence, exact r423 Core and Ledger sources | [`e133f4996`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/ticketing-close-recording-core), [`814896ae3`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/ticketing-close-recording-ledger) |
+| Ticketing PF-07 v3 dispatch candidate, live same-incident result open | [`dae602865`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/ticketing-v3-alerts-mount) |
+| Watchlist historical cutoff, signed-in existing sighting open | [`b1239b686`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/external-blockers-watchlist-20261128) |
+| Private LPR compatibility and storage lineage, positive upload-to-view open | [`660cb7db4`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/rameez-lpr-qualified-20261128), [`5c84005f2`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/rameez-lpr-storage-20261128) |
+| Connector timing candidate, active Cam7 package unresolved | `1881aaedee9ceae4719a59832390a8098f065d0d` on `codex/connector-viewer-startup-timing` in the separate local Connector Git repository |
+
+Helm lint passed. Offline comparison covered 333 staging objects including 51 hooks and isolated the changed StatefulSet to its main image and liveness command. The shared default render matched after normalizing the independently generated offline PKI payload by its exact key set. Bootstrap retained its shell mode. Unpinned probe images and conflicting probe modes were refused. A separate live read of r461 confirmed readiness, the running digest, the expected code path and zero restarts on the installed pod. This was a source and evidence reconciliation with no staging rollout. Google Decisions `gen-dec-1796155566-2TAy6Lher8OYNLaSlPqW` (`google/gemini-decision-1-20261111`) supported carrying forward the staged probe in the standard chart while retaining the historical executor ref.

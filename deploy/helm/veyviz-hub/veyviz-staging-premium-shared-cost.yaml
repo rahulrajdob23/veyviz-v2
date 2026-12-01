@@ -374,6 +374,7 @@ mongodb:
     timeoutSeconds: 15
     failureThreshold: 6
   livenessProbe:
+    protocolImage: asia-south1-docker.pkg.dev/veyviz-staging/veyviz/mongodb@sha256:a6b80e15caca8369fe48e8566fe45feafeafe3ca658531a5829d65b6db5dde18
     timeoutSeconds: 15
     failureThreshold: 6
   resources:

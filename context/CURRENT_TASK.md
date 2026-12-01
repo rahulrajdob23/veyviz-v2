@@ -1,5 +1,11 @@
 # Current handoff: 13 November 2026 IST
 
+## 2 December staging and source reconciliation
+
+Read the [central RCA continuation](DELIVERY_RCA_20261108.md#rca-continuation--28-november-to-2-december-2026-ist), [exact staging evidence](rca/20261202/LINKED-STAGING-THREADS.md) and the [Git handoff](../docs/handoff/20261129/rameez/BATCH1-LIVE-FEED-RECONCILIATION.md#2-december-source-and-release-reconciliation). PR #55 is merged. Staging r461 uses the qualified MongoDB protocol liveness probe. The standard staging chart now carries the same main image and command. The post-rollout readback showed zero restarts on the same pod. The sustained 24-hour qualification remains open. The four-database storage checkpoint cleared the 14-day threshold with 17.68 days of projected fixed-quota runway and auto-resize enabled.
+
+The r461 dedicated-viewer revocation check passed. Cam7 first display remains open at 8.47 seconds after an idle open and 9.43 seconds on warm reopen. Both offers returned 200. Staging owns route and relay diagnosis, with the active connector SHA and source of the delay still unproven. Current Cam7 follow-up covers connected staging feeds. Sparemate counting readiness, positive private LPR image upload-to-view and Ticketing PF-07 remain open.
+
 ## 1 December Batch 1 and Live Feed reconciliation
 
 The [five-thread engineering handoff](../docs/handoff/20261129/rameez/BATCH1-LIVE-FEED-RECONCILIATION.md) supersedes the older acceptance and rollout status below for this scope. It ties the checked source to its Cloud jobs and the last reported staging revisions, and records the remaining checks and source custody.

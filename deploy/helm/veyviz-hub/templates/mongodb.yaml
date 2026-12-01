@@ -7,6 +7,15 @@
 {{- $authEnforced := eq $authPhase "enforced" -}}
 {{- $lightweightProbes := .Values.mongodb.lightweightProbesEnabled | default false -}}
 {{- if not (kindIs "bool" $lightweightProbes) -}}{{ fail "mongodb.lightweightProbesEnabled must be boolean" }}{{- end -}}
+{{- $protocolImage := get .Values.mongodb.livenessProbe "protocolImage" -}}
+{{- if not (kindIs "string" $protocolImage) -}}{{ fail "mongodb.livenessProbe.protocolImage must be a string" }}{{- end -}}
+{{- if and $protocolImage (not (regexMatch "^[a-z0-9][a-z0-9._:/-]*@sha256:[0-9a-f]{64}$" $protocolImage)) -}}
+{{- fail "mongodb.livenessProbe.protocolImage must be pinned by digest" -}}
+{{- end -}}
+{{- $protocolLiveness := and $authEnforced (ne $protocolImage "") -}}
+{{- if and $protocolLiveness $lightweightProbes -}}
+{{- fail "MongoDB protocol liveness and lightweightProbesEnabled are mutually exclusive" -}}
+{{- end -}}
 {{- if and $authEnforced (not .Values.mongodb.userReconcile.enabled) -}}
 {{- fail "mongodb.userReconcile.enabled must remain true when mongodb.auth.phase=enforced" -}}
 {{- end -}}
@@ -186,7 +195,11 @@ spec:
       {{- end }}
       containers:
         - name: mongodb
+          {{- if $protocolLiveness }}
+          image: {{ $protocolImage | quote }}
+          {{- else }}
           image: {{ include "veyviz-hub.image" (dict "root" . "name" "mongodb" "default" "mongo:7") }}
+          {{- end }}
           imagePullPolicy: IfNotPresent
           command:
             - mongod
@@ -223,7 +236,13 @@ spec:
             timeoutSeconds: {{ ternary 10 (.Values.mongodb.readinessProbe.timeoutSeconds | default 5) $lightweightProbes }}
             failureThreshold: {{ .Values.mongodb.readinessProbe.failureThreshold | default 3 }}
           livenessProbe:
-            {{- if $lightweightProbes }}
+            {{- if $protocolLiveness }}
+            exec:
+              command:
+                - /usr/local/bin/veyviz-mongo-ping
+                - {{ printf "--port=%d" (int .Values.mongodb.port) | quote }}
+                - --timeout=3s
+            {{- else if $lightweightProbes }}
             tcpSocket:
               port: mongodb
             {{- else }}
