@@ -33,9 +33,8 @@ describe('Watchlist alert owner journey', () => {
       .mockResolvedValueOnce({ ...alert, cameraId: 'different-camera' });
     const create = jest.fn();
     const findOne = jest.fn().mockReturnValue({ lean: () => ({ exec: committed }) });
-    const owner = Object.assign(Object.create(AppService.prototype) as AppService, {
-      create, alertModel: { findOne },
-    });
+    const owner: AppService = Object.create(AppService.prototype);
+    Object.assign(owner, { create, alertModel: { findOne } });
 
     await expect(owner.createFromWatchlistRecognition(alert as never, 'tenant-a', true))
       .resolves.toMatchObject({ suppressed: true, reason: 'watchlist_recognition_historical' });
