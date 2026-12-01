@@ -14,16 +14,18 @@ const owned=/^veyviz_j3_lpr_fence_[a-f0-9]{32}$/;
   beforeAll(async()=>{
     if(!owned.test(dbName))throw new Error('Refusing non-fixture database');
     db=await createConnection(uri!,{dbName,autoIndex:false,autoCreate:false}).asPromise();
+    // Persist the fixture's business identifier instead of Mongoose's virtual id.
+    const scopedRow = () => new Schema({ id: String }, { strict: false, versionKey: false });
     const fence=db.model(LPR_TENANT_FENCE_MODEL,createLprTenantFenceSchema());
-    const facts=db.model('fixture-facts',new Schema({},{strict:false}),'facts');
+    const facts=db.model('fixture-facts',scopedRow(),'facts');
     await fence.createCollection();await facts.createCollection();await fence.createIndexes();
     for(const name of ['events','visits','policies','purposes','outbox','workflow','projections']) {
-      const model=db.model('fixture-'+name,new Schema({},{strict:false,versionKey:false}),name);
+      const model=db.model('fixture-'+name,scopedRow(),name);
       await model.createCollection();
     }
-    db.model('LprOutboxEvent',new Schema({},{strict:false,versionKey:false}),'outbox');
-    db.model('LprWorkflowOutbox',new Schema({},{strict:false,versionKey:false}),'workflow');
-    db.model('LprVisitSession',new Schema({},{strict:false,versionKey:false}),'visits');
+    db.model('LprOutboxEvent',scopedRow(),'outbox');
+    db.model('LprWorkflowOutbox',scopedRow(),'workflow');
+    db.model('LprVisitSession',scopedRow(),'visits');
   },60000);
   afterAll(async()=>{try{if(db?.db&&owned.test(db.name)){
     const names=(await db.db.listCollections({},{nameOnly:true}).toArray()).map(x=>x.name);
