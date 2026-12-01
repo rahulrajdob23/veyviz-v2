@@ -1,5 +1,13 @@
 # Current handoff: 13 November 2026 IST
 
+## 1 December Batch 1 and Live Feed reconciliation
+
+The [five-thread engineering handoff](../docs/handoff/20261129/rameez/BATCH1-LIVE-FEED-RECONCILIATION.md) supersedes the older acceptance and rollout status below for this scope. It ties the checked source to its Cloud jobs and the last reported staging revisions, and records the remaining checks and source custody.
+
+Batch 1 counting remains open. Camera 01 fresh-request recovery and exact replay passed on r450. At the r459 audit, both published Sparemate Count Zones had active writers and missing current counting-readiness receipts. The exact replay media paths returned 404. The next check is for the media owner to restore the approved inputs and for the enrolled processors to report readiness and counts for the current publications. Verify the independent readings of 3 and explicit 0 in signed-in Analytics. Keep the Area counts card out of Dashboard.
+
+Live Feed permission became faster in the measured r458 grid trial. Full playback still failed on r460 evidence. The media owner needs to identify the connector actually serving Cam7 and restore the offline inhouse feed. MongoDB stability and the rejected LPR recovery index remain open. Policy Audit r460 applies 90-day expiry to new records with cleanup disabled. The cloud RTSPS service-client option is source-only and disabled. This reconciliation took no staging lease or deployment action.
+
 ## 30 November Camera 01 live reconnect
 
 Root owns the remaining live proof. The authorized original Camera 01 sender recovered against r450 using a fresh UUID and replayed the byte-identical request. Both returned HTTP 201. Session and installation stayed stable at epoch 1, with one active assignment at generation 1 and the original writer acknowledgement for v3/projection 7. [Camera 01 live evidence](../docs/handoff/20261129/rameez/BATCH1-THREAD-REPORT.md#30-november-camera-01-live-reconnect).
