@@ -1,6 +1,5 @@
 import {watchlistClassificationHash} from './workflow/watchlist-match-projection.event';
 import { of } from 'rxjs';
-import { Types } from 'mongoose';
 import { AppService } from './app.service';
 import { NotificationService } from './notification.service';
 import { AlertsWatchlistProjectionDispatcher } from './services/alerts-watchlist-projection-dispatcher';
@@ -184,7 +183,7 @@ describe('Watchlist alert owner journey', () => {
       input: Record<string, any>,
     ) {
       Object.assign(this, input);
-      this.payload = new Types.Map(Object.entries(input.payload ?? {}));
+      this.payload = new Map(Object.entries(input.payload ?? {}));
       this._id = { toString: () => alertId };
       this.save = jest.fn(async () => alertRows.push(this));
     };
