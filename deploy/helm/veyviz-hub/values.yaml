@@ -1144,6 +1144,7 @@ workloadResources:
 lprService:
   replicas: 1
   mongoDb: veyviz_lpr
+  snapshotBucket: ''
   syntheticDispatcherProofEnabled: 'false'
   syntheticReadModelRebuildProofEnabled: 'false'
   workflowDispatcherProofEnabled: 'false'

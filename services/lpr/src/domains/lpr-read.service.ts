@@ -424,6 +424,29 @@ export class LprReadService {
 
   // Storage coordinates for one visit snapshot, for the gateway media proxy
   // only. The raw stored URL never leaves this method.
+  async getLnprEventSnapshotMediaMetadata(payload: LprVisitSnapshotMediaMessage) {
+    const tenantId = this.requireTenant(payload);
+    const item = await this.lnprEventModel.findOne({ tenantId, $or: this.buildIdOr(payload.id),
+      ...this.buildAllowedCameraFilter(payload.allowedCameraIds) }).lean();
+    if (!item) throw new NotFoundException('media not found');
+    this.requireMatchingTenant(item, tenantId);
+    const stored = this.record(item.snapshotStoredObject);
+    const cameraId = String(item.cameraId ?? '');
+    if (stored) {
+      if (stored.owner !== 'lpr' || stored.provider !== 'gcs' || stored.tenantId !== tenantId || stored.cameraId !== cameraId ||
+        typeof stored.objectKey !== 'string' || !stored.objectKey.startsWith(`tenants/${tenantId}/lpr/snapshots/`) ||
+        typeof stored.bucketName !== 'string' || typeof stored.version !== 'string' || !/^[1-9][0-9]*$/.test(stored.version) ||
+        !Number.isSafeInteger(stored.sizeBytes) || Number(stored.sizeBytes) <= 0 ||
+        !['image/jpeg', 'image/png', 'image/webp'].includes(String(stored.contentType))) throw new NotFoundException('media not found');
+      const { sizeBytes, contentType, ...storedObject } = stored;
+      return { id: String(item.id ?? item._id), tenantId, cameraId, objectKey: stored.objectKey, storedObject, sizeBytes, contentType };
+    }
+    const object = storageObjectFromUrl(item.snapshotUrl);
+    if (!object || object.objectKey.includes('/lpr/snapshots/')) throw new NotFoundException('media not found');
+    return { id: String(item.id ?? item._id), tenantId, cameraId, bucket: object.bucket, objectKey: object.objectKey,
+      contentType: object.objectKey.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg' };
+  }
+
   async getLprVisitSnapshotMediaMetadata(payload: LprVisitSnapshotMediaMessage) {
     const tenantId = this.requireTenant(payload);
     const filter: LprDoc = {
@@ -437,11 +460,23 @@ export class LprReadService {
     }
     this.requireMatchingTenant(item, tenantId);
     const kind = payload.kind === 'exit' ? 'exit' : 'entry';
+    const stored = kind === 'entry' ? this.record(item.snapshotStoredObject) : undefined;
+    if (stored) {
+      const cameraId = String(item.cameraId ?? '');
+      if (stored.owner !== 'lpr' || stored.provider !== 'gcs' || stored.tenantId !== tenantId || stored.cameraId !== cameraId ||
+        typeof stored.objectKey !== 'string' || !stored.objectKey.startsWith(`tenants/${tenantId}/lpr/snapshots/`) ||
+        typeof stored.bucketName !== 'string' || typeof stored.version !== 'string' || !/^[1-9][0-9]*$/.test(stored.version) ||
+        !Number.isSafeInteger(stored.sizeBytes) || Number(stored.sizeBytes) <= 0 ||
+        !['image/jpeg', 'image/png', 'image/webp'].includes(String(stored.contentType))) throw new NotFoundException('media not found');
+      const { sizeBytes, contentType, ...storedObject } = stored;
+      return { id: String(item.id ?? item._id ?? payload.id), tenantId, cameraId,
+        objectKey: stored.objectKey, storedObject, sizeBytes, contentType };
+    }
     const snapshot = this.record(kind === 'exit' ? item.exitSnapshot : item.entrySnapshot);
     const object = storageObjectFromUrl(
       snapshot?.imageUrl ?? (kind === 'entry' ? item.snapshotUrl : undefined),
     );
-    if (!object) {
+    if (!object || object.objectKey.includes('/lpr/snapshots/')) {
       throw new NotFoundException('media not found');
     }
     return {
@@ -873,6 +908,13 @@ export class LprReadService {
     const tenantId = this.requireMatchingTenant(item, expectedTenantId);
     const occurredAt = this.requireTimestampIso(item.ts, 'LNPR event ts');
     const cameraId = String(item.cameraId ?? '');
+    const stored = this.record(item.snapshotStoredObject);
+    const managed = stored && stored.owner === 'lpr' && stored.provider === 'gcs' && stored.tenantId === tenantId && stored.cameraId === cameraId &&
+      typeof stored.objectKey === 'string' && stored.objectKey.startsWith(`tenants/${tenantId}/lpr/snapshots/`) &&
+      typeof stored.bucketName === 'string' && stored.bucketName.length > 0 && typeof stored.version === 'string' && /^[1-9][0-9]*$/.test(stored.version) &&
+      Number.isSafeInteger(stored.sizeBytes) && Number(stored.sizeBytes) > 0 && ['image/jpeg', 'image/png', 'image/webp'].includes(String(stored.contentType));
+    const legacy = !stored && storageObjectFromUrl(item.snapshotUrl);
+    const available = Boolean(managed || (legacy && !legacy.objectKey.includes('/lpr/snapshots/')));
     return {
       tenantId,
       id: String(item.id ?? item._id ?? `${item.cameraId}-${item.ts}`),
@@ -887,6 +929,7 @@ export class LprReadService {
       plateText: item.plateText,
       confidence: item.confidence,
       direction: item.direction,
+      snapshotMedia: available ? { state: 'available', reason: 'stored_object' } : { state: 'unavailable', reason: 'not_stored' },
       bbox: item.bbox,
       ...(this.isCameraAllowed(cameraId, capabilities.allowedWatchlistCameraIds)
         ? {

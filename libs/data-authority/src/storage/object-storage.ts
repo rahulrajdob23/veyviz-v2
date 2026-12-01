@@ -6,7 +6,7 @@ export type RecordingStorageBinding = {
   revision: string;
   tenantId: string;
   cameraIds?: readonly string[];
-  owner?: 'recordings' | 'alerts' | 'forensics';
+  owner?: 'recordings' | 'alerts' | 'forensics' | 'lpr';
 } & (
   | { provider: 'gcs'; bucketName: string }
   | { provider: 's3' | 'b2'; bucketName: string; region: string; endpoint?: string; forcePathStyle?: boolean; accessKeyIdEnv?: string; secretAccessKeyEnv?: string; sessionTokenEnv?: string }
@@ -23,7 +23,7 @@ export type StoredRecordingObject = {
   objectKey: string;
   bucketName?: string;
   version?: string;
-  owner?: 'recordings' | 'alerts' | 'forensics';
+  owner?: 'recordings' | 'alerts' | 'forensics' | 'lpr';
   purpose?: 'recording-export';
   exportJobId?: string;
 };
@@ -96,7 +96,7 @@ export function parseRecordingStorageBindings(raw?: string): RecordingStorageBin
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     const allowed = new Set(['id', 'revision', 'tenantId', 'cameraIds', 'owner', 'provider', 'bucketName', 'rootPath', 'volumeId', 'region', 'endpoint', 'forcePathStyle', 'accessKeyIdEnv', 'secretAccessKeyEnv', 'sessionTokenEnv']);
     if (Object.keys(value).some(key => !allowed.has(key)) || !segment(value.id) || !segment(value.revision) || !segment(value.tenantId)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
-    if (value.owner !== undefined && !['recordings', 'alerts', 'forensics'].includes(value.owner)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
+    if (value.owner !== undefined && !['recordings', 'alerts', 'forensics', 'lpr'].includes(value.owner)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     if (value.cameraIds !== undefined && (!Array.isArray(value.cameraIds) || !value.cameraIds.length || value.cameraIds.some((camera: unknown) => !segment(camera)) || new Set(value.cameraIds).size !== value.cameraIds.length)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
     const identity = `${value.id}\0${value.revision}`;
     if (seen.has(identity)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
@@ -120,6 +120,7 @@ export function parseRecordingStorageBindings(raw?: string): RecordingStorageBin
 }
 
 export function assertRecordingObjectScope(reference: StoredRecordingObject) {
+  if (reference.owner === 'lpr' && (typeof reference.objectKey !== 'string' || !reference.objectKey.startsWith(`tenants/${reference.tenantId}/lpr/snapshots/${reference.cameraId}/`) || reference.provider !== 'gcs' || !reference.version || !/^[1-9][0-9]*$/.test(reference.version))) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
   if (reference.purpose !== undefined && (reference.purpose !== 'recording-export' || !segment(reference.exportJobId) || (reference.owner ?? 'recordings') !== 'recordings')) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
   if (reference.exportJobId !== undefined && reference.purpose !== 'recording-export') throw new RecordingStorageError('STORAGE_BINDING_INVALID');
   if (reference.version !== undefined && (typeof reference.version !== 'string' || !reference.version || reference.version.length > 2048 || /[\x00-\x1f\x7f]/.test(reference.version))) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
@@ -137,7 +138,7 @@ export function resolveRecordingStorageBinding(reference: StoredRecordingObject,
   if (!binding || binding.provider !== reference.provider || binding.tenantId !== reference.tenantId || (binding.cameraIds && !binding.cameraIds.includes(reference.cameraId)) || reference.bucketName !== undefined) throw new RecordingStorageError('STORAGE_BINDING_UNAVAILABLE');
   const owner = reference.owner ?? 'recordings';
   if ((binding.owner ?? 'recordings') !== owner) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
-  const prefix = reference.purpose === 'recording-export' ? `tenants/${reference.tenantId}/recordings/exports/${reference.exportJobId}/` : owner === 'recordings' ? `tenants/${reference.tenantId}/recordings/${reference.cameraId}/` : owner === 'alerts' ? `tenants/${reference.tenantId}/alerts/` : `tenants/${reference.tenantId}/forensics/uploads/`;
+  const prefix = reference.purpose === 'recording-export' ? `tenants/${reference.tenantId}/recordings/exports/${reference.exportJobId}/` : owner === 'recordings' ? `tenants/${reference.tenantId}/recordings/${reference.cameraId}/` : owner === 'alerts' ? `tenants/${reference.tenantId}/alerts/` : owner === 'lpr' ? `tenants/${reference.tenantId}/lpr/snapshots/${reference.cameraId}/` : `tenants/${reference.tenantId}/forensics/uploads/`;
   if (!reference.objectKey.startsWith(prefix)) throw new RecordingStorageError('STORAGE_BINDING_INVALID');
   return binding;
 }

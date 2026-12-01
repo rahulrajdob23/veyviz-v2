@@ -356,12 +356,14 @@ export const INTERNAL_COMMANDS = [
   'legal.tenant.purge',
   'live_state.upsert',
   'live.cameras',
+  'lpr.lnpr_event.media_metadata',
   'lpr.lnpr_events',
   'lpr.lnpr_stats',
   'lpr.purposes.list',
   'lpr.purposes.replace',
   'lpr.recognitions.ingest',
   'lpr.report_summary',
+  'lpr.snapshot-uploads.issue.v1',
   'lpr.tenant.purge',
   'lpr.vehicle_policies.delete',
   'lpr.vehicle_policies.list',
@@ -2462,6 +2464,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     gatewaySenders: ['services/api-gateway/src/api/live/live.service.ts'],
   },
   {
+    command: 'lpr.lnpr_event.media_metadata',
+    handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
     command: 'lpr.lnpr_events',
     handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
     gatewaySenders: [],
@@ -2489,6 +2496,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'lpr.report_summary',
     handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'lpr.snapshot-uploads.issue.v1',
+    handlers: ['services/lpr/src/uploads/lpr-snapshot-upload.controller.ts'],
     gatewaySenders: [],
   },
   {

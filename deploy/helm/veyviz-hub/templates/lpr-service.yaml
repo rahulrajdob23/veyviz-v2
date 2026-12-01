@@ -37,6 +37,7 @@ data:
   LPR_DATABASE_ISOLATION_MODE: "logical-db-per-service"
   LPR_DATABASE_CLUSTER_REF: "tenant-cell-mongodb"
   LPR_MONGO_DB: {{ .Values.lprService.mongoDb | default "veyviz_lpr" | quote }}
+  LPR_SNAPSHOT_BUCKET: {{ .Values.lprService.snapshotBucket | default "" | quote }}
   PHASE12K_PROOF_TENANT_ID: {{ include "veyviz-hub.runtimeValue" (dict "root" . "name" "phase12k-proof-tenant-id") | quote }}
   LPR_SYNTHETIC_DISPATCHER_PROOF_ENABLED: {{ .Values.lprService.syntheticDispatcherProofEnabled | default "false" | quote }}
   LPR_SYNTHETIC_READ_MODEL_REBUILD_PROOF_ENABLED: {{ .Values.lprService.syntheticReadModelRebuildProofEnabled | default "false" | quote }}

@@ -1,3 +1,6 @@
+import { LPR_SNAPSHOT_UPLOAD_MODEL, LprSnapshotUploadSchema, LPR_SNAPSHOT_ADMISSION_MODEL, LprSnapshotAdmissionSchema } from './uploads/lpr-snapshot-upload.model';
+import { LprSnapshotUploadController } from './uploads/lpr-snapshot-upload.controller';
+import { LprSnapshotUploadService } from './uploads/lpr-snapshot-upload.service';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -35,6 +38,8 @@ import {
     LprMongoModule,
     MongooseModule.forFeature([
       { name: LPR_TENANT_FENCE_MODEL, schema: createLprTenantFenceSchema() },
+      { name: LPR_SNAPSHOT_UPLOAD_MODEL, schema: LprSnapshotUploadSchema },
+      { name: LPR_SNAPSHOT_ADMISSION_MODEL, schema: LprSnapshotAdmissionSchema },
       { name: LNPR_EVENT_MODEL, schema: createLprLnprEventSchema(), collection: 'lnpr_events' },
       {
         name: LPR_VISIT_SESSION_MODEL,
@@ -65,8 +70,9 @@ import {
       },
     ]),
   ],
-  controllers: [LprHealthController, LprReadController, LprWriteController],
+  controllers: [LprHealthController, LprReadController, LprWriteController, LprSnapshotUploadController],
   providers: [
+    LprSnapshotUploadService,
     LprReadService,
     LprWorkflowStore,
     LprOutboxService,

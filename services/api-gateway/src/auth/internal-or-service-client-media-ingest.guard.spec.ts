@@ -30,6 +30,8 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
     ['/api/media/alerts/upload-url', 'alerts.ingest.write'],
     ['/ingest-api/api/media/recordings/upload-url', 'recordings.ingest.write'],
     ['/api/media/recordings', 'recordings.ingest.write'],
+    ['/api/lpr/snapshot-uploads', 'lpr.recognitions.ingest'],
+    ['/ingest-api/api/lpr/recognitions', 'lpr.recognitions.ingest'],
   ])('binds machine media capture to fresh permission and the exact canonical camera: %s', async (path, permission) => {
     process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
     const resolver = { resolvePermissions: jest.fn().mockResolvedValue([permission]), resolveAllowedCameraIds: jest.fn().mockResolvedValue(['canonical-camera']) };
@@ -191,13 +193,15 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
       'tenant-a',
       'client',
       'ai-lpr-worker',
-      { cameraId: 'floor-a-cam-01', siteId: undefined },
+      { cameraId: 'floor-a-cam-01' },
+      undefined, { operation: 'mutation' },
     );
     expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
       'tenant-a',
       'client',
       ['ai-lpr-worker'],
       'lpr.recognitions.ingest',
+      undefined, undefined, { operation: 'mutation' },
     );
   });
 
@@ -481,13 +485,15 @@ describe('InternalOrServiceClientMediaIngestGuard', () => {
       'pukalakkatt-builders',
       'client',
       'pukalakkattil-test',
-      { cameraId: 'full-screen-cinemas-ground-cam-01', siteId: undefined },
+      { cameraId: 'full-screen-cinemas-ground-cam-01' },
+      undefined, { operation: 'mutation' },
     );
     expect(permissionsResolver.resolveAllowedCameraIds).toHaveBeenCalledWith(
       'pukalakkatt-builders',
       'client',
       ['pukalakkattil-test'],
       'lpr.recognitions.ingest',
+      undefined, undefined, { operation: 'mutation' },
     );
   });
 

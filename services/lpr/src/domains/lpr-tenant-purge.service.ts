@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { TenantPurgeResult } from '@veyviz/contracts';
 import { markLprTenantPurged } from './lpr-tenant-fence';
 import type { Model } from 'mongoose';
+import { LPR_SNAPSHOT_ADMISSION_MODEL } from '../uploads/lpr-snapshot-upload.model';
 import {
   LNPR_EVENT_MODEL,
   LPR_PURPOSE_MODEL,
@@ -40,6 +41,7 @@ export class LprTenantPurgeService {
     @InjectModel(LPR_VISIT_SESSION_MODEL) private readonly visitSessions: Model<LprDoc>,
     @InjectModel(LPR_VEHICLE_POLICY_MODEL) private readonly vehiclePolicies: Model<LprDoc>,
     @InjectModel(LPR_PURPOSE_MODEL) private readonly purposes: Model<LprDoc>,
+    @Optional() @InjectModel(LPR_SNAPSHOT_ADMISSION_MODEL) private readonly snapshotAdmissions?: Model<LprDoc>,
   ) {}
 
   async purgeTenant(tenantId: string): Promise<TenantPurgeResult> {
@@ -69,7 +71,14 @@ export class LprTenantPurgeService {
         const result = await model.deleteMany({ tenantId: scope }).exec();
         deleted[name] = result?.deletedCount ?? 0;
       }
+      if (this.snapshotAdmissions) {
+        const result = await this.snapshotAdmissions.deleteMany({ tenantId: scope }).exec();
+        deleted.lprSnapshotAdmissions = result.deletedCount;
+      }
     } catch (error) {
+      if (error instanceof Error && error.message === 'LPR_PRIVATE_MEDIA_RECONCILIATION_REQUIRED') {
+        return { ok: false, reason: 'lpr_private_media_reconciliation_required' };
+      }
       this.logger.error(
         `lpr.tenant.purge could not clear its own collections for tenant ${scope}: ${
           error instanceof Error ? error.message : 'unknown error'

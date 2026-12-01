@@ -139,6 +139,7 @@ const MTLS_SERVICE_CLIENT_PATHS = [
   '/api/media/alerts',
   '/api/media/recordings',
   '/api/lpr/recognitions',
+  '/api/lpr/snapshot-uploads',
   '/api/watchlist/snapshot',
   '/api/watchlist/changes',
   '/api/topology/snapshot',
@@ -157,6 +158,7 @@ const MTLS_SERVICE_CLIENT_PATHS = [
 ];
 const FRESH_MEDIA_CAPTURE_PATHS = new Set([
   '/api/media/alerts', '/api/media/alerts/upload-url', '/api/media/recordings', '/api/media/recordings/upload-url',
+  '/api/lpr/recognitions', '/api/lpr/snapshot-uploads',
   '/api/service-clients/measurement-runtime/session',
   '/api/service-clients/ai-delivery/mqtt-receipts',
   '/api/forensics/callbacks/search-results',

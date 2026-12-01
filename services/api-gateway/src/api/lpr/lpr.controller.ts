@@ -12,6 +12,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { LprSnapshotUploadRequestSchema, type LprSnapshotUploadRequest } from '@veyviz/contracts';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import type { RequestUser } from '../../auth/types';
@@ -20,7 +21,7 @@ import { RequirePermission } from '../../auth/permissions.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
 import { asRpcBody } from '../../common/internal-payload';
 import { ZodValidationPipe } from '../../common/zod.pipe';
-import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
+import { InternalOrServiceClientMediaIngestGuard, consumeLprIngestCamera } from '../../auth/internal-or-service-client-media-ingest.guard';
 import { LprAuthorityRoutingService } from './lpr-authority-routing.service';
 import {
   observeLprIngestLag,
@@ -64,12 +65,25 @@ export class LprController {
     @Tenant() tenantId: string,
     @Body(new ZodValidationPipe(LprRecognitionIngestSchema))
     body: LprRecognitionIngestInput,
+    @Req() req?: Request & { user?: RequestUser },
   ) {
     observeLprIngestLag(body.timestamp);
-    return this.lprAuthorityRouting.ingestLprRecognition(
-      tenantId,
-      asRpcBody(body),
-    );
+    const admittedCamera = req ? consumeLprIngestCamera(req) : undefined;
+    const input = admittedCamera && body.snapshot?.objectKey?.includes('/lpr/snapshots/')
+      ? { ...body, camera: { ...body.camera, id: admittedCamera } } : body;
+    const uploader = req?.user?.authnMethod === 'service-client-mtls' && req.user.principalType === 'client'
+      ? { principalId: req.user.sub } : undefined;
+    return uploader ? this.lprAuthorityRouting.ingestLprRecognition(tenantId, asRpcBody(input), uploader)
+      : this.lprAuthorityRouting.ingestLprRecognition(tenantId, asRpcBody(input));
+  }
+
+  @Post('snapshot-uploads')
+  @UseGuards(InternalOrServiceClientMediaIngestGuard)
+  issueSnapshotUpload(@Tenant() tenantId: string,
+    @Body(new ZodValidationPipe(LprSnapshotUploadRequestSchema)) body: LprSnapshotUploadRequest,
+    @Req() req: Request & { user?: RequestUser }) {
+    if (req.user?.principalType !== 'client' || req.user.authnMethod !== 'service-client-mtls') throw new BadRequestException('Current service-client authority required');
+    return this.lprAuthorityRouting.issueSnapshotUpload(tenantId, body, { principalId: req.user.sub });
   }
 
   @Get('lnpr-events')

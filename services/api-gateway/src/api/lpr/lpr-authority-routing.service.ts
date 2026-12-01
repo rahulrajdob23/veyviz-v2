@@ -88,11 +88,15 @@ export class LprAuthorityRoutingService {
       });
   }
 
-  ingestLprRecognition(tenantId: string, body: Record<string, unknown>) {
+  ingestLprRecognition(tenantId: string, body: Record<string, unknown>, uploader?: { principalId: string }) {
     return this.sendNative(
       API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.recognitionsIngest,
-      { tenantId, body },
+      { tenantId, body, ...(uploader ? { uploader } : {}) },
     );
+  }
+
+  issueSnapshotUpload(tenantId: string, body: Record<string, unknown>, uploader: { principalId: string }) {
+    return this.sendNative(API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.snapshotUpload, { tenantId, body, uploader });
   }
 
   async getLnprEvents(

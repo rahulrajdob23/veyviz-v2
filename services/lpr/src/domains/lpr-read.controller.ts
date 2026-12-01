@@ -50,6 +50,14 @@ export class LprReadController {
     return this.lprReadService.getLprVisitSession(payload);
   }
 
+  @UseFilters(HttpRpcExceptionFilter)
+  @MessagePattern({ cmd: 'lpr.lnpr_event.media_metadata' })
+  lprRecognitionSnapshotMedia(@Payload() payload: LprVisitSnapshotMediaMessage) {
+    this.requireInternal(payload);
+    return this.lprReadService.getLnprEventSnapshotMediaMetadata(payload);
+  }
+
+  @UseFilters(HttpRpcExceptionFilter)
   @MessagePattern({ cmd: 'lpr.visit_session.media_metadata' })
   lprVisitSnapshotMedia(@Payload() payload: LprVisitSnapshotMediaMessage) {
     this.requireInternal(payload);

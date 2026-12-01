@@ -1,5 +1,6 @@
 import { GoneException, ServiceUnavailableException } from '@nestjs/common';
 import { Schema, type ClientSession, type Connection } from 'mongoose';
+import { LPR_SNAPSHOT_ADMISSION_MODEL, LPR_SNAPSHOT_UPLOAD_MODEL } from '../uploads/lpr-snapshot-upload.model';
 
 export const LPR_TENANT_FENCE_MODEL = 'LprTenantFence';
 export const LPR_TENANT_FENCE_INDEX = 'lpr_tenant_fence_identity_v1';
@@ -98,6 +99,15 @@ export async function markLprTenantPurged(connection:Connection,tenantId:string)
             {action:'authority_flag','notificationIntent.status':{$ne:'emitted'}},
           ]}}}).session(session).exec();
           if (outbox || workflow || effects) throw new ServiceUnavailableException('LPR_PURGE_EFFECT_RECONCILIATION_REQUIRED');
+          const uploadModel = connection.models[LPR_SNAPSHOT_UPLOAD_MODEL];
+          const admissionModel = connection.models[LPR_SNAPSHOT_ADMISSION_MODEL];
+          if (uploadModel || admissionModel) {
+            if (!uploadModel || !admissionModel) throw new ServiceUnavailableException('LPR_PURGE_EFFECTS_UNAVAILABLE');
+            const reservedMedia = await uploadModel.exists({ tenantId }).session(session).exec();
+            const pendingAdmission = await admissionModel.exists({ tenantId, 'grantIds.0': { $exists: true } }).session(session).exec();
+            // Keep the tenant tombstone and new snapshot reservations ordered on the same fence.
+            if (reservedMedia || pendingAdmission) throw new ServiceUnavailableException('LPR_PRIVATE_MEDIA_RECONCILIATION_REQUIRED');
+          }
           return true;
         },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'},maxCommitTimeMS:10000});
         if (result!==true) throw new ServiceUnavailableException('LPR_PURGE_FENCE_UNAVAILABLE');

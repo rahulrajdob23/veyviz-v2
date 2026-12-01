@@ -21,6 +21,14 @@ import {
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 
 type LprDoc = Record<string, unknown>;
+type CameraFlowRole = 'entry' | 'exit' | 'bidirectional';
+type ResolvedCamera = {
+  cameraId: string;
+  agentId: string;
+  siteId: string;
+  localCameraId: string;
+  lprFlowRole?: CameraFlowRole;
+};
 
 @Injectable()
 export class LprRecognitionMaterializer implements OnModuleDestroy {
@@ -57,11 +65,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
       this.referenceId(event.camera);
     const agentId = this.nonEmpty(event.agentId) ?? this.referenceId(event.agent);
     const ts = this.resolveTimestamp(event);
-    const sourceEventId =
-      this.nonEmpty(event.sourceEventId) ??
-      this.nonEmpty(event.eventId) ??
-      this.nonEmpty(event.id) ??
-      this.deriveSourceEventId({ tenantId, cameraId, agentId, plateText, ts });
+    const sourceEventId = this.recognitionIdentity(payload);
     if (!tenantId || !sourceEventId || !plateText || !cameraId || !Number.isFinite(ts)) {
       return { materialized: false, reason: 'missing-required-recognition-fields' };
     }
@@ -75,7 +79,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     if (existing.length > 1) throw new ConflictException('Recognition identity is ambiguous');
     let stored = existing[0];
     let policy: LprDoc | null = null;
-    let canonical: { cameraId: string; agentId: string; siteId: string; localCameraId: string } | undefined;
+    let canonical: ResolvedCamera | undefined;
     let evaluation: LprDoc | undefined;
     if (!stored) {
       await this.requireEvaluationIndex();
@@ -127,6 +131,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
       normalizedPlateText,
       confidence: this.resolveConfidence(event),
       direction: this.nonEmpty(event.direction) ?? 'unknown',
+      ...(canonical?.lprFlowRole ? { lprFlowRoleAtRecognition: canonical.lprFlowRole } : {}),
       bbox: this.normalizeBbox(event.bbox),
       watchlistStatus:
         this.nonEmpty(event.watchlistStatus) ??
@@ -151,6 +156,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
       calibrationVersion: this.numberValue(event.calibrationVersion),
       topologyCursor: this.nonEmpty(event.topologyCursor),
       snapshotUrl,
+      ...(payload.verifiedSnapshot ? { snapshotStoredObject: payload.verifiedSnapshot } : {}),
       recordingUrl,
       recordingDurationSeconds,
       recordingMimeType,
@@ -175,8 +181,17 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
       if (!stored) throw new ServiceUnavailableException('Recognition commit did not return its durable record');
       this.assertAssociation(stored, { inputDigest, cameraId, agentId, normalizedPlateText, ts, siteId: event.siteId });
     }
+    const recognition = { materialized: true, sourceEventIdHash: this.shortHash(sourceEventId), lnprUpserted };
+    if (payload.verifiedSnapshot && JSON.stringify(stored.snapshotStoredObject) !== JSON.stringify(payload.verifiedSnapshot)) {
+      throw new ConflictException('Recognition snapshot conflicts with committed evidence');
+    }
+    // Reuse the committed direction and gate role for both retries and rebuilds.
+    if (stored.direction !== 'inbound' || stored.lprFlowRoleAtRecognition === 'exit') {
+      return { ...recognition, visitSessionUpserted: 0 };
+    }
+
     const savedEvaluation = stored.policyEvaluation ? this.validateEvaluation(stored.policyEvaluation) : undefined;
-    const { _id, ts: savedTs, policyEvaluation: _evaluation, ...savedCommon } = stored;
+    const { _id, ts: savedTs, policyEvaluation: _evaluation, lprFlowRoleAtRecognition: _gateRole, ...savedCommon } = stored;
     const fields = savedEvaluation ? this.evaluationFields(savedEvaluation) : this.policyFields(policy);
 
     const sessionResult = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async session=>await this.visitSessionModel.updateOne(
@@ -211,9 +226,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     ));
 
     return {
-      materialized: true,
-      sourceEventIdHash: this.shortHash(sourceEventId),
-      lnprUpserted,
+      ...recognition,
       visitSessionUpserted: this.changedCount(sessionResult),
     };
   }
@@ -330,6 +343,17 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     return payload;
   }
 
+  recognitionIdentity(payload: Record<string, unknown>) {
+    const event = this.normalizePayload(payload);
+    const tenantId = this.nonEmpty(event.tenantId);
+    const cameraId = this.nonEmpty(event.registryId) ?? this.nonEmpty(event.cameraId) ?? this.referenceId(event.camera);
+    const agentId = this.nonEmpty(event.agentId) ?? this.referenceId(event.agent);
+    const plateText = this.resolvePlateText(event);
+    const ts = this.resolveTimestamp(event);
+    return this.nonEmpty(event.sourceEventId) ?? this.nonEmpty(event.eventId) ?? this.nonEmpty(event.id) ??
+      this.deriveSourceEventId({ tenantId, cameraId, agentId, plateText, ts });
+  }
+
   private async findMatchingPolicy(tenantId: string, normalizedPlateText: string, ts: number) {
     if (!this.vehiclePolicyModel) {
       return null;
@@ -360,7 +384,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     }
   }
 
-  private async resolveCamera(tenantId: string, cameraId: string, agentId?: string) {
+  private async resolveCamera(tenantId: string, cameraId: string, agentId?: string): Promise<ResolvedCamera> {
     const reply = await firstValueFrom(this.topologyClient.send({ cmd: 'cameras.list' }, {
       tenantId, internalToken: resolveSecretEnvValue({
         fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
@@ -377,7 +401,15 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
       camera.tenantId !== tenantId || (agentId && camera.agentId !== agentId) || (id !== cameraId && localId !== cameraId)) {
       throw new ConflictException('Foreign or malformed Topology camera');
     }
-    return { cameraId: String(camera.id), localCameraId: String(camera.cameraId), agentId: String(camera.agentId), siteId: String(camera.siteId) };
+    const role = this.recordValue(camera.lprFlowRoleConfig, 'flowRole');
+    const updatedAt = this.recordValue(camera.lprFlowRoleConfig, 'updatedAt');
+    const authoredRole = (role === 'entry' || role === 'exit' || role === 'bidirectional') &&
+      role === camera.lprFlowRole && typeof updatedAt === 'number' && Number.isFinite(updatedAt) && updatedAt > 0;
+    return {
+      cameraId: String(camera.id), localCameraId: String(camera.cameraId),
+      agentId: String(camera.agentId), siteId: String(camera.siteId),
+      ...(authoredRole ? { lprFlowRole: role } : {}),
+    };
   }
 
   private validateEvaluation(value: unknown): LprDoc {

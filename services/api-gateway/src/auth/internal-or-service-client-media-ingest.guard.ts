@@ -25,6 +25,8 @@ const INTERNAL_TOKEN_HEADER = 'x-internal-token';
 const SERVICE_CLIENT_INGRESS_HEADER = 'x-machine-ingress-kind';
 type AlertIngestMode={kind:'trusted-internal'}|{kind:'client';tenantId:string;principalId:string};
 const alertIngestModes=new WeakMap<object,AlertIngestMode>();
+const lprIngestCameras = new WeakMap<object, string>();
+export function consumeLprIngestCamera(request: object) { const id=lprIngestCameras.get(request); lprIngestCameras.delete(request); return id; }
 export function consumeAlertIngestMode(request:object){const mode=alertIngestModes.get(request);alertIngestModes.delete(request);return mode;}
 
 
@@ -66,6 +68,11 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     }
 
     if(this.isAlertIngestPath(req.path)){if(req.user.authnMethod!=='service-client-mtls')throw new ForbiddenException('alert_ingest_forbidden');this.assertNoMaskedAlertIdentity(req.body);const tenantId=req.user.tenantId,principalId=req.user.sub;if(!tenantId?.trim()||!principalId?.trim())throw new ForbiddenException('alert_ingest_forbidden');alertIngestModes.set(req,Object.freeze({kind:'client',tenantId,principalId}));return true;}
+
+    if (this.isLprSnapshotPath(req.path)) {
+      await this.assertCaptureMediaAllowed(req, requiredPermission);
+      return true;
+    }
 
     if (this.isScopedCaptureMediaPath(req.path)) {
       await this.assertCaptureMediaAllowed(req, requiredPermission);
@@ -123,6 +130,11 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
 
   }
 
+  private isLprSnapshotPath(path: string | undefined): boolean {
+    const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
+    return ['/api/lpr/recognitions', '/api/lpr/snapshot-uploads'].some(route => normalized.endsWith(route));
+  }
+
   private isScopedCaptureMediaPath(path: string | undefined): boolean {
     const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     return ['/api/media/alerts/upload-url', '/api/media/recordings/upload-url', '/api/media/recordings'].some(route => normalized.endsWith(route));
@@ -132,11 +144,16 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     const user = req.user;
     if (user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' || !user.tenantId?.trim() || !user.sub?.trim())
       throw new ForbiddenException('current service client mTLS media authority required');
-    const body = this.asRecord(req.body), camera = this.asRecord(body?.camera), cameraId = this.firstNonEmptyString(camera?.id);
+    const body = this.asRecord(req.body), camera = this.asRecord(body?.camera), rawCameraId = this.firstNonEmptyString(camera?.id);
+    const recognition = (req.path ?? '').toLowerCase().replace(/\/+$/, '').endsWith('/api/lpr/recognitions');
+    const agentId = this.firstNonEmptyString(this.asRecord(body?.agent)?.id);
+    // Existing recognition senders may use local camera + agent; new upload reservations require canonical IDs.
+    const cameraId = recognition ? this.toCanonicalCameraId(rawCameraId, agentId) : rawCameraId;
+    if (!cameraId && recognition) throw new ForbiddenException('service client camera scope required');
     if (!cameraId || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/.test(cameraId)) throw new BadRequestException('canonical media camera.id required');
     for (const value of [body?.registryId, body?.cameraId, camera?.cameraId]) {
       const alias = this.firstNonEmptyString(value);
-      if (alias && alias !== cameraId) throw new BadRequestException('media camera identity conflict');
+      if (alias && alias !== cameraId && alias !== rawCameraId) throw new BadRequestException('media camera identity conflict');
     }
     const sourceIp = resolveRequestSourceIp(req, 'auth');
     const context = { cameraId, ...(sourceIp ? { sourceIp } : {}) };
@@ -144,6 +161,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     if (!expandPermissionAliases(permissions).has(requiredPermission)) throw new ForbiddenException('service client media permission denied');
     const cameras = await this.permissionsResolver.resolveAllowedCameraIds(user.tenantId, 'client', [user.sub], requiredPermission, sourceIp, undefined, { operation: 'mutation' });
     if (!cameras.includes(cameraId)) throw new ForbiddenException('service client media camera scope denied');
+    if (recognition) lprIngestCameras.set(req, cameraId);
   }
 
   private hasTrustedServiceClientIngress(
@@ -214,7 +232,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     if (normalized.endsWith('/api/media/recordings')) {
       return 'recordings.ingest.write';
     }
-    if (normalized.endsWith('/api/lpr/recognitions')) {
+    if (this.isLprSnapshotPath(path)) {
       return 'lpr.recognitions.ingest';
     }
     if (
@@ -233,6 +251,7 @@ export class InternalOrServiceClientMediaIngestGuard implements CanActivate {
     const normalized = (path ?? '').toLowerCase().replace(/\/+$/, '');
     return (
       normalized.endsWith('/api/media/alerts/observations') ||
+      normalized.endsWith('/api/lpr/snapshot-uploads') ||
       normalized.endsWith('/api/topology/ai-rule-measurements') ||
       normalized.endsWith('/api/topology/measurement-frames/v2') ||
       normalized.endsWith('/api/topology/measurement-frames/v2/batch') ||

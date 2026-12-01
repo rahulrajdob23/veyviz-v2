@@ -323,6 +323,40 @@ export class MediaService {
     });
   }
 
+  async streamLprRecognitionSnapshot(
+    input: MediaStreamInput & { eventId: string },
+  ) {
+    const tenantId = this.requireObjectKeySegment(input.tenantId, 'tenant');
+    const eventId = this.requireObjectKeySegment(input.eventId, 'eventId');
+    const allowedCameraIds = await this.resolveAllowedCameraIds(
+      tenantId,
+      'analytics.lnpr.read',
+      input.user,
+      input.sourceIp,
+    );
+    const metadata = await this.sendMediaMetadata<MediaMetadata>(
+      this.lprClient,
+      {
+        command:
+          API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.recognitionSnapshotMediaMetadata,
+        tenantId,
+        payload: withInternalToken({
+          tenantId,
+          id: eventId,
+          allowedCameraIds,
+        }),
+      },
+    );
+    return this.streamResolvedMedia(metadata, {
+      signal: input.signal,
+      tenantId,
+      allowedCameraIds,
+      sourceOwner: 'lpr',
+      dispositionType: 'inline',
+      fallbackFileName: `${eventId}-snapshot.jpg`,
+    });
+  }
+
   async streamLprVisitSnapshot(
     input: MediaStreamInput & { visitId: string; kind: LprSnapshotKind },
   ) {
@@ -352,6 +386,7 @@ export class MediaService {
       signal: input.signal,
       tenantId,
       allowedCameraIds,
+      sourceOwner: 'lpr',
       dispositionType: 'inline',
       fallbackFileName: `${visitId}-${input.kind}-snapshot.jpg`,
     });
@@ -559,7 +594,7 @@ export class MediaService {
       rangeHeader?: string;
       signal?: AbortSignal;
       dispositionType: 'inline' | 'attachment';
-      sourceOwner?: 'alerts' | 'recordings';
+      sourceOwner?: 'alerts' | 'recordings' | 'lpr';
       thumbnailAlertId?: string;
       fallbackFileName: string;
     },

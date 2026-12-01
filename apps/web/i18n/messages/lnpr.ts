@@ -1,6 +1,18 @@
 export const LNPR_MESSAGES = {
   en: {
     lnpr: {
+      observations: {
+        "title": "Recognition history",
+        "description": "Recognitions are observations, not visits. Camera and time filters apply.",
+        "error": "Recognition history is unavailable.",
+        "loading": "Loading recognitions…",
+        "empty": "No recognitions in this range.",
+        "confidence": "Confidence: {value}%",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page}",
+        "snapshotAlt": "Recognition snapshot for {plate}"
+      },
       accessDenied: {
         title: 'LPR access denied',
         message: 'Your account is not allowed to view LPR visit history or operator actions.',
@@ -416,6 +428,18 @@ export const LNPR_MESSAGES = {
   },
   ar: {
     lnpr: {
+      observations: {
+        "title": "سجل التعرف",
+        "description": "عمليات التعرف هي مشاهدات وليست زيارات. تنطبق مرشحات الكاميرا والوقت.",
+        "error": "سجل التعرف غير متاح.",
+        "loading": "جارٍ تحميل عمليات التعرف…",
+        "empty": "لا توجد عمليات تعرف في هذه الفترة.",
+        "confidence": "الثقة: {value}٪",
+        "previous": "السابق",
+        "next": "التالي",
+        "page": "الصفحة {page}",
+        "snapshotAlt": "لقطة التعرف للوحة {plate}"
+      },
       accessDenied: {
         title: 'تم رفض الوصول إلى LPR',
         message: 'لا يُسمح لحسابك بعرض سجل زيارات LPR أو إجراءات المشغل.',

@@ -1,3 +1,4 @@
+import { LprSnapshotUploadRequestSchema } from './lpr-snapshot-upload-v1';
 import { RecordingExportSelectedIntervalSchema, RecordingExportFrameBoundsSchema } from './recording-export-interval';
 import { HistoricalSessionInternalSchemas } from './recording-historical-session';
 import { RecordingRetentionCommandSchemas } from './recording-retention';
@@ -743,6 +744,8 @@ export const API_GATEWAY_INTERNAL_COMMANDS = {
     // Add `[...visitSnapshotMediaMetadata]: mediaMetadataSchema` to
     // payloadSchemas in that same change; `satisfies` rejects it until then.
     visitSnapshotMediaMetadata: 'lpr.visit_session.media_metadata',
+    recognitionSnapshotMediaMetadata: 'lpr.lnpr_event.media_metadata',
+    snapshotUpload: 'lpr.snapshot-uploads.issue.v1',
     visitSummary: 'lpr.visit_summary',
     vehiclePolicies: {
       list: 'lpr.vehicle_policies.list',
@@ -885,6 +888,7 @@ export const CRITICAL_API_GATEWAY_COMMANDS = [
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.purposes.list,
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.purposes.replace,
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.recognitionsIngest,
+  API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.snapshotUpload,
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitorLog,
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.decision,
   API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.authorityFlag,
@@ -1048,8 +1052,13 @@ const payloadSchemas = {
     items: z.array(objectBodySchema).max(500),
   }),
   [API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.recognitionsIngest]: internalRpcEnvelopeSchema.extend({
-    body: objectBodySchema,
+    body: objectBodySchema, uploader: z.object({ principalId: nonEmptyStringSchema }).strict().optional(),
   }),
+  [API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.snapshotUpload]: internalRpcEnvelopeSchema.extend({
+    body: LprSnapshotUploadRequestSchema, uploader: z.object({ principalId: nonEmptyStringSchema }).strict(),
+  }).strict(),
+  [API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.recognitionSnapshotMediaMetadata]: mediaMetadataSchema,
+  [API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitSnapshotMediaMetadata]: mediaMetadataSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.visitorLog]: lprBodyEnvelopeSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.decision]: lprBodyEnvelopeSchema,
   [API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.authorityFlag]: lprBodyEnvelopeSchema,
