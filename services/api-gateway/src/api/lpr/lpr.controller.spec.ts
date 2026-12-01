@@ -1,3 +1,4 @@
+import { InternalOrServiceClientMediaIngestGuard } from '../../auth/internal-or-service-client-media-ingest.guard';
 import 'reflect-metadata';
 jest.mock('../../common/production-observability', () => ({
   observeLprIngestLag: jest.fn(),
@@ -15,6 +16,34 @@ import {
 describe('LprController rebuild route', () => {
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('passes the verified machine uploader separately from the submitted image body', async () => {
+    const router = { issueSnapshotUpload: jest.fn().mockResolvedValue({ data: {} }), ingestLprRecognition: jest.fn() };
+    const controller = new LprController(router as never);
+    const request = { user: { sub: 'actual-client', tenantId: 'tenant-a', principalType: 'client', authnMethod: 'service-client-mtls' } };
+    const body = { timestamp: 1, uploader: { principalId: 'forged' } };
+    await controller.issueSnapshotUpload('tenant-a', body as never, request as never);
+    expect(router.issueSnapshotUpload).toHaveBeenCalledWith('tenant-a', body, { principalId: 'actual-client' });
+    controller.ingestRecognition('tenant-a', body as never, request as never);
+    expect(router.ingestLprRecognition).toHaveBeenCalledWith('tenant-a', body, { principalId: 'actual-client' });
+    expect(() => controller.issueSnapshotUpload('tenant-a', body as never, { user: { ...request.user, authnMethod: 'bearer' } } as never)).toThrow();
+  });
+
+  it('normalizes only managed evidence to the freshly admitted canonical camera', async () => {
+    process.env.INTERNAL_SERVICE_TOKEN = 'test-internal-token';
+    const router = { ingestLprRecognition: jest.fn() };
+    const controller = new LprController(router as never);
+    const guard = new InternalOrServiceClientMediaIngestGuard({ resolvePermissions: async () => ['lpr.recognitions.ingest'], resolveAllowedCameraIds: async () => ['agent-camera'] } as never);
+    const body = { timestamp: 1, camera: { id: 'camera' }, agent: { id: 'agent' }, snapshot: { bucket: 'private-bucket', objectKey: 'tenants/tenant-a/lpr/snapshots/agent-camera/issued.jpg' } };
+    const req = { path: '/api/lpr/recognitions', body, headers: {}, user: { sub: 'client', tenantId: 'tenant-a', principalType: 'client', authnMethod: 'service-client-mtls' } };
+    await guard.canActivate({ switchToHttp: () => ({ getRequest: () => req }) } as never);
+    controller.ingestRecognition('tenant-a', body as never, req as never);
+    expect(router.ingestLprRecognition).toHaveBeenLastCalledWith('tenant-a', expect.objectContaining({ camera: { id: 'agent-camera' } }), { principalId: 'client' });
+    const legacy = { ...req, body: { ...body, snapshot: { publicUrl: 'https://example.test/legacy.jpg' } } };
+    await guard.canActivate({ switchToHttp: () => ({ getRequest: () => legacy }) } as never);
+    controller.ingestRecognition('tenant-a', legacy.body as never, legacy as never);
+    expect(router.ingestLprRecognition).toHaveBeenLastCalledWith('tenant-a', expect.objectContaining({ camera: { id: 'camera' } }), { principalId: 'client' });
   });
 
   it('keeps rebuild access behind LPR settings admins only', () => {

@@ -9,7 +9,7 @@ import * as tenantFence from './lpr-tenant-fence';
 describe('LprRecognitionMaterializer', () => {
   beforeEach(() => { jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, operation) => operation(undefined as never)); });
   afterEach(() => { jest.restoreAllMocks(); });
-  function createService() {
+  function createService(cameraFlow: Record<string, unknown> = {}) {
     const rows = new Map<string, Record<string, unknown>>();
     const lnprEventModel = {
       collection: { indexes: jest.fn().mockResolvedValue([{ name: LPR_POLICY_EVALUATION_INDEX, unique: true,
@@ -27,7 +27,7 @@ describe('LprRecognitionMaterializer', () => {
     };
     const vehiclePolicyModel = { findOne: jest.fn().mockReturnValue({ lean: async () => null }) };
     const topologyClient = { send: jest.fn((_pattern, payload) => of({ data: [{ id: 'camera-registry-1', cameraId: 'camera-1',
-      tenantId: 'tenant-a', agentId: 'agent-1', siteId: 'site-1' }], meta: { page: payload.query.page, limit: payload.query.limit } })) };
+      tenantId: 'tenant-a', agentId: 'agent-1', siteId: 'site-1', ...cameraFlow }], meta: { page: payload.query.page, limit: payload.query.limit } })) };
     return {
       service: new LprRecognitionMaterializer(lnprEventModel as never, visitSessionModel as never, vehiclePolicyModel as never, topologyClient as never),
       lnprEventModel,
@@ -166,6 +166,82 @@ describe('LprRecognitionMaterializer', () => {
     );
   });
 
+  it.each(['outbound', 'unknown', undefined, 'unverified'])(
+    'keeps recognition direction %s as raw evidence without creating entry or departure',
+    async direction => {
+      const { service, rows, visitSessionModel, lnprEventModel } = createService();
+      const recognition = {
+        tenantId: 'tenant-a', siteId: 'site-1', sourceEventId: 'unresolved-gate',
+        ts: 1_781_222_400_000, cameraId: 'camera-1', agentId: 'agent-1',
+        plateText: 'MH 12 AB 1234', direction, snapshotId: 'private-raw-evidence',
+      };
+      await expect(service.materialize(recognition)).resolves.toMatchObject({
+        materialized: true, lnprUpserted: 1, visitSessionUpserted: 0,
+      });
+      expect(rows.get(recognition.sourceEventId)).toMatchObject({
+        tenantId: 'tenant-a', siteId: 'site-1', direction: direction ?? 'unknown', snapshotId: 'private-raw-evidence',
+      });
+      expect(rows.get(recognition.sourceEventId)).not.toHaveProperty('entryAt');
+      expect(rows.get(recognition.sourceEventId)).not.toHaveProperty('exitAt');
+      await expect(service.materialize({ ...recognition, direction: 'inbound' })).resolves.toMatchObject({
+        materialized: true, lnprUpserted: 0, visitSessionUpserted: 0,
+      });
+      expect(lnprEventModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(visitSessionModel.updateOne).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['entry', 'inbound', 1],
+    ['entry', undefined, 0],
+    ['bidirectional', 'inbound', 1],
+    ['exit', 'outbound', 0],
+  ] as const)('keeps authored %s gate and reader direction %s independent', async (role, direction, visitSessionUpserted) => {
+    const { service, rows } = createService({
+      lprFlowRole: role, lprFlowRoleConfig: { flowRole: role, updatedAt: 1_781_222_400_000 },
+    });
+    await expect(service.materialize({
+      tenantId: 'tenant-a', eventId: 'authored-gate', ts: 1_781_222_400_100,
+      cameraId: 'camera-1', agentId: 'agent-1', plateText: 'MH12AB1234', direction,
+    })).resolves.toMatchObject({ lnprUpserted: 1, visitSessionUpserted });
+    expect(rows.get('authored-gate')).toMatchObject({
+      direction: direction ?? 'unknown', lprFlowRoleAtRecognition: role,
+    });
+  });
+
+  it('retains conflicting inbound evidence at an authored exit without creating a visit on replay', async () => {
+    const cameraFlow = { lprFlowRole: 'exit', lprFlowRoleConfig: { flowRole: 'exit', updatedAt: 1_781_222_400_000 } };
+    const { service, rows, topologyClient, visitSessionModel } = createService(cameraFlow);
+    const event = {
+      tenantId: 'tenant-a', eventId: 'exit-gate-conflict', ts: 1_781_222_400_100, cameraId: 'camera-1',
+      agentId: 'agent-1', plateText: 'MH12AB1234', direction: 'inbound', snapshotId: 'private-original',
+    };
+    await expect(service.materialize(event)).resolves.toMatchObject({ lnprUpserted: 1, visitSessionUpserted: 0 });
+    expect(rows.get(event.eventId)).toMatchObject({
+      direction: 'inbound', lprFlowRoleAtRecognition: 'exit', snapshotId: 'private-original', siteId: 'site-1',
+    });
+    expect(rows.get(event.eventId)).not.toHaveProperty('entryAt');
+    expect(rows.get(event.eventId)).not.toHaveProperty('exitAt');
+
+    cameraFlow.lprFlowRole = 'entry';
+    cameraFlow.lprFlowRoleConfig = { flowRole: 'entry', updatedAt: 1_781_222_400_200 };
+    await expect(service.materialize(event)).resolves.toMatchObject({ lnprUpserted: 0, visitSessionUpserted: 0 });
+    expect(topologyClient.send).toHaveBeenCalledTimes(1);
+    expect(visitSessionModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { lprFlowRole: 'exit' },
+    { lprFlowRole: 'entry', lprFlowRoleConfig: { flowRole: 'exit', updatedAt: 1_781_222_400_000 } },
+  ])('preserves explicit inbound when no current authored role can be established (%j)', async cameraFlow => {
+    const { service, rows } = createService(cameraFlow);
+    await expect(service.materialize({
+      tenantId: 'tenant-a', eventId: 'unqualified-role', ts: 1_781_222_400_100,
+      cameraId: 'camera-1', agentId: 'agent-1', plateText: 'MH12AB1234', direction: 'inbound',
+    })).resolves.toMatchObject({ lnprUpserted: 1, visitSessionUpserted: 1 });
+    expect(rows.get('unqualified-role')).not.toHaveProperty('lprFlowRoleAtRecognition');
+  });
+
   it('materializes a registered service private object pointer without a read URL', async () => {
     const { service, visitSessionModel } = createService();
     await service.materialize({
@@ -175,6 +251,7 @@ describe('LprRecognitionMaterializer', () => {
       camera: { id: 'camera-1' },
       agent: { id: 'agent-1' },
       plate: { text: 'MH 12 AB 1234', confidence: 0.96 },
+      direction: 'inbound',
       snapshot: { bucket: 'private-evidence', objectKey: 'tenant-a/entry.jpg' },
     });
 
@@ -236,6 +313,7 @@ describe('LprRecognitionMaterializer', () => {
       agentId: 'agent-1',
       plateText: 'MH 12 AB 1234',
       confidence: 0.96,
+      direction: 'inbound',
     });
 
     expect(vehiclePolicyModel.findOne).toHaveBeenCalledWith({
@@ -273,6 +351,7 @@ describe('LprRecognitionMaterializer', () => {
         ts: 1_776_384_000_000,
         cameraId: 'cam-1',
         plateText: 'MH 12 AB 1234',
+        direction: 'inbound',
       },
       {
         tenantId: 'tenant-a',
@@ -280,6 +359,7 @@ describe('LprRecognitionMaterializer', () => {
         ts: 1_776_384_001_000,
         cameraId: 'cam-1',
         plateText: 'MH 12 AB 1234',
+        direction: 'outbound',
       },
     ];
     const cursor = async function* () {
@@ -334,13 +414,14 @@ describe('LprRecognitionMaterializer', () => {
       cameraId: 'cam-1',
       entryAt: { $gte: 1_776_384_000_000, $lte: 1_776_384_002_000 },
     }, { session: undefined });
-    expect(visitSessionModel.updateOne).toHaveBeenCalledTimes(2);
+    expect(visitSessionModel.updateOne).toHaveBeenCalledTimes(1);
+    expect(visitSessionModel.updateOne.mock.calls[0][0]).toEqual({ tenantId: 'tenant-a', sourceEventId: 'evt-1' });
     expect(lnprEventModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(events.every(event => !('policyEvaluation' in event))).toBe(true);
   });
 
   const input = { tenantId: 'tenant-a', sourceEventId: 'stable-evaluation', cameraId: 'camera-1', agentId: 'agent-1',
-    plateText: 'MH12AB1234', ts: 1_781_222_400_000 };
+    plateText: 'MH12AB1234', ts: 1_781_222_400_000, direction: 'inbound' };
 
   it('retains the first committed policy through a visit failure, changed policy, retry and rebuild', async () => {
     const { service, rows, lnprEventModel, visitSessionModel, vehiclePolicyModel } = createService();

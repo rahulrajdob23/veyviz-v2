@@ -590,6 +590,7 @@ workloadResources:
 
 lprService:
   mongoDb: veyviz_lpr
+  snapshotBucket: veyviz-staging-lpr-snapshots
   syntheticDispatcherProofEnabled: 'false'
   syntheticReadModelRebuildProofEnabled: 'false'
   workflowDispatcherProofEnabled: 'false'

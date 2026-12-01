@@ -38,6 +38,23 @@ export type LnprEvent = LnprDetection & {
   ts: string;
 };
 
+export type LnprObservation = LnprEvent & { snapshotAvailable: boolean };
+
+export function normalizeLnprObservationsResponse(raw: unknown) {
+  return normalizeListResponse(raw, (item): LnprObservation | null => {
+    if (!item || typeof item !== 'object') return null;
+    const record = item as Record<string, unknown>;
+    // A durable recognition must have its own identifier; never synthesize a media key.
+    if (typeof record.id !== 'string' || !record.id.trim()) return null;
+    if ((typeof record.ts !== 'string' && typeof record.ts !== 'number') || Number.isNaN(new Date(record.ts).getTime())) return null;
+    const event = normalizeEventLike(record);
+    if (!event) return null;
+    const media = record.snapshotMedia as Record<string, unknown> | undefined;
+    const safeMediaId = /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(record.id);
+    return { ...event, snapshotAvailable: safeMediaId && media?.state === 'available' && media?.reason === 'stored_object' };
+  });
+}
+
 export type LnprRealtimeUpdate = {
   cameraId: string;
   cameraName?: string;

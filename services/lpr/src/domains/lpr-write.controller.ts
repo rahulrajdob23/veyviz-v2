@@ -19,6 +19,7 @@ import { LprAuthorityService } from './lpr-authority.service';
 import { LprOutboxService } from './lpr-outbox.service';
 import { LprRecognitionMaterializer } from './lpr-recognition-materializer.service';
 import { LprTenantPurgeService } from './lpr-tenant-purge.service';
+import { LprSnapshotUploadService, managedSnapshotPointer } from '../uploads/lpr-snapshot-upload.service';
 
 type LprWritePayload = Record<string, unknown> & {
   tenantId?: string;
@@ -73,6 +74,8 @@ export class LprWriteController {
     private readonly authorityService?: LprAuthorityService,
     @Optional()
     private readonly tenantPurge?: LprTenantPurgeService,
+    @Optional()
+    private readonly snapshotUploads?: LprSnapshotUploadService,
   ) {}
 
   /**
@@ -209,6 +212,9 @@ export class LprWriteController {
 
   @MessagePattern({ cmd: 'lpr.recognitions.ingest' })
   async ingestRecognition(@Payload() payload: LprWritePayload) {
+    requireInternalServiceToken(payload, 'lpr service');
+    if (!this.snapshotUploads && managedSnapshotPointer(payload)) throw new ConflictException('LPR snapshot authority unavailable');
+    const verifiedSnapshot = await this.snapshotUploads?.verifyRecognition(payload);
     const command: LprOutboxCommand = {
       command: 'lpr.recognitions.ingest',
       eventType: 'lpr.recognition.ingest.requested',
@@ -217,12 +223,18 @@ export class LprWriteController {
         this.firstNonEmpty(input.recognitionId, input.eventId, input.sourceEventId, input.id),
     };
     const result = await this.enqueue(payload, command);
-    const payloadWithoutToken = this.omitInternalToken(payload);
+    const payloadWithoutToken = this.omitUnverifiedSnapshot(payload, verifiedSnapshot);
     const materialized = await this.recognitionMaterializer?.materialize(payloadWithoutToken);
     if (materialized !== undefined) {
       await this.appendAnalyticsSummary(payload, command, result, materialized);
     }
     return materialized ? { ...result, materialized } : result;
+  }
+
+  private omitUnverifiedSnapshot(payload: LprWritePayload, verifiedSnapshot: unknown) {
+    const result = this.omitInternalToken(payload);
+    delete result.verifiedSnapshot;
+    return verifiedSnapshot ? { ...result, verifiedSnapshot } : result;
   }
 
   @MessagePattern({ cmd: 'lpr.visit_sessions.rebuild' })

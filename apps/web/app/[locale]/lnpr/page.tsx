@@ -75,6 +75,7 @@ import {
   useLprVisitSummary,
 } from '@/hooks/use-lnpr';
 import { useToast } from '@/hooks/use-toast';
+import { ObservationHistory } from '@/components/lnpr/observation-history';
 import { LNPR_NAV_ACCESS, hasAccess } from '@/lib/access-control';
 import {
   isAlertTypeInTaxonomy,
@@ -2072,6 +2073,15 @@ export default function LnprPage() {
           exportLedger={exportVisibleLedger}
           openFilters={() => setFiltersOpen(true)}
         />
+        {hasAccess(access, { any: ['analytics.lnpr.read'] }) && (
+          <ObservationHistory
+            key={JSON.stringify([requestSiteId, filters.cameraId, rangeFromMs, rangeToMs])}
+            siteId={requestSiteId}
+            cameraId={filters.cameraId}
+            from={rangeFromMs}
+            to={rangeToMs}
+          />
+        )}
         <LprVisitInspector
           open={inspectorOpen}
           onOpenChange={setInspectorOpen}

@@ -42,6 +42,15 @@ type MediaResult = Awaited<ReturnType<MediaService['streamAlertMedia']>> & { hea
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
+  @Get('lpr/recognitions/:eventId/snapshot')
+  @Roles('admin', 'viewer')
+  @RequirePermission('analytics.lnpr.read')
+  async streamLprRecognitionSnapshot(@Param('eventId') eventId: string, @Tenant() tenantId: string,
+    @Req() req: Request & { user?: RequestUser }, @Res() res: Response) {
+    return this.serveMedia(req, res, signal => this.mediaService.streamLprRecognitionSnapshot({ eventId, tenantId,
+      user: req.user, sourceIp: req.ip ?? req.socket?.remoteAddress, rangeHeader: req.headers.range, signal }));
+  }
+
   @Get('forensics/:searchId/evidence')
   @Roles('admin', 'viewer')
   @RequirePermission('forensics.searches.read')

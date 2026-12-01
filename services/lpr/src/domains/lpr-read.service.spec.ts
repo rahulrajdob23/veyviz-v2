@@ -686,6 +686,30 @@ describe('LprReadService', () => {
   });
 
   describe('visit snapshot media metadata', () => {
+    it('exposes only safe snapshot availability on recognition rows', async () => {
+      const items = [{ tenantId: 'tenant-a', id: 'event-1', cameraId: 'cam-1', ts: 1000,
+        snapshotStoredObject: { owner: 'lpr', provider: 'gcs', tenantId: 'tenant-a', cameraId: 'cam-1',
+          bucketName: 'private-bucket', objectKey: 'tenants/tenant-a/lpr/snapshots/cam-1/a.jpg',
+          version: '17', contentType: 'image/jpeg', sizeBytes: 3 } }];
+      const service = createService({ events: createFindModel(items) });
+      const result = await service.getLnprEvents({ tenantId: 'tenant-a', allowedCameraIds: ['cam-1'] });
+      expect(result.data[0]).toMatchObject({ snapshotMedia: { state: 'available', reason: 'stored_object' } });
+      expect(JSON.stringify(result)).not.toContain('private-bucket');
+      expect(JSON.stringify(result)).not.toContain('snapshots/cam-1');
+    });
+    it('returns the pinned recognition snapshot only through tenant and camera-scoped lookup', async () => {
+      const stored = { owner: 'lpr', provider: 'gcs', tenantId: 'tenant-a', cameraId: 'cam-1',
+        bucketName: 'private-bucket', objectKey: 'tenants/tenant-a/lpr/snapshots/a.jpg',
+        version: '17', contentType: 'image/jpeg', sizeBytes: 3 };
+      const events = Object.assign(createFindModel(), { findOne: jest.fn(() => ({ lean: async () =>
+        ({ tenantId: 'tenant-a', id: 'event-1', cameraId: 'cam-1', snapshotStoredObject: stored }) })) });
+      const service = createService({ events });
+      expect(await service.getLnprEventSnapshotMediaMetadata({ tenantId: 'tenant-a', id: 'event-1', allowedCameraIds: ['cam-1'] }))
+        .toMatchObject({ storedObject: { owner: 'lpr', version: '17' }, contentType: 'image/jpeg', sizeBytes: 3 });
+      expect(events.findOne).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-a', cameraId: { $in: ['cam-1'] } }));
+      stored.version = '';
+      await expect(service.getLnprEventSnapshotMediaMetadata({ tenantId: 'tenant-a', id: 'event-1', allowedCameraIds: ['cam-1'] })).rejects.toThrow('media not found');
+    });
     function createVisitModel(item: unknown) {
       const visits = createFindModel() as ReturnType<typeof createFindModel> & {
         findOne: jest.Mock;
