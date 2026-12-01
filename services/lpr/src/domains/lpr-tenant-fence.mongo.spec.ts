@@ -110,7 +110,7 @@ const owned=/^veyviz_j3_lpr_fence_[a-f0-9]{32}$/;
   });
 
   it('does not let a purged tenant at the global outbox head hide another tenant',async()=>{
-    const outbox=db.model('fixture-outbox'),owner=new LprOutboxService(outbox as never),now=new Date();
+    const outbox=db.model<Record<string,unknown>>('fixture-outbox'),owner=new LprOutboxService(outbox as never),now=new Date();
     await markLprTenantPurged(db,'queue-purged');
     await outbox.insertMany([
       {eventId:'old',tenantId:'queue-purged',eventType:'lpr.analytics-summary-fact.v1',status:'pending',nextAttemptAt:new Date(now.getTime()-2000),occurredAt:new Date(now.getTime()-2000),attemptCount:0},
@@ -136,7 +136,7 @@ const owned=/^veyviz_j3_lpr_fence_[a-f0-9]{32}$/;
   });
 
   it('keeps a notify acknowledgement unresolved and blocks purge',async()=>{
-    const visits=db.model('fixture-visits'),policies=db.model('fixture-policies'),purposes=db.model('fixture-purposes');
+    const visits=db.model<Record<string,unknown>>('fixture-visits'),policies=db.model('fixture-policies'),purposes=db.model('fixture-purposes');
     await visits.create({tenantId:'tenant-notify',id:'visit-notify',cameraId:'camera-a',plateText:'TEST123'});
     const send=jest.fn((_command:unknown,payload:{id:string})=>of({acknowledged:true,alertId:payload.id}));
     const owner=new LprAuthorityService(visits as never,policies as never,purposes as never,{send} as never);
@@ -162,7 +162,7 @@ const owned=/^veyviz_j3_lpr_fence_[a-f0-9]{32}$/;
   });
 
   it('does not replay a workflow failure whose external outcome is unknown',async()=>{
-    const workflow=db.model('fixture-workflow'),projections=db.model('fixture-projections');
+    const workflow=db.model<Record<string,unknown>>('fixture-workflow'),projections=db.model('fixture-projections');
     const [row]=await workflow.create([{tenantId:'tenant-workflow-unknown',status:'claimed',attemptCount:1,maxAttempts:8}]);
     const store=new LprWorkflowStore(workflow as never,projections as never);
     await store.markFailed({_id:row._id,tenantId:'tenant-workflow-unknown',attemptCount:1,maxAttempts:8},new Error('outcome unavailable'));

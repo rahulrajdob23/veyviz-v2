@@ -1,7 +1,12 @@
 import { Readable } from 'node:stream';
 import { LprSnapshotUploadService } from './lpr-snapshot-upload.service';
+import * as tenantFence from '../domains/lpr-tenant-fence';
 
 describe('LprSnapshotUploadService', () => {
+  beforeEach(() => {
+    jest.spyOn(tenantFence, 'withLprTenantWrite').mockImplementation(async (_db, _tenant, write) => write(undefined as never));
+  });
+  afterEach(() => jest.restoreAllMocks());
   const tenantId = 'tenant-a', principalId = 'client-a', cameraId = 'camera-a';
   const object = { bucketName: 'private-bucket', objectKey: 'tenants/tenant-a/lpr/snapshots/camera-a/12345678-1234-1234-1234-123456789abc.jpg' };
   const receipt = { version: '123', sizeBytes: 3, contentType: 'image/jpeg', md5Base64: 'AAAAAAAAAAAAAAAAAAAAAA==', timeCreated: new Date().toISOString() };
@@ -9,7 +14,7 @@ describe('LprSnapshotUploadService', () => {
     const row: any = { id: 'grant', tenantId, principalId, cameraId, recognitionId: 'recognition', object,
       state: 'reserved', createdAt: Date.now() - 1000, expiresAt: Date.now() + 60000,
       input: { expectedSizeBytes: 3, expectedContentType: 'image/jpeg', md5Base64: receipt.md5Base64 } };
-    const grants = { db: { startSession: async () => ({ withTransaction: async (fn: () => Promise<void>) => fn(), endSession: async () => undefined }) }, findOne: jest.fn((query: any) => ({ lean: async () =>
+    const grants = { db: {}, findOne: jest.fn((query: any) => ({ lean: async () =>
       query.tenantId === row.tenantId && (!query.principalId || query.principalId === row.principalId) &&
       (!query.cameraId || query.cameraId === row.cameraId) && (!query.recognitionId || query.recognitionId === row.recognitionId) &&
       (!query['object.objectKey'] || query['object.objectKey'] === row.object.objectKey) ? row : null })),
