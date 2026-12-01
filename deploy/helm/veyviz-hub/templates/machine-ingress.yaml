@@ -75,11 +75,16 @@
 {{- $projectId := include "veyviz-hub.runtimeValue" (dict "root" . "name" "project-id") -}}
 {{- $secretVersion := include "veyviz-hub.runtimeValue" (dict "root" . "name" "version") -}}
 {{- $clientCaName := $rtsps.clientCaName | default "DEVICE_CA_CERT" -}}
+{{- $serviceClientReads := $rtsps.serviceClientReadsEnabled | default false -}}
 {{- $serverCertName := $rtsps.serverCertName | default "MQTT_SERVER_CERT" -}}
 {{- $serverKeyName := $rtsps.serverKeyName | default "MQTT_SERVER_KEY" -}}
 {{- $secretMountPath := "/run/secrets/veyviz/machine-ingress" -}}
 {{- $rtspsPemPath := "/run/haproxy-rtsps/server.pem" -}}
+{{- $clientCaBundlePath := "/run/haproxy-rtsps/client-ca.pem" -}}
+{{- $clientCaPath := ternary $clientCaBundlePath (printf "%s/%s" $secretMountPath $clientCaName) $serviceClientReads -}}
 {{- $secretProviderClassName := "machine-ingress-rtsps-secret-provider" -}}
+{{- $serviceClientCaProvider := "machine-ingress-service-client-ca" -}}
+{{- $serviceClientCaMount := "/run/secrets/veyviz/rtsps-client-ca" -}}
 {{- $catalogImage := index (.Values.images | default dict) "haproxy" | default dict -}}
 {{- $imageRepository := ((index $catalogImage "repository") | default $image.repository | default "docker.io/library/haproxy") -}}
 {{- $imageTag := ((index $catalogImage "tag") | default $image.tag | default "2.9-alpine") -}}
@@ -127,6 +132,28 @@ spec:
       - resourceName: "projects/{{ $projectId }}/secrets/{{ $secretPrefix }}-live-video-mqtt-server-key/versions/{{ $secretVersion }}"
         path: {{ $serverKeyName | quote }}
 ---
+{{- if $serviceClientReads }}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: {{ $serviceClientCaProvider | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    app.kubernetes.io/name: machine-ingress-tcp-gateway
+    app.kubernetes.io/part-of: veyviz-hub
+    security.veyviz.com/surface: secret-delivery
+  annotations:
+    secrets.veyviz.com/delivery: csi-file-mount
+    secrets.veyviz.com/no-live-secret-values: "true"
+    secrets.veyviz.com/provider: google-secret-manager
+spec:
+  provider: gke
+  parameters:
+    secrets: |
+      - resourceName: "projects/{{ $projectId }}/secrets/{{ $secretPrefix }}-topology-service-client-ca-cert/versions/{{ $secretVersion }}"
+        path: "SERVICE_CLIENT_CA_CERT"
+---
+{{- end }}
 {{- end }}
 apiVersion: v1
 kind: ConfigMap
@@ -163,7 +190,7 @@ data:
     # client-CA or verify key at all -- so the mutual half is done here and the
     # last hop to MediaMTX stays inside the cluster.
     frontend rtsps_publish
-      bind *:{{ $rtspsPort }} ssl crt {{ $rtspsPemPath }} ca-file {{ printf "%s/%s" $secretMountPath $clientCaName }} verify required
+      bind *:{{ $rtspsPort }} ssl crt {{ $rtspsPemPath }} ca-file {{ $clientCaPath }} verify required
       default_backend mediamtx_rtsp
 
     {{ end }}backend mediamtx_rtsp
@@ -228,6 +255,10 @@ spec:
     spec:
       {{- if $rtspsEnabled }}
       serviceAccountName: {{ $rtsps.serviceAccountName | default "mediamtx" | quote }}
+      {{- if $serviceClientReads }}
+      securityContext:
+        fsGroup: 65532
+      {{- end }}
       {{- end }}
       automountServiceAccountToken: false
       affinity:
@@ -250,10 +281,28 @@ spec:
             - /bin/sh
             - '-ec'
             - |
+              {{- if $serviceClientReads }}
+              umask 077
+              # MediaMTX authorizes the RTSP action and path with a signed ticket.
+              {
+                cat {{ printf "%s/%s" $secretMountPath $serverCertName }}
+                printf '\n'
+                cat {{ printf "%s/%s" $secretMountPath $serverKeyName }}
+              } > {{ $rtspsPemPath }}.tmp
+              {
+                cat {{ printf "%s/%s" $secretMountPath $clientCaName }}
+                printf '\n'
+                cat {{ $serviceClientCaMount }}/SERVICE_CLIENT_CA_CERT
+              } > {{ $clientCaBundlePath }}.tmp
+              chmod 0400 {{ $rtspsPemPath }}.tmp {{ $clientCaBundlePath }}.tmp
+              mv -f {{ $rtspsPemPath }}.tmp {{ $rtspsPemPath }}
+              mv -f {{ $clientCaBundlePath }}.tmp {{ $clientCaBundlePath }}
+              {{- else }}
               cat {{ printf "%s/%s" $secretMountPath $serverCertName }} > {{ $rtspsPemPath }}
               printf '\n' >> {{ $rtspsPemPath }}
               cat {{ printf "%s/%s" $secretMountPath $serverKeyName }} >> {{ $rtspsPemPath }}
               chmod 0400 {{ $rtspsPemPath }}
+              {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -277,6 +326,11 @@ spec:
               readOnly: true
             - name: rtsps-server-pem
               mountPath: {{ dir $rtspsPemPath | quote }}
+            {{- if $serviceClientReads }}
+            - name: service-client-ca
+              mountPath: {{ $serviceClientCaMount | quote }}
+              readOnly: true
+            {{- end }}
       {{- end }}
       containers:
         - name: haproxy
@@ -360,6 +414,14 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: {{ $secretProviderClassName | quote }}
+        {{- if $serviceClientReads }}
+        - name: service-client-ca
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: {{ $serviceClientCaProvider | quote }}
+        {{- end }}
         {{- end }}
 ---
 apiVersion: policy/v1

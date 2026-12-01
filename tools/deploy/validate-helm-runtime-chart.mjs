@@ -1781,6 +1781,7 @@ function validateTurnRelayContracts(documents) {
 function validateMediaManifestSecretValues(documents) {
   const mediaNames = new Set([
     'machine-ingress-rtsps-secret-provider',
+    'machine-ingress-service-client-ca',
     'machine-ingress-tcp-gateway-config',
     'machine-ingress-tcp-gateway',
     'machine-ingress-public',

@@ -339,6 +339,7 @@ machineIngress:
     serverCertName: MQTT_SERVER_CERT
     serverKeyName: MQTT_SERVER_KEY
     clientCaName: DEVICE_CA_CERT
+    serviceClientReadsEnabled: false
     # Service account in the release namespace whose workload identity may read
     # the three secrets above. Reused rather than newly minted, because a new
     # Google service account and its secret-accessor bindings are Terraform

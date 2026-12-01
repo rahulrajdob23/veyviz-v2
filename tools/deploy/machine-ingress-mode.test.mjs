@@ -63,6 +63,59 @@ test('staging AI MQTT preserves connector access and renders only after explicit
   assert.match(invalid.stderr, /AI MQTT requires a digest-pinned mqtt-bridge image/);
 });
 
+test('staging cloud RTSP readers opt in to a shared mTLS listener and still require read tickets', () => {
+  const find = (documents, kind, name) => documents.find(
+    (document) => document.kind === kind && document.metadata?.name === name,
+  );
+  const options = { staging: true, all: true };
+  const baseline = renderedDocuments([], options);
+  const documents = renderedDocuments(['machineIngress.rtsps.serviceClientReadsEnabled=true'], options);
+  const providerName = 'machine-ingress-service-client-ca';
+  assert.equal(find(baseline, 'SecretProviderClass', providerName), undefined);
+
+  const config = find(documents, 'ConfigMap', 'machine-ingress-tcp-gateway-config');
+  assert.match(config.data['haproxy.cfg'], /bind \*:8555 ssl crt \S+ ca-file \/run\/haproxy-rtsps\/client-ca\.pem verify required/);
+  assert.deepEqual(find(documents, 'Service', 'machine-ingress-public').spec.ports,
+    find(baseline, 'Service', 'machine-ingress-public').spec.ports);
+
+  const deviceCa = find(documents, 'SecretProviderClass', 'machine-ingress-rtsps-secret-provider');
+  assert.match(deviceCa.spec.parameters.secrets, /live-video-device-ca-cert/);
+  const readerCa = find(documents, 'SecretProviderClass', providerName);
+  const sources = yaml.load(readerCa.spec.parameters.secrets);
+  assert.equal(sources.length, 1);
+  assert.match(sources[0].resourceName, /-topology-service-client-ca-cert\/versions\//);
+  assert.equal(sources[0].path, 'SERVICE_CLIENT_CA_CERT');
+
+  const pod = find(documents, 'Deployment', 'machine-ingress-tcp-gateway').spec.template.spec;
+  assert.equal(pod.serviceAccountName, 'mediamtx');
+  assert.equal(pod.securityContext.fsGroup, 65532);
+  const volume = pod.volumes.find((entry) => entry.name === 'service-client-ca');
+  assert.equal(volume.csi.volumeAttributes.secretProviderClass, providerName);
+  assert.equal(volume.csi.readOnly, true);
+  const init = pod.initContainers[0];
+  assert.equal(init.securityContext.runAsUser, pod.containers[0].securityContext.runAsUser);
+  assert.deepEqual(init.volumeMounts.find((mount) => mount.name === volume.name), {
+    name: volume.name, mountPath: '/run/secrets/veyviz/rtsps-client-ca', readOnly: true,
+  });
+  assert.ok(pod.containers.every((container) => container.volumeMounts.every((mount) => mount.name !== volume.name)));
+  const script = init.command.at(-1);
+  assert.match(script, /DEVICE_CA_CERT[\s\S]+SERVICE_CLIENT_CA_CERT[\s\S]+> \/run\/haproxy-rtsps\/client-ca\.pem\.tmp/);
+  assert.match(script, /chmod 0400 \/run\/haproxy-rtsps\/server\.pem\.tmp \/run\/haproxy-rtsps\/client-ca\.pem\.tmp/);
+  assert.match(script, /mv -f \/run\/haproxy-rtsps\/client-ca\.pem\.tmp \/run\/haproxy-rtsps\/client-ca\.pem/);
+
+  const media = find(documents, 'ConfigMap', 'mediamtx-config');
+  const mediaConfig = yaml.load(media.data['mediamtx.yml']);
+  assert.equal(mediaConfig.authMethod, 'http');
+  assert.match(mediaConfig.authHTTPAddress, /\/api\/internal\/rtsp-auth\/mediamtx$/);
+  assert.ok(mediaConfig.authHTTPExclude.every(({ action }) => !['read', 'publish', 'playback'].includes(action)));
+  assert.deepEqual(media, find(baseline, 'ConfigMap', 'mediamtx-config'));
+
+  const tfvars = JSON.parse(fs.readFileSync('deploy/config/tenants/veyviz-staging.premium-shared-cost.tfvars.json', 'utf8'));
+  const bindings = tfvars.secret_access_bindings;
+  assert.ok(bindings['veyviz-staging-premium-cell-topology-service-client-ca-cert'].includes(pod.serviceAccountName));
+  assert.ok(!bindings['veyviz-staging-premium-cell-topology-service-client-ca-private-key'].includes(pod.serviceAccountName));
+});
+
 test('published AI MQTT requires its isolated runner, exact proxy and CA inputs', () => {
   const documents = renderedDocuments([
     'aiClientMqtt.enabled=true',
