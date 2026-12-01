@@ -25,6 +25,7 @@ const closeFactsSchema = factsFields.extend({
   evidenceRefs:z.object({ snapshotObjectId:z.string().min(1).max(512).optional(),
     clipObjectId:z.string().min(1).max(512).optional(), recordingId:z.string().min(1).max(512).optional() }).strict(),
   evidenceRequired:z.boolean(), verificationRequired:z.boolean(),
+  recordingAt:z.number().int().nonnegative().safe().optional(),
 });
 const receiptSchema = z.object({ version:z.literal(3), requestDigest:z.string().regex(/^[a-f0-9]{64}$/),
   expiresAt:z.number().int().positive().safe(), facts:factsSchema }).strict();

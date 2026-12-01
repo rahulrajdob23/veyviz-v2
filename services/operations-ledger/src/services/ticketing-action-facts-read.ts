@@ -32,6 +32,7 @@ const closureFacts = factScope.extend({
   evidenceRefs: TicketTaskActionV3BodySchema.innerType().shape.evidenceRefs.unwrap(),
   evidenceRequired: z.boolean(),
   verificationRequired: z.boolean(),
+  recordingAt: z.number().int().nonnegative().safe().optional(),
 });
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'), { timeoutDuration: 2500 });
 const maxAgeSeconds = 30;

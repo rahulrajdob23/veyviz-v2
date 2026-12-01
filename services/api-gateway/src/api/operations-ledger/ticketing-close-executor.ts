@@ -2,10 +2,13 @@ import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { TicketTaskActionV3BodySchema, TicketTransitionV3Schema } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
 import { firstValueFrom, timeout } from 'rxjs';
+import { z } from 'zod';
 import type { RequestUser } from '../../auth/types';
 import { extractRpcErrorCode, extractRpcErrorMessage, extractRpcStatusCode } from '../../common/rpc-http-error';
 import type { IamService } from '../iam/iam.service';
 import type { OperationsLedgerObjectAuth } from './operations-ledger.object-auth';
+import type { RecordingsService } from '../recordings/recordings.service';
+import type { MediaService } from '../media/media.service';
 import { createTicketActionLedgerClient, readTicketCloseFacts, requestTicketingWorkloadProof } from './ticketing-action-facts-client';
 
 const command = 'operations.ledger.tickets.close.v3';
@@ -26,7 +29,41 @@ type Dependencies = {
   objectAuth: Pick<OperationsLedgerObjectAuth, 'resolveAllowedCameraIds'>;
   iam: Pick<IamService, 'resolveTaskRoles'>;
   isRevoked: (tenantId: string, sid?: string, jti?: string) => Promise<boolean>;
+  recordings?: Pick<RecordingsService, 'list'>;
+  media?: Pick<MediaService, 'streamRecordingClip'>;
 };
+
+const recordingPage = z.object({
+  data: z.array(z.object({
+    id: z.string().trim().min(1).max(256), tenantId: z.string(), siteId: z.string(), cameraId: z.string(),
+    tStart: z.number().int().nonnegative().safe(), tEnd: z.number().int().nonnegative().safe(),
+    hasMedia: z.boolean(),
+  })).max(3),
+  meta: z.object({ hasNextPage: z.boolean() }),
+});
+
+export async function readTicketRecordingLink(input: Omit<ClosureInput, 'rawBody'>, at: number,
+  deps: Pick<Dependencies, 'recordings' | 'media'>) {
+  if (!deps.recordings || !deps.media) return null;
+  const { tenantId, siteId, registryId, user, sourceIp } = input;
+  try {
+    const page = recordingPage.parse(await deps.recordings.list({
+      page: 1, limit: 3, siteId, cameraId: registryId, from: at, to: at,
+    }, tenantId, user, sourceIp));
+    if (page.meta.hasNextPage) return null;
+    const matches = page.data.filter(row => row.tenantId === tenantId && row.siteId === siteId &&
+      row.cameraId === registryId && row.hasMedia && row.tStart <= at && at < row.tEnd);
+    if (matches.length !== 1) return null;
+    const [row] = matches;
+    const probe = await deps.media.streamRecordingClip({ recordingId: row.id, tenantId, user, sourceIp,
+      headOnly: true, signal: AbortSignal.timeout(3000) });
+    probe.stream.destroy();
+    return probe.statusCode === 200 && probe.contentType === 'video/mp4' && (probe.contentLength ?? 0) > 0
+      ? { id: row.id, from: row.tStart, to: row.tEnd } : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function readTicketClosureAuthority(input: Omit<ClosureInput, 'rawBody'>, target: ClosureTarget, deps: Dependencies) {
   const { tenantId, siteId, registryId, incidentId, sourceIp, user } = input;
@@ -53,11 +90,14 @@ export async function readTicketClosureAuthority(input: Omit<ClosureInput, 'rawB
     const roles = await deps.iam.resolveTaskRoles(tenantId, { mode: 'membership', principalId: user.sub,
       cameraId: registryId, roleIds: facts.actionRoleIds, sourceIp });
     const actorRole = facts.actionRoleIds.find(role => roles.activeRoleIds.includes(role) && roles.matchedRoleIds?.includes(role));
-    if (!actorRole || await deps.isRevoked(tenantId, user.sid, user.jti)) return null;
+    if (!actorRole) return null;
+    const recordingLink = !previous && action === 'resolve' && facts.evidenceRequired && facts.recordingAt !== undefined &&
+      Object.keys(facts.evidenceRefs).length === 0 ? await readTicketRecordingLink(input, facts.recordingAt, deps) : null;
+    if (await deps.isRevoked(tenantId, user.sid, user.jti)) return null;
 
     const authority = { ...scope, incidentId, action, actorRole, groupId: facts.groupId, groupRevision: facts.groupRevision,
-      workflowId: facts.workflowId, policyRevision: facts.policyRevision };
-    return { authority, facts };
+      workflowId: facts.workflowId, policyRevision: facts.policyRevision, ...(recordingLink ? { recordingLink } : {}) };
+    return { authority, facts: recordingLink ? { ...facts, evidenceRefs: { recordingId: recordingLink.id } } : facts };
   } catch {
     return null;
   }

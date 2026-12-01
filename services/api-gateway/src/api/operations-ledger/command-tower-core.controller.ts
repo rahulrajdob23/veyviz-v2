@@ -26,6 +26,8 @@ import { ZodValidationPipe } from '../../common/zod.pipe';
 import { prepareCommandTowerCoreReadV3, type CommandTowerCorePreflightDependencies } from './command-tower-core-preflight';
 import { IamService } from '../iam/iam.service';
 import { OperationsLedgerObjectAuth } from './operations-ledger.object-auth';
+import { RecordingsService } from '../recordings/recordings.service';
+import { MediaService } from '../media/media.service';
 import { executeTicketingClaimRelease } from './ticketing-claim-release-executor';
 import { readTicketingActionGroupEligibility } from './ticketing-action-group-eligibility-client';
 import { readTicketActionFacts } from './ticketing-action-facts-client';
@@ -85,6 +87,8 @@ export class CommandTowerCoreController {
     private readonly authority?: CommandTowerCorePreflightDependencies,
     @Optional() private readonly objectAuth?: OperationsLedgerObjectAuth,
     @Optional() private readonly iam?: IamService,
+    @Optional() private readonly recordings?: RecordingsService,
+    @Optional() private readonly media?: MediaService,
   ) {}
 
   onModuleDestroy() {
@@ -142,7 +146,7 @@ export class CommandTowerCoreController {
     const input = { tenantId, siteId: selection.siteId, registryId: selection.registryId,
       incidentId: selection.incidentId, user: request.user, sourceIp: request.ip };
     const target = { eventId: status.eventId, cycleId: task.cycleId, expectedVersion: task.eventVersion };
-    const deps = { objectAuth: this.objectAuth, iam: this.iam };
+    const deps = { objectAuth: this.objectAuth, iam: this.iam, recordings: this.recordings, media: this.media };
     const revocations = this.authority?.revocations;
     const [granted, closure] = await Promise.all([
       action && process.env.TICKETING_LEDGER_CLAIM_RELEASE_ENABLED === 'true' ? prepareTicketingClaimRelease({
@@ -178,7 +182,7 @@ export class CommandTowerCoreController {
       tenantId, siteId: query.siteId, registryId: query.registryId, incidentId: query.incidentId,
       user: request.user, sourceIp: request.ip, rawBody: command,
     };
-    const deps = { objectAuth: this.objectAuth, iam: this.iam };
+    const deps = { objectAuth: this.objectAuth, iam: this.iam, recordings: this.recordings, media: this.media };
     const revocations = this.authority?.revocations;
     if (!claimRelease && !revocations) throw new ServiceUnavailableException('TICKET_ACTION_AUTHORITY_UNAVAILABLE');
     const transition = claimRelease ? await executeTicketingClaimRelease(input,

@@ -120,6 +120,9 @@ export class OperationsLedgerEventEntity {
     recordingId?: string;
   };
 
+  @Prop()
+  closureRecordingId?: string;
+
   @Prop({ required: true, default: 'medium', index: true })
   priority!: string;
 

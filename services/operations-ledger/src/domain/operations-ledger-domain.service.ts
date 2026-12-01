@@ -417,9 +417,13 @@ const ticketForceAssignmentAuthoritySchema = ticketActionAuthoritySchema.extend(
 }).strict();
 type TicketForceAssignmentAuthority = z.infer<typeof ticketForceAssignmentAuthoritySchema>;
 export const ticketClosureActionV3 = z.enum(['attend', 'resolve', 'verify']);
+const recordingLinkSchema = z.object({
+  id: ref, from: z.number().int().nonnegative().safe(), to: z.number().int().nonnegative().safe(),
+}).strict().refine(link => link.from < link.to);
 export const ticketClosureAuthoritySchema = ticketActionAuthoritySchema.extend({
   action: ticketClosureActionV3,
   incidentId: ref.optional(),
+  recordingLink: recordingLinkSchema.optional(),
 }).strict();
 type TicketClosureAuthority = z.infer<typeof ticketClosureAuthoritySchema>;
 type TicketClosureAction = z.infer<typeof ticketClosureActionV3>;
@@ -2612,12 +2616,15 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         const kinds = ticketClosureEvidenceKinds(closureAction, workflow, ticket.data, tenantId);
         if (!kinds) return null;
         const evidenceRefs = ticketEvidenceRefsV3.safeParse(Object.fromEntries(kinds.flatMap(kind => {
-          const value = event.evidenceRefs?.[kind];
+          const value = kind === 'recordingId' ? event.closureRecordingId ?? event.evidenceRefs?.recordingId : event.evidenceRefs?.[kind];
           return value === undefined ? [] : [[kind, value]];
         })));
         if (!evidenceRefs.success) return null;
         return { ...facts, action: closureAction, actionRoleIds: roles.data, evidenceRefs: evidenceRefs.data,
-          evidenceRequired: closureAction !== 'attend' && kinds.length > 0, verificationRequired: ticket.data.verificationRequired };
+          evidenceRequired: closureAction !== 'attend' && kinds.length > 0, verificationRequired: ticket.data.verificationRequired,
+          ...(closureAction === 'resolve' && event.sourceKind === 'generic_alert' && kinds.includes('recordingId') &&
+            Object.keys(evidenceRefs.data).length === 0 && receiptVersion === undefined ?
+            { recordingAt: event.occurredAt.getTime() } : {}) };
       }, { readConcern: { level: 'snapshot' }, maxCommitTimeMS: 5000 });
     } finally {
       await session.endSession();
@@ -2647,11 +2654,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
 
   // The verified caller must supply the actor's scoped role for this exact action.
   async closeTicketV3(authority: TicketClosureAuthority, raw: unknown) {
-    const { action, incidentId, ...scope } = ticketClosureAuthoritySchema.parse(authority);
+    const { action, incidentId, recordingLink, ...scope } = ticketClosureAuthoritySchema.parse(authority);
     const command = TicketTaskActionV3BodySchema.parse(raw);
-    if (command.action !== action || (action !== 'resolve' && command.reasonCode !== undefined))
+    if (command.action !== action || (action !== 'resolve' && (command.reasonCode !== undefined || recordingLink)))
       throw new BadRequestException('TICKET_ACTION_NOT_SUPPORTED');
-    return this.commitTicketActionV3(scope, command, incidentId);
+    return this.commitTicketActionV3(scope, command, incidentId, recordingLink);
   }
 
   // The caller must authenticate the Alerts owner and verify its committed acknowledgement receipt. No RPC mount.
@@ -2691,7 +2698,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     }, true);
   }
 
-  private async commitTicketActionV3(scope: TicketActionAuthority, command: TicketTaskActionV3Body, incidentId?: string) {
+  private async commitTicketActionV3(scope: TicketActionAuthority, command: TicketTaskActionV3Body, incidentId?: string,
+    recordingLink?: z.infer<typeof recordingLinkSchema>) {
     const action = command.action;
     const isClosure = action === 'resolve' || action === 'verify';
     const isAttendanceOrClosure = action === 'attend' || isClosure;
@@ -2778,13 +2786,18 @@ export class OperationsLedgerDomainService implements OnModuleInit {
           throw new ConflictException('TICKET_RESOLUTION_UNAVAILABLE');
         if (resolution.data.actorId === actorId) return null;
       }
+      const recordedId = event.closureRecordingId ?? event.evidenceRefs?.recordingId;
+      if (recordingLink && (action !== 'resolve' || !incidentId || event.sourceKind !== 'generic_alert' || recordedId ||
+          !allowedEvidenceKinds?.includes('recordingId') || recordingLink.id !== command.evidenceRefs?.recordingId ||
+          !(recordingLink.from <= event.occurredAt.getTime() && event.occurredAt.getTime() < recordingLink.to)))
+        throw new BadRequestException('TICKET_EVIDENCE_INVALID');
       if (allowedEvidenceKinds !== undefined) {
         const entries = Object.entries(command.evidenceRefs ?? {});
         if (isClosure && allowedEvidenceKinds.length > 0 && entries.length === 0)
           throw new BadRequestException('TICKET_EVIDENCE_REQUIRED');
         if (entries.some(([kind, value]) =>
           typeof value !== 'string' || !allowedEvidenceKinds.includes(kind) ||
-          event.evidenceRefs?.[kind as keyof typeof event.evidenceRefs] !== value))
+          (kind === 'recordingId' ? recordedId ?? recordingLink?.id : event.evidenceRefs?.[kind as keyof typeof event.evidenceRefs]) !== value))
           throw new BadRequestException('TICKET_EVIDENCE_INVALID');
       }
 
@@ -2822,7 +2835,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const changed = await this.eventModel.updateOne({
         ...eventScope, version: expectedVersion, 'ticketV3.cycleId': cycleId,
         'ticketV3.state': ticket.state, 'ticketV3.assigneeId': ticket.assigneeId,
-      }, { $set: { ticketV3: next, lastUpdatedAt: now, lastUpdatedBy: actorId }, $inc: { version: 1 } }, { session });
+      }, { $set: { ticketV3: next, lastUpdatedAt: now, lastUpdatedBy: actorId,
+        ...(recordingLink ? { closureRecordingId: recordingLink.id } : {}) }, $inc: { version: 1 } }, { session });
       if (changed.matchedCount !== 1) throw new ConflictException('TICKET_VERSION_CONFLICT');
 
       await this.auditModel.create([{

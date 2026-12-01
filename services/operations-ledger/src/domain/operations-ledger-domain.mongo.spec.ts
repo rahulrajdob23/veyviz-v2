@@ -1251,6 +1251,26 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await outbox.countDocuments({ eventId: resolve.eventId })).toBe(1);
   });
 
+  it('links only recording evidence covering the original alert and keeps opening evidence intact', async () => {
+    const { resolver, resolve } = await seedTicketClosure('attended', { verificationRequired: false });
+    const occurredAt = new Date(1000);
+    const query = { tenantId: 'tenant', id: resolve.eventId };
+    const opening = { snapshotObjectId: 'original-snapshot' };
+    await events.updateOne(query, { $set: { sourceKind: 'generic_alert', occurredAt, evidenceRefs: opening } });
+    const authority = { ...resolver, incidentId: 'ticket-incident' };
+    await expect(domain.closeTicketV3(authority, resolve)).rejects.toThrow('TICKET_EVIDENCE_INVALID');
+    await expect(domain.closeTicketV3({ ...authority, recordingLink: { id: 'recording', from: 990, to: 1000 } }, resolve))
+      .rejects.toThrow('TICKET_EVIDENCE_INVALID');
+    await expect(domain.closeTicketV3({ ...authority, recordingLink: { id: 'foreign', from: 990, to: 1010 } }, resolve))
+      .rejects.toThrow('TICKET_EVIDENCE_INVALID');
+    const linked = await domain.closeTicketV3({ ...authority, recordingLink: { id: 'recording', from: 1000, to: 1010 } }, resolve);
+    expect(linked).toMatchObject({ eventVersion: 2, eventId: resolve.eventId, state: 'resolved' });
+    await expect(domain.closeTicketV3(authority, resolve)).resolves.toEqual(linked);
+    expect(await events.findOne(query).lean().exec()).toMatchObject({ evidenceRefs: opening, closureRecordingId: 'recording' });
+    expect(await audits.countDocuments({ entityId: resolve.eventId })).toBe(1);
+    expect(await outbox.countDocuments({ eventId: resolve.eventId })).toBe(1);
+  });
+
   it('commits explicit attendance before resolve and independent verification with one receipt per version', async () => {
     const { authority, resolver, verifier, resolve, verify } = await seedTicketClosure('accepted');
     const { tenantId, siteId, registryId, actorId } = authority;
