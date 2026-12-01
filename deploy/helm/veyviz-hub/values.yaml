@@ -608,7 +608,8 @@ policyAuditService:
   trafficSwitched: false
   databaseName: veyviz_policy_audit
   databaseUser: veyviz_policy_audit_app
-  retentionDays: 365
+  retentionDays: 90
+  cleanupEnabled: false
   resources:
     requests:
       cpu: 100m

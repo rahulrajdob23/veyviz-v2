@@ -1,11 +1,12 @@
-import { BadRequestException, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { existsSync, readFileSync } from 'node:fs';
 import { Pool, type PoolClient, type PoolConfig } from 'pg';
 import {
   computePolicyAuditEntryHash,
-  type PolicyAuditChainRow,
+  type PolicyAuditVerificationRow,
   verifyPolicyAuditChainBatch,
 } from './policy-audit-chain-integrity';
+import { cleanupExpiredPolicyAudit, type PolicyAuditExpiryCursor } from './policy-audit-retention';
 
 export type PolicyAuditRecordInput = {
   tenantId: string;
@@ -27,15 +28,24 @@ export type PolicyAuditListInput = {
 
 @Injectable()
 export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(PolicyAuditRuntimeService.name);
   private pool?: Pool;
+  private cleanupTimer?: ReturnType<typeof setTimeout>;
+  private cleanupInFlight?: Promise<void>;
+  private cleanupCursor?: PolicyAuditExpiryCursor;
+  private stopping = false;
 
   async onModuleInit() {
     if (!this.hasDbConfig()) return;
     this.pool = new Pool(this.resolvePoolConfig());
     await this.ensureSchema();
+    if (process.env.POLICY_AUDIT_CLEANUP_ENABLED === 'true') this.scheduleCleanup();
   }
 
   async onModuleDestroy() {
+    this.stopping = true;
+    clearTimeout(this.cleanupTimer);
+    await this.cleanupInFlight;
     await this.pool?.end();
   }
 
@@ -56,7 +66,13 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
       await client.query('begin');
       await this.lockTenantAuditChain(client, tenantId);
       const previous = await client.query<{ entry_hash: string; created_at: Date }>(
-        'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+        `select entry_hash, created_at from (
+           (select id, entry_hash, created_at from policy_audit_entries
+             where tenant_id = $1 order by created_at desc, id desc limit 1)
+           union all
+           (select id, entry_hash, created_at from policy_audit_expired_links
+             where tenant_id = $1 order by created_at desc, id desc limit 1)
+         ) as previous order by created_at desc, id desc limit 1`,
         [tenantId],
       );
       const predecessor = previous.rows[0];
@@ -182,14 +198,22 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
     let expectedPrevHash = '';
     let entriesChecked = 0;
     let invalidEntries = 0;
+    let expiredLinksChecked = 0;
 
     while (true) {
-      const result = await pool.query<PolicyAuditChainRow & { id: string }>(
+      const result = await pool.query<PolicyAuditVerificationRow & { id: string }>(
         `select id, tenant_id, actor_id, action, decision, reason, context_json, write_source,
-                request_id, source_ip, user_agent, prev_hash, entry_hash, entry_hash_version, created_at
-         from policy_audit_entries
-         where tenant_id = $1
-           and ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::bigint))
+                request_id, source_ip, user_agent, prev_hash, entry_hash, entry_hash_version, created_at, expired
+         from (
+           select id, tenant_id, actor_id, action, decision, reason, context_json, write_source,
+                  request_id, source_ip, user_agent, prev_hash, entry_hash, entry_hash_version, created_at, false as expired
+           from policy_audit_entries where tenant_id = $1
+           union all
+           select id, tenant_id, null, null, null, null, null, null,
+                  null, null, null, prev_hash, entry_hash, null, created_at, true
+           from policy_audit_expired_links where tenant_id = $1
+         ) as chain
+         where ($2::timestamptz is null or (created_at, id) > ($2::timestamptz, $3::bigint))
          order by created_at asc, id asc
          limit $4`,
         [tenantId, cursorCreatedAt ?? null, cursorId, batchSize],
@@ -199,6 +223,7 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
       const batch = verifyPolicyAuditChainBatch(result.rows, expectedPrevHash);
       entriesChecked += batch.entriesChecked;
       invalidEntries += batch.invalidEntries;
+      expiredLinksChecked += result.rows.filter((row) => row.expired).length;
       expectedPrevHash = batch.lastEntryHash;
 
       const last = result.rows[result.rows.length - 1];
@@ -212,6 +237,7 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
       status: invalidEntries === 0 ? ('valid' as const) : ('invalid' as const),
       entriesChecked,
       invalidEntries,
+      ...(expiredLinksChecked > 0 ? { expiredLinksChecked } : {}),
     };
   }
 
@@ -248,6 +274,34 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
     await pool.query(
       'create index if not exists policy_audit_entries_tenant_action_idx on policy_audit_entries (tenant_id, action, created_at desc)',
     );
+    await pool.query(`
+      create table if not exists policy_audit_expired_links (
+        id bigint primary key,
+        tenant_id text not null,
+        prev_hash text,
+        entry_hash text not null,
+        created_at timestamptz not null
+      )
+    `);
+    await pool.query(
+      'create index if not exists policy_audit_expired_links_tenant_created_idx on policy_audit_expired_links (tenant_id, created_at desc, id desc)',
+    );
+  }
+
+  private scheduleCleanup() {
+    this.cleanupTimer = setTimeout(() => {
+      this.cleanupInFlight = cleanupExpiredPolicyAudit(this.requirePool(), this.cleanupCursor)
+        .then(({ expired, invalid, cursor }) => {
+          this.cleanupCursor = cursor;
+          if (expired || invalid) this.logger.log({ event: 'policy_audit_cleanup', expired, invalid });
+        })
+        .catch(() => this.logger.warn('Policy Audit expiry batch failed'))
+        .finally(() => {
+          this.cleanupInFlight = undefined;
+          if (!this.stopping) this.scheduleCleanup();
+        });
+    }, 60_000);
+    this.cleanupTimer.unref();
   }
 
   private requirePool() {
@@ -289,8 +343,8 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
   }
 
   private retentionDays() {
-    const raw = Number(process.env.POLICY_AUDIT_RETENTION_DAYS ?? '365');
-    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 365;
+    const raw = Number(process.env.POLICY_AUDIT_RETENTION_DAYS ?? '90');
+    return Number.isInteger(raw) && raw > 0 ? raw : 90;
   }
 }
 

@@ -48,7 +48,7 @@ describe('PolicyAuditRuntimeService', () => {
     expect(client.query.mock.calls.map(([query]) => query)).toEqual([
       'begin',
       'select pg_advisory_xact_lock(927314, hashtext($1))',
-      'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+      expect.stringContaining('from policy_audit_expired_links'),
       expect.stringContaining('insert into policy_audit_entries'),
       'commit',
     ]);
@@ -82,7 +82,7 @@ describe('PolicyAuditRuntimeService', () => {
     expect(client.query.mock.calls.map(([query]) => query)).toEqual([
       'begin',
       'select pg_advisory_xact_lock(927314, hashtext($1))',
-      'select entry_hash, created_at from policy_audit_entries where tenant_id = $1 order by created_at desc, id desc limit 1',
+      expect.stringContaining('from policy_audit_expired_links'),
       expect.stringContaining('insert into policy_audit_entries'),
       'rollback',
     ]);

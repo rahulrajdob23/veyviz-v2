@@ -30,7 +30,12 @@ export type PolicyAuditChainRow = {
   entry_hash: string;
   entry_hash_version?: number;
   created_at: Date | string;
+  expired?: false;
 };
+
+export type PolicyAuditVerificationRow =
+  | PolicyAuditChainRow
+  | (Pick<PolicyAuditChainRow, 'prev_hash' | 'entry_hash' | 'created_at'> & { expired: true });
 
 export type PolicyAuditChainIntegrity = {
   status: 'valid' | 'invalid';
@@ -74,7 +79,7 @@ export function verifyPolicyAuditChain(
 }
 
 export function verifyPolicyAuditChainBatch(
-  rows: readonly PolicyAuditChainRow[],
+  rows: readonly PolicyAuditVerificationRow[],
   initialPrevHash = '',
 ): PolicyAuditChainBatchIntegrity {
   let expectedPrevHash = initialPrevHash;
@@ -82,6 +87,13 @@ export function verifyPolicyAuditChainBatch(
 
   for (const row of rows) {
     const prevHash = row.prev_hash ?? '';
+    if (row.expired) {
+      if (prevHash !== expectedPrevHash || !/^[a-f0-9]{64}$/.test(row.entry_hash)) {
+        invalidEntries += 1;
+      }
+      expectedPrevHash = row.entry_hash;
+      continue;
+    }
     const validDecision = row.decision === 'allow' || row.decision === 'deny';
     const version = row.entry_hash_version ?? 1;
     const validVersion = version === 1 || version === 2;
