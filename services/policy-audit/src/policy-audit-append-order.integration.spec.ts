@@ -109,7 +109,7 @@ const connectionString = process.env.POLICY_AUDIT_TEST_DB_URL;
         '2026-10-08T00:00:00.015Z',
       ]);
       expect(
-        rows.every((row) => row.expires_at.getTime() - row.created_at.getTime() === 365 * 86400000),
+        rows.every((row) => row.expires_at.getTime() - row.created_at.getTime() === 90 * 86400000),
       ).toBe(true);
     } catch (error) {
       failures.push(error);
