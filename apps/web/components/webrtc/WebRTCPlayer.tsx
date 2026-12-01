@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { connectionMode, type ConnectionMode } from '@veyviz/shared/dist/media/connection-mode';
 import ConnectionModeBadge from './ConnectionModeBadge';
 import { openConnectorPeer, presentConnectorFrame } from '@/lib/live/connector-peer';
+import { playbackStartupTiming } from '@/lib/live/playback-startup-timing';
 import { RecentMediaRoutes } from '@veyviz/shared/dist/media/recent-routes';
 import { useAuthenticatedScope } from '@/hooks/use-authenticated-scope';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
@@ -860,6 +861,7 @@ function ScopedWebRTCPlayer({
     let displayPendingCloudTrack: (() => void) | undefined;
     let connectorHandle: Awaited<ReturnType<typeof openConnectorPeer>> | undefined;
     let cloudPeer: RTCPeerConnection | undefined;
+    let cloudPlayback: { peer: RTCPeerConnection; stream: MediaStream } | undefined;
     let cloudStarted = false;
     let statsPolling = false;
     const connectorController = new AbortController();
@@ -909,6 +911,11 @@ function ScopedWebRTCPlayer({
     }
     setStartupSlow(false);
     const firstFrameAttempt = firstFrameAttemptRef.current;
+    const mediaAttemptId = globalThis.crypto?.randomUUID?.() ?? String(performance.timeOrigin + performance.now());
+    const mediaAttemptStartedAt = firstFrameAttempt?.startedAt ?? performance.now();
+    let leaseGrantedAt: number | undefined;
+    let cloudTiming: ReturnType<typeof playbackStartupTiming> | undefined;
+    let cloudAttempt = 0;
     const targetTimer =
       firstFrameAttempt && !firstFrameAttempt.complete
         ? setTimeout(
@@ -938,6 +945,7 @@ function ScopedWebRTCPlayer({
     setReason('');
 
     function cleanupPeer() {
+      cloudTiming?.finish('stopped');
       connectorHandle?.close();
       connectorHandle = undefined;
       try {
@@ -949,6 +957,7 @@ function ScopedWebRTCPlayer({
       connectedRef.current = false;
       cloudPeer?.close();
       cloudPeer = undefined;
+      cloudPlayback = undefined;
       const video = playbackVideo;
       const stream = video?.srcObject as MediaStream | null;
       stream?.getTracks?.().forEach((track) => track.stop());
@@ -970,6 +979,7 @@ function ScopedWebRTCPlayer({
     function handleStartupError(error: unknown) {
       if (cancelled) return;
       if (handoverInProgress) return;
+      cloudTiming?.finish(connectorSelected ? 'superseded' : 'failed');
       RECENT_VIEWER_ROUTES.forget(routeKey);
       if (connectorSelected) {
         cloudPeer?.close();
@@ -1057,6 +1067,10 @@ function ScopedWebRTCPlayer({
           window.setTimeout(pollStats, 0);
           return;
         }
+        if (peer === cloudPeer) {
+          cloudTiming?.observeIce(peer.iceConnectionState);
+          cloudTiming?.sample(stats);
+        }
         // This player opens cloud WHEP; ICE alone never implies connector P2P.
         const observed = connectionMode(mediaOrigin, stats);
         setObservedMode(observed);
@@ -1090,7 +1104,16 @@ function ScopedWebRTCPlayer({
           framesDecoded: frames,
         };
         statsRef.current = nextStats;
-        if (hasDecodedFrameProof(nextStats)) {
+        const video = videoRef.current;
+        // The cloud decoder can advance before the active element displays its stream.
+        if (
+          hasDecodedFrameProof(nextStats) && cloudPeer === peer && cloudPlayback?.peer === peer &&
+          video && video === playbackVideo && video.srcObject === cloudPlayback.stream &&
+          !video.paused && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+          video.videoWidth > 0 && video.videoHeight > 0
+        ) {
+          if (!video.requestVideoFrameCallback)
+            cloudTiming?.finish('decoded');
           markFirstUsableFrame('decoded_frame');
         }
         onStats?.(nextStats);
@@ -1190,6 +1213,9 @@ function ScopedWebRTCPlayer({
     async function startWhep() {
       if (connectorSelected || cancelled || cloudStarted) return;
       cloudStarted = true;
+      cloudAttempt += 1;
+      const timing = playbackStartupTiming('cloud', mediaAttemptStartedAt, leaseGrantedAt, mediaAttemptId, cloudAttempt);
+      cloudTiming = timing;
       const startupSignal = cloudController.signal;
       const cloudSuffix = (await onCloudDemand?.(true)) ?? effectiveStreamPathSuffix;
       if (cancelled) return;
@@ -1209,6 +1235,7 @@ function ScopedWebRTCPlayer({
         return;
       }
       if (!agentId?.trim() || !cameraId?.trim()) {
+        timing.finish('failed');
         setStatus('failed');
         setReason('missing_agent_or_camera');
         return;
@@ -1221,6 +1248,7 @@ function ScopedWebRTCPlayer({
       throwIfStopped();
       const iceServers = parseIceServers(credentials?.iceServers);
       if (!iceServers) {
+        timing.finish('failed');
         // Connecting anyway used to mean falling back to Google's public STUN,
         // which leaks the viewer's address and cannot reach our media server in
         // any case. Stopping here turns a silent no-video into a named failure.
@@ -1291,6 +1319,7 @@ function ScopedWebRTCPlayer({
       }
 
       if (!whepUrls.length) {
+        timing.finish('failed');
         setStatus('failed');
         setReason('publisher_absent');
         onConnected?.(false, { reason: 'publisher_absent' });
@@ -1304,6 +1333,7 @@ function ScopedWebRTCPlayer({
       );
       throwIfStopped();
       if (!streamToken) {
+        timing.finish('failed');
         setStatus('failed');
         setReason('auth_failed');
         onConnected?.(false, { reason: 'auth_failed' });
@@ -1331,6 +1361,7 @@ function ScopedWebRTCPlayer({
           ) {
             const display = () => {
               if (cancelled || connectorSelected || cloudPeer !== pc || !videoRef.current) return;
+              cloudPlayback = { peer: pc, stream };
               videoRef.current.srcObject = stream;
               videoRef.current.play().catch(() => {
                 /* ignore autoplay errors */
@@ -1342,6 +1373,7 @@ function ScopedWebRTCPlayer({
                   cloudPeer === pc &&
                   !connectorSelected
                 ) {
+                  timing.displayed();
                   markFirstUsableFrame('cloud_decoded_frame');
                 }
               });
@@ -1354,6 +1386,7 @@ function ScopedWebRTCPlayer({
         pc.oniceconnectionstatechange = () => {
           if (connectorSelected || cancelled) return;
           const st = pc.iceConnectionState;
+          timing.observeIce(st);
           if (st === 'connected' || st === 'completed') {
             setReason('waiting_for_first_frame');
           } else if (st === 'failed' || st === 'disconnected') {
@@ -1388,6 +1421,7 @@ function ScopedWebRTCPlayer({
           try {
             const postAttempt = attemptSignal(startupSignal, cloudRecoveryDeadline);
             try {
+              timing.offerPosted();
               res = await fetchMediaSession(routeScope, whepUrl, {
                 method: 'POST',
                 headers: {
@@ -1418,6 +1452,7 @@ function ScopedWebRTCPlayer({
           const status = res.status;
           const hasSdpAnswer = responseText.trimStart().startsWith('v=');
           if (res.ok && hasSdpAnswer) {
+            timing.answerReceived();
             answerSdp = responseText;
             answerLocation = res.headers.get('location') || res.headers.get('Location') || '';
             break;
@@ -1440,10 +1475,12 @@ function ScopedWebRTCPlayer({
         }
         throwIfStopped();
         await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+        timing.sdpApplied();
         throwIfStopped();
 
         window.setTimeout(() => {
           if (cancelled || connectorSelected || connectedRef.current || cloudPeer !== pc) return;
+          timing.finish('failed');
           pc.close();
           cloudPeer = undefined;
           cloudStarted = false;
@@ -1504,6 +1541,7 @@ function ScopedWebRTCPlayer({
           return;
         }
         if (cancelled) return;
+        leaseGrantedAt = performance.now();
         viewingLease.id = leaseId;
         demandRenewTimer = setTimeout(() => void renewDemand(), 10000);
       }
@@ -1517,6 +1555,7 @@ function ScopedWebRTCPlayer({
           startCloud,
           Math.max(0, (firstFrameAttempt?.startedAt ?? performance.now()) + 1500 - performance.now()),
         );
+      const connectorTiming = playbackStartupTiming('connector', mediaAttemptStartedAt, leaseGrantedAt, mediaAttemptId);
       try {
         const credentials = await fetchMediaCredentials(connectorController.signal, routeScope);
         const iceServers = parseIceServers(credentials?.iceServers);
@@ -1529,6 +1568,7 @@ function ScopedWebRTCPlayer({
           iceServers,
           signal: connectorController.signal,
           startupDeadline: connectorStartupDeadline,
+          startupTiming: connectorTiming,
           onFailure: () => {
             if (connectorSelected && !cancelled) {
               cleanupPeer();
@@ -1547,11 +1587,13 @@ function ScopedWebRTCPlayer({
           return;
         }
         if (connectedRef.current && observed !== 'P2P · Direct') {
+          connectorTiming.finish('superseded');
           candidate.close();
           return;
         }
         const video = videoRef.current;
         if (!video) {
+          connectorTiming.finish('failed');
           candidate.close();
           return;
         }
@@ -1564,6 +1606,7 @@ function ScopedWebRTCPlayer({
             setHandoverPoster(canvas.toDataURL('image/jpeg', 0.85));
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
           } catch {
+            connectorTiming.finish('failed');
             candidate.close();
             return;
           }
@@ -1582,6 +1625,7 @@ function ScopedWebRTCPlayer({
             connectorStartupDeadline,
           );
         } catch {
+          connectorTiming.finish(cancelled || connectorController.signal.aborted ? 'stopped' : 'failed');
           candidate.close();
           handoverInProgress = false;
           displayPendingCloudTrack?.();
@@ -1596,7 +1640,9 @@ function ScopedWebRTCPlayer({
           return;
         }
         connectorHandle = candidate;
+        connectorTiming.displayed();
         connectorSelected = true;
+        cloudTiming?.finish('superseded');
         displayPendingCloudTrack = undefined;
         clearTimeout(cloudTimer);
         cloudController.abort();
@@ -1630,6 +1676,7 @@ function ScopedWebRTCPlayer({
           void pollStats();
         }
       } catch {
+        connectorTiming.finish(cancelled || connectorController.signal.aborted ? 'stopped' : 'failed');
         if (!cancelled && !connectorSelected && !cloudPeer) {
           clearTimeout(cloudTimer);
           startCloud();

@@ -1,4 +1,5 @@
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import type { playbackStartupTiming } from './playback-startup-timing';
 
 type Target = { agentId: string; cameraId: string; resourceId?: string; sessionId: string };
 const connectorOfferPath = '/web-api/live/connector-transport/offer';
@@ -67,6 +68,7 @@ export async function openConnectorPeer(input: {
   iceServers: RTCIceServer[];
   signal: AbortSignal;
   startupDeadline: number;
+  startupTiming?: ReturnType<typeof playbackStartupTiming>;
   onFailure: () => void;
 }) {
   const peer = new RTCPeerConnection({ iceServers: input.iceServers });
@@ -82,6 +84,8 @@ export async function openConnectorPeer(input: {
     cameraId: input.cameraId,
     sessionId: crypto.randomUUID(),
   };
+  const timing = input.startupTiming;
+  timing?.bindSession(target.sessionId);
   const post = async (path: string, body: unknown, signal = input.signal, timeoutMs = 3000) => {
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -121,6 +125,7 @@ export async function openConnectorPeer(input: {
   const close = () => {
     if (closed) return;
     closed = true;
+    timing?.finish('stopped');
     if (renewTimer) clearTimeout(renewTimer);
     peer.close();
     preview.srcObject = null;
@@ -139,6 +144,7 @@ export async function openConnectorPeer(input: {
     }
   };
   input.signal.addEventListener('abort', close, { once: true });
+  peer.oniceconnectionstatechange = () => timing?.observeIce(peer.iceConnectionState);
   peer.ontrack = (event) => {
     if (closed) return;
     stream = event.streams[0];
@@ -147,6 +153,7 @@ export async function openConnectorPeer(input: {
   };
   peer.onconnectionstatechange = () => {
     if (peer.connectionState === 'failed' && !closed) {
+      timing?.finish('failed');
       close();
       input.onFailure();
     }
@@ -171,6 +178,7 @@ export async function openConnectorPeer(input: {
     );
     if (offerTimeoutMs <= 0) throw new Error('Connector startup timed out');
     opened = true;
+    timing?.offerPosted();
     const answer = await post(
       connectorOfferPath,
       {
@@ -185,15 +193,20 @@ export async function openConnectorPeer(input: {
     );
     if (closed) throw new Error('Cancelled');
     if (typeof answer.answer?.sdp !== 'string') throw new Error('Connector answer unavailable');
+    timing?.answerReceived();
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.answer.sdp });
+    timing?.sdpApplied();
     let firstDecoded: number | undefined;
     while (!closed) {
       let frames = 0;
-      (await peer.getStats()).forEach((entry) => {
+      const stats = await peer.getStats();
+      if (closed) throw new Error('Cancelled');
+      timing?.observeIce(peer.iceConnectionState);
+      timing?.sample(stats);
+      stats.forEach((entry) => {
         if (entry.type === 'inbound-rtp' && entry.kind === 'video')
           frames = Math.max(frames, entry.framesDecoded ?? 0);
       });
-      if (closed) throw new Error('Cancelled');
       firstDecoded ??= frames;
       if (stream && frames > 0 && frames - firstDecoded >= 2) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -230,6 +243,7 @@ export async function openConnectorPeer(input: {
   try {
     return await Promise.race([cancelled, start()]);
   } catch (error) {
+    timing?.finish(input.signal.aborted ? 'stopped' : 'failed');
     close();
     throw error;
   } finally {

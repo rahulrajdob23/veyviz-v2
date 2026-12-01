@@ -256,6 +256,54 @@ describe('WebRTCPlayer route lifetime', () => {
     expect(onCloudDemand.mock.calls).toEqual([[true]]);
   });
 
+  it.each(['compositor', 'native fallback'] as const)(
+    'keeps decoded stats from reporting streaming before the %s confirms the current video', async (mode) => {
+      const Player = (jest.requireActual('./WebRTCPlayer') as typeof import('./WebRTCPlayer')).default;
+      const onConnected = jest.fn();
+      const onStats = jest.fn();
+      let frameCallback: (() => void) | undefined;
+      Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', {
+        configurable: true,
+        value: mode === 'compositor' ? (callback: () => void) => { frameCallback = callback; return 1; } : undefined,
+      });
+      global.fetch = jest.fn(async (path) => {
+        if (String(path).endsWith('/credentials')) return response({ iceServers: [{ urls: 'stun:turn.example' }] });
+        if (String(path).includes('/stream-token')) return response({ token: 'stream-token' });
+        return response({}, 'v=0\r\n');
+      });
+      await act(async () => root.render(React.createElement(Player, {
+        agentId: 'frame-proof-agent', cameraId: mode === 'compositor' ? 'frame-proof-compositor' : 'frame-proof-native',
+        streamPathSuffix: 'hd_source', whepUrl: '/hd/whep', onConnected, onStats,
+      })));
+      await act(async () => jest.advanceTimersByTimeAsync(600));
+      const video = container.querySelector('video')!;
+      expect(latestCloudStream).toBeDefined();
+      expect(video.srcObject).toBe(latestCloudStream);
+      expect(onStats).toHaveBeenCalledWith(expect.objectContaining({ framesDecoded: expect.any(Number), fps: 25 }));
+      expect(onStats.mock.calls[0][0].framesDecoded).toBeGreaterThan(0);
+      expect(onConnected).not.toHaveBeenCalledWith(true, expect.anything());
+
+      if (mode === 'compositor') {
+        expect(frameCallback).toBeDefined();
+        await act(async () => frameCallback!());
+        expect(onConnected).toHaveBeenCalledWith(true, { state: 'cloud_decoded_frame', firstUsableFrame: true });
+      } else {
+        video.srcObject = {} as MediaStream;
+        Object.defineProperties(video, {
+          paused: { value: false },
+          readyState: { value: HTMLMediaElement.HAVE_CURRENT_DATA },
+          videoWidth: { value: 640 },
+          videoHeight: { value: 360 },
+        });
+        await act(async () => jest.advanceTimersByTimeAsync(500));
+        expect(onConnected).not.toHaveBeenCalledWith(true, expect.anything());
+        video.srcObject = latestCloudStream as MediaStream;
+        await act(async () => jest.advanceTimersByTimeAsync(500));
+        expect(onConnected).toHaveBeenCalledWith(true, { state: 'decoded_frame', firstUsableFrame: true });
+      }
+    },
+  );
+
   it.each([0, 800])('keeps the cloud stream after failed connector presentation with its track delayed %sms', async (trackDelayMs) => {
     cloudTrackDelayMs = trackDelayMs;
     const Player = (jest.requireActual('./WebRTCPlayer') as typeof import('./WebRTCPlayer')).default;
