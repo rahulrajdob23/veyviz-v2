@@ -1482,6 +1482,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       const fenceBefore = await fences.findById(scope.tenantId).lean().orFail().exec();
       await expect(domain.readTicketActionFactsV3(scope, target)).resolves.toEqual({
         ...scope, eventId: target.eventId, incidentId: target.incidentId, cycleId: target.cycleId, eventVersion: 1,
+        areaId: 'area',
         groupId: authority.groupId, groupRevision: authority.groupRevision,
         workflowId: authority.workflowId, policyRevision: authority.policyRevision,
         state: 'unclaimed', assigneeId: null, acceptRoleIds: ['supervisor'],
