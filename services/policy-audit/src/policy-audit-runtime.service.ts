@@ -6,7 +6,7 @@ import {
   type PolicyAuditVerificationRow,
   verifyPolicyAuditChainBatch,
 } from './policy-audit-chain-integrity';
-import { cleanupExpiredPolicyAudit } from './policy-audit-retention';
+import { cleanupExpiredPolicyAudit, type PolicyAuditExpiryCursor } from './policy-audit-retention';
 
 export type PolicyAuditRecordInput = {
   tenantId: string;
@@ -32,6 +32,7 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
   private pool?: Pool;
   private cleanupTimer?: ReturnType<typeof setTimeout>;
   private cleanupInFlight?: Promise<void>;
+  private cleanupCursor?: PolicyAuditExpiryCursor;
   private stopping = false;
 
   async onModuleInit() {
@@ -289,8 +290,9 @@ export class PolicyAuditRuntimeService implements OnModuleInit, OnModuleDestroy 
 
   private scheduleCleanup() {
     this.cleanupTimer = setTimeout(() => {
-      this.cleanupInFlight = cleanupExpiredPolicyAudit(this.requirePool())
-        .then(({ expired, invalid }) => {
+      this.cleanupInFlight = cleanupExpiredPolicyAudit(this.requirePool(), this.cleanupCursor)
+        .then(({ expired, invalid, cursor }) => {
+          this.cleanupCursor = cursor;
           if (expired || invalid) this.logger.log({ event: 'policy_audit_cleanup', expired, invalid });
         })
         .catch(() => this.logger.warn('Policy Audit expiry batch failed'))

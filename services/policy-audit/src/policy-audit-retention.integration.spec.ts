@@ -65,6 +65,18 @@ const connection = process.env.POLICY_AUDIT_RETENTION_TEST_DB_URL;
       });
       await pool.query(`update policy_audit_expired_links set prev_hash = repeat('0', 64) where tenant_id = 'mixed'`);
       expect((await service.verifyChain({ tenantId: 'mixed' })).status).toBe('invalid');
+
+      await pool.query(`insert into policy_audit_entries
+        (tenant_id, actor_id, action, decision, write_source, entry_hash, expires_at, created_at)
+        select 'quarantined', 'fixture', 'fixture.test', 'allow', 'fixture',
+               repeat('0', 64), now() - interval '500 days', now() - interval '501 days'
+        from generate_series(1, 500)`);
+      await record('due-after-corrupt', 'later-tenant', 120);
+      const head = await cleanupExpiredPolicyAudit(pool);
+      expect(head).toMatchObject({ expired: 0, invalid: 500, cursor: expect.any(Object) });
+      const tail = await cleanupExpiredPolicyAudit(pool, head.cursor);
+      expect(tail).toEqual({ expired: 1, invalid: 1, cursor: undefined });
+      expect((await service.list({ tenantId: 'quarantined' })).data).not.toHaveLength(0);
     } finally {
       clock.mockRestore();
       if (originalRetention === undefined) delete process.env.POLICY_AUDIT_RETENTION_DAYS;
