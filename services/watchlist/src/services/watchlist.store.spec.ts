@@ -776,6 +776,7 @@ describe('WatchlistStore sync views', () => {
       {
         $match: {
           tenantId: 'tenant-a',
+          directRecognition: { $exists: false },
           occurredAt: { $gte: new Date(100), $lt: new Date(200) },
           $or: [
             { 'match.cameraResourceId': { $in: ['camera-a', 'camera-b'] } },
