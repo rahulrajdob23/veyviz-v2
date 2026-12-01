@@ -18,6 +18,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { ClientProxy } from '@nestjs/microservices';
 import { resolveAiServiceDeploymentMode } from '@veyviz/contracts';
+import { WATCHLIST_RECOGNITION_ALERT_PREFIX } from '@veyviz/contracts/dist/watchlist-recognition-v1';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import {
   loadDirectAiWatchlistTargets,
@@ -401,7 +402,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     return people;
   }
 
-  async listMatches(tenantId: string, limit = 100, cameraKeys?: string[]): Promise<WatchlistMatch[]> {
+  async listMatches(tenantId: string, limit = 100, cameraKeys?: string[], personId?: string): Promise<WatchlistMatch[]> {
     if (Array.isArray(cameraKeys) && cameraKeys.length === 0) return [];
     if (this.matchModel || this.requiresMongoAuthority()) {
       const matchModel = this.requireMongoModel(
@@ -413,8 +414,13 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       const rows = await matchModel
         .find({
           tenantId,
+          ...(personId ? { personId } : {}),
           $and: [
-            { $or: [{ 'match.decision': 'matched' }, { 'match.decision': { $exists: false } }] },
+            { $or: [
+              { directRecognition: { $exists: true } },
+              { matchId: { $not: new RegExp('^' + WATCHLIST_RECOGNITION_ALERT_PREFIX + '[0-9a-f]{64}$') },
+                $or: [{ 'match.decision': 'matched' }, { 'match.decision': { $exists: false } }] },
+            ] },
             ...(Array.isArray(cameraKeys) ? [{ $or: [
               { 'match.cameraResourceId': { $in: cameraKeys } },
               { $and: [{ $or: [{ 'match.cameraResourceId': { $exists: false } }, { 'match.cameraResourceId': null }, { 'match.cameraResourceId': '' }] },
@@ -427,15 +433,23 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         .lean()
         .exec();
       return rows
-        .map((row) => this.safeObject<WatchlistMatch>(row.match))
+        .map((row) => {
+          const match = this.safeObject<WatchlistMatch>(row.match);
+          if (!match || !row.directRecognition) return match;
+          const threshold = row.directRecognition.input?.thresholdUsed;
+          const recorded = typeof threshold === 'number' && Number.isFinite(threshold) && threshold >= 0 && threshold <= 1;
+          return { ...match, thresholdApplied: recorded ? threshold : null,
+            thresholdSource: recorded ? 'vendor' as const : 'unknown' as const };
+        })
         .filter((match): match is WatchlistMatch => Boolean(match));
     }
 
     const redis = this.requireRedis('listMatches');
-    const entries = await redis.lrange(this.matchListKey(tenantId), 0, Array.isArray(cameraKeys) ? -1 : limit - 1);
+    const entries = await redis.lrange(this.matchListKey(tenantId), 0, (personId || Array.isArray(cameraKeys)) ? -1 : limit - 1);
     return entries
       .map((entry) => this.safeParse<WatchlistMatch>(entry))
       .filter((item): item is WatchlistMatch => Boolean(item))
+      .filter(item => !personId || item.personId === personId)
       .filter((item) => !Array.isArray(cameraKeys) || cameraKeys.includes(item.cameraResourceId || item.cameraId || ''))
       .slice(0, limit);
   }
@@ -448,7 +462,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         WatchlistMatchEntity.name,
       );
       const rows = await matchModel
-        .find({ tenantId })
+        .find({ tenantId, directRecognition: { $exists: false } })
         .sort({ occurredAt: -1 })
         .limit(safeLimit)
         .select({ matchId: 1, _id: 0 })
@@ -494,6 +508,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
         {
           $match: {
             tenantId,
+            directRecognition: { $exists: false },
             occurredAt: { $gte: new Date(scope.from), $lt: new Date(scope.to) },
             $or: [
               { 'match.cameraResourceId': { $in: scope.cameraKeys ?? cameraIds } },
@@ -932,6 +947,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
 
   computeSummary(people: WatchlistPerson[], matches: WatchlistMatch[]): WatchlistSummary {
     const flaggedToday = matches.filter((match) => {
+      if (match.recognitionId && match.alertState !== 'created') return false;
       const ts = Date.parse(match.ts);
       if (Number.isNaN(ts)) {
         return false;

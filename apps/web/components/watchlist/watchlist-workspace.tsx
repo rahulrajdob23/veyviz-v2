@@ -147,6 +147,7 @@ function faceCount(person: WatchlistPerson) {
 }
 
 function linkedAlertId(match: WatchlistMatch) {
+  if (match.recognitionId) return match.alertId;
   return match.alertId || match.id;
 }
 
@@ -312,6 +313,7 @@ function MatchContextContent({
 }) {
   const t = useTranslations('watchlist.workspace');
   const evidence = matchEvidence(match);
+  const alertId = linkedAlertId(match);
   const [evidenceOpen, setEvidenceOpen] = React.useState(false);
 
   return (
@@ -329,14 +331,18 @@ function MatchContextContent({
             <Badge variant="outline">
               {formatConfidence(match.matchScore ?? match.similarity) ?? t('defaults.notScored')}
             </Badge>
-            {match.ackedAt ? (
+            {match.alertState ? (
+              <Badge variant="secondary">{t(`status.recognition_${match.alertState}`)}</Badge>
+            ) : match.ackedAt ? (
               <Badge variant="secondary">{t('status.acked')}</Badge>
             ) : (
               <Badge>{t('status.new')}</Badge>
             )}
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
-            {t('matchContext.faceMatch', { value: formatTimestamp(match.ts, t('defaults.never')) })}
+            {t(match.recognitionId ? 'matchContext.recognition' : 'matchContext.faceMatch', {
+              value: formatTimestamp(match.ts, t('defaults.never')),
+            })}
           </p>
         </div>
       </div>
@@ -403,9 +409,9 @@ function MatchContextContent({
       </details>
 
       <div className="grid gap-2 border-t pt-3">
-        {linkedAlertId(match) ? (
+        {alertId ? (
           <Button type="button" variant="outline" asChild>
-            <a href={`/alerts?alertId=${encodeURIComponent(linkedAlertId(match))}`}>
+            <a href={`/alerts?alertId=${encodeURIComponent(alertId)}`}>
               {t('actions.openLinkedAlert')}
             </a>
           </Button>
@@ -515,7 +521,8 @@ export default function WatchlistWorkspace() {
   const [policyThresholdMedium, setPolicyThresholdMedium] = React.useState('');
   const [policyThresholdHigh, setPolicyThresholdHigh] = React.useState('');
   const [editorOpen, setEditorOpen] = React.useState(false);
-  const [editorMode, setEditorMode] = React.useState<'create' | 'edit'>('create');
+  const [editorPerson, setEditorPerson] = React.useState<WatchlistPerson | null>(null);
+  const editorMode = editorPerson ? 'edit' : 'create';
   const [editorSaving, setEditorSaving] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<WatchlistPerson | null>(null);
   const [watchlistQuery, setWatchlistQuery] = React.useState('');
@@ -658,7 +665,6 @@ export default function WatchlistWorkspace() {
     return latest;
   }, [recentMatches]);
 
-  const selectedPerson = selectedPersonId ? (personById.get(selectedPersonId) ?? null) : null;
   const contextPerson = personContextId ? (personById.get(personContextId) ?? null) : null;
   const contextMatch = matchContextId ? (matchById.get(matchContextId) ?? null) : null;
   const contextMatchPerson = contextMatch ? (personById.get(contextMatch.personId) ?? null) : null;
@@ -714,7 +720,7 @@ export default function WatchlistWorkspace() {
 
   const openCreate = () => {
     personReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setEditorMode('create');
+    setEditorPerson(null);
     setEditorOpen(true);
   };
 
@@ -722,14 +728,15 @@ export default function WatchlistWorkspace() {
     personFocusTransferRef.current = true;
     setPersonContextId(null);
     setSelectedPersonId(person.id);
-    setEditorMode('edit');
+    // Keep the form's starting values stable while the Watchlist refreshes in the background.
+    setEditorPerson(person);
     setEditorOpen(true);
   };
 
   const handleCreateOrUpdate = async (values: WatchlistEditorSubmitValues) => {
     try {
       setEditorSaving(true);
-      if (editorMode === 'create') {
+      if (!editorPerson) {
         const response = await requestJson<{ data: WatchlistPerson }>('/web-api/watchlist', {
           method: 'POST',
           body: JSON.stringify({
@@ -753,9 +760,9 @@ export default function WatchlistWorkspace() {
           title: t('toasts.created.title'),
           description: t('toasts.created.description', { name: response.data.name }),
         });
-      } else if (selectedPerson) {
+      } else {
         const response = await requestJson<{ data: WatchlistPerson }>(
-          `/web-api/watchlist/${encodeURIComponent(selectedPerson.id)}`,
+          `/web-api/watchlist/${encodeURIComponent(editorPerson.id)}`,
           {
             method: 'PATCH',
             body: JSON.stringify({
@@ -784,8 +791,8 @@ export default function WatchlistWorkspace() {
           description: t('toasts.updated.description', { name: response.data.name }),
         });
       }
-      setEditorOpen(false);
       await refetch();
+      setEditorOpen(false);
     } catch (saveError) {
       toast({
         title:
@@ -1492,13 +1499,13 @@ export default function WatchlistWorkspace() {
         <WatchlistPersonEditorSheet
           open={editorOpen}
           mode={editorMode}
-          person={editorMode === 'edit' ? selectedPerson : null}
+          person={editorPerson}
           saving={editorSaving}
           canManage={canManageWatchlist}
           onOpenChange={(open) => {
             setEditorOpen(open);
             if (!open) {
-              setEditorMode('create');
+              setEditorPerson(null);
             }
           }}
           onSubmit={handleCreateOrUpdate}

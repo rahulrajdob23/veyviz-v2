@@ -125,6 +125,8 @@ import {
   type AlertWatchlistMatchRequestedV2,
 } from './workflow/watchlist-match-projection.event';
 
+import { WATCHLIST_RECOGNITION_ALERT_PREFIX } from '@veyviz/contracts/dist/watchlist-recognition-v1';
+
 type AlertCreateInput = {
   id?: string;
   cameraId: string;
@@ -1203,6 +1205,24 @@ export class AppService {
     return {version:1 as const,tenantId,inputHash,canonicalRegistryId,resolutionIdentityHash:this.alertCameraIdentity(tenantId,lookup)};
   }
 
+  async createFromWatchlistRecognition(dto: AlertCreateInput, tenantId: string, lookupOnly: boolean) {
+    const id = dto.id;
+    if (typeof lookupOnly !== 'boolean' || !id ||
+        !new RegExp('^' + WATCHLIST_RECOGNITION_ALERT_PREFIX + '[0-9a-f]{64}$').test(id) ||
+        dto.type !== 'watchlist_match' || !dto.watchlistPersonId) {
+      throw new BadRequestException('Invalid saved Watchlist recognition');
+    }
+    const result = lookupOnly
+      ? { id, suppressed: true, reason: 'watchlist_recognition_historical' }
+      : await this.create(dto, tenantId);
+    if (!('suppressed' in result) || result.suppressed !== true) return result;
+    const committed = await this.alertModel.findOne({ tenantId, id }).lean().exec();
+    if (!committed) return result;
+    if (committed.cameraId !== dto.cameraId || committed.watchlistPersonId !== dto.watchlistPersonId || committed.ts !== dto.ts)
+      throw new ConflictException('Watchlist recognition alert identity conflict');
+    return { id };
+  }
+
   async create(
     dto: AlertCreateInput,
     tenantId: string,
@@ -1212,6 +1232,8 @@ export class AppService {
     cameraAdmission?: AlertIngestCameraAdmission,
     fixtureEnvelope?: unknown,
   ) {
+    if (source === 'external' && dto.id?.toLowerCase().startsWith(WATCHLIST_RECOGNITION_ALERT_PREFIX))
+      throw new BadRequestException('Alert ID is reserved for Watchlist');
     const fixture = ticketingNotificationFixture(dto.id, cameraAdmission?.principalId, tenantId);
     if (fixture && (source !== 'external' || !cameraAdmission || canonical || healthAdmission))
       throw new ConflictException('ticketing_notification_fixture_scope_conflict');

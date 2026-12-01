@@ -24,6 +24,29 @@ describe('Watchlist alert owner journey', () => {
     }
   });
 
+  it('only looks up a committed alert when a saved recognition retries outside the live window', async () => {
+    const alert = {
+      id: 'watchlist-recognition-v1-' + 'a'.repeat(64), type: 'watchlist_match',
+      cameraId: 'camera-a', watchlistPersonId: 'person-a', ts: 1_000,
+    };
+    const committed = jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(alert)
+      .mockResolvedValueOnce({ ...alert, cameraId: 'different-camera' });
+    const create = jest.fn();
+    const findOne = jest.fn().mockReturnValue({ lean: () => ({ exec: committed }) });
+    const owner = Object.assign(Object.create(AppService.prototype) as AppService, {
+      create, alertModel: { findOne },
+    });
+
+    await expect(owner.createFromWatchlistRecognition(alert as never, 'tenant-a', true))
+      .resolves.toMatchObject({ suppressed: true, reason: 'watchlist_recognition_historical' });
+    await expect(owner.createFromWatchlistRecognition(alert as never, 'tenant-a', true))
+      .resolves.toEqual({ id: alert.id });
+    await expect(owner.createFromWatchlistRecognition(alert as never, 'tenant-a', true))
+      .rejects.toThrow('Watchlist recognition alert identity conflict');
+    expect(findOne).toHaveBeenCalledWith({ tenantId: 'tenant-a', id: alert.id });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('keeps one tenant-scoped match, private evidence, and Alert Type delivery intents across replay', async () => {
     process.env.INTERNAL_SERVICE_TOKEN = 'mock-internal-service-token';
     process.env.WATCHLIST_REDIS_URL = '';
@@ -356,6 +379,16 @@ describe('Watchlist alert owner journey', () => {
       realtime: realtimeEvents.length,
       matches: ownerMatches.size,
     };
+    await expect(service.createFromWatchlistRecognition({
+      ...(input as any),
+      id: 'watchlist-recognition-v1-' + 'a'.repeat(64),
+      type: 'watchlist_match',
+      watchlistPersonId: person.id,
+      payload: { similarity: 0.2 },
+    }, tenantId, false)).resolves.toEqual(expect.objectContaining({
+      suppressed: true,
+      reason: 'watchlist_match_below_threshold',
+    }));
     for (const [suffix, similarity, suppliedThreshold] of [
       ['below', 0.2, 0.6],
       ['no-match', 0, 0.6],

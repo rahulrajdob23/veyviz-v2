@@ -49,12 +49,13 @@ export class WatchlistService {
     private readonly storage: StorageService,
   ) {}
 
-  async list(tenantId: string, cameraKeys?: string[]): Promise<WatchlistListResponse> {
+  async list(tenantId: string, cameraKeys?: string[], personId?: string): Promise<WatchlistListResponse> {
     const [rawPeople, tenantMatches, whatsapp, scopedMatches] = await Promise.all([
       this.store.listPeople(tenantId),
       this.store.listMatches(tenantId, 100),
       this.store.listSubscribers(tenantId),
-      Array.isArray(cameraKeys) ? this.store.listMatches(tenantId, 100, cameraKeys) : Promise.resolve(undefined),
+      personId ? this.store.listMatches(tenantId, 100, cameraKeys, personId)
+        : Array.isArray(cameraKeys) ? this.store.listMatches(tenantId, 100, cameraKeys) : Promise.resolve(undefined),
     ]);
     const people = await this.withSignedAttachments(rawPeople, tenantId);
     const summary = this.store.computeSummary(people, tenantMatches);

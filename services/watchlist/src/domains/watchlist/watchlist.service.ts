@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
 import { defaultIfEmpty, firstValueFrom, timeout } from 'rxjs';
 import { reportOwnerSummaryRequestSchema, watchlistReportSummarySchema } from '@veyviz/contracts';
@@ -17,8 +17,21 @@ import { WatchlistAlertPolicyService } from '../../services/watchlist-alert-poli
 import { requireInternalServiceToken, type InternalMessage } from '../internal-auth';
 import { WatchlistTenantPurgeService } from './tenant-purge.service';
 import type { TenantPurgeRequest, TenantPurgeResult } from '@veyviz/contracts';
+import { WatchlistRecognitionSchema } from '@veyviz/contracts/dist/watchlist-recognition-v1';
+import { WatchlistRecognitionsService } from '../../services/watchlist-recognitions.service';
+import { z } from 'zod';
+
+const RecognitionCameraSchema = z.object({
+  id: z.string().min(1),
+  tenantId: z.string().min(1),
+  siteId: z.string().min(1),
+  agentId: z.string().min(1),
+  name: z.string().optional(),
+  permitted: z.boolean().optional(),
+});
 
 type WatchlistMessage = InternalMessage & {
+  personId?: string;
   siteId?: string;
   allowedCameraIds?: string[];
   id?: string;
@@ -44,11 +57,28 @@ export class WatchlistDomainService {
     private readonly alertPolicy: WatchlistAlertPolicyService,
     private readonly tenantPurge: WatchlistTenantPurgeService,
     @Optional() topologyClient?: Pick<ClientProxy, 'send'>,
+    @Optional() private readonly recognitions?: WatchlistRecognitionsService,
   ) {
     this.topologyClient = topologyClient ?? createInternalTcpClient({ hostEnvKeys: ['TOPOLOGY_SERVICE_HOST'],
       portEnvKeys: ['TOPOLOGY_SERVICE_PORT'], defaultHost: 'topology-service' });
   }
   private readonly topologyClient: Pick<ClientProxy, 'send'>;
+
+  async ingestRecognition(payload: InternalMessage & { body?: unknown }) {
+    requireInternalServiceToken(payload, 'Watchlist');
+    const input = WatchlistRecognitionSchema.safeParse(payload.body);
+    if (!input.success) throw new BadRequestException('Invalid Watchlist recognition');
+    const tenantId = this.requireTenant(payload);
+    if (input.data.tenantId !== tenantId) throw new ForbiddenException('Watchlist customer mismatch');
+    if (!this.recognitions) throw new ServiceUnavailableException('Watchlist recognition owner unavailable');
+    const response = await firstValueFrom(this.topologyClient.send<{ data?: unknown[] }>({ cmd: 'cameras.list' }, {
+      tenantId, internalToken: payload.internalToken, query: { page: 1, limit: 2, cameraRef: input.data.registryId },
+    }).pipe(timeout(2_000)));
+    if (!Array.isArray(response?.data)) throw new ServiceUnavailableException('Watchlist camera authority unavailable');
+    const camera = RecognitionCameraSchema.safeParse(response.data[0]);
+    if (response.data.length !== 1 || !camera.success) throw new ForbiddenException('Watchlist camera access denied');
+    return this.recognitions.save(input.data, camera.data);
+  }
 
   async list(payload: WatchlistMessage) {
     requireInternalServiceToken(payload);
@@ -65,7 +95,9 @@ export class WatchlistDomainService {
           .flatMap(([, aliases]) => aliases);
       }
     }
-    return this.watchlist.list(tenantId, cameraKeys);
+    return payload.personId
+      ? this.watchlist.list(tenantId, cameraKeys, payload.personId)
+      : this.watchlist.list(tenantId, cameraKeys);
   }
 
   async get(payload: WatchlistMessage) {

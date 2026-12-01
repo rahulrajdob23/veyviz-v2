@@ -1,6 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { WatchlistDomainService } from './watchlist.service';
+import { WATCHLIST_RECOGNITION_COMMAND } from '@veyviz/contracts/dist/watchlist-recognition-v1';
 
 type WatchlistControllerPayload<TMethod extends keyof WatchlistDomainService> =
   WatchlistDomainService[TMethod] extends (payload: infer TPayload) => unknown ? TPayload : never;
@@ -8,6 +9,11 @@ type WatchlistControllerPayload<TMethod extends keyof WatchlistDomainService> =
 @Controller()
 export class WatchlistDomainController {
   constructor(private readonly watchlistService: WatchlistDomainService) {}
+
+  @MessagePattern({ cmd: WATCHLIST_RECOGNITION_COMMAND })
+  ingestRecognition(@Payload() payload: WatchlistControllerPayload<'ingestRecognition'>) {
+    return this.watchlistService.ingestRecognition(payload);
+  }
 
   @MessagePattern({ cmd: 'watchlist.list' })
   list(@Payload() payload: WatchlistControllerPayload<'list'>) {

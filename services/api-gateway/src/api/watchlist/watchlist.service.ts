@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 // Type-only, so this one is erased at emit and loads nothing at runtime. Keep it `import type`
 // rather than an inline `type` binding: that stays erased even if `verbatimModuleSyntax` is enabled.
@@ -15,6 +15,9 @@ import { withInternalToken } from '../../common/internal-payload';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import { resolvePrincipalCameraScope } from '../../common/request-principal';
 import type { RequestUser } from '../../auth/types';
+import { WATCHLIST_RECOGNITION_COMMAND, WATCHLIST_RECOGNITION_PERMISSION, WatchlistRecognitionReceiptSchema, type WatchlistRecognition } from '@veyviz/contracts/dist/watchlist-recognition-v1';
+import { sendNestTcpInternalRpc } from '../../common/internal-rpc-client';
+import { throwRpcHttpException } from '../../common/rpc-http-error';
 
 /**
  * Watchlist reports what it stored plus whether the alerts sender has actually picked it up.
@@ -41,6 +44,32 @@ export type WatchlistAlertPolicyResponse = {
 export class WatchlistService {
   constructor(private readonly appI18n: AppI18nService,
     @Optional() private readonly permissionsResolver?: PermissionsResolverService) {}
+
+  async ingestRecognition(tenantId: string, body: WatchlistRecognition, user?: RequestUser, sourceIp?: string) {
+    if (!this.permissionsResolver || user?.principalType !== 'client' || user.authnMethod !== 'service-client-mtls' ||
+        !user.sub || user.tenantId !== tenantId || body.tenantId !== tenantId) {
+      throw new ForbiddenException('Watchlist recognition requires its customer machine certificate');
+    }
+    const allowed = await this.permissionsResolver.resolveAllowedCameraIds(
+      tenantId, 'client', [user.sub], WATCHLIST_RECOGNITION_PERMISSION, sourceIp, undefined, { operation: 'mutation' },
+    );
+    if (!allowed.includes(body.registryId)) throw new ForbiddenException('Watchlist camera access denied');
+    const client = this.createWatchlistClient();
+    try {
+      const result = await sendNestTcpInternalRpc(client, {
+        command: WATCHLIST_RECOGNITION_COMMAND,
+        tenantId,
+        payload: withInternalToken({ tenantId, body }),
+      }, { timeoutMs: 5_000 });
+      const receipt = WatchlistRecognitionReceiptSchema.parse(result);
+      if (receipt.data.recognitionId !== body.recognitionId) throw new Error('Recognition receipt does not match request');
+      return receipt;
+    } catch (error) {
+      throwRpcHttpException(error, { fallbackMessage: 'Watchlist recognition save has not been confirmed' });
+    } finally {
+      await Promise.resolve(client.close?.()).catch(() => undefined);
+    }
+  }
 
   private createWatchlistClient(): ClientProxy {
     return createInternalTcpClient({
@@ -74,7 +103,7 @@ export class WatchlistService {
     }
   }
 
-  async list(tenantId: string, siteId?: string, user?: RequestUser, sourceIp?: string) {
+  async list(tenantId: string, siteId?: string, user?: RequestUser, sourceIp?: string, personId?: string) {
     const allowedCameraIds = this.permissionsResolver
       ? (await resolvePrincipalCameraScope(this.permissionsResolver, tenantId, 'watchlist.people.read', user, sourceIp)) ?? []
       : [];
@@ -83,6 +112,7 @@ export class WatchlistService {
       withInternalToken({
         tenantId,
         siteId,
+        ...(personId ? { personId } : {}),
         allowedCameraIds,
         locale: this.appI18n.currentLocale(),
       }),

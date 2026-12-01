@@ -632,6 +632,7 @@ export const INTERNAL_COMMANDS = [
   'watchlist.policy.get',
   'watchlist.policy.update',
   'watchlist.projection.health',
+  'watchlist.recognitions.ingest.v1',
   'watchlist.report_summary',
   'watchlist.snapshot',
   'watchlist.sync-config.get',
@@ -3903,6 +3904,11 @@ export const INTERNAL_COMMAND_SOURCES = [
     command: 'watchlist.projection.health',
     handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
     gatewaySenders: ['services/api-gateway/src/health/gateway-health.controller.ts'],
+  },
+  {
+    command: 'watchlist.recognitions.ingest.v1',
+    handlers: ['services/watchlist/src/domains/watchlist/watchlist.controller.ts'],
+    gatewaySenders: ['services/api-gateway/src/api/watchlist/watchlist.service.ts'],
   },
   {
     command: 'watchlist.report_summary',

@@ -478,6 +478,7 @@ export const CAPABILITY_PACK_CATALOG = [
     routes: ['/ingest-api', '/ingest-bootstrap'],
     permissions: [
       'lpr.recognitions.ingest',
+      'watchlist.recognitions.ingest',
       'media.alert_ingest.ingest',
       'topology.ai_rule_measurements.ingest',
     ],
