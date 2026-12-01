@@ -6,6 +6,8 @@ Read the [central RCA continuation](DELIVERY_RCA_20261108.md#rca-continuation--2
 
 The r461 dedicated-viewer revocation check passed. Cam7 first display remains open at 8.47 seconds after an idle open and 9.43 seconds on warm reopen. Both offers returned 200. Staging owns route and relay diagnosis, with the active connector SHA and source of the delay still unproven. Current Cam7 follow-up covers connected staging feeds. Sparemate counting readiness, positive private LPR image upload-to-view and Ticketing PF-07 remain open.
 
+The [Ticketing, Watchlist and LPR forward-port record](../docs/handoff/20261129/rameez/BATCH1-LIVE-FEED-RECONCILIATION.md#2-december-ticketing-watchlist-and-lpr-forward-ports) records the reconciled source, Cloud qualification and remaining signed-in staging checks.
+
 ## 1 December Batch 1 and Live Feed reconciliation
 
 The [five-thread engineering handoff](../docs/handoff/20261129/rameez/BATCH1-LIVE-FEED-RECONCILIATION.md) supersedes the older acceptance and rollout status below for this scope. It ties the checked source to its Cloud jobs and the last reported staging revisions, and records the remaining checks and source custody.
