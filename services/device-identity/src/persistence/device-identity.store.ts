@@ -288,6 +288,7 @@ export class DeviceIdentityStore {
     const v2Authority = MeasurementWorkLifecycleAuthorityV2Schema.safeParse(authority);
     const v1Authority = MeasurementWorkLifecycleAuthoritySchema.safeParse(authority);
     const automated = MeasurementWorkReconciliationAuthorityV1Schema.safeParse(authority);
+    const cameraCounting = automated.success && automated.data.requiresCommissioningScope !== true;
     if (automated.success
       ? !credential || automated.data.action !== request.action || automated.data.publisherId !== request.holder?.publisherId
       : v2Authority.success ? v2Authority.data.action !== request.action : !v1Authority.success || !['grant','renew','takeover'].includes(request.action))
@@ -295,7 +296,7 @@ export class DeviceIdentityStore {
     return this.db.transaction(async client => {
       await this.lockMeasurementTenant(client, request.tenantId);
       const plan = await this.measurementPlanRow(client, request.tenantId, true);
-      const currentCommercial = request.holder ? this.commercialAuthority(plan, request.tenantId, automated.success) : undefined;
+      const currentCommercial = request.holder ? this.commercialAuthority(plan, request.tenantId, cameraCounting) : undefined;
       let commercial: MeasurementCommercialAuthority | undefined;
       if (request.holder && plan) {
         if (!automated.success) {
@@ -304,8 +305,8 @@ export class DeviceIdentityStore {
           const completedInstall = MeasurementPlanControlInstallSchema.parse(plan.install);
           if (measurementWorkCanonical(v2Authority.data.planDecision) !== measurementWorkCanonical(completedInstall.fence.decision))
             throw new ConflictException('Current measurement plan decision changed');
-          this.assertCommissioningScope({ ...request, ...request.holder }, plan);
         }
+        if (!cameraCounting) this.assertCommissioningScope({ ...request, ...request.holder }, plan);
         commercial = MeasurementCommercialAuthoritySchema.parse(commercialInput);
         if (measurementWorkCanonical(commercial) !== measurementWorkCanonical(currentCommercial))
           throw new ConflictException('Measurement assignment requires current commercial authority');
@@ -377,7 +378,7 @@ export class DeviceIdentityStore {
         state: request.action === 'revoke' || request.action === 'expire' ? 'revoked' : 'active' };
       const authorityEventId = this.newId();
       const payload = commercial ? { version: 2 as const, authorityEventId, expectedGeneration: request.expectedGeneration, fence, commercialAuthority: commercial,
-        ...(automated.success ? { admission: 'camera_counting_v1' as const } : {}) }
+        ...(cameraCounting ? { admission: 'camera_counting_v1' as const } : {}) }
         : { authorityEventId, expectedGeneration: request.expectedGeneration, fence };
       const payloadHash = createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex');
       const install: MeasurementWorkDelivery = commercial
@@ -536,7 +537,8 @@ export class DeviceIdentityStore {
         measurementWorkCanonical(analytics.data.fence) !== measurementWorkCanonical(fence) ||
         measurementWorkCanonical(analytics.data) !== measurementWorkCanonical(alerts.data) ||
         measurementWorkCanonical({ ...analytics.data, expectedGeneration: install.expectedGeneration }) !== measurementWorkCanonical(install)) return false;
-    if ('version' in install && install.admission !== 'camera_counting_v1') return false;
+    if ('version' in install && install.admission !== 'camera_counting_v1' &&
+        MeasurementWorkReconciliationAuthorityV1Schema.safeParse(row.reconciliation).data?.requiresCommissioningScope !== true) return false;
 
     // A renewal can retain a human-issued generation. Confirm the full generation's issuer.
     const command = await reader.query<{ automatic: boolean }>(

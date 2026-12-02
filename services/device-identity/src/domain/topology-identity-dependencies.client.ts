@@ -67,7 +67,7 @@ export class TopologyIdentityDependenciesClient implements OnModuleDestroy {
     const scope = MeasurementWorkDiscoveryScopeSchema.parse({ tenantId, registryId });
     const proof = MeasurementWorkDiscoveryProofSchema.parse(await this.send(
       DEVICE_IDENTITY_TOPOLOGY_DEPENDENCY_COMMANDS.validateMappings,
-      { tenantId, body: { measurementWorkDiscovery: scope } },
+      { tenantId, body: { measurementWorkDiscovery: scope, measurementWorkDiscoveryVersion: 2 } },
     ));
     if (proof.tenantId !== tenantId || proof.registryId !== registryId)
       throw new Error('Measurement discovery scope mismatch');

@@ -630,7 +630,7 @@ test('snapshot propagates unavailable source rather than returning a partial gra
   await assert.rejects(f.service.runtimeSnapshot({ tenantId: 'tenant-a' }), /owner unavailable/);
 });
 
-test('reconciles current counting work only for a single approved sender; retry discovers the same pending bundle', async () => {
+test('reconciles eligible measurement work only for a single approved sender; retry discovers the same pending bundle', async () => {
   const tenantId = 'tenant-a', registryId = 'registry-a', publisherId = 'client-a';
   const actor = { tenantId, clientId: publisherId, adminStatus: 'active', requestedPurposes: ['ai_rule_measurements_ingest'],
     topologySyncBinding: { connectorDeviceId: 'device-a', connectorAgentId: 'agent-a', cameraRefs: ['camera-a'] },
@@ -641,13 +641,17 @@ test('reconciles current counting work only for a single approved sender; retry 
   const cert = { tenantId, clientId: publisherId, fingerprint: 'fingerprint-a', validFrom: new Date(Date.now() - 60_000).toISOString(),
     validTo: new Date(Date.now() + 600_000).toISOString() };
   const issued = { tenantId, registryId, cameraRef: 'camera-a', connectorAgentId: 'agent-a', siteId: 'site-a',
-    calibrationVersion: 2, projectionSeq: 3, enabled: true, measurementBindingIds: ['count-a'], countingBindingIds: ['count-a'] };
+    calibrationVersion: 2, projectionSeq: 3, enabled: true, measurementBindingIds: ['count-a'], countingBindingIds: ['count-a'],
+    eligibleBindingIds: undefined as string[] | undefined };
   const rows: any[] = [];
   const changes: Array<{ action: string; expectedGeneration: number }> = [];
   const candidates = [actor, { ...actor, clientId: 'client-b' }];
+  let decision: { reason: 'commissioning_grant'; status: 'eligible'; tenantId: string;
+    commissioning: { clientId: string; issuedAt: string; expiresAt: string; scopes: Array<{ registryId: string; measurementBindingIds: string[] }> } } | undefined;
   let projectionSeq = 3, sessionCalls = 0, discoveryCalls = 0, allow = true, tenantActive = true;
   const store = {
-    listMeasurementCameraHolders: async () => rows.filter(row => row.desired.state === 'active').map(row => row.desired.publisherId),
+    listMeasurementCameraHolders: async () => [...new Set(rows.filter(row => row.desired.state === 'active')
+      .map(row => row.desired.publisherId))],
     listMeasurementCameraClients: async () => candidates,
     getServiceClient: async () => actor,
     getDevice: async () => connector,
@@ -658,6 +662,7 @@ test('reconciles current counting work only for a single approved sender; retry 
     listMeasurementWorkForScopes: async () => ({ rows, historyRegistryIds: rows.length ? [registryId] : [],
       legacyEligibleRegistryIds: rows.length ? [] : [registryId] }),
     currentMeasurementCommercialAuthority: async () => undefined,
+    readMeasurementPlanControlAck: async () => ({ data: decision ? { fence: { decision } } : null }),
     transitionMeasurementWork: async ({ holder, tenantId, registryId, assignmentId, measurementBindingIds, action, expectedGeneration }: any, authority: any) => {
       assert.equal(authority.principalType, 'device_identity_reconciler');
       assert.equal(Object.prototype.hasOwnProperty.call(authority, 'actorId'), false);
@@ -711,8 +716,27 @@ test('reconciles current counting work only for a single approved sender; retry 
   await reconcile();
   assert.deepEqual(changes.at(-1), { action: 'takeover', expectedGeneration: 1 });
   const beforeSecond = changes.length;
-  issued.measurementBindingIds = issued.countingBindingIds = ['count-a', 'count-b'];
-  await reconcile();
+  issued.measurementBindingIds = ['count-a', 'dwell-a', 'queue-a'];
+  issued.eligibleBindingIds = ['count-a', 'queue-a'];
+  const withQueue = await reconcile();
   assert.deepEqual(changes.slice(beforeSecond), [{ action: 'grant', expectedGeneration: 0 }]);
-  assert.deepEqual(rows.map(row => row.desired.measurementBindingIds), [['count-a'], ['count-b']]);
+  assert.deepEqual(rows.map(row => row.desired.measurementBindingIds), [['count-a'], ['queue-a']]);
+  assert.match(rows[1].desired.assignmentId, /^measurement:/);
+  assert.ok(withQueue.data.work.assignments.some(row => row.status === 'missing' && row.measurementBindingIds.includes('dwell-a')));
+  assert.equal(rows[1].reconciliation.requiresCommissioningScope, true);
+
+  const expiresAt = new Date(Date.now() + 180_000).toISOString();
+  decision = { reason: 'commissioning_grant', status: 'eligible', tenantId, commissioning: {
+    clientId: 'different-client', issuedAt: new Date(Date.now() - 60_000).toISOString(), expiresAt,
+    scopes: [{ registryId, measurementBindingIds: ['queue-c', 'queue-b'] }],
+  } };
+  issued.measurementBindingIds.push('queue-b', 'queue-c');
+  issued.eligibleBindingIds.push('queue-b', 'queue-c');
+  const rejectedScope = await reconcile();
+  assert.equal(rows.length, 2);
+  assert.ok(rejectedScope.data.work.assignments.some(row => row.status === 'missing' && row.measurementBindingIds.includes('queue-b')));
+  decision.commissioning.clientId = publisherId;
+  await reconcile();
+  assert.deepEqual(rows[2].desired.measurementBindingIds, ['queue-b', 'queue-c']);
+  assert.equal(rows[2].desired.expiresAt, expiresAt);
 });

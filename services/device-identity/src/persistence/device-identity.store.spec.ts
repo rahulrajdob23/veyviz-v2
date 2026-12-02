@@ -10,7 +10,7 @@ import {
   sanitizeRuntimeProjectionFailure,
 } from './device-identity.store';
 
-function workFixture() {
+function workFixture(credential?: { client: Record<string, unknown>; connector: Record<string, unknown>; certificate: Record<string, unknown> }) {
   let document: any;
   const commands = new Map<string, any>(), members = new Map<string, string>();
   const statements: string[] = [], parameters: any[][] = [];
@@ -18,6 +18,9 @@ function workFixture() {
   const query = async (sql: string, values: any[] = []) => {
     statements.push(sql); parameters.push(values);
     if (sql.startsWith('select document from device_identity_measurement_plan_commands')) return { rows: planCommands.has(values[0]+'/'+values[1]) ? [{document: planCommands.get(values[0]+'/'+values[1])}] : [] };
+    if (credential && sql.startsWith('select document from device_identity_service_client_certificates ')) return { rows: [{ document: credential.certificate }] };
+    if (credential && sql.startsWith('select document from device_identity_service_clients ')) return { rows: [{ document: credential.client }] };
+    if (credential && sql.startsWith('select document from device_identity_devices ')) return { rows: [{ document: credential.connector }] };
     if (sql.startsWith('select document from device_identity_measurement_plan_control')) return { rows: plans.has(values[0]) ? [{document: plans.get(values[0])}] : [] };
     if (sql.startsWith('insert into device_identity_measurement_plan_control')) plans.set(values[0], JSON.parse(values[1]));
     if (sql.startsWith('update device_identity_measurement_plan_control')) plans.set(values[0], JSON.parse(values[1]));
@@ -1004,6 +1007,34 @@ test('tenant plan locks always precede camera locks and commercial authority nev
   await f.store.acceptMeasurementPlanControl(other,async()=>other);await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(other)));
   assert.notDeepEqual(await f.store.currentMeasurementCommercialAuthority('tenant-a'),await f.store.currentMeasurementCommercialAuthority('tenant-b'));
   await assert.rejects(f.store.acceptMeasurementPlanControl(planInstall(2,'disabled','tenant-a'),async()=>planInstall(2,'disabled','tenant-b')),/current Tenancy/);
+});
+
+test('non-counting automatic work cannot inherit the counting commissioning exception', async () => {
+  const credential = { client: { clientId: 'worker-a' }, connector: { deviceId: 'box-a' },
+    certificate: { validTo: new Date(Date.now() + 180_000).toISOString() } };
+  const f = workFixture(credential);
+  const initial = planInstall();
+  const decision = { ...initial.fence.decision, reason: 'commissioning_grant', commissioning: {
+    tenantId: 'tenant-a', grantId: 'temporary-grant', issuerRef: 'admin', clientId: 'worker-a', mode: 'synthetic',
+    issuedAt: new Date(Date.now() - 60_000).toISOString(), expiresAt: credential.certificate.validTo,
+    expectedPlanId: initial.fence.decision.planId, expectedPlanRevision: initial.fence.decision.planRevision,
+    expectedEntitlementRevision: initial.fence.decision.entitlementRevision,
+    scopes: [{ registryId: 'camera-a', measurementBindingIds: ['approved-queue'] }],
+  } };
+  const { payloadHash: _previous, ...initialPayload } = initial;
+  const payload = { ...initialPayload, fence: { ...initial.fence, decision } };
+  const install = { ...payload, payloadHash: createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex') };
+  await f.store.acceptMeasurementPlanControl(install, async () => install);
+  await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(install)));
+  const authority = { version: 1 as const, principalType: 'device_identity_reconciler' as const, publisherId: 'worker-a',
+    action: 'grant' as const, calibrationVersion: 2, projectionSeq: 3, requiresCommissioningScope: true as const };
+
+  await assert.rejects(f.store.transitionMeasurementWork(f.request, authority, credential, planStamp(install)), /commissioning scope denied/);
+  assert.equal(f.commands.size, 0);
+  const receipt = await f.store.transitionMeasurementWork({ ...f.request, measurementBindingIds: ['approved-queue'] },
+    authority, credential, planStamp(install));
+  assert.ok(receipt.install && typeof receipt.install === 'object');
+  assert.equal('admission' in receipt.install, false);
 });
 
 test('incomplete or foreign persisted commercial state cannot become an active stamp',async()=>{

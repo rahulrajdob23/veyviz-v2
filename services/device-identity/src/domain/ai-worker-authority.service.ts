@@ -34,6 +34,7 @@ import { MeasurementRuntimeIamClient } from './measurement-runtime-iam.client';
 import { MeasurementPlanIntentClient } from './measurement-plan-intent.client';
 import type { MeasurementRuntimeSession } from './measurement-runtime-session';
 import { MeasurementRuntimeWorkBodySchema, MeasurementRuntimeWorkReplySchema } from '@veyviz/contracts/dist/measurement-runtime-session-v1';
+import { measurementCommissioningAllows } from '@veyviz/contracts/dist/measurement-ai-plan-v1';
 import { createHash } from 'node:crypto';
 import { MeasurementWorkTransitionSchema, MeasurementWorkLifecycleAuthoritySchema, MeasurementWorkTopologyProofSchema,
   MeasurementWorkResolveSchema, MeasurementWorkFenceSchema, MeasurementWorkClaimResolveSchema, MeasurementWorkLegacyAuthorizeSchema, CameraMeasurementWorkSnapshotRequestSchema, CameraMeasurementWorkSnapshotBatchRequestSchema, measurementWorkCanonical, type MeasurementWorkFence } from '@veyviz/contracts/dist/ai-measurement-work-v1';
@@ -130,6 +131,7 @@ export class AiWorkerAuthorityService {
     if (!this.measurementIam) throw new ServiceUnavailableException('Measurement camera authorization unavailable');
     if (!await this.measurementIam.allowsCamera(tenantId, publisherId, registryId)) this.deny();
     const proof = await this.topology.discoverMeasurementWork(tenantId, registryId);
+    const eligibleBindingIds = proof.eligibleBindingIds ?? proof.countingBindingIds;
     const holders = await this.store.listMeasurementCameraHolders(tenantId, registryId);
     if (holders.length > 1) throw new ConflictException('Multiple retained measurement holders; resolve camera assignment');
     if (holders.length === 1 && holders[0] !== publisherId)
@@ -140,19 +142,32 @@ export class AiWorkerAuthorityService {
     if (!credential.commissioned || credential.certificate.fingerprint !== fingerprint ||
         credential.grant.installationRef !== created.data.installationRef ||
         credential.grant.sessionEpoch !== created.data.sessionEpoch || credential.sourceInstanceId !== sourceInstanceId) this.deny();
-    await this.assertMeasurementScope(credential, proof, proof.countingBindingIds);
+    await this.assertMeasurementScope(credential, proof, eligibleBindingIds);
 
     const scope = { tenantId, registryId, measurementBindingIds: proof.measurementBindingIds };
     const holder = { publisherId, installationRef: created.data.installationRef, sessionEpoch: created.data.sessionEpoch,
       sourceInstanceId, expiresAt: new Date(String(credential.certificate.validTo)).toISOString() };
-    const rows = await this.store.listMeasurementWorkForCamera(tenantId, registryId, proof.countingBindingIds);
+    const rows = await this.store.listMeasurementWorkForCamera(tenantId, registryId, eligibleBindingIds);
     const covered = new Set<string>();
+    const eligible = new Set(eligibleBindingIds);
     const counting = new Set(proof.countingBindingIds);
+    const decision = eligibleBindingIds.some(id => !counting.has(id))
+      ? (await this.store.readMeasurementPlanControlAck(tenantId)).data?.fence.decision : undefined;
+    const commissioning = decision?.reason === 'commissioning_grant' ? decision.commissioning : undefined;
+    const holderFor = (bindingIds: string[]) => {
+      if (!decision || bindingIds.every(id => counting.has(id))) return holder;
+      const expiresAt = commissioning && Date.parse(commissioning.expiresAt) < Date.parse(holder.expiresAt)
+        ? commissioning.expiresAt : holder.expiresAt;
+      return measurementCommissioningAllows(decision, { tenantId, registryId, clientId: publisherId,
+        measurementBindingIds: bindingIds, expiresAt }) ? { ...holder, expiresAt } : undefined;
+    };
     const work = [];
     for (const row of rows) {
       const fence = MeasurementWorkFenceSchema.parse(row.desired);
       fence.measurementBindingIds.forEach(id => covered.add(id));
-      if (row.pending || !fence.measurementBindingIds.every(id => counting.has(id))) continue;
+      if (row.pending || !fence.measurementBindingIds.every(id => eligible.has(id))) continue;
+      const currentHolder = holderFor(fence.measurementBindingIds);
+      if (!currentHolder) continue;
       if (fence.state === 'revoked' && fence.publisherId !== publisherId &&
           await this.store.canTakeOverCertificateWithdrawal(row)) {
         work.push({ action: 'takeover' as const, assignmentId: fence.assignmentId,
@@ -162,30 +177,42 @@ export class AiWorkerAuthorityService {
       if (row.certificateWithdrawal || fence.state !== 'active' || fence.publisherId !== publisherId ||
           fence.installationRef !== holder.installationRef || fence.sourceInstanceId !== sourceInstanceId) continue;
       if (fence.sessionEpoch !== holder.sessionEpoch || Date.parse(fence.expiresAt) <= Date.now()) {
-        if (await this.store.canRecoverAutomaticMeasurementWork(row, holder, credential.client))
+        if (await this.store.canRecoverAutomaticMeasurementWork(row, currentHolder, credential.client))
           work.push({ action: 'takeover' as const, assignmentId: fence.assignmentId,
             measurementBindingIds: fence.measurementBindingIds, expectedGeneration: fence.workGeneration });
         continue;
       }
-      if (Date.parse(fence.expiresAt) >= Date.parse(holder.expiresAt)) continue;
+      if (Date.parse(fence.expiresAt) >= Date.parse(currentHolder.expiresAt)) continue;
       work.push({ action: 'renew' as const, assignmentId: fence.assignmentId,
         measurementBindingIds: fence.measurementBindingIds, expectedGeneration: fence.workGeneration });
     }
-    for (const id of proof.countingBindingIds) {
+    const commissionedIds = commissioning?.scopes.find(scope => scope.registryId === registryId)?.measurementBindingIds;
+    const initialBundle = commissionedIds?.some(id => !counting.has(id)) &&
+      commissionedIds.every(id => eligible.has(id) && !covered.has(id)) ? [...commissionedIds].sort() : undefined;
+    for (const id of eligibleBindingIds) {
       if (covered.has(id)) continue;
-      const assignmentId = 'count:' + createHash('sha256').update(measurementWorkCanonical([tenantId, registryId, id])).digest('hex');
-      work.push({ action: 'grant' as const, assignmentId, measurementBindingIds: [id], expectedGeneration: 0 });
+      const ids = initialBundle?.includes(id) ? initialBundle : [id];
+      if (!holderFor(ids)) continue;
+      const prefix = ids.every(bindingId => counting.has(bindingId)) ? 'count:' : 'measurement:';
+      const assignmentId = prefix + createHash('sha256').update(measurementWorkCanonical([tenantId, registryId,
+        ids.length === 1 ? id : ids])).digest('hex');
+      ids.forEach(bindingId => covered.add(bindingId));
+      work.push({ action: 'grant' as const, assignmentId, measurementBindingIds: ids, expectedGeneration: 0 });
     }
     for (const change of work) {
       const current = await this.topology.validateMeasurementWork({ ...scope, measurementBindingIds: change.measurementBindingIds });
       if (current.calibrationVersion !== proof.calibrationVersion || current.projectionSeq !== proof.projectionSeq)
         throw new ConflictException('Measurement configuration changed; retry discovery');
-      const request = { tenantId, registryId, holder, ...change };
+      const currentHolder = holderFor(change.measurementBindingIds);
+      if (!currentHolder) throw new ConflictException('Measurement commissioning scope changed; retry discovery');
+      const request = { tenantId, registryId, holder: currentHolder, ...change };
+      const countingOnly = change.measurementBindingIds.every(id => counting.has(id));
       const authority = { version: 1 as const, principalType: 'device_identity_reconciler' as const,
-        publisherId, action: change.action, calibrationVersion: proof.calibrationVersion, projectionSeq: proof.projectionSeq };
+        publisherId, action: change.action, calibrationVersion: proof.calibrationVersion, projectionSeq: proof.projectionSeq,
+        ...(!countingOnly && { requiresCommissioningScope: true as const }) };
       const commandId = 'reconcile:' + createHash('sha256').update(measurementWorkCanonical({ request, authority })).digest('hex');
       await this.store.transitionMeasurementWork({ ...request, commandId }, authority, credential,
-        await this.store.currentMeasurementCommercialAuthority(tenantId, true));
+        await this.store.currentMeasurementCommercialAuthority(tenantId, countingOnly));
     }
     const reply = await this.cameraMeasurementWorkSnapshot(scope, undefined, proof);
     const after = await this.topology.discoverMeasurementWork(tenantId, registryId);
@@ -286,8 +313,9 @@ export class AiWorkerAuthorityService {
       JSON.stringify(proof.measurementBindingIds) !== JSON.stringify(request.measurementBindingIds)) this.deny();
     if (row?.reconciliation) {
       const issued = await this.topology.discoverMeasurementWork(request.tenantId, request.registryId);
+      const eligibleBindingIds = issued.eligibleBindingIds ?? issued.countingBindingIds;
       if (issued.calibrationVersion !== proof.calibrationVersion || issued.projectionSeq !== proof.projectionSeq ||
-          !fence.measurementBindingIds.every(id => issued.countingBindingIds.includes(id))) this.deny();
+          !fence.measurementBindingIds.every(id => eligibleBindingIds.includes(id))) this.deny();
     }
     await this.assertMeasurementScope(current, proof, fence.measurementBindingIds);
     if (typeof row!.effectiveAuthorityEventId !== 'string') this.deny();
@@ -364,9 +392,10 @@ export class AiWorkerAuthorityService {
         if (row.reconciliation) {
           await this.assertCountingTenant(tenantId);
           const currentProjection = discovered ?? await this.topology.discoverMeasurementWork(tenantId, registryId);
+          const eligibleBindingIds = currentProjection.eligibleBindingIds ?? currentProjection.countingBindingIds;
           if (currentProjection.calibrationVersion !== proof.calibrationVersion ||
               currentProjection.projectionSeq !== proof.projectionSeq ||
-              !fence.measurementBindingIds.every(id => currentProjection.countingBindingIds.includes(id))) this.deny();
+              !fence.measurementBindingIds.every(id => eligibleBindingIds.includes(id))) this.deny();
         }
         const current=await this.currentMeasurementGrant(tenantId,fence.publisherId);
         if (current.assignment.state!=='active' || current.grant.installationRef!==fence.installationRef || current.grant.sessionEpoch!==fence.sessionEpoch ||

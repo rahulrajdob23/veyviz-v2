@@ -24,5 +24,6 @@ export const MeasurementWorkReconciliationAuthorityV1Schema = z.object({
   action: z.enum(['grant', 'renew', 'takeover']),
   calibrationVersion: z.number().int().positive().safe(),
   projectionSeq: z.number().int().positive().safe(),
+  requiresCommissioningScope: z.literal(true).optional(),
 }).strict();
 export type MeasurementWorkReconciliationAuthorityV1 = z.infer<typeof MeasurementWorkReconciliationAuthorityV1Schema>;
