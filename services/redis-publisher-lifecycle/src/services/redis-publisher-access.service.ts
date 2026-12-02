@@ -39,7 +39,7 @@ import {RedisAlertHumanAuthorizationClient} from './redis-alert-human-authorizat
 import {RedisAlertPublisherCreateBodyV1Schema} from '@veyviz/shared/dist/domain/redis-publisher-input';
 import {RedisMeasurementAssociationV1Schema,RedisMeasurementSourceV1Schema,RedisMeasurementRouteResultV1Schema} from '@veyviz/contracts/dist/redis-measurement-route-v1';
 import {MEASUREMENT_V2_REDIS_STREAM} from '@veyviz/shared/dist/domain/redis-publisher';
-import {RedisAlertPublisherAssociationV1Schema,RedisAlertPublisherAttachV1Schema,RedisAlertPublisherMappingRequestV1Schema,RedisAlertPublisherMappingResultV1Schema} from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
+import {RedisAlertPublisherAssociationV1Schema,RedisAlertPublisherAttachV1Schema,RedisAlertPublisherMappingRequestV1Schema,RedisAlertPublisherMappingResultV1Schema,RedisPublisherRenewExpiryV1Schema} from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 
 type RedisPublisherRecord = RedisPublisherAccessEntity & {
   createdAt?: Date;
@@ -74,6 +74,7 @@ const DEFAULT_COMMANDS = [...REDIS_PUBLISHER_DEFAULT_COMMANDS];
 const DEFAULT_REDIS_CA_CERT_FILE = '/run/internal-http-pki/internal-http-ca.crt';
 const DEFAULT_REDIS_CA_CERT_FILENAME = 'veyviz-redis-ca.crt';
 const MAX_CA_CERT_BYTES = 64 * 1024;
+const MAX_EXPIRY_RENEWAL_MS = 2 * 60 * 60 * 1000;
 /**
  * The bridge parses every ACL line against `/^redis_[a-z0-9_]{1,96}$/` and throws on the first
  * line that fails it, which aborts the whole reconciliation before stale users are disabled.
@@ -354,6 +355,67 @@ export class RedisPublisherAccessService {
   ): Promise<RedisPublisherLifecycleResponse> {
     const row = await this.updateStatus(tenantId, publisherId, 'active', actorId);
     return { data: row };
+  }
+
+  async renewExpiry(
+    tenantId: string,
+    publisherId: string,
+    body: unknown,
+    actorId: unknown,
+    humanBearer: unknown,
+    humanBodyHash: unknown,
+  ) {
+    const parsed = RedisPublisherRenewExpiryV1Schema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Invalid Redis publisher expiry renewal');
+    const input = parsed.data;
+    const actor = this.requireAlertActor(actorId);
+    const expectedExpiry = Date.parse(input.expectedExpiresAt);
+    const expiry = Date.parse(input.expiresAt);
+    const requestedAt = Date.now();
+    if (!Number.isFinite(expectedExpiry) || !Number.isFinite(expiry) || expiry <= expectedExpiry ||
+      expiry <= requestedAt || expiry - requestedAt > MAX_EXPIRY_RENEWAL_MS) {
+      throw new BadRequestException('New expiry must extend the current expiry and be within the next two hours');
+    }
+    const bodyHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
+    if (!this.humanAuthorization || humanBodyHash !== bodyHash) {
+      throw new ServiceUnavailableException('Human authorization unavailable');
+    }
+    const requireFresh = await this.humanAuthorization.authorize({
+      version: 1, nonce: randomUUID(), operation: 'renew-expiry', tenantId, publisherId,
+      producerGeneration: input.expectedGeneration, bodyHash,
+    }, humanBearer, actor);
+    const row = await this.requirePublisher(tenantId, publisherId);
+    const rowId: unknown = Reflect.get(row, '_id');
+    if (!rowId || row.status !== 'active' || this.readProducerGeneration(row) !== input.expectedGeneration ||
+      this.toIsoString(row.expiresAt) !== input.expectedExpiresAt) {
+      throw new ConflictException('Redis publisher status, expiry, or generation changed');
+    }
+
+    // Record authorization before the write so an audit outage cannot leave an unaudited renewal.
+    requireFresh();
+    try {
+      await this.auditLifecycle(row.tenantId, actor, 'renew-expiry', row.publisherId, {
+        phase: 'authorized', previousExpiresAt: input.expectedExpiresAt, expiresAt: input.expiresAt,
+        producerGeneration: input.expectedGeneration,
+      });
+    } catch {
+      throw new ServiceUnavailableException('Redis publisher renewal audit unavailable');
+    }
+    requireFresh();
+    const now = new Date();
+    if (expiry <= now.getTime()) throw new BadRequestException('New expiry has already passed');
+    const saved = await this.model.updateOne({
+      _id: rowId, tenantId: row.tenantId, publisherId: row.publisherId, username: row.username,
+      status: 'active', expiresAt: new Date(expectedExpiry),
+      producerGeneration: row.producerGeneration ?? { $exists: false },
+    }, { $set: { expiresAt: new Date(expiry), updatedAt: now, updatedBy: actor } }).exec();
+    if (saved.modifiedCount !== 1) {
+      throw new ConflictException('Redis publisher status, expiry, or generation changed');
+    }
+    return { data: {
+      tenantId: row.tenantId, publisherId: row.publisherId, producerGeneration: input.expectedGeneration,
+      previousExpiresAt: input.expectedExpiresAt, expiresAt: input.expiresAt,
+    } };
   }
 
   async delete(
@@ -1094,13 +1156,14 @@ export class RedisPublisherAccessService {
     actorId: string,
     action: string,
     publisherId: string,
+    context?: Record<string, unknown>,
   ) {
     await this.audit.record({
       tenantId,
       actorId,
       action: `redis-publisher.${action}`,
       decision: 'allow',
-      context: { publisherId },
+      context: { ...context, publisherId },
     });
   }
 

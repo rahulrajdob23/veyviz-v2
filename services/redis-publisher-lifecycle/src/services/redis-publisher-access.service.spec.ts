@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -31,6 +32,95 @@ describe('RedisPublisherAccessService', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  describe('expiry renewal', () => {
+    const now = new Date('2026-11-21T12:00:00.000Z');
+    const expectedExpiresAt = '2026-11-20T12:00:00.000Z';
+    const expiresAt = '2026-11-21T13:20:00.000Z';
+
+    function fixture(producerGeneration?: string) {
+      jest.useFakeTimers().setSystemTime(now);
+      const row = {
+        _id: 'existing-row', tenantId: 'kgf-studio', publisherId: 'kgf-ai',
+        username: 'redis_kgf_ai_writer', status: 'active', expiresAt: new Date(expectedExpiresAt),
+        ...(producerGeneration ? { producerGeneration } : {}),
+      };
+      const input = {
+        expectedExpiresAt,
+        expectedGeneration: producerGeneration ??
+          'legacy_faff1e77840cd0fe93a12f9ecda8005963c72e68059ca714541ce7c8fefe1e8a',
+        expiresAt,
+      };
+      const model = {
+        findOne: jest.fn().mockReturnValue(leanExecResult(row)),
+        updateOne: jest.fn().mockReturnValue(execResult({ modifiedCount: 1 })),
+      };
+      const requireFresh = jest.fn();
+      const authorization = { authorize: jest.fn().mockResolvedValue(requireFresh) };
+      const service = new RedisPublisherAccessService(model as never, audit as never, undefined, authorization as never);
+      const renew = (body = input, bearer = 'human-bearer') => service.renewExpiry(
+        row.tenantId, row.publisherId, body, 'tenant-admin', bearer,
+        createHash('sha256').update(JSON.stringify(body)).digest('hex'),
+      );
+      return { row, input, model, authorization, requireFresh, renew };
+    }
+
+    it.each([undefined, 'gen_0123456789abcdef0123456789abcdef'])(
+      'renews an active expired row with generation %s using a fenced expiry-only write', async (generation) => {
+        const { row, input, model, authorization, requireFresh, renew } = fixture(generation);
+        await expect(renew()).resolves.toEqual({ data: {
+          tenantId: row.tenantId, publisherId: row.publisherId, producerGeneration: input.expectedGeneration,
+          previousExpiresAt: expectedExpiresAt, expiresAt,
+        } });
+        expect(authorization.authorize).toHaveBeenCalledWith(expect.objectContaining({
+          operation: 'renew-expiry', tenantId: row.tenantId, publisherId: row.publisherId,
+          producerGeneration: input.expectedGeneration, nonce: expect.any(String), bodyHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        }), 'human-bearer', 'tenant-admin');
+        expect(audit.record).toHaveBeenCalledWith({
+          tenantId: row.tenantId, actorId: 'tenant-admin', action: 'redis-publisher.renew-expiry', decision: 'allow',
+          context: { phase: 'authorized', publisherId: row.publisherId, previousExpiresAt: expectedExpiresAt, expiresAt,
+            producerGeneration: input.expectedGeneration },
+        });
+        expect(requireFresh).toHaveBeenCalledTimes(2);
+        expect(audit.record.mock.invocationCallOrder[0]).toBeLessThan(model.updateOne.mock.invocationCallOrder[0]);
+        expect(model.updateOne).toHaveBeenCalledWith({
+          _id: row._id, tenantId: row.tenantId, publisherId: row.publisherId, username: row.username,
+          status: 'active', expiresAt: row.expiresAt, producerGeneration: generation ?? { $exists: false },
+        }, { $set: { expiresAt: new Date(expiresAt), updatedAt: now, updatedBy: 'tenant-admin' } });
+      },
+    );
+
+    it('rejects out-of-range expiry, spoofed fields, stale conditions, revoked rows and a lost CAS', async () => {
+      const { row, input, model, renew } = fixture('gen_current');
+      for (const rejected of [
+        { ...input, expiresAt: '2026-11-21T14:00:00.001Z' },
+        { ...input, expiresAt: now.toISOString() },
+        { ...input, expiresAt: expectedExpiresAt },
+        { ...input, expiresAt: null },
+        { ...input, actorId: 'forged' },
+      ]) {
+        await expect(renew(rejected as typeof input)).rejects.toMatchObject({ status: 400 });
+      }
+      await expect(renew({ ...input, expectedGeneration: 'gen_stale' })).rejects.toMatchObject({ status: 409 });
+      await expect(renew({ ...input, expectedExpiresAt: '2026-11-20T12:00:00.001Z' })).rejects.toMatchObject({ status: 409 });
+      model.findOne.mockReturnValueOnce(leanExecResult({ ...row, status: 'revoked' }));
+      await expect(renew()).rejects.toMatchObject({ status: 409 });
+      expect(audit.record).not.toHaveBeenCalled();
+      expect(model.updateOne).not.toHaveBeenCalled();
+
+      model.updateOne.mockReturnValueOnce(execResult({ modifiedCount: 0 }));
+      await expect(renew()).rejects.toMatchObject({ status: 409 });
+    });
+
+    it('refuses to write if the original actor or the audit is unavailable', async () => {
+      const { model, authorization, renew } = fixture('gen_current');
+      authorization.authorize.mockRejectedValueOnce(new Error('human authorization denied'));
+      await expect(renew(undefined, 'bridge-origin')).rejects.toThrow('human authorization denied');
+      audit.record.mockRejectedValueOnce(new Error('audit unavailable'));
+      await expect(renew()).rejects.toMatchObject({ status: 503, message: 'Redis publisher renewal audit unavailable' });
+      expect(model.updateOne).not.toHaveBeenCalled();
+    });
   });
 
   it('creates a publisher with a safe username and one-time password without storing plaintext', async () => {

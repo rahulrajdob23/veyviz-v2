@@ -91,6 +91,15 @@ export class RedisPublisherAccessDomainController {
     );
   }
 
+  @MessagePattern({ cmd: 'redis-publisher-access.renew-expiry.v1' })
+  renewExpiry(@Payload() payload: RedisPublisherMessage) {
+    requireInternalServiceToken(payload, 'redis publisher lifecycle service');
+    return this.redisPublishers.renewExpiry(
+      this.requireTenant(payload), this.requirePublisherId(payload), payload.body,
+      payload.actorId, payload.humanBearer, payload.humanBodyHash,
+    );
+  }
+
   @MessagePattern({ cmd: 'redis-publisher-access.delete' })
   delete(@Payload() payload: RedisPublisherMessage) {
     requireInternalServiceToken(payload, 'redis publisher lifecycle service');
