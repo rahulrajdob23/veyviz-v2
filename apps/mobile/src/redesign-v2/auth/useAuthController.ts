@@ -200,6 +200,8 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     : account, [account, authT]);
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [foregroundAccessCheck, setForegroundAccessCheck] = useState(0);
+  const [foregroundValidationSession, setForegroundValidationSession] = useState<AuthSession | null>(null);
+  const foregroundFlight = useRef<number | null>(null);
   const [workspaces, setWorkspaces] = useState<MobileTenantDiscovery['tenants']>([]);
   const [availability, setAvailability] = useState<BiometricAvailability>('no-hardware');
   const [screenLockAvailable, setScreenLockAvailable] = useState(false);
@@ -665,13 +667,22 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
         if (status === 'inactive' || status === 'background') {
           if (passwordDialog.current) passwordDialog.current.backgroundTransitions += 1;
           invalidateUnlock('background');
+          foregroundFlight.current = null;
+          if (sessionRef.current) setForegroundValidationSession(sessionRef.current);
           backgroundedAt.current = now();
           if (biometricEnabledRef.current) void runtime.sessions.clearLocalState();
           return;
         }
         if (status !== 'active') return;
+        const current = sessionRef.current;
+        const selected = accountRef.current;
+        const generation = unlockGeneration.current;
+        if (foregroundFlight.current === generation) return;
+        foregroundFlight.current = generation;
+        if (current) setForegroundValidationSession(current);
+        const isCurrent = () => generation === unlockGeneration.current &&
+          sessionRef.current === current && accountRef.current === selected;
         void (async () => {
-          const current = sessionRef.current;
           // Android can pause the app while its password selector is in front. With no
           // session open, the password screen can finish without a second unlock prompt.
           if (passwordDialog.current && !current) return;
@@ -679,8 +690,15 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           // anywhere near this code, so the enrolment is re-read here rather than trusted from
           // memory. Held stale, turning it off in Settings left the gate still armed against a
           // key that was no longer there, and turning it on left no gate at all until relaunch.
-          biometricEnabledRef.current = await runtime.biometric.isEnabled();
-          if (sessionRef.current !== current || (passwordDialog.current && !current)) return;
+          let biometricEnabled: boolean;
+          try {
+            biometricEnabled = await runtime.biometric.isEnabled();
+          } catch {
+            if (isCurrent() && current) void requestReauth();
+            return;
+          }
+          if (!isCurrent() || (passwordDialog.current && !current)) return;
+          biometricEnabledRef.current = biometricEnabled;
           if (
             biometricEnabledRef.current &&
             shouldRequireUnlock({
@@ -700,17 +718,25 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           // Inside the grace period no gesture is owed - but the token may well have died
           // while the app was away. This is the check that was missing: the app walked
           // straight back in on a session it had not looked at since it was put down.
-          const checked = await revalidateSession(current);
-          if (sessionRef.current !== current || accountRef.current?.tenantId !== current.tenantId) return;
+          const checked = await revalidateSession(current, isCurrent);
+          if (!isCurrent()) return;
           if (checked.status === 'ok') {
             setSession(checked.session);
             setForegroundAccessCheck((value) => value + 1);
+            setForegroundValidationSession(null);
             return;
           }
           // A flat network is not a reason to sign anyone out; the screens say so for
           // themselves. Only an outright refusal costs a password.
           if (checked.status === 'rejected') void requestReauth();
-        })();
+          if (checked.status === 'offline') {
+            // Refresh the access screen as well: it must not retain private data offline.
+            setForegroundAccessCheck((value) => value + 1);
+            setForegroundValidationSession(null);
+          }
+        })().finally(() => {
+          if (foregroundFlight.current === generation) foregroundFlight.current = null;
+        });
       }),
     [
       now,
@@ -1233,6 +1259,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     account: displayAccount,
     session,
     foregroundAccessCheck,
+    foregroundValidationPending: session !== null && foregroundValidationSession === session,
     workspaces,
     availability,
     screenLockAvailable,

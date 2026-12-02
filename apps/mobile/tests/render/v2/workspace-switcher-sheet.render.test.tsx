@@ -1,9 +1,11 @@
 // apps/mobile/tests/render/v2/workspace-switcher-sheet.render.test.tsx
-import React from 'react';
+import React, { useState } from 'react';
+import { Modal } from 'react-native';
 import { fireEvent, render, within } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
 import { WorkspaceSwitcherSheet } from '../../../src/redesign-v2/auth/WorkspaceSwitcherSheet';
+import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
 const workspaces = [{ tenantId: 'tenant-uuid-1', displayLabel: 'KGF Studio' }];
 
@@ -17,6 +19,32 @@ const style = (element: { props: { style?: unknown } }): Record<string, unknown>
 };
 
 describe('v2 WorkspaceSwitcherSheet', () => {
+  it('closes the workspace list during an access check and leaves it closed', () => {
+    function Harness({ checking }: { checking: boolean }) {
+      const [visible, setVisible] = useState(true);
+      return (
+        <ThemeProvider scheme="dark">
+          <ServicesProvider value={{ checkingForegroundAccess: checking } as never}>
+            <WorkspaceSwitcherSheet
+              visible={visible}
+              onClose={() => setVisible(false)}
+              workspaces={workspaces}
+              activeTenantId="tenant-uuid-1"
+              onSwitchAccount={jest.fn()}
+              onSignOut={jest.fn()}
+            />
+          </ServicesProvider>
+        </ThemeProvider>
+      );
+    }
+    const view = render(<Harness checking={false} />);
+    expect(view.getByText('KGF Studio')).toBeTruthy();
+    view.rerender(<Harness checking />);
+    expect(view.UNSAFE_queryByType(Modal)).toBeNull();
+    view.rerender(<Harness checking={false} />);
+    expect(view.queryByText('KGF Studio')).toBeNull();
+  });
+
   it('shows the design copy: title, subtitle, workspace name and the add/sign-out actions', () => {
     const view = wrap(
       <WorkspaceSwitcherSheet

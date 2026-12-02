@@ -37,6 +37,7 @@ export type Services = {
   acknowledgement: NativeMobileAlertAcknowledgementRuntime;
   biometric: BiometricSessionStore;
   access: ResolvedAccess;
+  checkingForegroundAccess?: boolean;
   names: ServiceNameMaps;
   sites: Array<{ id: string; name: string; timezone?: string }>;
   initialWorkspaceInventory?: InitialWorkspaceInventory;

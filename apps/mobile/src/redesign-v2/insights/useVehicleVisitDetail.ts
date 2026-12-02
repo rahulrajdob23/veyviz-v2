@@ -7,7 +7,7 @@
 // target (navigation/linking.ts: `lnpr` -> Insights / VehicleVisitDetail /
 // visitId) - a tap from a notification can never assume the list screen ever
 // ran in this session.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { insightsT } from './insightsTranslation';
 import { mergeVisitPages, visitPageHasMore } from './visitPaging';
 
@@ -39,37 +39,39 @@ export type VehicleVisitDetailModel = ProjectedVehicleVisit &
 export function useVehicleVisitDetail(visitId: string) {
   const services = useServices();
   const identity = JSON.stringify([services.activeWorkspaceId, services.session.tenantId, services.session.principalId, visitId]);
-  const pages = useRef({ identity, rows: new Map<number, ProjectedVehicleVisit[]>() });
-  const [cursor, setCursor] = useState({ identity, page: 1 });
-  const page = cursor.identity === identity ? cursor.page : 1;
+  const pages = useRef({ identity, page: 1, rows: new Map<number, ProjectedVehicleVisit[]>() });
 
   const loader = useCallback(async (signal: AbortSignal): Promise<LoaderResult<VehicleVisitDetailModel>> => {
-    if (pages.current.identity !== identity) pages.current = { identity, rows: new Map() };
-    const historyPages = pages.current.rows;
+    if (pages.current.identity !== identity) pages.current = { identity, page: 1, rows: new Map() };
+    const request = pages.current;
+    const { page, rows: historyPages } = request;
+    const resetHistory = () => {
+      historyPages.clear();
+      request.page = 1;
+    };
     const detailResult = await services.api.getLnprVisitDetail(services.session, visitId);
     const cancelled = (): LoaderResult<VehicleVisitDetailModel> => ({
       ok: false, error: { code: 'cancelled', message: insightsT('visit.requestCancelled'), retryable: true },
     });
-    if (signal.aborted || pages.current.rows !== historyPages) return cancelled();
+    if (signal.aborted || pages.current !== request) return cancelled();
     if (!detailResult.ok) {
-      if (statusForError(detailResult.error) !== 'error') historyPages.clear();
+      if (statusForError(detailResult.error) !== 'error') resetHistory();
       return { ok: false, error: detailResult.error };
     }
     const visit = detailResult.data;
     if (visit.id !== visitId) {
-      historyPages.clear();
+      resetHistory();
       return { ok: false, error: { code: 'MOBILE_RESOURCE_NOT_FOUND', message: insightsT('visit.couldNotOpen'), retryable: false } };
     }
     const siteId = readString(visit, 'siteId') ?? undefined;
-    const historyPage = historyPages.has(1) ? page : 1;
 
     const [sitesResult, zonesResult, camerasResult, historyResult] = await Promise.all([
       services.api.listSites(services.session),
       services.api.listZones(services.session),
       services.api.getCameras(services.session, siteId),
-      services.api.getVehicleHistory(services.session, visitId, { page: historyPage, limit: PAGE_LIMIT }),
+      services.api.getVehicleHistory(services.session, visitId, { page, limit: PAGE_LIMIT }),
     ]);
-    if (signal.aborted || pages.current.rows !== historyPages) return cancelled();
+    if (signal.aborted || pages.current !== request) return cancelled();
 
     const sites = sitesResult.ok ? sitesResult.data : [];
     const zones = zonesResult.ok ? zonesResult.data : [];
@@ -94,10 +96,10 @@ export function useVehicleVisitDetail(visitId: string) {
     }
     const facts = projectVehicleVisitDetail(visit);
     if (historyResult.ok) {
-      if (historyPage === 1) historyPages.clear();
-      historyPages.set(historyPage, projectLnprVisits(historyResult.data, names));
+      if (page === 1) historyPages.clear();
+      historyPages.set(page, projectLnprVisits(historyResult.data, names));
     } else if (statusForError(historyResult.error) !== 'error') {
-      historyPages.clear();
+      resetHistory();
     }
     const history = mergeVisitPages(historyPages);
 
@@ -108,21 +110,26 @@ export function useVehicleVisitDetail(visitId: string) {
         ...facts,
         history,
         historyCapped: historyResult.ok
-          ? visitPageHasMore(historyResult.meta, historyPage, historyResult.data.length) : historyPage > 1,
+          ? visitPageHasMore(historyResult.meta, page, historyResult.data.length) : request.page > 1,
         historyUnavailable: !historyResult.ok,
       },
     };
-  }, [services, visitId, identity, page]);
+  }, [services, visitId, identity]);
 
   const state = useResource<VehicleVisitDetailModel>(loader, { key: identity });
   const loadMoreHistory = useCallback(() => {
-    if (state.refreshing || state.status === 'loading') return;
-    if (state.data?.historyUnavailable || (state.data?.historyCapped && !pages.current.rows.has(page))) state.reload();
-    else if (state.data?.historyCapped) setCursor({ identity, page: page + 1 });
-  }, [state.refreshing, state.status, state.data, state.reload, identity, page]);
+    const request = pages.current;
+    if (state.refreshing || state.status === 'loading' || request.identity !== identity) return;
+    if (!state.data?.historyUnavailable) {
+      if (!state.data?.historyCapped) return;
+      if (request.rows.has(request.page)) request.page += 1;
+    }
+    state.reload();
+  }, [state.refreshing, state.status, state.data, state.reload, identity]);
   const reload = useCallback(() => {
-    if (page !== 1) setCursor({ identity, page: 1 });
-    else state.reload();
-  }, [page, identity, state.reload]);
+    if (pages.current.identity !== identity) return;
+    pages.current = { ...pages.current, page: 1 };
+    state.reload();
+  }, [identity, state.reload]);
   return { ...state, reload, loadMoreHistory };
 }

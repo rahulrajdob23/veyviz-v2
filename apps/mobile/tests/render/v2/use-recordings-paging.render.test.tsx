@@ -90,20 +90,26 @@ describe('useRecordings paging', () => {
     expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), 'same-site', 1, undefined, expect.any(AbortSignal));
   });
 
-  it('restarts from page one after an older page is denied', async () => {
+  it('clears denied rows and fetches pages one and two in order after losing page three', async () => {
     const getRecordings = jest.fn()
       .mockResolvedValueOnce({ ok: true, data: fullPage('old') })
+      .mockResolvedValueOnce({ ok: true, data: fullPage('old-page-two') })
       .mockResolvedValueOnce({ ok: false, error: { status: 403, code: 'HTTP_403', message: 'Forbidden', retryable: false } })
-      .mockResolvedValueOnce({ ok: true, data: [fullPage('fresh')[0]] });
+      .mockResolvedValueOnce({ ok: true, data: [fullPage('fresh')[0]], meta: { total: 2 } })
+      .mockResolvedValueOnce({ ok: true, data: [fullPage('fresh-second')[0]], meta: { total: 2 } });
     const view = wrap(getRecordings);
     await waitFor(() => expect(view.getByText(/^old-0\|/)).toBeTruthy());
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(view.getByText(/\|old-page-two-49$/)).toBeTruthy());
     fireEvent.press(view.getByLabelText('load-more'));
     await waitFor(() => expect(view.getByText('denied')).toBeTruthy());
     expect(view.queryByText(/^old-0\|/)).toBeNull();
 
     fireEvent.press(view.getByLabelText('load-more'));
     await waitFor(() => expect(view.getByText('fresh-0')).toBeTruthy());
-    expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), undefined, 1, undefined, expect.any(AbortSignal));
+    fireEvent.press(view.getByLabelText('load-more'));
+    expect(await view.findByText('fresh-0|fresh-second-0')).toBeTruthy();
+    expect(getRecordings.mock.calls.map((call) => call[2])).toEqual([1, 2, 3, 1, 2]);
   });
 
   it('offers a way to reach recording 51 instead of stopping dead at page one', async () => {

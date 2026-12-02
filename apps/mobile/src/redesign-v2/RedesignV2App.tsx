@@ -451,6 +451,11 @@ function AuthenticatedApp({
   const foregroundAccessCheck = controller.foregroundAccessCheck;
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
+  const checkingForegroundAccess = controller.foregroundValidationPending ||
+    (loaded.status === 'ready' && loaded.foregroundAccessCheck !== foregroundAccessCheck);
+  useEffect(() => {
+    if (checkingForegroundAccess) setAccountSheetOpen(false);
+  }, [checkingForegroundAccess]);
   const navigationSnapshot = useRef<{ authority: string; state: NavigationState } | null>(null);
   const currentAuthority = navigationAuthority(session);
   if (navigationSnapshot.current?.authority !== currentAuthority) navigationSnapshot.current = null;
@@ -746,6 +751,7 @@ function AuthenticatedApp({
     acknowledgement: runtimes.acknowledgement,
     biometric: controller.biometric,
     access: loaded.access,
+    checkingForegroundAccess,
     names: buildNameMaps({ ...loaded.rows, cameraInventoryAvailable: loaded.cameraInventory.status !== 'unavailable' }),
     sites,
     initialWorkspaceInventory: loaded.initialWorkspaceInventory,
@@ -764,7 +770,6 @@ function AuthenticatedApp({
     navigationSnapshot.current = null;
   }
 
-  const checkingForegroundAccess = loaded.foregroundAccessCheck !== foregroundAccessCheck;
   return (
     <View style={styles.app}>
       <View
@@ -802,7 +807,7 @@ function AuthenticatedApp({
           </RetainedFrameAuthority>
         </ScopeProvider>
       </CapabilityProvider>
-      <AccountSheet
+      {!checkingForegroundAccess && <AccountSheet
         activeWorkspaceId={activeWorkspaceId}
         businessName={businessName}
         email={controller.account?.email ?? ''}
@@ -811,9 +816,9 @@ function AuthenticatedApp({
         onSelectWorkspace={confirmSwitchWorkspace}
         onSignOut={() => void authorityController.signOut()}
         personName={personName}
-        visible={accountSheetOpen && !checkingForegroundAccess}
+        visible={accountSheetOpen}
         workspaces={controller.workspaces}
-      />
+      />}
     </ServicesProvider>
       </View>
       {checkingForegroundAccess && (

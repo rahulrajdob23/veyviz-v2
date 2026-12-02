@@ -7,6 +7,7 @@ import { Avatar, Icon, PrimaryButton, SecondaryButton } from '../design-system/c
 import { useTheme } from '../design-system/theme';
 import { useScreenInsets } from '../design-system/safeArea';
 import { useModalAnimationType } from '../state/ReduceMotionContext';
+import { useOptionalServices } from '../state/ServicesContext';
 import { signOutConsequence } from './signOutCopy';
 
 export type WorkspaceSwitcherWorkspace = {
@@ -69,6 +70,7 @@ export function WorkspaceSwitcherSheet({
 }) {
   const { t } = useTranslation('auth');
   const theme = useTheme();
+  const checkingAccess = useOptionalServices()?.checkingForegroundAccess === true;
   // Signing out ends the session and drops the fingerprint enrolment with it, so
   // it asks first - the same two-step the account sheet in RedesignV2App uses.
   // One stray thumb on a bottom sheet must not log the owner out of a security app.
@@ -77,6 +79,13 @@ export function WorkspaceSwitcherSheet({
   // Counts the visits, so an answer arriving after the sheet was shut is dropped rather than
   // leaving the question armed for the next time it is opened.
   const visit = React.useRef(0);
+  React.useEffect(() => {
+    if (!visible || !checkingAccess) return;
+    visit.current += 1;
+    setConfirmingSignOut(false);
+    setFingerprintEnrolled(false);
+    onClose();
+  }, [visible, checkingAccess, onClose]);
 
   // The sheet is a Modal, so it draws in its own window outside the app's
   // SafeAreaView and gets none of its padding; useScreenInsets explains the rest.
@@ -117,6 +126,7 @@ export function WorkspaceSwitcherSheet({
     onSwitchAccount();
   }
 
+  if (checkingAccess) return null;
   return (
     <Modal animationType={animationType} transparent visible={visible} onRequestClose={close}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>

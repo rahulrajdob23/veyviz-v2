@@ -2,7 +2,7 @@
 import React from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { BackHandler, Text } from 'react-native';
+import { BackHandler, Modal, Text } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no native
@@ -102,10 +102,10 @@ const services = {
   onRequestReauth: jest.fn(),
 };
 
-function tree(activeWorkspaceId = 'tenant-1', initialState?: object) {
+function tree(activeWorkspaceId = 'tenant-1', initialState?: object, checkingForegroundAccess = false) {
   return (
     <ThemeProvider scheme="light">
-      <ServicesProvider value={{ ...services, activeWorkspaceId } as never}>
+      <ServicesProvider value={{ ...services, activeWorkspaceId, checkingForegroundAccess } as never}>
         <CapabilityProvider granted={['live', 'recordings']}>
           <ScopeProvider>
             <NavigationContainer initialState={initialState as never}>
@@ -279,6 +279,25 @@ describe('LiveNavigator', () => {
 
     await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
     expect(fullscreenSurfaces(view)).toHaveLength(0);
+  });
+
+  it('unmounts the native fullscreen modal until foreground access has been checked', async () => {
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    const closeFullscreen = view.UNSAFE_queryAllByType(Modal).find(modal => modal.props.visible)?.props.onRequestClose;
+    expect(closeFullscreen).toBeDefined();
+
+    view.rerender(tree('tenant-1', undefined, true));
+    expect(view.UNSAFE_queryAllByType(Modal).some(modal => modal.props.onRequestClose === closeFullscreen)).toBe(false);
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+
+    view.rerender(tree());
+    await showCameras(view);
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    expect(await view.findByLabelText('Exit fullscreen')).toBeTruthy();
   });
 
   it('ignores a deep-link camera lookup that completes after the workspace changes', async () => {

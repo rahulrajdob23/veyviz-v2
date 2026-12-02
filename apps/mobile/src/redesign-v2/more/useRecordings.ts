@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { PAGE_LIMIT, useResource } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
@@ -26,27 +26,24 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
   const scope = JSON.stringify([
     services.activeWorkspaceId, services.session.tenantId, services.session.principalId, siteId, cameraId,
   ]);
-  const cache = useRef({ scope, pages: new Map<number, RecordingListItem[]>() });
-  const [cursor, setCursor] = useState({ scope, page: 1 });
-  const page = cursor.scope === scope ? cursor.page : 1;
+  const cache = useRef({ scope, page: 1, pages: new Map<number, RecordingListItem[]>() });
 
   const loader = useCallback(
     async (signal: AbortSignal) => {
-      if (cache.current.scope !== scope) cache.current = { scope, pages: new Map() };
-      const pages = cache.current.pages;
-      // Reopen from page one when a previous response stopped authorizing the list.
-      const requestPage = pages.has(1) ? page : 1;
+      if (cache.current.scope !== scope) cache.current = { scope, page: 1, pages: new Map() };
+      const request = cache.current;
+      const { page, pages } = request;
       // The signal goes to the network as well as being checked below: a camera
       // switched away from used to keep downloading its page in full before the
       // rows were discarded.
       const result = await services.api.getRecordings(
         services.session,
         siteId,
-        requestPage,
+        page,
         cameraId,
         signal,
       );
-      if (signal.aborted || cache.current.pages !== pages) {
+      if (signal.aborted || cache.current !== request) {
         return { ok: true as const, data: [] as RecordingListItem[] };
       }
       if (!result.ok) {
@@ -54,11 +51,14 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
         // reference Help shows: the owner would quote a cancelled request's id to
         // support for a failure they never saw.
         setLastRequestId(result.error.requestId, services.session);
-        if (['denied', 'reauthenticate', 'terms', 'unavailable'].includes(statusForError(result.error))) pages.clear();
+        if (statusForError(result.error) !== 'error') {
+          pages.clear();
+          request.page = 1;
+        }
         return result;
       }
       const fetched = projectRecordings(result.data);
-      pages.set(requestPage, fetched);
+      pages.set(page, fetched);
       const items = flattenPages(pages);
       // The server does send its own count of everything that matched, and the port keeps it.
       // Reading it means "Show older" appears when there really is an older recording, and
@@ -75,7 +75,7 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
         truncation: { shown: items.length, capped },
       };
     },
-    [services, siteId, cameraId, page, scope],
+    [services, siteId, cameraId, scope],
   );
 
   // The site and camera are the question; the page is not. Without saying so, a
@@ -89,8 +89,8 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
   const state = useResource<RecordingListItem[]>(loader, {
     isEmpty: (data) => data.length === 0,
     key: scope,
-    extending: page > 1 && cache.current.scope === scope && cache.current.pages.has(1) &&
-      !cache.current.pages.has(page),
+    extending: cache.current.scope === scope && cache.current.page > 1 &&
+      !cache.current.pages.has(cache.current.page),
   });
 
   // Reaching the end of a page the owner already asked for is what "Show
@@ -102,27 +102,22 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
     // future retry forever. Cache membership tells the two apart: a page that
     // is cached but not capped is genuinely the end (truncated stays null on
     // purpose); a page that isn't cached is one whose fetch failed.
-    if (state.refreshing || state.status === 'loading') return;
-    if (cache.current.pages.has(page)) {
+    const request = cache.current;
+    if (state.refreshing || state.status === 'loading' || request.scope !== scope) return;
+    if (request.pages.has(request.page)) {
       if (state.truncated === null) return;
-      setCursor({ scope, page: page + 1 });
-      return;
+      request.page += 1;
     }
-    // `page` already advanced past the last page pagesRef actually holds,
-    // which only happens when the fetch for it failed. Advancing again here
-    // would skip that page for good and leave a permanent gap in the list;
-    // retrying the same page is what closes it. (state.refreshing is already
-    // known false here - checked above - so this always re-fires the fetch.)
+    // When the requested page failed, fetch it again before advancing.
     state.reload();
-  }, [page, scope, state.refreshing, state.status, state.truncated, state.reload]);
+  }, [scope, state.refreshing, state.status, state.truncated, state.reload]);
 
   // Pull-to-refresh starts back at the top: refetching whichever page happens
   // to be last would leave every page above it as stale as before the pull.
   const reload = useCallback(() => {
-    cache.current = { scope, pages: new Map() };
-    if (page !== 1) setCursor({ scope, page: 1 });
-    else state.reload();
-  }, [page, scope, state.reload]);
+    cache.current = { scope, page: 1, pages: new Map() };
+    state.reload();
+  }, [scope, state.reload]);
 
   return {
     ...state,

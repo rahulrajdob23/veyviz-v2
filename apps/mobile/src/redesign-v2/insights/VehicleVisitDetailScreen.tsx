@@ -363,7 +363,7 @@ function VisitDecision({ visitId, onRecorded }: { visitId: string; onRecorded: (
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const allowed = services.access?.canTriage === true && !!services.triageRuntime;
+  const allowed = !services.checkingForegroundAccess && services.access?.canTriage === true && !!services.triageRuntime;
 
   useEffect(() => {
     let cancelled = false;

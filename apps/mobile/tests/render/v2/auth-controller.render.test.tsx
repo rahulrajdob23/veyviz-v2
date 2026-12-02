@@ -1177,6 +1177,46 @@ describe('v2 auth controller bootstrap and unlock', () => {
     view.unmount();
   });
 
+  it('blocks the previous session before a slow biometric check on resume', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    let finish!: (enabled: boolean) => void;
+    jest.spyOn(environment.biometric, 'isEnabled').mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    await act(async () => { environment.appState.emit('background'); });
+    expect(controller.foregroundValidationPending).toBe(true);
+    await act(async () => { environment.appState.emit('active'); });
+    expect(controller.foregroundValidationPending).toBe(true);
+    await act(async () => { finish(false); });
+    await waitFor(() => expect(controller.foregroundValidationPending).toBe(false));
+    expect(controller.foregroundAccessCheck).toBe(1);
+    view.unmount();
+  });
+
+  it('does not let an older resume dismiss a newer foreground check', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    let controller!: AuthController;
+    const view = render(<ControllerProbe dependencies={environment.dependencies} onController={(next) => { controller = next; }} />);
+    await waitFor(() => expect(controller.destination?.route).toBe('Tabs'));
+    let finishFirst!: (enabled: boolean) => void;
+    let finishSecond!: (enabled: boolean) => void;
+    const checking = jest.spyOn(environment.biometric, 'isEnabled')
+      .mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { finishSecond = resolve; }));
+    await act(async () => { environment.appState.emit('background'); environment.appState.emit('active'); });
+    await waitFor(() => expect(checking).toHaveBeenCalledTimes(1));
+    await act(async () => { environment.appState.emit('background'); environment.appState.emit('active'); });
+    await waitFor(() => expect(checking).toHaveBeenCalledTimes(2));
+    await act(async () => { finishFirst(false); });
+    expect(controller.foregroundValidationPending).toBe(true);
+    expect(controller.foregroundAccessCheck).toBe(0);
+    await act(async () => { finishSecond(false); });
+    await waitFor(() => expect(controller.foregroundValidationPending).toBe(false));
+    expect(controller.foregroundAccessCheck).toBe(1);
+    view.unmount();
+  });
+
   it('a second in another app and back does not throw away the screen the owner was on', async () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
@@ -1191,9 +1231,10 @@ describe('v2 auth controller bootstrap and unlock', () => {
       environment.appState.emit('active');
     });
 
-    // Still where they left it. The session came back from storage as a new copy of the same
-    // thing, and a new copy of the same thing is not a change.
-    expect(view.getByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    // The mounted screen keeps its state while access is checked, but its contents are
+    // hidden from accessibility and interaction until the current scope is known.
+    expect(view.getByRole('header', { name: HOME_HEADER_NAME, includeHiddenElements: true })).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
   });
 
   it('offers the owner their other business after the app has been closed and reopened', async () => {

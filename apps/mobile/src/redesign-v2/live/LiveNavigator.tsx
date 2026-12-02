@@ -298,14 +298,18 @@ export default function LiveNavigator() {
   const recordingsEnabled = useCapability('recordings');
   const state = useLiveCameras();
   const liveRefused = state.status === 'denied' || state.status === 'reauthenticate' || state.status === 'terms';
+  const checkingForegroundAccess = services.checkingForegroundAccess === true;
+  const liveBlocked = liveRefused || checkingForegroundAccess;
+  const liveBlockedRef = useRef(liveBlocked);
+  liveBlockedRef.current = liveBlocked;
   const [search, setSearch] = useState('');
   const [fullscreen, setFullscreen] = useState<{ camera: LiveCamera; key: string } | null>(null);
-  const visibleFullscreen = !liveRefused && fullscreen?.key === authorityKey ? fullscreen.camera : null;
+  const visibleFullscreen = !liveBlocked && fullscreen?.key === authorityKey ? fullscreen.camera : null;
   const openKnownCamera = useCallback((camera: LiveCamera) => {
-    if (liveRefused) return;
+    if (liveBlockedRef.current) return;
     returnTabRef.current = undefined;
     setFullscreen({ camera, key: authorityKey });
-  }, [authorityKey, liveRefused]);
+  }, [authorityKey]);
   // The overlay is a Modal beside the stack, so it has no navigation of its
   // own. LiveGrid is the stack's first screen and stays mounted underneath
   // everything, so its navigation object is always the current one.
@@ -373,16 +377,16 @@ export default function LiveNavigator() {
   const openToken = useRef(0);
   const previousAuthority = useRef(authorityKey);
   useEffect(() => {
-    if (previousAuthority.current === authorityKey && !liveRefused) return;
+    if (previousAuthority.current === authorityKey && !liveBlocked) return;
     previousAuthority.current = authorityKey;
     openToken.current += 1;
     setOpening(null);
     setFullscreen(null);
-  }, [authorityKey, liveRefused]);
+  }, [authorityKey, liveBlocked]);
 
   const openLive = useCallback(
     async (cameraId: string) => {
-      if (liveRefused) return;
+      if (liveBlockedRef.current) return;
       const known = cameras.find((row) => row.cameraId === cameraId || row.id === cameraId);
       if (known) {
         setFullscreen({ camera: known, key: authorityKey });
@@ -391,7 +395,7 @@ export default function LiveNavigator() {
       const token = ++openToken.current;
       setOpening({ cameraId, failed: false, key: authorityKey });
       const found = await findCamera(cameraId);
-      if (openToken.current !== token || authorityRef.current !== authorityKey) return;
+      if (openToken.current !== token || authorityRef.current !== authorityKey || liveBlockedRef.current) return;
       if (found) {
         setOpening(null);
         setFullscreen({ camera: found, key: authorityKey });
@@ -399,7 +403,7 @@ export default function LiveNavigator() {
       }
       setOpening({ cameraId, failed: true, key: authorityKey });
     },
-    [authorityKey, cameras, findCamera, liveRefused],
+    [authorityKey, cameras, findCamera],
   );
 
   const cancelOpening = useCallback(() => {
@@ -410,7 +414,7 @@ export default function LiveNavigator() {
     if (returnTab) navigationRef.current?.getParent()?.navigate(returnTab);
   }, []);
 
-  const visibleOpening = !liveRefused && opening?.key === authorityKey ? opening : null;
+  const visibleOpening = !liveBlocked && opening?.key === authorityKey ? opening : null;
   const openingCameraId = visibleOpening?.cameraId;
   const retryOpening = useCallback(() => {
     if (openingCameraId) void openLive(openingCameraId);
@@ -434,7 +438,7 @@ export default function LiveNavigator() {
 
   return (
     <>
-      <LiveNetworkPreparation appActive={appActive} />
+      <LiveNetworkPreparation appActive={appActive && !checkingForegroundAccess} />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="LiveGrid">
           {({ navigation, route }: NativeStackScreenProps<LiveStackParamList, 'LiveGrid'>) => {
@@ -445,7 +449,7 @@ export default function LiveNavigator() {
                 route={route}
                 onOpenIntent={openIntent}
                 scopeKey={authorityKey}
-                appActive={appActive}
+                appActive={appActive && !checkingForegroundAccess}
                 fullscreenOpen={visibleFullscreen !== null}
                 onOpenCamera={openKnownCamera}
                 onReauthenticate={services.onRequestReauth}
@@ -489,7 +493,7 @@ export default function LiveNavigator() {
       {/* onRequestClose is what makes Android's hardware Back leave fullscreen
           instead of leaving the app. The body only mounts while the overlay is
           open, so no socket is opened until a camera is actually being watched. */}
-      <Modal animationType="fade" onRequestClose={closeFullscreen} visible={visibleFullscreen !== null}>
+      {!checkingForegroundAccess && <Modal animationType="fade" onRequestClose={closeFullscreen} visible={visibleFullscreen !== null}>
         {visibleFullscreen ? (
           <FullscreenLiveOverlay
             camera={visibleFullscreen}
@@ -536,11 +540,11 @@ export default function LiveNavigator() {
             }
           />
         ) : null}
-      </Modal>
+      </Modal>}
 
       {/* Only ever on screen while a camera the tab does not already hold is being
           looked up, or after that lookup came back with nothing. */}
-      <Modal
+      {!checkingForegroundAccess && <Modal
         animationType={modalAnimation}
         onRequestClose={cancelOpening}
         transparent
@@ -551,7 +555,7 @@ export default function LiveNavigator() {
           onClose={cancelOpening}
           onRetry={retryOpening}
         />
-      </Modal>
+      </Modal>}
     </>
   );
 }

@@ -1,19 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Icon, SectionHeader } from '../design-system/components';
 import { useTheme } from '../design-system/theme';
 import { useAppLanguage } from '../i18n';
+import { useOptionalServices } from '../state/ServicesContext';
 
 // Also used before sign-in: language belongs to this device, not an account.
 export function LanguagePicker({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation('settings');
   const theme = useTheme();
   const { selection, setSelection, ready, pendingRestart } = useAppLanguage();
+  const checkingAccess = useOptionalServices()?.checkingForegroundAccess === true;
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (checkingAccess) setOpen(false);
+  }, [checkingAccess]);
   const choices = [
     { value: 'system', label: t('languageSystem') },
     { value: 'en', label: 'English' },
@@ -70,13 +75,14 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('languageOpen', { language: currentLabel })}
+      disabled={checkingAccess}
       onPress={() => setOpen(true)}
       style={{ minHeight: theme.touch.minimum, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md }}
     >
       <Text style={{ color: theme.color.primary, fontSize: theme.fontSize.label, fontFamily: theme.fontFamily.medium }}>{t('language')}: {currentLabel}</Text>
       <Icon name="expand" size={20} color={theme.color.primary} />
     </Pressable>
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+    {!checkingAccess && <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'center', padding: theme.spacing.lg }}>
         <ScrollView accessibilityViewIsModal contentContainerStyle={{ padding: theme.spacing.md, gap: theme.spacing.md }} style={{ flexGrow: 0, backgroundColor: theme.color.surface, borderRadius: theme.radius.lg }}>
           {content}
@@ -85,6 +91,6 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
           </Pressable>
         </ScrollView>
       </View>
-    </Modal>
+    </Modal>}
   </>;
 }
