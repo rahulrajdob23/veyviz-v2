@@ -12,6 +12,9 @@ import {
   IncidentTaskStatusV3ResultSchema, TICKET_RESOLUTION_CODES, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
   type IncidentTaskStatusV3Result, type TicketTaskActionV3Body, type TicketTransitionV3,
 } from '@veyviz/contracts/dist/incident-task-context-v3';
+import {
+  TicketCommandTowerDetailV3Schema, type TicketCommandTowerEscalationV3,
+} from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 
 type TicketSelection = Pick<TicketTransitionV3, 'tenantId' | 'siteId' | 'registryId' | 'incidentId' | 'eventId' | 'cycleId'>;
 type CurrentStatus = Extract<IncidentTaskStatusV3Result, { available: true }>;
@@ -22,6 +25,7 @@ type EligibleAssignee = { principalId: string; label: string };
 type Detail = {
   status: IncidentTaskStatusV3Result;
   timeline: readonly TicketTransitionV3[] | null;
+  escalationReasons?: readonly TicketCommandTowerEscalationV3[];
   /** Scoped choices supplied by the owner. Omit until eligibility can be checked. */
   eligibleAssignees?: readonly EligibleAssignee[];
 };
@@ -92,7 +96,10 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
       new Set(timeline.map(item => item.eventVersion)).size !== timeline.length)) timeline = null;
     const eligibleAssignees = value.eligibleAssignees?.filter((item, index, all) => item.principalId && item.label.trim() &&
       all.findIndex(candidate => candidate.principalId === item.principalId) === index);
-    return { status, timeline: timeline?.sort((a, b) => a.eventVersion - b.eventVersion) ?? null, eligibleAssignees };
+    const details = value.escalationReasons && TicketCommandTowerDetailV3Schema.safeParse({ status, timeline,
+      escalationReasons: value.escalationReasons });
+    return { status, timeline: timeline?.sort((a, b) => a.eventVersion - b.eventVersion) ?? null, eligibleAssignees,
+      escalationReasons: details && details.success ? details.data.escalationReasons : undefined };
   }
 
   function applyDetail(next: CurrentDetail | null) {
@@ -233,6 +240,12 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
   const reasons: Record<ForceReason, string> = { unattended_takeover: t('Unattended ticket', 'تذكرة دون استجابة'),
     shift_handover: t('Shift handover', 'تسليم المناوبة'), skill_match: t('Skill match', 'ملاءمة المهارات'),
     responder_unavailable: t('Responder unavailable', 'المستجيب غير متاح') };
+  const escalationLabels: Record<TicketCommandTowerEscalationV3['reason'], string> = {
+    no_eligible_members: t('No eligible staff members', 'لا يوجد موظفون مؤهلون'),
+    group_policy: t('Staff group policy requires supervisor assignment', 'تتطلب سياسة المجموعة التعيين لمشرف'),
+    automatic_limit: t('Automatic assignment limit reached', 'تم بلوغ حد التعيين التلقائي'),
+    no_untried_member: t('All eligible staff have already been tried', 'تمت محاولة التعيين لكل الموظفين المؤهلين'),
+  };
   const resolutions: Record<ResolutionCode, string> = { genuine_resolved: t('Incident resolved', 'تم حل الحادث'),
     false_alarm: t('False alarm', 'إنذار كاذب'), maintenance_needed: t('Maintenance needed', 'الصيانة مطلوبة'),
     escalated_external: t('Escalated externally', 'تم التصعيد إلى جهة خارجية'), authorized_activity: t('Authorized activity', 'نشاط مصرح به') };
@@ -323,15 +336,19 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
         <h3 className="font-semibold">{t('Transition history', 'سجل انتقالات التذكرة')}</h3>
         {detail.timeline === null ? <p>{t('Transition history is unavailable.', 'سجل انتقالات التذكرة غير متاح.')}</p> :
           !detail.timeline.length ? <p>{t('No transitions recorded.', 'لم تُسجّل انتقالات.')}</p> :
-            <ol className="mt-2 space-y-2">{detail.timeline.map(item => <li className="rounded-md border p-3" key={item.eventVersion}>
-              <span className="font-medium">{actionLabel[item.action]}</span> · {stateLabel[item.state]}
-              <p className="text-muted-foreground text-sm">{formatTime(item.occurredAt)}</p>
-              <p className="text-sm">{t('Assigned staff', 'الموظف المكلّف')}: <bdi className="[overflow-wrap:anywhere]">{item.assigneeId ?? t('Unassigned', 'دون مسؤول معيّن')}</bdi>
-                {' · '}{t('Staff group reference', 'مرجع مجموعة الموظفين')}: <bdi className="[overflow-wrap:anywhere]">{item.assignedGroupId}</bdi></p>
-              {item.action === 'escalate' && item.escalationLevel !== undefined && <p className="text-sm">
-                {t('Escalation level', 'مستوى التصعيد')}: {number.format(item.escalationLevel)}
-              </p>}
-            </li>)}</ol>}
+            <ol className="mt-2 space-y-2">{detail.timeline.map(item => {
+              const escalation = detail.escalationReasons?.find(reason => reason.eventVersion === item.eventVersion);
+              return <li className="rounded-md border p-3" key={item.eventVersion}>
+                <span className="font-medium">{actionLabel[item.action]}</span> · {stateLabel[item.state]}
+                <p className="text-muted-foreground text-sm">{formatTime(item.occurredAt)}</p>
+                <p className="text-sm">{t('Assigned staff', 'الموظف المكلّف')}: <bdi className="[overflow-wrap:anywhere]">{item.assigneeId ?? t('Unassigned', 'دون مسؤول معيّن')}</bdi>
+                  {' · '}{t('Staff group reference', 'مرجع مجموعة الموظفين')}: <bdi className="[overflow-wrap:anywhere]">{item.assignedGroupId}</bdi></p>
+                {item.action === 'escalate' && item.escalationLevel !== undefined && <>
+                  <p className="text-sm">{t('Escalation level', 'مستوى التصعيد')}: {number.format(item.escalationLevel)}</p>
+                  {escalation && <p className="text-sm">{t('Escalation reason', 'سبب التصعيد')}: {escalationLabels[escalation.reason]}</p>}
+                </>}
+              </li>;
+            })}</ol>}
       </div>
     </>}
   </section>;

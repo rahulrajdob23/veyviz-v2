@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { TicketTaskActionV3BodySchema, TicketTransitionV3Schema } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { proxyJsonResponse, requestId } from '@/app/web-api/_shared';
 import { withLocaleHeaders } from '@/app/web-api/locale';
@@ -61,6 +62,8 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
         Authorization: `Bearer ${auth.accessToken}`,
         Accept: 'application/json',
         'x-request-id': requestId(req),
+        ...(operation === 'ticket' && req.headers.get(COMMAND_TOWER_ESCALATION_REASONS_HEADER) === '1' &&
+          { [COMMAND_TOWER_ESCALATION_REASONS_HEADER]: '1' }),
       }),
     });
     if (!upstream.ok) return reject(upstream.status);

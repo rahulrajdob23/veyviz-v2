@@ -119,7 +119,8 @@ it('shows committed assignment and escalation history and links evidence only fo
   const closed: TicketTransitionV3 = { ...opened, eventVersion: 3, commandId: 'close-a',
     actorId: 'backup-b', occurredAt: 3, action: 'resolve', state: 'resolved', severity: 'critical', assigneeId: 'backup-b' };
   const readDrilldown = ticketRows(() => current);
-  const readTicket = read().mockResolvedValue({ status: current, timeline: [opened, escalated, closed] });
+  const reason = { eventVersion: escalated.eventVersion, commandId: escalated.commandId, reason: 'no_eligible_members' } as const;
+  const readTicket = read().mockResolvedValue({ status: current, timeline: [opened, escalated, closed], escalationReasons: [reason] });
   const reader = { readDrilldown, read: readTicket };
   const openTicket = async () => {
     const button = host.querySelector<HTMLButtonElement>('button[aria-label="Open ticket event-a"]');
@@ -133,6 +134,8 @@ it('shows committed assignment and escalation history and links evidence only fo
   expect(withoutAlertAccess?.textContent).toContain('Effective priority: Critical');
   expect(withoutAlertAccess?.textContent).toContain('Waiting for independent verification.');
   expect(withoutAlertAccess?.querySelector('ol')?.textContent).toContain('Escalation level: 2');
+  expect(withoutAlertAccess?.querySelector('ol')?.textContent).toContain('Escalation reason: No eligible staff members');
+  expect(withoutAlertAccess?.querySelector('ol')?.textContent).not.toContain('no_eligible_members');
   expect(withoutAlertAccess?.querySelector('ol')?.textContent).toContain('Assigned staff: backup-b');
   expect(withoutAlertAccess?.querySelector('a[href^="/alerts?"]')).toBeNull();
 
@@ -141,11 +144,13 @@ it('shows committed assignment and escalation history and links evidence only fo
   const withAlertAccess = await openTicket();
   expect(withAlertAccess?.querySelector('a')?.getAttribute('href')).toBe('/alerts?alertId=alert-a&incidentId=incident-a');
 
-  readTicket.mockResolvedValue({ status: current, timeline: [opened, escalated, { ...closed, openingAlertId: 'different-alert' }] });
+  readTicket.mockResolvedValue({ status: current, timeline: [opened, escalated, { ...closed, openingAlertId: 'different-alert' }],
+    escalationReasons: [{ ...reason, commandId: 'different-command' }] });
   const refresh = Array.from(withAlertAccess?.querySelectorAll('button') ?? []).find(button => button.textContent === 'Refresh ticket');
   if (!refresh) throw new Error('Expected ticket refresh');
   await act(async () => refresh.click());
   expect(withAlertAccess?.querySelector('a[href^="/alerts?"]')).toBeNull();
+  expect(withAlertAccess?.querySelector('ol')?.textContent).not.toContain('No eligible staff members');
 });
 
 it('rejects a cross-site result without exposing a ticket from the previous site', async () => {

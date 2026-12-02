@@ -1125,7 +1125,7 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
   });
 
   it('commits one early V3 supervisor exception only for a proved empty group', async () => {
-    const { cut, group } = await seedTicketAcceptanceEligibility();
+    const { cut, group, authority: { tenantId, siteId, registryId } } = await seedTicketAcceptanceEligibility();
     const sweepAsOf = Date.now(), acceptanceDueAt = sweepAsOf + 60000;
     await events.updateOne({ tenantId: cut.tenantId, id: cut.eventId }, { $set: { 'ticketV3.acceptanceDueAt': acceptanceDueAt } });
     const early = { ...cut, sweepAsOf, acceptanceDueAt };
@@ -1150,6 +1150,23 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(fact).toMatchObject({ envelope: first!.transition });
     expect(fact?.envelope).not.toHaveProperty('supervisorPrincipalId');
     expect(await outbox.countDocuments({ eventId: cut.eventId })).toBe(1);
+
+    const areaId = cut.eligibility.request.areaId;
+    await areas.create({ tenantId, siteId, id: areaId, name: 'Fixture area', areaType: 'custom', enabled: true });
+    await mappings.create({ tenantId, siteId, id: 'reason-mapping', areaId, cameraId: registryId,
+      role: 'overview', drawingRef: { id: 'fixture' }, enabled: true });
+    const scope = { tenantId, expiresAt: Date.now() + 60_000,
+      sites: [{ siteId, label: 'Fixture site', areas: [{ areaId, registryIds: [registryId] }] }] };
+    const { commandId, eventId, cycleId, incidentId, eventVersion } = first!.transition;
+    const selection = { tenantId, siteId, registryId, eventId, cycleId, incidentId };
+    await expect(domain.readCommandTowerTicketV3(scope, selection)).resolves.toMatchObject({
+      timeline: [{ commandId, eventVersion, action: 'escalate' }],
+      escalationReasons: [{ commandId, eventVersion, reason: 'no_eligible_members' }],
+    });
+    await audits.updateOne({ tenantId, commandId }, { $set: { reasonCode: 'group_policy' } });
+    const inconsistent = await domain.readCommandTowerTicketV3(scope, selection);
+    expect(inconsistent).toMatchObject({ timeline: [{ commandId, eventVersion, action: 'escalate' }] });
+    expect(inconsistent).not.toHaveProperty('escalationReasons');
   });
 
   it('rolls back V3 escalation state and audit if its outbox write fails', async () => {

@@ -72,6 +72,9 @@ import { OperationsLedgerEventEntity, OperationsLedgerTicketV3Schema, type Opera
 import { TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema, TicketTransitionV3Schema, TICKET_TRANSITION_EVENT_V3,
   type TicketDrilldownQuery, type TicketTaskActionV3Body, type TicketTransitionV3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import {
+  TicketCommandTowerEscalationReasonV3Schema, type TicketCommandTowerEscalationV3,
+} from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
+import {
   ResolvedGroupMemberSchema, StaffGroupResolveMembersBodySchema, StaffGroupResolveMembersResultSchema,
 } from '@veyviz/contracts/dist/staff-group-v1';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
@@ -527,7 +530,7 @@ const ticketAcceptanceOutcomeV3 = z.discriminatedUnion('kind', [
   }).strict(),
   z.object({
     kind: z.literal('supervisor_escalation'),
-    reason: z.enum(['no_eligible_members', 'group_policy', 'automatic_limit', 'no_untried_member']),
+    reason: TicketCommandTowerEscalationReasonV3Schema,
     supervisorPrincipalId: ref.nullable(),
   }).strict(),
 ]);
@@ -1520,10 +1523,12 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const receipts = await this.auditModel.find({
         tenantId, entityId: eventId, entityType: 'operations-ledger-ticket-v3',
         $or: [{ 'commandOutcome.cycleId': cycleId }, { 'commandOutcome.transition.cycleId': cycleId }],
-      }).select({ _id: 0, commandOutcome: 1 }).limit(commandTowerTimelineRowLimit + 1).maxTimeMS(5000)
+      }).select({ _id: 0, commandOutcome: 1, action: 1, reasonCode: 1, commandId: 1, actorId: 1, actorRole: 1 })
+        .limit(commandTowerTimelineRowLimit + 1).maxTimeMS(5000)
         .session(session).lean().exec();
       if (receipts.length > commandTowerTimelineRowLimit) return { status, timeline: null };
       const timeline: TicketTransitionV3[] = [];
+      const escalationReasons: TicketCommandTowerEscalationV3[] = [];
       const versions = new Set<number>();
       for (const receipt of receipts) {
         const outcome = receipt.commandOutcome;
@@ -1538,8 +1543,19 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             !Number.isFinite(new Date(item.occurredAt).getTime())) return { status, timeline: null };
         versions.add(item.eventVersion);
         timeline.push(item);
+        if (item.action === 'escalate' && receipt.action === ticketAcceptanceAuditActionV3 &&
+            item.actorId === ticketAcceptanceActorV3 && receipt.actorId === item.actorId && receipt.actorRole === 'service' &&
+            receipt.commandId === item.commandId &&
+            item.commandId === ticketAcceptanceCommandIdV3(tenantId, eventId, cycleId, item.eventVersion - 1)) {
+          const accepted = ticketAcceptanceReceiptV3.safeParse(outcome);
+          if (accepted.success && accepted.data.decision.kind === 'supervisor_escalation' &&
+              receipt.reasonCode === accepted.data.decision.reason) {
+            escalationReasons.push({ eventVersion: item.eventVersion, commandId: item.commandId, reason: accepted.data.decision.reason });
+          }
+        }
       }
-      return { status, timeline: timeline.sort((left, right) => left.eventVersion - right.eventVersion) };
+      return { status, timeline: timeline.sort((left, right) => left.eventVersion - right.eventVersion),
+        ...(escalationReasons.length > 0 && { escalationReasons }) };
     });
   }
 

@@ -3,6 +3,9 @@ import {
   IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
   type TicketTaskActionV3Body,
 } from '@veyviz/contracts/dist/incident-task-context-v3';
+import {
+  COMMAND_TOWER_ESCALATION_REASONS_HEADER, TicketCommandTowerDetailV3Schema,
+} from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { TicketDetailRequestError } from '@/components/operations-ledger/ticket-command-tower';
 import { SiteRowSchema } from '@/components/operations-ledger/ticket-command-tower-portfolio';
@@ -23,10 +26,6 @@ const siteSummary = z.object({
   query: TicketDrilldownQuerySchema,
   sites: z.array(SiteRowSchema).length(1),
 }).strict();
-const ticketDetail = z.object({
-  status: availableStatus,
-  timeline: z.array(TicketTransitionV3Schema).max(50).nullable(),
-}).strict();
 
 function isLiveTicketAction(action: TicketTaskActionV3Body['action']) {
   return action === 'claim' || action === 'release' || action === 'attend' || action === 'resolve' || action === 'verify';
@@ -37,6 +36,7 @@ async function requestOwner(scope: string, operation: 'site-summary' | 'site-tic
   signal.throwIfAborted();
   const response = await authenticatedFetch(scope, `/web-api/ticketing/command-tower/v3/${operation}?${params}`, {
     cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+    ...(operation === 'ticket' && { headers: { [COMMAND_TOWER_ESCALATION_REASONS_HEADER]: '1' } }),
     ...(command && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(command) }),
   });
   if (!response.ok) throw new TicketDetailRequestError(response.status);
@@ -80,7 +80,7 @@ export function createCommandTowerReader(scope: string, tenantId: string, action
       const { tenantId: selectedTenant, siteId, registryId, incidentId, eventId, cycleId } = selection;
       if (selectedTenant !== tenantId) throw new TicketDetailRequestError(403);
       const params = new URLSearchParams({ siteId, registryId, incidentId, eventId, cycleId });
-      const value = ticketDetail.parse(await requestOwner(scope, 'ticket', params, signal));
+      const value = TicketCommandTowerDetailV3Schema.parse(await requestOwner(scope, 'ticket', params, signal));
       const { status } = value;
       if (status.tenantId !== tenantId || status.siteId !== siteId || status.registryId !== registryId ||
           status.incidentId !== incidentId || status.eventId !== eventId || status.task.cycleId !== cycleId) {

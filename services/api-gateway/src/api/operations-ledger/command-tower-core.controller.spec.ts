@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { of } from 'rxjs';
-import { COMMAND_TOWER_READ_PURPOSE_V3 } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER, COMMAND_TOWER_READ_PURPOSE_V3 } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { withInternalToken } from '../../common/internal-payload';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
@@ -85,6 +85,23 @@ it('sends the same guarded request for proof and only the exact signed owner env
   expect(send).toHaveBeenCalledWith({ cmd: COMMAND_TOWER_READ_PURPOSE_V3 },
     { tenantId, internalToken: 'test-workload-token', body: assertion });
   expect(recheck.mock.invocationCallOrder[0]).toBeGreaterThan(send.mock.invocationCallOrder[0]!);
+});
+
+it('preserves legacy details while projecting an exact escalation reason for an opted-in browser', async () => {
+  const controller = new CommandTowerCoreController(authority);
+  const transition = { ...selection, tenantId, version: 3, eventType: 'operations.ledger.ticket.transition.v3',
+    openingAlertId: 'alert-a', sourceEventId: 'source-a', eventVersion: 1, commandId: 'escalation-a',
+    actorId: 'operations-ledger-service', occurredAt: 1, action: 'escalate', state: 'unclaimed', severity: 'critical',
+    assignedGroupId: 'team-a', staffGroupRevision: 1, assigneeId: null, policyRevision: 'policy-a', escalationLevel: 1 };
+  const legacy = { ...owner, timeline: [transition] };
+  const detail = { ...legacy, escalationReasons: [{ eventVersion: 1, commandId: 'escalation-a', reason: 'no_eligible_members' }] };
+  send.mockReturnValue(of(detail));
+  await expect(controller.readTicket(tenantId, request, selection)).resolves.toEqual(legacy);
+  const optedIn = { ...request, headers: { ...request.headers, [COMMAND_TOWER_ESCALATION_REASONS_HEADER]: '1' } };
+  await expect(controller.readTicket(tenantId, optedIn, selection)).resolves.toEqual(detail);
+  expect(preflight).toHaveBeenLastCalledWith(optedIn, resource, authority);
+  expect(send).toHaveBeenLastCalledWith({ cmd: COMMAND_TOWER_READ_PURPOSE_V3 },
+    { tenantId, internalToken: 'test-workload-token', body: assertion });
 });
 
 it('uses the opt-in Core RPC with the standard internal token and fails closed after owner read', async () => {

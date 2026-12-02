@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   COMMAND_TOWER_READ_AUDIENCE_V3, COMMAND_TOWER_READ_MAX_TTL_SECONDS_V3, COMMAND_TOWER_READ_PURPOSE_V3,
   CommandTowerCoreReadRequestV3Schema, CommandTowerReadAuthorityRequestV3Schema, CommandTowerReadVerifiedClaimsV3Schema,
-  bindVerifiedCommandTowerReadClaimsV3, commandTowerReadResourceDigestV3,
+  TicketCommandTowerDetailV3Schema, bindVerifiedCommandTowerReadClaimsV3, commandTowerReadResourceDigestV3,
 } from '../dist/ticket-command-tower-read-authority-v3.js';
 
 const query = { level: 'portfolio', state: 'all', from: 1000, to: 2000, limit: 50 };
@@ -17,6 +17,31 @@ const coreWire = {
   version: 3, tenantId: wire.tenantId, resource: wire.resource,
   browserAccessToken: 'browser.payload.signature', coreWorkloadToken: 'workload.payload.signature',
 };
+
+test('binds each projected reason to one escalated ticket history entry without requiring it on older reads', () => {
+  const { cycleId, ...scope } = selection;
+  const transition = { ...selection, tenantId: wire.tenantId, version: 3,
+    eventType: 'operations.ledger.ticket.transition.v3', openingAlertId: 'opening-a', sourceEventId: 'source-a',
+    eventVersion: 2, commandId: 'escalation-a', actorId: 'operations-ledger-service', occurredAt: 1000,
+    action: 'escalate', state: 'assigned', severity: 'high', assigneeId: 'supervisor-a', assignedGroupId: 'team-a',
+    staffGroupRevision: 3, policyRevision: 'policy-a', escalationLevel: 2 };
+  const status = { ...scope, available: true, tenantId: wire.tenantId, actions: [], task: {
+    cycleId, eventVersion: 2, state: 'assigned', severity: 'high', assigneeId: 'supervisor-a',
+    assignedGroupId: 'team-a', staffGroupRevision: 3, workflowId: 'workflow-a', policyRevision: 'policy-a',
+    verificationRequired: false,
+  } };
+  const legacy = { status, timeline: [transition] };
+  const reason = { eventVersion: 2, commandId: transition.commandId, reason: 'no_eligible_members' };
+  assert.deepEqual(TicketCommandTowerDetailV3Schema.parse(legacy), legacy);
+  const current = { ...legacy, escalationReasons: [reason] };
+  assert.deepEqual(TicketCommandTowerDetailV3Schema.parse(current), current);
+  for (const changed of [
+    { timeline: null }, { escalationReasons: [{ ...reason, commandId: 'different-command' }] },
+    { escalationReasons: [{ ...reason, eventVersion: 1 }] }, { escalationReasons: [reason, reason] },
+    { escalationReasons: [{ ...reason, reason: 'free-form notes' }] },
+    { escalationReasons: [{ ...reason, supervisorPrincipalId: 'private-detail' }] },
+  ]) assert.equal(TicketCommandTowerDetailV3Schema.safeParse({ ...current, ...changed }).success, false);
+});
 
 test('accepts Core read selectors with distinct bounded compact tokens', () => {
   assert.deepEqual(CommandTowerCoreReadRequestV3Schema.parse(coreWire), coreWire);

@@ -9,11 +9,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { firstValueFrom, timeout } from 'rxjs';
 import { z } from 'zod';
 import {
-  COMMAND_TOWER_READ_PURPOSE_V3, CommandTowerReadResourceV3Schema,
+  COMMAND_TOWER_ESCALATION_REASONS_HEADER, COMMAND_TOWER_READ_PURPOSE_V3,
+  CommandTowerReadResourceV3Schema, TicketCommandTowerDetailV3Schema,
   type CommandTowerCoreReadRequestV3, type CommandTowerReadAuthorityRequestV3,
 } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import {
-  IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
+  IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema,
   type TicketTaskActionV3Body,
 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
@@ -65,10 +66,6 @@ const sitePage = z.object({
   query: siteQuery.innerType().extend({ level: z.literal('tickets') }).strict(),
   tickets: z.array(IncidentTaskStatusV3ResultSchema.options[1]).max(50),
   nextCursor: cursorToken.optional(),
-}).strict();
-const detailResult = z.object({
-  status: IncidentTaskStatusV3ResultSchema.options[1],
-  timeline: z.array(TicketTransitionV3Schema).max(50).nullable(),
 }).strict();
 
 type TicketQuery = z.infer<typeof ticketQuery>;
@@ -146,7 +143,7 @@ export class CommandTowerCoreController {
   }
 
   private bindTicketDetail(raw: unknown, tenantId: string, selection: TicketQuery) {
-    const checked = detailResult.safeParse(raw);
+    const checked = TicketCommandTowerDetailV3Schema.safeParse(raw);
     if (!checked.success) throw new ServiceUnavailableException('COMMAND_TOWER_TICKET_READ_UNAVAILABLE');
     const { status, timeline } = checked.data;
     const matches = (record: Pick<typeof status, 'tenantId' | 'siteId' | 'registryId' | 'incidentId' | 'eventId'>) =>
@@ -168,8 +165,9 @@ export class CommandTowerCoreController {
     if (read.request.resource.kind !== 'ticket') throw new NotFoundException();
     const selection = read.request.resource.selection;
     const detail = this.bindTicketDetail(raw, tenantId, selection);
-    const { status } = detail;
-    if (tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || !this.objectAuth || !this.iam) return detail;
+    const { status, timeline } = detail;
+    const response = request.headers[COMMAND_TOWER_ESCALATION_REASONS_HEADER] === '1' ? detail : { status, timeline };
+    if (tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || !this.objectAuth || !this.iam) return response;
     const { task } = status;
     const assignee = task.assigneeId === request.user?.sub;
     const action = task.state === 'unclaimed' ? 'claim' :
@@ -193,7 +191,7 @@ export class CommandTowerCoreController {
     if (closure && close && (!closure.facts.evidenceRequired || Object.keys(closure.facts.evidenceRefs).length > 0)) {
       actions.push({ action: close, evidenceRefs: closure.facts.evidenceRefs });
     }
-    return actions.length ? { ...detail, status: { ...status, actions } } : detail;
+    return actions.length ? { ...response, status: { ...status, actions } } : response;
   }
 
   @Post('ticket-actions')

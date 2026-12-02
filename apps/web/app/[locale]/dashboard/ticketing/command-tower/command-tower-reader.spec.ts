@@ -1,4 +1,5 @@
 import { TicketDrilldownQuerySchema } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 import { createCommandTowerReader } from './command-tower-reader';
 
@@ -37,6 +38,8 @@ it('loads the selected site and exact detail through same-origin no-store sessio
     cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
     headers: { [AUTHENTICATED_SCOPE_HEADER]: 'current-login-scope' },
   });
+  expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).has(COMMAND_TOWER_ESCALATION_REASONS_HEADER)).toBe(false);
+  expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).get(COMMAND_TOWER_ESCALATION_REASONS_HEADER)).toBe('1');
 });
 
 it('preserves denied and unavailable owner statuses without a fallback read', async () => {

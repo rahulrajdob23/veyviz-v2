@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import { GET, POST } from './route';
 
 jest.mock('@/lib/auth/request-auth', () => ({ requireRequestAuth: jest.fn() }));
@@ -107,6 +108,16 @@ it('authenticates exact site summary queries without allowing pagination or alte
   expect(String(url)).toBe(`http://api-gateway-core:3001/api/ticketing/command-tower/v3/site-summary?${params}`);
   expect(new Headers(init?.headers).get('authorization')).toBe('Bearer server-token');
   expect((await GET(browser(params), summary)).status).toBe(404);
+});
+
+it('forwards the reason opt-in only for an authenticated ticket detail read', async () => {
+  fetcher.mockResolvedValue(Response.json({}));
+  const request = browser('siteId=site-a');
+  request.headers.set(COMMAND_TOWER_ESCALATION_REASONS_HEADER, '1');
+  expect((await GET(request, context('ticket'))).status).toBe(200);
+  expect((await GET(request, context('site-summary'))).status).toBe(200);
+  expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get(COMMAND_TOWER_ESCALATION_REASONS_HEADER)).toBe('1');
+  expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).has(COMMAND_TOWER_ESCALATION_REASONS_HEADER)).toBe(false);
 });
 
 const actionQuery = 'siteId=site-a&registryId=camera-a&incidentId=incident-a&eventId=event-a&cycleId=cycle-a';
