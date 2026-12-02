@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import { createConnection, type Connection, type Model } from 'mongoose';
 import Redis from 'ioredis';
 import { defer, of, throwError } from 'rxjs';
@@ -12,7 +13,7 @@ const uri = process.env.WATCHLIST_INTEGRATION_MONGO_URI;
 const redisUri = process.env.WATCHLIST_INTEGRATION_REDIS_URI;
 (uri ? describe : describe.skip)('direct Watchlist recognition history in Cloud Mongo', () => {
   const name = `watchlist_direct_${randomUUID().replaceAll('-', '')}`;
-  const camera = { id: 'floor-cam-a', tenantId: 'customer-a', name: 'Entrance', siteId: 'site-a', agentId: 'floor' };
+  const camera = { id: 'floor-cam-a', tenantId: name, name: 'Entrance', siteId: 'site-a', agentId: 'floor' };
   let connection: Connection;
   let matches: Model<WatchlistMatchEntity>;
   let people: Model<WatchlistPersonEntity>;
@@ -114,11 +115,47 @@ const redisUri = process.env.WATCHLIST_INTEGRATION_REDIS_URI;
     await expect(service.dispatchNext()).rejects.toThrow('temporary failure');
     expect(await history.listMatches(camera.tenantId)).toMatchObject([{ alertState: 'pending' }]);
     const alertId = send.mock.calls[0][1].body.id;
-    await matches.updateOne({ tenantId: camera.tenantId }, { $set: { 'directRecognition.nextAttemptAt': new Date(0) } });
+    service.onModuleDestroy();
+    service = new WatchlistRecognitionsService(matches, people);
+    Object.assign(service, { alerts: { send, close: jest.fn() } });
     send.mockReturnValueOnce(of({ id: alertId }));
-    expect(await service.dispatchNext()).toBe(true);
+    expect(await service.dispatchNext(new Date(Date.now() + 61_000))).toBe(true);
     expect(send.mock.calls[1][1].body.id).toBe(alertId);
     expect(await history.listMatches(camera.tenantId)).toMatchObject([{ recognitionId: input.recognitionId, alertState: 'created', alertId }]);
+  });
+
+  it.each([true, false])('reconciles aged pending decisions in lookup-only mode (already committed: %s)', async committed => {
+    const input = recognition({ thresholdUsed: 0.8 });
+    const first = await service.save(input, camera);
+    send.mockImplementationOnce((_pattern, request) => of({
+      id: request.body.id, suppressed: true, reason: 'watchlist_match_indeterminate',
+    }));
+    await expect(service.dispatchNext()).rejects.toThrow('Watchlist alert decision has not been confirmed');
+    const alertId = send.mock.calls[0][1].body.id;
+    expect(send.mock.calls[0][1].watchlistRecognition).toEqual({ lookupOnly: false });
+    expect((await service.save(input, camera)).data.alert).toEqual({ state: 'pending' });
+    send.mockReturnValueOnce(of(committed
+      ? { id: alertId }
+      : { id: alertId, suppressed: true, reason: 'watchlist_recognition_historical' }));
+    expect(await service.dispatchNext(new Date(Date.parse(input.observedAt) + 6 * 60_000))).toBe(true);
+    expect(send.mock.calls[1][1]).toMatchObject({ body: { id: alertId }, watchlistRecognition: { lookupOnly: true } });
+    expect((await service.save(input, camera)).data).toEqual({
+      ...first.data,
+      result: 'duplicate',
+      alert: committed ? { state: 'created', alertId } : { state: 'not_required' },
+    });
+    expect(await history.listMatches(camera.tenantId)).toMatchObject([{ thresholdApplied: 0.8, thresholdSource: 'vendor' }]);
+    expect(await service.dispatchNext(new Date(Date.parse(input.observedAt) + 8 * 60_000))).toBe(false);
+  });
+
+  it('converges simultaneous exact saves and rejects a conflicting fact under the retained identity', async () => {
+    const input = recognition({ thresholdUsed: 0.8 });
+    const receipts = await Promise.all([service.save(input, camera), service.save(input, camera)]);
+    expect(receipts.map(({ data }) => data.result).sort()).toEqual(['duplicate', 'saved']);
+    expect(receipts[0].data.savedAt).toBe(receipts[1].data.savedAt);
+    await expect(service.save({ ...input, source: { ...input.source, modelVersion: 'another' } }, camera))
+      .rejects.toThrow('recognition_identity_conflict');
+    expect(await matches.countDocuments()).toBe(1);
   });
 
   (redisUri ? it : it.skip)('applies synced cutoff changes in a mock AI and keeps history with alerts off and on', async () => {
@@ -128,7 +165,7 @@ const redisUri = process.env.WATCHLIST_INTEGRATION_REDIS_URI;
       const tenant = camera.tenantId;
       const personId = 'person-a';
       await history.updatePerson(tenant, personId, {
-        name: 'Synthetic person', similarityThreshold: 0.7, alertPolicy: { enabled: false },
+        name: 'Synthetic person', riskLevel: 'low', similarityThreshold: 0.7, alertPolicy: { enabled: false },
       });
       const snapshot = await history.getSnapshot(tenant);
       let profile = snapshot.people.find((person) => person.id === personId);
@@ -152,9 +189,11 @@ const redisUri = process.env.WATCHLIST_INTEGRATION_REDIS_URI;
       send.mockImplementation((_pattern, request) => defer(async () => {
         const person = await history.getPerson(tenant, personId);
         const id = request.body.id;
-        return person?.alertPolicy?.enabled === false
-          ? { id, suppressed: true, reason: 'watchlist_person_policy_disabled' }
-          : { id };
+        if (person?.alertPolicy?.enabled === false)
+          return { id, suppressed: true, reason: 'watchlist_person_policy_disabled' };
+        if (person && request.body.payload.similarity < person.similarityThreshold)
+          return { id, suppressed: true, reason: 'watchlist_match_below_threshold' };
+        return { id };
       }));
 
       await history.updatePerson(tenant, personId, { similarityThreshold: 0.8 });
@@ -180,8 +219,56 @@ const redisUri = process.env.WATCHLIST_INTEGRATION_REDIS_URI;
       expect(sightings.find((match) => match.recognitionId === 'with-alerts-on')).toMatchObject({
         alertState: 'created', alertId: send.mock.calls[1][1].body.id,
       });
+
+      const inFlight = recognition({ recognitionId: 'old-cutoff', similarity: 0.85, thresholdUsed: profile?.similarityThreshold });
+      await history.updatePerson(tenant, personId, { similarityThreshold: 0.9 });
+      await syncMockAi();
+      expect(profile?.similarityThreshold).toBe(0.9);
+      expect((await service.save(inFlight, camera)).data.result).toBe('saved');
+      expect(await service.dispatchNext()).toBe(true);
+      expect(await history.listMatches(tenant, 100, [camera.id], personId)).toEqual(expect.arrayContaining([
+        expect.objectContaining({ recognitionId: 'old-cutoff', thresholdApplied: 0.8, alertReason: 'watchlist_match_below_threshold' }),
+      ]));
+
+      const disabled = await history.updatePerson(tenant, personId, { enabled: false });
+      await syncMockAi();
+      expect(profile?.enabled).toBe(false);
+      expect(sendIfRecognized('disabled-profile', 0.9)).toBeUndefined();
+      const disabledAt = disabled!.person.updatedAt!;
+      await setTimeout(2);
+      const profileEdit = await history.updatePerson(tenant, personId, { notes: 'Edited after disabling' });
+      expect(Date.parse(profileEdit!.person.updatedAt!)).toBeGreaterThan(Date.parse(disabledAt));
+      await syncMockAi();
+      const originalGetPerson = jest.spyOn(history, 'getPerson').mockResolvedValueOnce(disabled!.person);
+      try {
+        await expect(history.updatePerson(tenant, personId, { enabled: true }))
+          .rejects.toThrow('Watchlist person changed during update');
+      } finally {
+        originalGetPerson.mockRestore();
+      }
+      const beforeDisable = recognition({
+        recognitionId: 'before-disable', observedAt: new Date(Date.parse(disabledAt) - 1).toISOString(), thresholdUsed: 0.8,
+      });
+      expect((await service.save(beforeDisable, camera)).data.alert).toEqual({ state: 'not_required' });
+      await expect(service.save(recognition({ recognitionId: 'during-disable', observedAt: disabledAt }), camera))
+        .rejects.toThrow('Watchlist person unavailable');
+      expect(await history.listMatches(tenant, 100, [camera.id], personId)).toEqual(expect.arrayContaining([
+        expect.objectContaining({ recognitionId: 'before-disable', thresholdApplied: 0.8, alertReason: 'watchlist_person_disabled' }),
+      ]));
+      expect(await service.dispatchNext()).toBe(false);
+      expect(send).toHaveBeenCalledTimes(3);
     } finally {
-      await redis.quit();
+      try {
+        const stream = process.env.WATCHLIST_CHANGE_STREAM ?? process.env.WATCHLIST_UPLOAD_STREAM ?? 'watchlist:change:stream';
+        await redis.del(
+          `tenant:${camera.tenantId}:watchlist:person:person-a`,
+          `tenant:${camera.tenantId}:watchlist:persons`,
+          `tenant:${camera.tenantId}:${stream}`,
+        );
+        await redis.hdel('watchlist:sync:notice:pending', camera.tenantId);
+      } finally {
+        await redis.quit();
+      }
     }
   });
 

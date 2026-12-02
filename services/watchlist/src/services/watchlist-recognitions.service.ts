@@ -93,8 +93,9 @@ export class WatchlistRecognitionsService implements OnModuleInit, OnModuleDestr
         ).lean().exec();
         if (!person?.person) throw new NotFoundException('Watchlist person unavailable');
         const disabled = person.person.enabled === false;
-        const changedAt = typeof person.person.updatedAt === 'string' ? Date.parse(person.person.updatedAt) : NaN;
-        if (disabled && (!Number.isFinite(changedAt) || occurredAt.getTime() >= changedAt))
+        const disabledAt = person.recognitionDisabledAt?.getTime() ??
+          (typeof person.person.updatedAt === 'string' ? Date.parse(person.person.updatedAt) : NaN);
+        if (disabled && (!Number.isFinite(disabledAt) || occurredAt.getTime() >= disabledAt))
           throw new NotFoundException('Watchlist person unavailable');
         const historical = savedAt.getTime() - occurredAt.getTime() > LIVE_WINDOW_MS;
         const pending = !disabled && !historical;
@@ -121,8 +122,7 @@ export class WatchlistRecognitionsService implements OnModuleInit, OnModuleDestr
     return this.receipt(saved, recognitionId, inputHash, result);
   }
 
-  async dispatchNext() {
-    const now = new Date();
+  async dispatchNext(now = new Date()) {
     const row = await this.matches.findOneAndUpdate({
       'directRecognition.nextAttemptAt': { $lte: now },
       'match.alertState': 'pending',

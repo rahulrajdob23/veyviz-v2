@@ -285,29 +285,35 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       return;
     }
     this.assertMongoAuthorityReady('startup');
-    try {
-      this.redis = new Redis(this.redisUrl, { lazyConnect: true });
-      await this.redis.connect();
+    const mongoAuthority = this.requiresMongoAuthority();
+    const redis = new Redis(this.redisUrl, { lazyConnect: true, enableOfflineQueue: !mongoAuthority });
+    this.redis = redis;
+    redis.on('ready', () => {
       this.ready = true;
-      if (this.aiDeploymentMode === 'on_premise' || this.directAiMqttEnabled) {
-        this.syncNoticePoller = startAdaptivePoller(
-          { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
-          () => this.drainSyncNotices(),
-        );
-      }
-      if (this.personModel) {
-        this.withdrawalPoller = startAdaptivePoller(
-          { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
-          () => this.projectPendingWithdrawals(),
-        );
-      }
-      this.logger.log(`Watchlist Redis connected (${this.redisUrl})`);
-    } catch (error) {
-      this.logger.error(
-        'Failed to connect to Redis for watchlist storage. Watchlist service will fail to start.',
-        error as Error,
+      this.logger.log('Watchlist Redis connected.');
+    });
+    redis.on('close', () => {
+      if (this.ready) this.logger.warn('Watchlist Redis projection unavailable.');
+      this.ready = false;
+    });
+    // Connection status is reported by ready and close without logging connection details.
+    redis.on('error', () => {});
+    const connection = redis.connect().catch(() => {
+      if (!mongoAuthority) throw new Error('CRITICAL FATAL: WATCHLIST_REDIS_URL connection failed.');
+      this.logger.warn('Watchlist Redis projection unavailable at startup.');
+    });
+    if (!mongoAuthority) await connection;
+    if (this.aiDeploymentMode === 'on_premise' || this.directAiMqttEnabled) {
+      this.syncNoticePoller = startAdaptivePoller(
+        { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
+        () => this.drainSyncNotices(),
       );
-      throw new Error('CRITICAL FATAL: WATCHLIST_REDIS_URL connection failed.');
+    }
+    if (this.personModel) {
+      this.withdrawalPoller = startAdaptivePoller(
+        { activeIntervalMs: 1_000, maxIdleIntervalMs: 5_000 },
+        () => this.projectPendingWithdrawals(),
+      );
     }
   }
 
@@ -316,8 +322,10 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     await this.syncNoticeClient?.close();
     this.withdrawalPoller?.stop();
     this.withdrawalPoller = undefined;
-    await this.redis?.quit();
+    const wasReady = this.ready;
     this.ready = false;
+    if (wasReady) await this.redis?.quit();
+    else this.redis?.disconnect();
   }
 
   private readDefaultThreshold() {
@@ -701,7 +709,9 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       return null;
     }
 
-    const nowIso = new Date().toISOString();
+    const previousUpdate = Date.parse(existing.updatedAt ?? '');
+    const now = Date.now();
+    const nowIso = new Date(Number.isFinite(previousUpdate) ? Math.max(now, previousUpdate + 1) : now).toISOString();
     const redis = this.requireRedis('updatePerson');
     const faceKey = this.facesKey(tenantId, id);
     let faces = this.personModel
@@ -780,7 +790,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       person,
     });
 
-    if (!(await this.persistPersonAuthority(tenantId, person, faces))) return null;
+    if (!(await this.persistPersonAuthority(tenantId, person, faces, false, existing))) return null;
     const cursor = await this.projectPerson(tenantId, person, faces, streamEntry.fields);
 
     return {
@@ -1640,6 +1650,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
     person: WatchlistPerson,
     faces: StoredFace[],
     create = false,
+    existing?: WatchlistPerson,
   ) {
     if (!this.personModel && !this.requiresMongoAuthority()) {
       return true;
@@ -1649,10 +1660,26 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       'persistPersonAuthority',
       WatchlistPersonEntity.name,
     );
+    // Keep the original disable boundary through later profile edits. For a legacy
+    // disabled row, retain the cutoff used before its first edit on this version.
+    const disableCutoff = existing?.enabled === false ? existing.updatedAt : person.updatedAt;
+    const disabledAt = Date.parse(disableCutoff ?? '');
+    const activePerson = { tenantId, personId: person.id, withdrawal: { $exists: false } };
     try {
       const result = await personModel
       .updateOne(
-        { tenantId, personId: person.id, withdrawal: { $exists: false } },
+          {
+            ...activePerson,
+            ...(existing && {
+              'person.enabled': existing.enabled === false ? false : { $ne: false },
+              $or: [
+                { 'person.updatedAt': existing.updatedAt ?? null },
+                ...(existing.updatedAt === existing.createdAt
+                  ? [{ 'person.updatedAt': null, 'person.createdAt': existing.createdAt }]
+                  : []),
+              ],
+            }),
+          },
         {
           $set: {
             tenantId,
@@ -1660,10 +1687,16 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
             person,
             faces,
           },
+            ...(person.enabled !== false
+              ? { $unset: { recognitionDisabledAt: '' } }
+              : Number.isFinite(disabledAt) ? { $min: { recognitionDisabledAt: new Date(disabledAt) } } : {}),
         },
         { upsert: create },
       )
       .exec();
+      if (existing && result.matchedCount === 0 && await personModel.exists(activePerson)) {
+        throw new ConflictException('Watchlist person changed during update');
+      }
       return create || result.matchedCount > 0;
     } catch (error) {
       if (create && (error as { code?: number }).code === 11000) {
@@ -1679,7 +1712,7 @@ export class WatchlistStore implements OnModuleInit, OnModuleDestroy {
       status: 'pending', attemptCount: 0, nextAttemptAt: new Date() };
     const changed = await model.findOneAndUpdate(
       { tenantId, personId, withdrawal: { $exists: false } },
-      { $set: { withdrawal }, $unset: { person: '', faces: '' } }, { new: true },
+      { $set: { withdrawal }, $unset: { person: '', faces: '', recognitionDisabledAt: '' } }, { new: true },
     ).lean().exec();
     const row = changed ?? await model.findOne({ tenantId, personId }).lean().exec();
     return row?.withdrawal ?? null;
