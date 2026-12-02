@@ -72,3 +72,45 @@ The combined launch of scoped Cloud checks passed 441 Gateway, 80 Ledger, 66 Wat
 The real Mongo Alerts receipt suite passed on the same application source in the combined run and an independent run. Device Identity passed 297 checks including the new machine-ingest URL assertion. Five optional Postgres checks were skipped without a fixture database. The Device Identity build reported overall failure because its repeat of the Alerts receipt suite omitted the Watchlist workspace dependency. [Receipt and replay follow-up](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/52ddf6bf-5dc1-4f51-b435-7eb4b30d3594?project=veyviz-staging) · [Device Identity results](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/9a50ef38-b122-4109-98d4-41db6dddf995?project=veyviz-staging)
 
 This was a Git and Cloud Build qualification. Staging was still on r461 and its health endpoint returned 200. The signed-in Watchlist sighting and private LPR upload-to-view checks remain open for a subsequent rollout.
+
+## 2 December staging Browser mock readback
+
+The [linked guidance chat](https://chatgpt.com/c/6b0b35e2-32ac-83e8-a00b-d18b58e51532) supplied the first-batch test prompt and reviewed the results. The following Browser checks used existing synthetic fixtures. The last recorded Helm revision was r461. This Browser pass did not reverify the installed Helm revision.
+
+| Journey | Observed | Remaining proof |
+| --- | --- | --- |
+| LPR private image | The admin loaded the 640×360 `TEST1234` synthetic image from the same-origin recognition preview route. The restricted viewer requested the same route and received a `403` problem response with `insufficient permission`. No image rendered. | Fresh mock upload → recognition → same-image preview. |
+| Watchlist historical sighting | The disabled synthetic profile’s 85% sighting displayed its stored 80% cutoff. Its link opened the exact Alerts incident, with score 0.85 and one trigger grouped into one incident. No snapshot had been saved for that sighting. | Fresh recognition, identical event replay, and one persisted sighting and linked alert after reload. |
+| Ticketing PF-07 | Command Tower reported the site unavailable for the admin on both the historical fixture site and the synthetic replay site. The second account could not verify site access. | An existing scoped Command Tower operator, a synthetic opening under an approved no-send route or test destination, and the same-incident claim, attend and Close readback. |
+
+Staging lists the `laptop-contract-replay-20261127` service client as active, with an active certificate and scoped Watchlist and LPR ingest capabilities on the two replay cameras. The matching local credential was not found in the configured fixture locations, so no new recognition or ticket was sent. No tenant grants, notification settings, fixtures or deployments changed.
+
+The admin retry reached Rameez Supermarket in Command Tower. The site tickets request returned HTTP 200, and both All tickets and Resolved showed an empty queue. The earlier denial did not reproduce on this site. The remaining action check needs a synthetic incident with an approved no-send route or test destination. A new local machine key and verified signing request are ready for a dedicated client pending staging enrollment approval.
+
+## 2 December fresh staging mock replay
+
+The Browser registry issued an active staging certificate for `laptop-mock-e2e-20261202-c7aaad` at 09:40:14 IST. The two independently verified IAM bindings grant `lpr.recognitions.ingest` on `laptop-contract-replay-lpr` and `watchlist.recognitions.ingest` on `laptop-contract-replay-watchlist`. The certificate matched the local private key and named the Rameez tenant in its SAN. The mock senders ran on the laptop. The installed Helm revision was not read in this pass.
+
+| Journey | Staging evidence |
+| --- | --- |
+| LPR, first attempt | `MOCK10A933DD` at 09:42:03 IST reserved `201` (`15c3b183-ef18-4c70-9c90-042f3d394ffc`) and uploaded `200`. Recognition returned `500` (`229a62db-f778-43d5-8a25-52109d60e0a8`). Browser Logs Explorer denied access, so the cause is unresolved. |
+| LPR, fresh repeat | `MOCK09A2E9DD` at 09:49:09 IST reserved `201` (`855d5be5-ff56-4c3c-8bc1-30c22e5d606d`) and uploaded `200`. An unsigned GCS read returned `403`. Recognition returned `201` (`3ba14aad-4590-46bd-8aec-3c630ec98c11`) and materialized one recognition. The admin decoded the 640×360 image for `6b0f9c4480afc0536182ffb0`. The restricted viewer received `403 insufficient permission` on the identical preview URL (`78ef8e71-5f34-412f-a525-8e0037f30d85`). |
+| Watchlist | One generated drawing, one mock camera, person cutoff 80%, and the saved **Do not notify** recipient policy. At 09:45:51 IST the sender received `201` for 79% (`66ed0d47-19ac-450f-ae86-0287627bd313`) and 85% (`7a55106b-aeb9-4490-b6d7-48c9e295e93d`). The byte-identical 85% replay returned `200 duplicate` (`b05c5fa0-e6de-438c-82de-8d8f194d3dd4`). Settled readback returned `not_required` at 79% and `created` at 85%. After reload, the 85% sighting opened `watchlist-recognition-v1-b30a7b57e5a4187b2c4b751eb3779e70ef56be662baf314069eb8e54a49e1b7f`, with cutoff 80% and one trigger in one incident. |
+| Ticketing PF-07 | Command Tower opened for the Rameez admin and showed an empty queue. The mock replay site had no published routing rule, and the synthetic Watchlist camera reported unavailable routing-area details. The existing Rameez QA route targets the `inhouse` camera and a three-member group with unavailable readiness. A new event was withheld pending a verified exact-event no-send binding. Claim, Attend, Close, and linked Alerts resolution remain open for the fresh test. |
+
+The read-only follow-up opened historical synthetic incident `979b254f-c2ba-49a6-a99d-d83a1123955c` via the exact linked alert and reloaded. Alerts still showed **Active**. The linked Operations Ledger showed **Latest projected status: Unavailable** and no projected transitions. The historical one-Close result remains the r424 Command Tower proof. The current pass could not re-read the original Command Tower drawer. [Exact Alerts readback](https://staging.veyviz.com/en/alerts?alertId=ticketing-proof-rameez-cam01-r417-20261127-c&incidentId=979b254f-c2ba-49a6-a99d-d83a1123955c&siteId=Supermarket-UK)
+
+## 2 December Ticketing and LPR table source custody
+
+`198996775c16300fd2a06b4dc0b8cfa4b2e9c263` joins the latest Ticketing and LPR table source on `bf68d6c11`. The earlier Watchlist and private LPR ports already reside on that base. The four LPR files match the r463 source byte for byte. Ticketing preserves the current release-note rule, the legacy outbox query with Ticketing disabled, and the existing routed-area test. The Alerts change reuses its authenticated owner route. [Combined source](https://github.com/accumenbridge/veyviz-mobile-app-v2/commit/198996775c16300fd2a06b4dc0b8cfa4b2e9c263)
+
+The combined source passed 99 Ledger cases, 43 Alerts cases and the Web TypeScript check. Three known Alerts tenant-purge cases were excluded by name and remain open. [Combined Cloud check](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/65369a3e-ae26-4c21-b508-1c2d55fc0b36?project=veyviz-staging)
+
+| Existing staging evidence | Exact source retained in GitHub | Rollback preimage |
+| --- | --- | --- |
+| r462 Ticketing Alerts and Ledger | [Alerts `781aeb457`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/ticket-close-alerts-r461-20261202), [Ledger `c4a2a1d30`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/ticket-close-ledger-r461-20261202), [release runner `5cc82e2b5`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/ticket-close-runtime-r461-20261202) | r461 for that rollout |
+| r463 LPR table | [Web `fecedba6f`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/staging-lpr-table-20261202), [release runner `fff6cdd92`](https://github.com/accumenbridge/veyviz-mobile-app-v2/tree/codex/staging-lpr-table-rollout-20261202) | r462 for that rollout |
+
+The release runners are tied to the historical staging preimages and their qualified digests. The last checked release receipt records r463 with Web as the only image changed. This reconciliation includes no staging rollout. Local build and release evidence stays in `artifacts/forward-ports-20261202/` and `artifacts/lpr-table-20261202/`. Mock credentials remain in their existing local custody outside this repository. [r462 rollout](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/1e8925df-9aa4-4494-b5a3-41c020b055ad?project=veyviz-staging) · [r463 rollout](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/6974a9cd-1654-4bbd-a811-c049c2b10121?project=veyviz-staging)
+
+The linked [central RCA](../../../../context/DELIVERY_RCA_20261108.md#21-source-and-installed-release-custody) records the remaining same-incident Ticketing check, LPR exit and visit-photo checks, Cam7 startup and MongoDB observation window.
