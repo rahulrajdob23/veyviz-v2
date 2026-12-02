@@ -54,6 +54,7 @@ type AnalyticsSimpleMessage = InternalMessage & {
   agentId?: string;
   allowedCameraIds?: string[];
   siteId?: string;
+  range?: string;
 };
 
 type AnalyticsQueueBreachesMessage = InternalMessage & {
@@ -476,6 +477,7 @@ export class AnalyticsDomainService {
       payload.agentId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
       payload.siteId,
+      payload.range,
     );
   }
 
@@ -513,6 +515,7 @@ export class AnalyticsDomainService {
       payload.agentId,
       Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds : undefined,
       payload.siteId,
+      payload.range,
     );
   }
 

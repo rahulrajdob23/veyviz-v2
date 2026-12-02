@@ -20,9 +20,23 @@ import {
   pickCameraCalibrationReadiness,
   pickCameraCalibrationRuleReadiness,
   pickPublishedMeasurementReadiness,
+  publishedTopologyCursor,
 } from './camera-calibration-readiness';
 
 describe('camera calibration readiness UI helpers', () => {
+  it('confirms a cursor only from current, ready application evidence', () => {
+    const applied = { ...base, appliedAt: base.checkedAt };
+    const current = (receipt: CameraCalibrationReadiness, version = 7) => ({
+      data: { latestForPublished: receipt, publishedCalibrationVersion: version },
+    });
+    expect(publishedTopologyCursor(current(applied), 7)).toEqual({ cursor: '1', verified: true });
+    expect(publishedTopologyCursor(current(base), 7)).toEqual({ cursor: '1', verified: false });
+    expect(publishedTopologyCursor(current({ ...applied, status: 'stale' }), 7)?.verified).toBe(false);
+    expect(publishedTopologyCursor(current({ ...applied, topologyCursor: 'incorrect' }), 7)?.verified).toBe(false);
+    expect(publishedTopologyCursor(current(applied), 8)).toBeNull();
+    expect(publishedTopologyCursor(current(applied, 6), 7)).toBeNull();
+  });
+
   it('formats a ready status with version, stream, worker, and timestamp', () => {
     const display = formatCameraCalibrationReadiness({
       ...base,

@@ -45,6 +45,11 @@ function infrastructurePeriod(query: Record<string, unknown>) {
   return { ...period, ...(typeof siteId === 'string' ? { siteId: siteId.trim() } : {}) };
 }
 
+function directoryRange(range: unknown) {
+  if (range === undefined || range === 'day' || range === 'week' || range === 'month') return range;
+  throw new BadRequestException('Invalid Analytics directory range');
+}
+
 function lprSiteScope(siteId: unknown) {
   const validatedSiteId = infrastructurePeriod({ siteId }).siteId;
   return validatedSiteId === undefined ? {} : { siteId: validatedSiteId };
@@ -322,6 +327,7 @@ export class AnalyticsController {
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
     @Query('siteId') siteId?: string,
+    @Query('range') range?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getLeaderboards(
@@ -330,6 +336,7 @@ export class AnalyticsController {
       req.user,
       sourceIp,
       infrastructurePeriod({ siteId }).siteId,
+      directoryRange(range),
     );
   }
 
@@ -381,6 +388,7 @@ export class AnalyticsController {
     @Req() req: Request & { user?: RequestUser },
     @Query('agentId') agentId?: string,
     @Query('siteId') siteId?: string,
+    @Query('range') range?: string,
   ) {
     const sourceIp = req.ip ?? req.socket?.remoteAddress;
     return this.analyticsService.getDirectory(
@@ -389,6 +397,7 @@ export class AnalyticsController {
       req.user,
       sourceIp,
       infrastructurePeriod({ siteId }).siteId,
+      directoryRange(range),
     );
   }
 

@@ -13,6 +13,7 @@ import {
   ComposedChart,
   Legend,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip as RTooltip,
   XAxis,
@@ -79,10 +80,12 @@ export function OccupancyTrendChart({
   data,
   from,
   to,
+  showBaseline = false,
 }: {
   data: PeopleHistoryPoint[];
   from: number;
   to: number;
+  showBaseline?: boolean;
 }) {
   const t = useTranslations('dashboard');
   const flow = useTranslations('analytics.entryFlow');
@@ -141,7 +144,10 @@ export function OccupancyTrendChart({
           }}
         />
 
-        <YAxis yAxisId="inside" hide={!hasOccupancy} tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
+        <YAxis yAxisId="inside" hide={!hasOccupancy && !showBaseline} tick={AXIS_TICK}
+          tickLine={false} axisLine={false} width={40} allowDecimals={false}
+          domain={showBaseline ? [0, (maximum: number) => Math.max(1, maximum || 0)] : undefined} />
+        {showBaseline && <ReferenceLine yAxisId="inside" y={0} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />}
         {hasCrossings && (
           <YAxis yAxisId="crossings" orientation="right" tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} allowDecimals={false} />
         )}
