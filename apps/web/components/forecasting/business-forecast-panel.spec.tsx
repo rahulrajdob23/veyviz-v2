@@ -31,6 +31,15 @@ it('suppresses predicted rows and recommendations for unavailable history', () =
   expect(view).not.toContain('Review capacity');
 });
 
+it('explains an unsupported owner metric without rendering a prediction', () => {
+  const view = renderToStaticMarkup(<BusinessForecastPanel forecast={{
+    ...forecast, status: 'unavailable', reason: 'unsupported_metric',
+    scope: { ...forecast.scope, metric: 'future_metric' as BusinessForecastPanelData['scope']['metric'] },
+  }} locale="en" />);
+  expect(view).toContain('This metric does not support a forecast.');
+  expect(view).not.toContain('<table');
+});
+
 it('does not recommend staffing when forecast ranges overlap', () => {
   const view = renderToStaticMarkup(<BusinessForecastPanel forecast={{
     ...forecast,

@@ -17,12 +17,17 @@ it('exports owner-supplied metrics, original timestamps and explicit zero', () =
         { label: '=1+1', value: 'Unavailable', timeBasis: 'Business week' },
       ],
       findings: [], coverage: { statement: 'Partial', cameraHealth: 'Unavailable', changes: [] },
+    }, {
+      id: 'zone-2', title: ' +1+1', question: 'Questions', summary: 'Measured', configured: 'configured',
+      status: 'available', metrics: [{ label: 'Recorded entries', value: '4', unit: 'entries', timeBasis: 'Business week' }],
+      findings: [], coverage: { statement: 'Complete', cameraHealth: 'Available', changes: [] },
     }],
     incidents: [], actions: [], limitations: [], continuity: { status: 'unavailable', statement: 'Unknown' },
   } });
 
   expect(csv).toContain('"saved-1","Shop ""A"", East","2026-10-25T04:00:00Z","2026-11-01T05:00:00Z"');
-  expect(csv).toContain('"\' +1+1","partial","Recorded entries","0","entries"');
+  expect(csv).toContain('"zone-1","\' +1+1","partial","Recorded entries","0","entries"');
+  expect(csv).toContain('"zone-2","\' +1+1","available","Recorded entries","4","entries"');
   expect(csv).toContain('"\'=1+1","Unavailable","","Business week"');
 });
 

@@ -7,6 +7,7 @@ const labels = {
 } as const;
 
 const explanations: Record<string, readonly [string, string]> = {
+  unsupported_metric: ['This metric does not support a forecast.', 'هذا المقياس لا يدعم التوقعات.'],
   history_owner_unavailable: ['Verified history is unavailable.', 'السجل الموثق غير متاح.'],
   history_incomplete: ['Some of the required days have missing readings.', 'بعض الأيام المطلوبة تفتقر إلى قراءات.'],
   insufficient_history: ['The forecast needs 84 completed days of history.', 'يتطلب التوقع سجلاً يغطي ٨٤ يوماً مكتملة.'],
@@ -30,13 +31,15 @@ export function BusinessForecastPanel({
 }: { forecast: BusinessForecastPanelData; locale: string }) {
   const ar = locale.startsWith('ar');
   const lang = ar ? 1 : 0;
-  const title = labels[forecast.scope.metric][lang];
+  const metricLabel = Object.prototype.hasOwnProperty.call(labels, forecast.scope.metric)
+    ? labels[forecast.scope.metric][lang] : undefined;
   const titleText = ar ? 'التوقعات' : 'Forecast';
+  const heading = metricLabel ? metricLabel + ' · ' + titleText : titleText;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const unit = forecast.scope.unit === 'entries' ? (ar ? 'دخول' : 'entries') : (ar ? 'أشخاص' : 'people');
   const clock = (hour: number) => String(hour).padStart(2, '0') + ':00';
   const explanation = forecast.reason && explanations[forecast.reason]?.[lang];
-  const points = forecast.status === 'available' ? forecast.forecast : [];
+  const points = metricLabel && forecast.status === 'available' ? forecast.forecast : [];
   const rangeCoverage = new Map(forecast.heldOutCoverage.map(row => [row.horizon, row]));
   const history = forecast.history?.slice(-7) ?? [];
   const highest = points.reduce<(typeof points)[number] | undefined>(
@@ -45,9 +48,9 @@ export function BusinessForecastPanel({
   const reviewPeak = highest && highest.lower > 0 && points.some(point => point.upper < highest.lower);
 
   return (
-    <section aria-label={title + ' · ' + titleText} className="space-y-4 rounded-lg border p-4">
+    <section aria-label={heading} className="space-y-4 rounded-lg border p-4">
       <div>
-        <h2 className="font-semibold">{title} · {titleText}</h2>
+        <h2 className="font-semibold">{heading}</h2>
         <p className="text-sm text-muted-foreground">
           {forecast.scope.timezone}
           {forecast.scope.localHour !== undefined ? (
@@ -78,7 +81,7 @@ export function BusinessForecastPanel({
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-start text-sm">
-              <caption className="sr-only">{title} · {titleText}</caption>
+              <caption className="sr-only">{heading}</caption>
               <thead><tr>
                 <th scope="col" className="text-start">{ar ? 'اليوم' : 'Day'}</th>
                 <th scope="col" className="text-start">{ar ? 'المتوقع' : 'Expected'} ({unit})</th>
