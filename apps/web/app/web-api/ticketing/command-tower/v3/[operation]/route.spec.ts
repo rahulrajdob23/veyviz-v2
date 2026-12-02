@@ -115,7 +115,7 @@ it('forwards filter choices only through the summary route and exact selectors o
   const params = 'siteId=site-a&from=1&to=2&state=all&limit=50';
   const choices = `${params}&includeFilterChoices=1`;
   const filtered = `${params}&areaId=area-a&staffGroupId=team-a`;
-  fetcher.mockResolvedValue(Response.json({}));
+  fetcher.mockImplementation(async () => Response.json({}));
   expect((await GET(browser(choices), context())).status).toBe(400);
   expect((await GET(browser(choices), context('site-summary'))).status).toBe(200);
   expect((await GET(browser(filtered), context())).status).toBe(200);
@@ -126,7 +126,7 @@ it('forwards filter choices only through the summary route and exact selectors o
 });
 
 it('forwards the reason opt-in only for an authenticated ticket detail read', async () => {
-  fetcher.mockResolvedValue(Response.json({}));
+  fetcher.mockImplementation(async () => Response.json({}));
   const request = browser('siteId=site-a');
   request.headers.set(COMMAND_TOWER_ESCALATION_REASONS_HEADER, '1');
   expect((await GET(request, context('ticket'))).status).toBe(200);
