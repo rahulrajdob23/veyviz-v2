@@ -16,6 +16,14 @@ describe('LprRecognitionMaterializer', () => {
         key: { tenantId: 1, sourceEventId: 1 }, partialFilterExpression: { 'policyEvaluation.schemaVersion': 1 } }]) },
       find: jest.fn((query: Record<string, unknown>) => ({ limit: () => ({ lean: async () =>
         rows.has(String(query.sourceEventId)) ? [rows.get(String(query.sourceEventId))] : [] }) })),
+      findOne: jest.fn((query: Record<string, unknown>) => ({ session: () => ({ lean: async () =>
+        [...rows.values()].find(row => row._id === query._id && row.tenantId === query.tenantId) }) })),
+      updateOne: jest.fn(async (query: Record<string, unknown>, update: Record<string, any>) => {
+        const row = [...rows.values()].find(item => item._id === query._id && item.tenantId === query.tenantId);
+        if (!row || row.visitProjection) return { modifiedCount: 0 };
+        Object.assign(row, update.$set);
+        return { modifiedCount: 1 };
+      }),
       findOneAndUpdate: jest.fn((query: Record<string, unknown>, update: Record<string, any>) => ({ lean: async () => {
         const id = String(query.sourceEventId);
         if (!rows.has(id)) rows.set(id, update.$setOnInsert);
@@ -24,6 +32,8 @@ describe('LprRecognitionMaterializer', () => {
     };
     const visitSessionModel = {
       updateOne: jest.fn().mockResolvedValue({ upsertedCount: 1, modifiedCount: 0 }),
+      find: jest.fn().mockReturnValue({ session: () => ({ limit: () => ({ lean: async () => [] }) }) }),
+      exists: jest.fn().mockReturnValue({ session: async () => null }),
     };
     const vehiclePolicyModel = { findOne: jest.fn().mockReturnValue({ lean: async () => null }) };
     const topologyClient = { send: jest.fn((_pattern, payload) => of({ data: [{ id: 'camera-registry-1', cameraId: 'camera-1',
@@ -371,7 +381,8 @@ describe('LprRecognitionMaterializer', () => {
       cursor: jest.fn().mockReturnValue(cursor()),
     };
     const lnprEventModel = {
-      countDocuments: jest.fn().mockResolvedValue(events.length),
+      countDocuments: jest.fn((query: Record<string, unknown>) => Promise.resolve(
+        query.lprFlowRoleAtRecognition ? 0 : events.length)),
       find: jest.fn((query: Record<string, unknown>) => ({ ...findChain,
         limit: () => ({ lean: async () => events.filter(event => event.sourceEventId === query.sourceEventId) }) })),
       findOneAndUpdate: jest.fn(),
@@ -413,6 +424,7 @@ describe('LprRecognitionMaterializer', () => {
       tenantId: 'tenant-a',
       cameraId: 'cam-1',
       entryAt: { $gte: 1_776_384_000_000, $lte: 1_776_384_002_000 },
+      visitProjectionVersion: { $ne: 1 },
     }, { session: undefined });
     expect(visitSessionModel.updateOne).toHaveBeenCalledTimes(1);
     expect(visitSessionModel.updateOne.mock.calls[0][0]).toEqual({ tenantId: 'tenant-a', sourceEventId: 'evt-1' });
@@ -422,6 +434,96 @@ describe('LprRecognitionMaterializer', () => {
 
   const input = { tenantId: 'tenant-a', sourceEventId: 'stable-evaluation', cameraId: 'camera-1', agentId: 'agent-1',
     plateText: 'MH12AB1234', ts: 1_781_222_400_000, direction: 'inbound' };
+
+  it('commits authored recognition, snapshot claim and visit in the same tenant-fenced transaction', async () => {
+    const f = createService({ lprFlowRole: 'entry', lprFlowRoleConfig: { flowRole: 'entry', updatedAt: input.ts - 1 } });
+    const session = {} as never;
+    const fence = jest.mocked(tenantFence.withLprTenantWrite);
+    fence.mockImplementationOnce(async (_db, _tenant, operation) => operation(session));
+    const claim = jest.fn().mockResolvedValue(undefined);
+    const recognition = { ...input, verifiedSnapshot: { owner: 'lpr', version: '3' } };
+
+    await expect(f.service.materialize(recognition, claim)).resolves.toMatchObject({ lnprUpserted: 1, visitSessionUpserted: 1 });
+    expect(fence).toHaveBeenCalledTimes(1);
+    expect(claim).toHaveBeenCalledWith(session);
+    expect(f.visitSessionModel.updateOne).toHaveBeenCalledWith(expect.anything(), expect.anything(), { upsert: true, session });
+    expect(f.lnprEventModel.updateOne).toHaveBeenCalledWith(expect.anything(), expect.anything(), { session });
+    await expect(f.service.materialize(recognition, claim)).resolves.toMatchObject({ lnprUpserted: 0, visitSessionUpserted: 0 });
+    expect(claim).toHaveBeenCalledTimes(1);
+  });
+
+  it('joins separate entry reads and a same-site authored exit into one vehicle visit across exact replay', async () => {
+    const role = { lprFlowRole: 'entry', lprFlowRoleConfig: { flowRole: 'entry', updatedAt: input.ts - 1000 } };
+    const f = createService(role);
+    const open: Record<string, unknown> = { _id: 'visit-1', id: input.sourceEventId, sourceEventId: input.sourceEventId,
+      entryAt: input.ts, latestDetectionAt: input.ts, status: 'open' };
+    const entryObject = { owner: 'lpr', provider: 'gcs', cameraId: 'camera-registry-1', version: '5' };
+    await expect(f.service.materialize({ ...input, verifiedSnapshot: entryObject })).resolves.toMatchObject({ visitSessionUpserted: 1 });
+    expect(f.visitSessionModel.updateOne).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', sourceEventId: input.sourceEventId },
+      { $setOnInsert: expect.objectContaining({ visitProjectionVersion: 1, entrySnapshot: expect.objectContaining({
+        tag: 'entry', cameraId: 'camera-registry-1', sourceEventId: input.sourceEventId, snapshotStoredObject: entryObject,
+      }) }) }, expect.anything());
+    f.visitSessionModel.find.mockReturnValue({ session: () => ({ limit: () => ({ lean: async () => [open] }) }) });
+    f.visitSessionModel.updateOne.mockResolvedValue({ modifiedCount: 1, upsertedCount: 0 });
+    const repeat = { ...input, sourceEventId: 'repeat-entry', ts: input.ts + 1000 };
+    await f.service.materialize(repeat);
+    expect(f.rows.get(repeat.sourceEventId)?.visitProjection).toEqual({ outcome: 'repeated_entry', visitId: input.sourceEventId });
+    expect(f.visitSessionModel.find).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', siteId: 'site-1',
+      normalizedPlateText: 'MH12AB1234', status: { $in: ['open', 'inside'] } });
+
+    f.topologyClient.send.mockReturnValueOnce(of({ data: [{ id: 'out-gate', cameraId: 'camera-2', tenantId: 'tenant-a',
+      siteId: 'site-1', agentId: 'agent-1', lprFlowRole: 'exit',
+      lprFlowRoleConfig: { flowRole: 'exit', updatedAt: input.ts } }], meta: { page: 1, limit: 2 } }));
+    const exitObject = { owner: 'lpr', provider: 'gcs', cameraId: 'out-gate', version: '7' };
+    const exit = { ...input, sourceEventId: 'first-exit', cameraId: 'camera-2', direction: 'outbound',
+      ts: input.ts + 6000, verifiedSnapshot: exitObject };
+    await expect(f.service.materialize(exit)).resolves.toMatchObject({ visitSessionUpserted: 1 });
+    expect(f.visitSessionModel.updateOne).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', _id: 'visit-1', status: 'open' },
+      expect.objectContaining({ $set: expect.objectContaining({ status: 'closed', exitAt: exit.ts, durationSeconds: 6,
+        exitCameraId: 'out-gate', exitSnapshot: expect.objectContaining({ tag: 'exit', cameraId: 'out-gate',
+          sourceEventId: 'first-exit', snapshotStoredObject: exitObject }) }) }), expect.anything());
+    expect(f.rows.get(exit.sourceEventId)?.visitProjection).toEqual({ outcome: 'closed', visitId: input.sourceEventId });
+    f.visitSessionModel.updateOne.mockClear();
+    await expect(f.service.materialize(exit)).resolves.toMatchObject({ lnprUpserted: 0, visitSessionUpserted: 0 });
+    await expect(f.service.materialize(repeat)).resolves.toMatchObject({ lnprUpserted: 0, visitSessionUpserted: 0 });
+    expect(f.visitSessionModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('retains unmatched exits and ambiguous or delayed entries as unresolved raw facts', async () => {
+    const f = createService({ lprFlowRole: 'bidirectional', lprFlowRoleConfig: { flowRole: 'bidirectional', updatedAt: input.ts - 1 } });
+    const exit = { ...input, sourceEventId: 'unmatched-exit', direction: 'outbound' };
+    await f.service.materialize(exit);
+    expect(f.rows.get(exit.sourceEventId)?.visitProjection).toEqual({ outcome: 'unmatched_exit' });
+    f.visitSessionModel.find.mockReturnValueOnce({ session: () => ({ limit: () => ({ lean: async () => [{}, {}] }) }) });
+    await f.service.materialize(input);
+    expect(f.rows.get(input.sourceEventId)?.visitProjection).toEqual({ outcome: 'ambiguous_open_visit' });
+    f.visitSessionModel.exists.mockReturnValueOnce({ session: async () => ({ _id: 'later-visit' }) });
+    await f.service.materialize({ ...input, sourceEventId: 'late-entry' });
+    expect(f.rows.get('late-entry')?.visitProjection).toEqual({ outcome: 'event_order_unresolved' });
+    expect(f.visitSessionModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('repeats the same scoped Topology read once after a socket reset before committing recognition', async () => {
+    const f = createService();
+    f.topologyClient.send.mockReturnValueOnce(throwError(() => new Error('Connection closed')));
+
+    await expect(f.service.materialize(input)).resolves.toMatchObject({ lnprUpserted: 1 });
+    expect(f.topologyClient.send).toHaveBeenCalledTimes(2);
+    expect(f.topologyClient.send.mock.calls[1]).toEqual(f.topologyClient.send.mock.calls[0]);
+    expect(f.lnprEventModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    await expect(f.service.materialize(input)).resolves.toMatchObject({ lnprUpserted: 0 });
+    expect(f.topologyClient.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves recognition uncommitted when both scoped lookup attempts lose their socket', async () => {
+    const f = createService();
+    f.topologyClient.send.mockReturnValue(throwError(() => Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })));
+
+    await expect(f.service.materialize(input)).rejects.toMatchObject({ status: 503 });
+    expect(f.topologyClient.send).toHaveBeenCalledTimes(2);
+    expect(f.lnprEventModel.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(f.visitSessionModel.updateOne).not.toHaveBeenCalled();
+  });
 
   it('retains the first committed policy through a visit failure, changed policy, retry and rebuild', async () => {
     const { service, rows, lnprEventModel, visitSessionModel, vehiclePolicyModel } = createService();
@@ -438,7 +540,8 @@ describe('LprRecognitionMaterializer', () => {
     const cursor = async function* () { yield event; };
     lnprEventModel.find.mockImplementation((query: Record<string, unknown>) => query.sourceEventId ?
       { limit: () => ({ lean: async () => [event] }) } : { sort: () => ({ lean: () => ({ cursor }) }) } as never);
-    Object.assign(lnprEventModel, { countDocuments: jest.fn().mockResolvedValue(1) });
+    Object.assign(lnprEventModel, { countDocuments: jest.fn((query: Record<string, unknown>) => Promise.resolve(
+      query.lprFlowRoleAtRecognition ? 0 : 1)) });
     Object.assign(visitSessionModel, { countDocuments: jest.fn().mockResolvedValue(1), deleteMany: jest.fn().mockResolvedValue({ deletedCount: 1 }) });
     await service.rebuildVisitSessions({ tenantId: 'tenant-a', cameraId: 'camera-registry-1', clearExisting: true });
     expect(JSON.stringify(rows.get(input.sourceEventId))).toBe(committed);

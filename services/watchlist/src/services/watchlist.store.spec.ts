@@ -1,5 +1,6 @@
 import { WatchlistStore } from './watchlist.store';
 import { WatchlistUpdateSchema } from '../dto/watchlist.dto';
+import Redis from 'ioredis';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 describe('WatchlistStore sync views', () => {
@@ -22,7 +23,7 @@ describe('WatchlistStore sync views', () => {
     (store as any).projectPerson = jest.fn().mockResolvedValue('1-0');
     const result = await store.updatePerson('tenant-a', 'person-1', WatchlistUpdateSchema.parse(JSON.parse(JSON.stringify(input))));
     expect(result?.person).toMatchObject({ notes, tags: ['preserved'], similarityThreshold: 0.45 });
-    expect((store as any).persistPersonAuthority).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ notes }), []);
+    expect((store as any).persistPersonAuthority).toHaveBeenCalledWith('tenant-a', expect.objectContaining({ notes }), [], false, existing);
   });
 
   it('rejects invalid owner notes instead of expanding the clear contract to null', () => {
@@ -1056,6 +1057,26 @@ describe('WatchlistStore sync views', () => {
       { upsert: true },
     );
     expect(redis.multi).toHaveBeenCalled();
+  });
+
+  it('starts with Mongo authority while Redis is unavailable and resumes the Redis projection on reconnect', async () => {
+    process.env.WATCHLIST_DURABLE_AUTHORITY = 'mongodb';
+    const model = {} as any;
+    const store = new WatchlistStore(model, model, model, model, model);
+    const connect = jest.spyOn(Redis.prototype, 'connect').mockRejectedValueOnce(new Error('offline'));
+    try {
+      await expect(store.onModuleInit()).resolves.toBeUndefined();
+      const redis = (store as any).redis as Redis;
+      const requireRedis = () => (store as any).requireRedis('test sync');
+      expect(() => requireRedis()).toThrow('Watchlist store is unavailable');
+      redis.emit('ready');
+      expect(requireRedis()).toBe(redis);
+      redis.emit('close');
+      expect(() => requireRedis()).toThrow('Watchlist store is unavailable');
+    } finally {
+      await store.onModuleDestroy();
+      connect.mockRestore();
+    }
   });
 
   it('fails closed instead of using Redis durable fallback when Mongo authority models are missing', async () => {

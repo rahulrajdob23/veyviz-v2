@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { LprOutboxService, type AppendLprOutboxEventInput } from './lpr-outbox.service';
 import { LprWriteController } from './lpr-write.controller';
 import { buildLprAnalyticsSummaryFact } from '../contracts/lpr-analytics-summary-facts';
+import type { LprSnapshotUploadService } from '../uploads/lpr-snapshot-upload.service';
 
 describe('LprWriteController', () => {
   const originalInternalToken = process.env.INTERNAL_SERVICE_TOKEN;
@@ -18,7 +19,7 @@ describe('LprWriteController', () => {
     process.env.INTERNAL_SERVICE_TOKEN = originalInternalToken;
   });
 
-  function makeController() {
+  function makeController(snapshotUploads?: LprSnapshotUploadService) {
     const outbox = {
       append: jest.fn().mockResolvedValue({
         eventId: 'event-1',
@@ -37,6 +38,9 @@ describe('LprWriteController', () => {
       controller: new LprWriteController(
         outbox as unknown as LprOutboxService,
         materializer as never,
+        undefined,
+        undefined,
+        snapshotUploads,
       ),
       outbox,
       materializer,
@@ -537,6 +541,31 @@ describe('LprWriteController', () => {
         idempotencyKey: 'lpr.recognition:analytics:lnpr:1782686941859-0:lnpr:0:DL10CV8823',
       }),
     );
+  });
+
+  it('passes the server snapshot and association callback only to the materializer', async () => {
+    const snapshot = { owner: 'lpr', version: '123' };
+    const claimSnapshot = jest.fn();
+    const uploads = { verifyRecognition: jest.fn().mockResolvedValue({ snapshot, claimSnapshot }) };
+    const { controller, outbox, materializer } = makeController(uploads as never);
+    const request = {
+      tenantId: 'tenant-a',
+      internalToken: 'test-internal-token',
+      recognitionId: 'recognition-1',
+      verifiedSnapshot: { version: 'forged' },
+      claimSnapshot: 'forged',
+    };
+
+    await controller.ingestRecognition(request);
+
+    expect(uploads.verifyRecognition).toHaveBeenCalledWith(request);
+    expect(outbox.append).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      payload: { tenantId: 'tenant-a', recognitionId: 'recognition-1' },
+    }));
+    expect(materializer.materialize).toHaveBeenCalledWith({
+      tenantId: 'tenant-a', recognitionId: 'recognition-1', verifiedSnapshot: snapshot,
+    }, claimSnapshot);
+    expect(claimSnapshot).not.toHaveBeenCalled();
   });
 
   describe('lpr.tenant.purge', () => {

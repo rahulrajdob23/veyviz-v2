@@ -16,6 +16,9 @@ export class WatchlistPersonEntity {
   @Prop({ type: Number })
   recognitionWrites?: number;
 
+  @Prop({ type: Date })
+  recognitionDisabledAt?: Date;
+
   @Prop({ required: true, index: true })
   tenantId!: string;
 

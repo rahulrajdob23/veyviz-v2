@@ -5,6 +5,8 @@ import { LprTenantPurgeService } from './lpr-tenant-purge.service';
 import { LprOutboxService } from './lpr-outbox.service';
 import { LprWorkflowStore } from '../workflow/lpr-workflow.store';
 import { LprAuthorityService } from './lpr-authority.service';
+import { LprRecognitionMaterializer } from './lpr-recognition-materializer.service';
+import { createLprLnprEventSchema } from './lpr-read.schemas';
 import { of } from 'rxjs';
 
 const uri=process.env.ALERTS_INTEGRATION_MONGO_URI, dbName=`veyviz_j3_lpr_fence_${randomUUID().replace(/-/g,'')}`;
@@ -183,5 +185,40 @@ const owned=/^veyviz_j3_lpr_fence_[a-f0-9]{32}$/;
     expect(proof.status).toBe('pass');
     expect(await workflow.countDocuments({tenantId:'tenant-legacy-failed',eventType:'legacy-event',status:'failed'})).toBe(1);
     await expect(markLprTenantPurged(db,'tenant-legacy-failed')).rejects.toThrow('LPR_PURGE_EFFECT_RECONCILIATION_REQUIRED');
+  });
+
+  it('commits recognition and visit together, pairs exact gate scope, and leaves replay harmless after re-entry', async () => {
+    const tenantId = 'tenant-gate-visit';
+    const events = db.model<Record<string, unknown>>('authored-events-fixture', createLprLnprEventSchema(), 'events');
+    await events.createIndexes();
+    const visits = db.model<Record<string, unknown>>('fixture-visits');
+    const policies = db.model<Record<string, unknown>>('fixture-policies');
+    const capturedAt = 1_781_222_400_000;
+    const send = jest.fn((_pattern: unknown, payload: { query: { cameraRef: string } }) => {
+      const cameraId = payload.query.cameraRef;
+      const flowRole = cameraId === 'exit-gate' ? 'exit' : 'entry';
+      return of({ data: [{ id: cameraId, cameraId, agentId: 'mock-agent', tenantId, siteId: 'site-a', lprFlowRole: flowRole,
+        lprFlowRoleConfig: { flowRole, updatedAt: capturedAt - 1000 } }], meta: { page: 1, limit: 2 } });
+    });
+    const materializer = new LprRecognitionMaterializer(events, visits, policies, { send } as never);
+    const entry = { tenantId, cameraId: 'entry-gate', agentId: 'mock-agent', plateText: 'FIXTURE01', direction: 'inbound',
+      sourceEventId: 'first-entry', ts: capturedAt };
+    await expect(materializer.materialize(entry, async () => { throw new Error('fixture snapshot claim unavailable'); }))
+      .rejects.toThrow('fixture snapshot claim unavailable');
+    expect(await events.countDocuments({ tenantId })).toBe(0);
+    expect(await visits.countDocuments({ tenantId })).toBe(0);
+
+    await materializer.materialize(entry);
+    await materializer.materialize({ ...entry, sourceEventId: 'second-entry-read', ts: capturedAt + 1000 });
+    const exit = { ...entry, cameraId: 'exit-gate', direction: 'outbound', sourceEventId: 'first-exit', ts: capturedAt + 6000 };
+    await materializer.materialize(exit);
+    expect(await events.countDocuments({ tenantId })).toBe(3);
+    expect(await visits.find({ tenantId }).lean()).toMatchObject([{ id: 'first-entry', status: 'closed',
+      entryAt: capturedAt, exitAt: exit.ts, durationSeconds: 6, detectionCount: 3, exitCameraId: 'exit-gate' }]);
+
+    await materializer.materialize({ ...entry, sourceEventId: 'next-entry', ts: capturedAt + 8000 });
+    await expect(materializer.materialize(exit)).resolves.toMatchObject({ lnprUpserted: 0, visitSessionUpserted: 0 });
+    expect(await visits.findOne({ tenantId, id: 'next-entry' }).lean()).toMatchObject({ status: 'open', detectionCount: 1 });
+    expect(await visits.countDocuments({ tenantId })).toBe(2);
   });
 });

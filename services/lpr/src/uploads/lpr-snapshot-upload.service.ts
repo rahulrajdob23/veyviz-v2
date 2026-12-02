@@ -2,15 +2,16 @@ import { BadRequestException, ConflictException, Injectable, Logger, ServiceUnav
 import { InjectModel } from '@nestjs/mongoose';
 import { Storage } from '@google-cloud/storage';
 import { createHash, randomUUID } from 'node:crypto';
-import type { Model } from 'mongoose';
+import type { ClientSession, Model } from 'mongoose';
 import { GcsRecordingObjectStorage } from '@veyviz/data-authority/dist/storage/gcs-object-storage';
-import type { ObjectUploadReservation } from '@veyviz/data-authority/dist/storage/object-storage';
+import type { ObjectUploadMetadata, ObjectUploadReservation } from '@veyviz/data-authority/dist/storage/object-storage';
 import { LprSnapshotUploadRequestSchema, LPR_SNAPSHOT_UPLOAD_TTL_MS } from '@veyviz/contracts/dist/lpr-snapshot-upload-v1';
 import { LprRecognitionMaterializer } from '../domains/lpr-recognition-materializer.service';
 import { withLprTenantWrite } from '../domains/lpr-tenant-fence';
 import { LPR_SNAPSHOT_UPLOAD_MODEL, LPR_SNAPSHOT_ADMISSION_MODEL } from './lpr-snapshot-upload.model';
 
 type Grant = Record<string, any>;
+const CLEANUP_RETRY_MS = 15 * 60_000;
 const segment = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(value);
 export function managedSnapshotPointer(payload: Record<string, unknown>) {
   const body = payload.body && typeof payload.body === 'object' && !Array.isArray(payload.body)
@@ -96,16 +97,28 @@ export class LprSnapshotUploadService implements OnModuleInit, OnModuleDestroy {
   }
 
   async verify(tenantId: string, principalId: string, cameraId: string, recognitionId: string, bucket: string, objectKey: string) {
-    const grant = await this.grants.findOne({ tenantId, principalId, cameraId, recognitionId,
-      'object.bucketName': bucket, 'object.objectKey': objectKey }).lean();
+    return (await this.verifyGrant(tenantId, principalId, cameraId, recognitionId, bucket, objectKey)).snapshot;
+  }
+
+  private validReceipt(grant: Grant, receipt: ObjectUploadMetadata) {
+    const createdAt = Date.parse(receipt.timeCreated);
+    return receipt.contentType === grant.input?.expectedContentType && receipt.sizeBytes === grant.input?.expectedSizeBytes &&
+      receipt.md5Base64 === grant.input?.md5Base64 && typeof receipt.version === 'string' && /^[1-9][0-9]*$/.test(receipt.version) &&
+      Number.isFinite(createdAt) && createdAt >= grant.createdAt - 5000 && createdAt <= grant.expiresAt;
+  }
+
+  private async verifyGrant(tenantId: string, principalId: string, cameraId: string, recognitionId: string, bucket: string, objectKey: string) {
+    const scope = { tenantId, principalId, cameraId, recognitionId, 'object.bucketName': bucket, 'object.objectKey': objectKey };
+    const grant = await this.grants.findOne(scope).lean();
     if (!grant || !['reserved', 'settled'].includes(grant.state)) throw new ConflictException('LPR upload grant unavailable');
-    if (grant.state !== 'settled' && grant.expiresAt <= Date.now()) throw new ConflictException('LPR upload grant expired');
-    const receipt = grant.receipt ?? await this.storage.inspectUploadedObject(grant.object);
-    if (receipt.contentType !== grant.input.expectedContentType || receipt.sizeBytes !== grant.input.expectedSizeBytes ||
-      receipt.md5Base64 !== grant.input.md5Base64 || !/^[1-9][0-9]*$/.test(receipt.version) || !Number.isFinite(Date.parse(receipt.timeCreated)) ||
-      Date.parse(receipt.timeCreated) < grant.createdAt - 5000 || Date.parse(receipt.timeCreated) > grant.expiresAt)
-      throw new ConflictException('LPR upload settlement invalid');
-    if (!grant.receipt) {
+    if (grant.state === 'reserved' && grant.expiresAt <= Date.now()) throw new ConflictException('LPR upload grant expired');
+    if (grant.state === 'settled' && !grant.receipt && !(grant.pendingReceipt && grant.associationExpiresAt > Date.now()))
+      throw new ConflictException('LPR snapshot association expired');
+    const binding = { ...scope, id: grant.id };
+    const stored = grant.receipt ?? grant.pendingReceipt;
+    const receipt: ObjectUploadMetadata = stored ?? await this.storage.inspectUploadedObject(grant.object);
+    if (!this.validReceipt(grant, receipt)) throw new ConflictException('LPR upload settlement invalid');
+    if (!stored) {
       const stream = await this.storage.read({ ...grant.object, version: receipt.version },
         { start: 0, end: Math.min(15, receipt.sizeBytes - 1), version: receipt.version, sizeBytes: receipt.sizeBytes });
       const chunks: Buffer[] = [];
@@ -116,27 +129,41 @@ export class LprSnapshotUploadService implements OnModuleInit, OnModuleDestroy {
           receipt.contentType === 'image/webp' && bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
       if (!image) throw new ConflictException('LPR snapshot content invalid');
       const won = await withLprTenantWrite(this.grants.db, tenantId, async session => {
-        const updated = await this.grants.updateOne({ tenantId, id: grant.id, state: 'reserved', expiresAt: { $gt: Date.now() } },
-          { $set: { state: 'settled', receipt } }, { session });
+        const now = Date.now(), associationExpiresAt = now + LPR_SNAPSHOT_UPLOAD_TTL_MS;
+        // Older writers only accept a settled grant with a committed receipt.
+        const updated = await this.grants.updateOne({ ...binding, state: 'reserved', expiresAt: { $gt: now } },
+          { $set: { state: 'settled', pendingReceipt: receipt, associationExpiresAt, nextCleanupAt: associationExpiresAt } }, { session });
         if (updated.modifiedCount !== 1) return false;
         const released = await this.admissions.updateOne({ tenantId, principalId, grantIds: grant.id }, { $pull: { grantIds: grant.id } }, { session });
         if (released.modifiedCount !== 1) throw new ServiceUnavailableException('LPR snapshot admission inconsistent');
         return true;
       });
       if (!won) {
-        const current = await this.grants.findOne({ tenantId, id: grant.id, state: 'settled' }).lean();
-        if (!current || JSON.stringify(current.receipt) !== JSON.stringify(receipt)) throw new ConflictException('LPR upload settlement conflict');
+        const current = await this.grants.findOne({ ...binding, state: 'settled' }).lean();
+        if (!current || (!current.receipt && !(current.associationExpiresAt > Date.now())) ||
+          JSON.stringify(current.receipt ?? current.pendingReceipt) !== JSON.stringify(receipt))
+          throw new ConflictException('LPR upload settlement conflict');
       }
     }
-    return { provider: 'gcs', owner: 'lpr', tenantId, cameraId, bucketName: bucket, objectKey,
-      version: receipt.version, sizeBytes: receipt.sizeBytes, contentType: receipt.contentType };
+    return {
+      binding, receipt,
+      snapshot: { provider: 'gcs', owner: 'lpr', tenantId, cameraId, bucketName: bucket, objectKey,
+        version: receipt.version, sizeBytes: receipt.sizeBytes, contentType: receipt.contentType },
+    };
   }
 
   async reconcileExpired(now = Date.now()) {
     if (this.cleaning) return;
     this.cleaning = true;
     try {
-      const rows = await this.grants.find({ state: { $in: ['reserved', 'expired'] }, nextCleanupAt: { $lte: now }, expiresAt: { $lte: now } })
+      const rows = await this.grants.find({
+        nextCleanupAt: { $lte: now },
+        $or: [
+          { state: { $in: ['reserved', 'expired'] }, expiresAt: { $lte: now } },
+          { state: { $in: ['settled', 'orphaned'] }, associationExpiresAt: { $lte: now },
+            pendingReceipt: { $exists: true }, receipt: { $exists: false } },
+        ],
+      })
         .sort({ nextCleanupAt: 1, _id: 1 }).limit(32).lean();
       for (const row of rows) {
         try {
@@ -144,8 +171,8 @@ export class LprSnapshotUploadService implements OnModuleInit, OnModuleDestroy {
         } catch {
           this.logger.warn('LPR snapshot cleanup deferred');
           await withLprTenantWrite(this.grants.db, row.tenantId, async session => {
-            await this.grants.updateOne({ _id: row._id, state: row.state, nextCleanupAt: row.nextCleanupAt },
-              { $set: { nextCleanupAt: now + 15 * 60_000 } }, { session });
+            await this.grants.updateOne({ _id: row._id, tenantId: row.tenantId, state: row.state, nextCleanupAt: row.nextCleanupAt },
+              { $set: { nextCleanupAt: now + CLEANUP_RETRY_MS } }, { session });
           }).catch(() => this.logger.warn('LPR snapshot cleanup deferral unavailable'));
         }
       }
@@ -157,9 +184,11 @@ export class LprSnapshotUploadService implements OnModuleInit, OnModuleDestroy {
       row.object?.bucketName !== process.env.LPR_SNAPSHOT_BUCKET?.trim() ||
       row.object?.objectKey !== `tenants/${row.tenantId}/lpr/snapshots/${row.cameraId}/${row.id}.${row.input?.expectedContentType === 'image/png' ? 'png' : row.input?.expectedContentType === 'image/webp' ? 'webp' : 'jpg'}` ||
       !/^[0-9a-f-]{36}$/.test(row.id)) throw new ConflictException('LPR cleanup binding invalid');
+    if (row.state === 'settled' || row.state === 'orphaned') return this.reconcileOrphan(row, now);
     const claimed = await withLprTenantWrite(this.grants.db, row.tenantId, async session => {
-      const result = await this.grants.updateOne({ _id: row._id, state: row.state, nextCleanupAt: row.nextCleanupAt, expiresAt: { $lte: now } },
-        { $set: { state: 'expired', nextCleanupAt: now + 15 * 60_000 } }, { session });
+      const result = await this.grants.updateOne({ _id: row._id, tenantId: row.tenantId, state: row.state,
+        nextCleanupAt: row.nextCleanupAt, expiresAt: { $lte: now } },
+        { $set: { state: 'expired', nextCleanupAt: now + CLEANUP_RETRY_MS } }, { session });
       if (result.modifiedCount !== 1) return false;
       if (row.state === 'reserved') {
         const released = await this.admissions.updateOne({ tenantId: row.tenantId, principalId: row.principalId, grantIds: row.id },
@@ -180,6 +209,29 @@ export class LprSnapshotUploadService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async reconcileOrphan(row: Grant, now: number) {
+    if (!row.pendingReceipt || !this.validReceipt(row, row.pendingReceipt))
+      throw new ConflictException('LPR orphan receipt invalid');
+    const version: string = row.pendingReceipt.version;
+    const binding = { _id: row._id, tenantId: row.tenantId, id: row.id, principalId: row.principalId,
+      cameraId: row.cameraId, recognitionId: row.recognitionId, 'object.bucketName': row.object.bucketName,
+      'object.objectKey': row.object.objectKey, 'pendingReceipt.version': version, receipt: { $exists: false } };
+    const nextCleanupAt = now + CLEANUP_RETRY_MS;
+    const claimed = await withLprTenantWrite(this.grants.db, row.tenantId, async session => {
+      // A distinct state keeps the legacy reservation sweeper away from this key.
+      const result = await this.grants.updateOne({ ...binding, state: row.state,
+        nextCleanupAt: row.nextCleanupAt, associationExpiresAt: { $lte: now } },
+        { $set: { state: 'orphaned', nextCleanupAt } }, { session });
+      return result.modifiedCount === 1;
+    });
+    if (!claimed) return;
+    await this.storage.delete(row.object, version);
+    await withLprTenantWrite(this.grants.db, row.tenantId, async session => {
+      await this.grants.updateOne({ ...binding, state: 'orphaned', nextCleanupAt },
+        { $set: { state: 'reconciled' } }, { session });
+    });
+  }
+
   async verifyRecognition(payload: Record<string, unknown>) {
     const body = payload.body && typeof payload.body === 'object' && !Array.isArray(payload.body)
       ? payload.body as Record<string, any> : payload;
@@ -194,6 +246,18 @@ export class LprSnapshotUploadService implements OnModuleInit, OnModuleDestroy {
     const recognitionId = this.materializer.recognitionIdentity(payload);
     if (!segment(tenantId) || !segment(uploader?.principalId) || !segment(camera?.id) || !recognitionId)
       throw new ConflictException('LPR upload authority unavailable');
-    return this.verify(tenantId, uploader.principalId, camera.id, recognitionId, snapshot.bucket, snapshot.objectKey);
+    const { binding, receipt, snapshot: verifiedSnapshot } = await this.verifyGrant(
+      tenantId, uploader.principalId, camera.id, recognitionId, snapshot.bucket, snapshot.objectKey,
+    );
+    const claimSnapshot = async (session: ClientSession): Promise<void> => {
+      if (!session.inTransaction()) throw new ServiceUnavailableException('LPR snapshot association requires a transaction');
+      const updated = await this.grants.updateOne({ ...binding, state: 'settled', receipt: { $exists: false },
+        'pendingReceipt.version': receipt.version, associationExpiresAt: { $gt: Date.now() } },
+        { $set: { receipt }, $unset: { pendingReceipt: '', associationExpiresAt: '' } }, { session });
+      if (updated.modifiedCount === 1) return;
+      const existing = await this.grants.exists({ ...binding, state: 'settled', 'receipt.version': receipt.version }).session(session);
+      if (!existing) throw new ConflictException('LPR snapshot association unavailable');
+    };
+    return { snapshot: verifiedSnapshot, claimSnapshot };
   }
 }
