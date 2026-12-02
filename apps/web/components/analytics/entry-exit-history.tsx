@@ -27,6 +27,8 @@ export function EntryExitHistory({
   const tRecorded = useTranslations('analytics.operatorFacts');
   const { recordedActivity } = trends;
   const recordedHistory = recordedActivity?.status === 'available';
+  const showBaseline = !siteSelectionRequired && !!trends.payload && !trends.error;
+  const hasReadings = trends.trendData.some(({ entries, exits }) => entries !== null || exits !== null);
   const selectedEntryFlowRange =
     range === 'Day'
       ? tEntryFlow('ranges.day')
@@ -60,13 +62,14 @@ export function EntryExitHistory({
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
             {tRecorded('selectSite')}
           </p>
-        ) : trends.trendData.length > 0 ? (
+        ) : trends.trendData.length > 0 || showBaseline ? (
           <EntryFlowChart
             data={trends.trendData}
             entriesLabel={tEntryFlow('seriesEntries')}
             exitsLabel={tEntryFlow('seriesExits')}
             locale={locale}
             unavailable={recordedHistory ? tRecorded('noRecordedReading') : unavailable}
+            showBaseline={showBaseline}
           />
         ) : (
           <div className="border-border/60 bg-muted/20 text-muted-foreground flex h-full items-center justify-center rounded-lg border px-6 text-center text-sm">
@@ -74,6 +77,7 @@ export function EntryExitHistory({
           </div>
         )}
       </div>
+      {showBaseline && !hasReadings && <p className="text-muted-foreground mt-2 text-xs">{tEntryFlow('empty')}</p>}
     </div>
   );
 }

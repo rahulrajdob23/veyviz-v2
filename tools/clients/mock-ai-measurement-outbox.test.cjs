@@ -7,6 +7,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { openMeasurementOutbox, deliverMeasurement } = require('./mock-ai-measurement-outbox.cjs');
+const { crossingBinding, reserveCrossing, deliverCrossing } = require('./mock-ai-crossing.cjs');
 
 test('recovers exact bytes across process termination and retains uncertain or conflicting batches', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'veyviz-mock-ai-'));
@@ -54,4 +55,29 @@ test('recovers exact bytes across process termination and retains uncertain or c
     for (const file of [path, `${path}-journal`]) rmSync(file, { force: true });
     rmdirSync(dir);
   }
+});
+
+test('crossing resume uses its dedicated path and demands exact published binding and receipt', async () => {
+  const projection = { tenantId: 'tenant', registryId: 'camera', calibrationVersion: 4, projectionSeq: 9,
+    bindings: [{ measurementBindingId: 'binding', geometryId: 'line', bindingRevisionId: 'binding-4', bindingHash: 'hash',
+      enabled: true, measurementKind: 'line_crossing', objectClass: 'person' }],
+    geometryRevisionIdByMeasurementBindingId: { binding: 'line-4' },
+    geometries: [{ geometryId: 'line', geometryRevisionId: 'line-4', geometryType: 'line' }], rules: [] };
+  const binding = crossingBinding(projection, 'binding');
+  const outbox = openMeasurementOutbox(':memory:', 'sender');
+  try {
+    const payload = reserveCrossing(outbox, projection, binding, 'boundary', 1, 0, 'publisher');
+    const stored = JSON.parse(payload).items[0];
+    const body = JSON.parse(stored);
+    const send = async (_, path, bytes) => {
+      assert.equal(path, 'topology/crossing-observations/v1');
+      assert.equal(bytes.toString(), stored);
+      return { data: { ...body, contractVersion: 'analytics.crossing-observation.receipt.v1', status: 'accepted',
+        completeThrough: body.progress.completeThrough } };
+    };
+    await assert.rejects(deliverCrossing(send, payload, { ...projection, projectionSeq: 10 }, 'publisher'), /PENDING_CROSSING_SCOPE_CHANGED/);
+    await assert.rejects(deliverCrossing(send, payload, projection, 'different-publisher'), /PENDING_CROSSING_SCOPE_CHANGED/);
+    await assert.rejects(deliverCrossing(async () => ({ data: { sourceEventId: 'other' } }), payload, projection, 'publisher'), /CROSSING_ACCEPTANCE_UNCONFIRMED/);
+    assert.equal((await deliverCrossing(send, payload, projection, 'publisher')).eventId, body.sourceEventId);
+  } finally { outbox.close(); }
 });

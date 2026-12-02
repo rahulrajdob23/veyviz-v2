@@ -13,6 +13,7 @@ import {
   ComposedChart,
   Legend,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -112,12 +113,14 @@ export function EntryFlowChart({
   exitsLabel,
   locale = 'en',
   unavailable = 'Unavailable',
+  showBaseline = false,
 }: {
   data: EntryFlowTrendPoint[];
   entriesLabel: string;
   exitsLabel: string;
   locale?: string;
   unavailable?: string;
+  showBaseline?: boolean;
 }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -135,7 +138,9 @@ export function EntryFlowChart({
           fontSize={11}
           tickLine={false}
           axisLine={false}
+          domain={showBaseline ? [0, (maximum: number) => Math.max(1, maximum || 0)] : undefined}
         />
+        {showBaseline && <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />}
         <Tooltip
           content={
             <ChartTooltip

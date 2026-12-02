@@ -24,11 +24,19 @@ function scenario(args) {
     assert(args.length === 2, 'UNEXPECTED_CAMERA_ARGUMENTS');
     return { mode, registryId };
   }
-  assert(['apply', 'publish', 'repeat', 'publish-redis', 'repeat-redis'].includes(mode) && /^[1-9][0-9]*$/.test(revision ?? '') &&
+  assert(['apply', 'publish', 'repeat', 'publish-redis', 'repeat-redis', 'cross'].includes(mode) && /^[1-9][0-9]*$/.test(revision ?? '') &&
     Number.isSafeInteger(Number(revision)), 'EXPECTED_PROJECTION_SEQUENCE_REQUIRED');
   if (mode === 'apply') {
     assert(entries.length === 0, 'UNEXPECTED_APPLY_ARGUMENTS');
     return { mode, registryId, projectionSeq: Number(revision) };
+  }
+  if (mode === 'cross') {
+    const [bindingId, boundaryId, entriesIn, entriesOut] = entries;
+    assert(entries.length === 4 && id.test(bindingId) && id.test(boundaryId) &&
+      [entriesIn, entriesOut].every(value => /^(0|[1-9][0-9]*)$/.test(value) && Number.isSafeInteger(Number(value))),
+    'EXPLICIT_CROSSING_ARGUMENTS_REQUIRED');
+    return { mode, registryId, projectionSeq: Number(revision), bindingId, boundaryId,
+      entryDelta: Number(entriesIn), exitDelta: Number(entriesOut) };
   }
   let intervalSeconds;
   let cycles;
@@ -52,6 +60,30 @@ function scenario(args) {
     counts.set(bindingId, count);
   }
   return { mode, registryId, projectionSeq: Number(revision), counts, intervalSeconds, cycles };
+}
+
+function readSchedule(args) {
+  assert(args.length === 2, 'SCHEDULE_PATH_REQUIRED');
+  const plan = JSON.parse(readFileSync(args[1], 'utf8'));
+  assert(plan && ['https', 'redis'].includes(plan.transport) && id.test(plan.registryId ?? '') &&
+    Number.isSafeInteger(plan.projectionSeq) && plan.projectionSeq > 0 &&
+    Array.isArray(plan.steps) && plan.steps.length > 0 && plan.steps.length <= 1000, 'INVALID_MEASUREMENT_SCHEDULE');
+  const mode = plan.transport === 'https' ? 'scheduled-https' : 'publish-redis';
+  const steps = plan.steps.map(step => {
+    assert(step && Number.isSafeInteger(step.waitSeconds) && step.waitSeconds >= 0 && step.waitSeconds <= 86400,
+      'INVALID_SCHEDULE_WAIT');
+    if (step.counts === null) return { waitSeconds: step.waitSeconds, options: null };
+    assert(step.counts && typeof step.counts === 'object' && !Array.isArray(step.counts), 'EXPLICIT_BINDING_COUNTS_REQUIRED');
+    const entries = Object.entries(step.counts).map(([bindingId, value]) => {
+      assert(Number.isSafeInteger(value) && value >= 0, 'INVALID_BINDING_COUNT');
+      return `${bindingId}=${value}`;
+    });
+    const bindingOptions = scenario([plan.transport === 'https' ? 'publish' : 'publish-redis',
+      plan.registryId, String(plan.projectionSeq), ...entries]);
+    return { waitSeconds: step.waitSeconds, options: { ...bindingOptions, mode } };
+  });
+  assert(steps.some(step => step.options), 'SCHEDULE_REQUIRES_MEASUREMENT');
+  return { mode: 'schedule', registryId: plan.registryId, steps };
 }
 
 function api(agent, operation, path, body, headers = {}) {
@@ -140,7 +172,8 @@ async function deliver(send, payload, redis, mode) {
   return { ...result, eventIds: batch.items.map(item => JSON.parse(item).frame.eventId) };
 }
 
-async function execute({ mode, registryId, projectionSeq, counts }, send, outbox, sourceInstanceId, env) {
+async function execute(options, send, outbox, sourceInstanceId, env) {
+  const { mode, registryId, projectionSeq, counts } = options;
   const pending = outbox?.pending();
   if (mode === 'resume') assert(pending, 'NO_PENDING_MEASUREMENT');
   else assert(!pending, 'PENDING_MEASUREMENT_REQUIRES_RESUME');
@@ -148,6 +181,21 @@ async function execute({ mode, registryId, projectionSeq, counts }, send, outbox
   const { data: projection, route, readinessContext } = await send('CURRENT_PROJECTION',
     counts ? `${projectionPath}?includeReadinessContext=true` : projectionPath);
   assert(projection?.registryId === registryId && route?.scopeRef === registryId, 'CURRENT_PROJECTION_REQUIRED');
+  const batch = pending && JSON.parse(pending);
+  if (mode === 'cross' || batch?.transport === 'crossing') {
+    const { crossingBinding, reserveCrossing, deliverCrossing } = require('./mock-ai-crossing.cjs');
+    let payload = pending;
+    if (!payload) {
+      const { bindingId, boundaryId, entryDelta, exitDelta } = options;
+      assert.equal(projection.projectionSeq, projectionSeq, 'PROJECTION_CHANGED');
+      const binding = crossingBinding(projection, bindingId);
+      await acknowledge(send, projectionPath, projection, route);
+      payload = reserveCrossing(outbox, projection, binding, boundaryId, entryDelta, exitDelta, route.serviceClientId);
+    }
+    const result = await deliverCrossing(send, payload, projection, route.serviceClientId);
+    outbox.complete(payload);
+    return result;
+  }
   const bindings = projection.bindings.filter(binding => binding.enabled && binding.intent === 'count_zone' &&
     binding.measurementKind === 'occupancy' && binding.objectClass === 'person');
   const bindingIds = bindings.map(binding => binding.measurementBindingId);
@@ -161,7 +209,6 @@ async function execute({ mode, registryId, projectionSeq, counts }, send, outbox
   }
   assert.equal(activeRules.length, 0, 'ACTIVE_RULE_EFFECT_NOT_AUTHORIZED');
   if (mode === 'resume') {
-    const batch = JSON.parse(pending);
     const redis = batch.transport === 'redis' && require('./mock-ai-redis.cjs').assignedRedis(env, projection.tenantId);
     const items = redis ? batch.items.map(item => JSON.parse(item)) : batch.items;
     assert(batch.version === 1 && (redis || batch.transport === undefined) && items.length && items.every(({ frame }) =>
@@ -224,7 +271,7 @@ async function execute({ mode, registryId, projectionSeq, counts }, send, outbox
 }
 
 async function run(args, env, report) {
-  const options = scenario(args);
+  const options = args[0] === 'schedule' ? readSchedule(args) : scenario(args);
   assert(env.VEYVIZ_MOCK_AI_CERT && env.VEYVIZ_MOCK_AI_KEY, 'EXISTING_CERT_AND_KEY_REQUIRED');
   const credentials = { cert: readFileSync(env.VEYVIZ_MOCK_AI_CERT), key: readFileSync(env.VEYVIZ_MOCK_AI_KEY),
     passphrase: env.VEYVIZ_MOCK_AI_KEY_PASSPHRASE };
@@ -240,12 +287,21 @@ async function run(args, env, report) {
     if (options.mode === 'watch' || options.mode === 'sync') {
       return await require('./mock-ai-topology-sync.cjs').watchTopology(options, send, credentials, env, report);
     }
-    if (options.counts || options.mode === 'resume') {
+    if (options.counts || options.steps || options.mode === 'resume' || options.mode === 'cross') {
       assert(env.VEYVIZ_MOCK_AI_STATE, 'EXISTING_SENDER_STATE_REQUIRED');
       ({ sourceInstanceId } = JSON.parse(readFileSync(env.VEYVIZ_MOCK_AI_STATE, 'utf8')));
       assert(id.test(sourceInstanceId ?? ''), 'EXISTING_SENDER_INSTANCE_REQUIRED');
       const path = resolve(env.VEYVIZ_MOCK_AI_OUTBOX || `${env.VEYVIZ_MOCK_AI_STATE}.outbox.sqlite`);
       outbox = require('./mock-ai-measurement-outbox.cjs').openMeasurementOutbox(path, sourceInstanceId);
+    }
+    if (options.steps) {
+      assert(!outbox.pending(), 'PENDING_MEASUREMENT_REQUIRES_RESUME');
+      for (const step of options.steps) {
+        if (step.waitSeconds) await delay(step.waitSeconds * 1000);
+        if (step.options) report(await execute(step.options, send, outbox, sourceInstanceId, env));
+        else report({ registryId: options.registryId, omitted: true });
+      }
+      return;
     }
     if (!options.mode.startsWith('repeat')) return report(await execute(options, send, outbox, sourceInstanceId, env));
     for (let cycle = 1; options.cycles === undefined || cycle <= options.cycles; cycle++) {

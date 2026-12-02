@@ -4,6 +4,12 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { isAbsolute } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
+const transientCodes = ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EHOSTUNREACH', 'EAI_AGAIN'];
+
+function transient(error) {
+  return transientCodes.includes(error.code) || transientCodes.includes(error.cause?.code) ||
+    error.message === 'REQUEST_TIMEOUT' || /_HTTP_50[234]$/.test(error.message);
+}
 
 async function discoverTopologyRoute(send, registryId) {
   const { managedTopologyTopic } = await import('./ai-sync-mqtt-relay.mjs');
@@ -34,12 +40,22 @@ async function watchTopology({ registryId, durationSeconds, apply }, send, crede
   process.once('SIGTERM', abort);
   const seen = new Map();
   let connected = false;
+  let applied;
+  const pause = () => stop.signal.aborted || Date.now() >= deadline
+    ? Promise.resolve()
+    : delay(Math.min(2000, deadline - Date.now()));
 
   try {
     while (!stop.signal.aborted && Date.now() < deadline) {
-      const { route, topic, expiresAt, broker, clientId } = await discoverTopologyRoute(send, registryId);
+      let grant;
+      try { grant = await discoverTopologyRoute(send, registryId); }
+      catch (error) {
+        if (!transient(error)) throw error;
+        await pause();
+        continue;
+      }
+      const { route, topic, expiresAt, broker, clientId } = grant;
       for (const [key, item] of seen) if (item.expiresAt <= Date.now()) seen.delete(key);
-      let applied;
       const refresh = async (notice, source) => {
         const path = `topology/ai-sync/cameras/${encodeURIComponent(registryId)}/current-projection`;
         const { data: projection, route: currentRoute } = await send('CURRENT_PROJECTION', path);
@@ -47,7 +63,7 @@ async function watchTopology({ registryId, durationSeconds, apply }, send, crede
           managedTopologyTopic(currentRoute) === topic, 'MQTT_ROUTE_CHANGED');
         if (apply) {
           const { calibrationVersion, projectionSeq } = projection;
-          const key = `${calibrationVersion}:${projectionSeq}`;
+          const key = `${topic}:${calibrationVersion}:${projectionSeq}`;
           if (applied !== key) {
             const reply = await send('APPLICATION_ACKNOWLEDGEMENT', `${path}/applied`, {
               registryId, calibrationVersion, projectionSeq, routeVersion: route.routeVersion,
@@ -98,10 +114,11 @@ async function watchTopology({ registryId, durationSeconds, apply }, send, crede
           }).catch(finish);
         });
         client.on('message', (actualTopic, payload, packet) => {
-          if (ended || pending >= 32) return;
+          if (ended) return;
           let notice;
           try { notice = validateManagedTopologyNotice(actualTopic, payload, packet, route, expiresAt); }
           catch { return; }
+          if (pending >= 32) return finish(new Error('MQTT_NOTICE_BACKLOG'));
           pending++;
           queue = queue.then(async () => {
             pending--;
@@ -115,11 +132,11 @@ async function watchTopology({ registryId, durationSeconds, apply }, send, crede
         });
       });
       await subscription.catch(error => {
-        if (error.message !== 'MQTT_ROUTE_CHANGED' &&
-            !['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EHOSTUNREACH', 'EAI_AGAIN'].includes(error.cause?.code)) throw error;
+        if (error.message === 'MQTT_NOTICE_BACKLOG') report({ registryId, source: 'notice-backlog', recovery: 'refetch-current-projection' });
+        else if (error.message !== 'MQTT_ROUTE_CHANGED' && !transient(error)) throw error;
       });
       await queue;
-      if (!stop.signal.aborted && Date.now() < deadline) await delay(Math.min(2000, deadline - Date.now()));
+      await pause();
     }
     assert(connected || stop.signal.aborted, 'MQTT_SUBSCRIPTION_NOT_VERIFIED');
   } finally {
