@@ -32,6 +32,18 @@ describe('recognition observations', () => {
     expect(result.data[0].id).toBe('legacy-event:42');
   });
 
+  it('keeps an unmatched outbound read distinct from a confirmed vehicle exit', () => {
+    const result = normalizeLnprObservationsResponse({ data: [
+      { ...event, direction: 'outbound', visitOutcome: 'unmatched_exit', visitId: 'private-visit' },
+      { ...event, id: 'closed-read', direction: 'outbound', visitOutcome: 'closed' },
+      { ...event, id: 'invalid-outcome', visitOutcome: 'unexpected' },
+    ] });
+    expect(result.data[0]).toMatchObject({ direction: 'outbound', visitReviewReason: 'unmatched' });
+    expect(result.data[0]).not.toHaveProperty('visitId');
+    expect(result.data[1]).not.toHaveProperty('visitReviewReason');
+    expect(result.data[2]).not.toHaveProperty('visitReviewReason');
+  });
+
   it('shows an observation with an unsafe media path but never requests its snapshot', () => {
     const result = normalizeLnprObservationsResponse({ data: [{ ...event, id: '../snapshot',
       snapshotMedia: { state: 'available', reason: 'stored_object' } }] });

@@ -11,7 +11,13 @@ export const LNPR_MESSAGES = {
         "previous": "Previous",
         "next": "Next",
         "page": "Page {page}",
-        "snapshotAlt": "Recognition snapshot for {plate}"
+        "snapshotAlt": "Recognition snapshot for {plate}",
+        visitReview: {
+          direction: 'Visit direction could not be confirmed.',
+          unmatched: 'No open visit matched this exit.',
+          ambiguous: 'More than one open visit matched this plate.',
+          order: 'This read arrived out of order for the visit.',
+        },
       },
       accessDenied: {
         title: 'LPR access denied',
@@ -438,7 +444,13 @@ export const LNPR_MESSAGES = {
         "previous": "السابق",
         "next": "التالي",
         "page": "الصفحة {page}",
-        "snapshotAlt": "لقطة التعرف للوحة {plate}"
+        "snapshotAlt": "لقطة التعرف للوحة {plate}",
+        visitReview: {
+          direction: 'تعذّر تأكيد اتجاه الزيارة.',
+          unmatched: 'لم تُطابق أي زيارة مفتوحة هذا الخروج.',
+          ambiguous: 'طابقت أكثر من زيارة مفتوحة هذه اللوحة.',
+          order: 'وصلت هذه القراءة بترتيب زمني غير متوافق مع الزيارة.',
+        },
       },
       accessDenied: {
         title: 'تم رفض الوصول إلى LPR',

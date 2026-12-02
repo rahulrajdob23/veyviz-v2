@@ -61,6 +61,7 @@ export function ObservationHistory({ siteId, cameraId, from, to }: Props) {
                   <div className="font-mono font-semibold">{event.plateText}</div>
                   <div>{event.cameraName || event.cameraId} · {new Date(event.ts).toLocaleString(locale)}</div>
                   <div className="text-muted-foreground">{t(`status.direction.${event.direction}`)} · {t('observations.confidence', { value: Math.round(event.confidence * 100) })}</div>
+                  {event.visitReviewReason && <div className="text-muted-foreground">{t(`observations.visitReview.${event.visitReviewReason}`)}</div>}
                 </div>
               </li>
             ))}

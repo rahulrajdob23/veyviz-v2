@@ -38,7 +38,19 @@ export type LnprEvent = LnprDetection & {
   ts: string;
 };
 
-export type LnprObservation = LnprEvent & { snapshotAvailable: boolean };
+type LnprVisitReviewReason = 'direction' | 'unmatched' | 'ambiguous' | 'order';
+
+const visitReviewReasons = new Map<string, LnprVisitReviewReason>([
+  ['direction_unresolved', 'direction'],
+  ['unmatched_exit', 'unmatched'],
+  ['ambiguous_open_visit', 'ambiguous'],
+  ['event_order_unresolved', 'order'],
+]);
+
+export type LnprObservation = LnprEvent & {
+  snapshotAvailable: boolean;
+  visitReviewReason?: LnprVisitReviewReason;
+};
 
 export function normalizeLnprObservationsResponse(raw: unknown) {
   return normalizeListResponse(raw, (item): LnprObservation | null => {
@@ -51,7 +63,11 @@ export function normalizeLnprObservationsResponse(raw: unknown) {
     if (!event) return null;
     const media = record.snapshotMedia as Record<string, unknown> | undefined;
     const safeMediaId = /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(record.id);
-    return { ...event, snapshotAvailable: safeMediaId && media?.state === 'available' && media?.reason === 'stored_object' };
+    const reason = typeof record.visitOutcome === 'string' ? visitReviewReasons.get(record.visitOutcome) : undefined;
+    return { ...event,
+      snapshotAvailable: safeMediaId && media?.state === 'available' && media?.reason === 'stored_object',
+      ...(reason ? { visitReviewReason: reason } : {}),
+    };
   });
 }
 
