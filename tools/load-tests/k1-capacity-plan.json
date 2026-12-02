@@ -1,0 +1,50 @@
+{
+  "name": "k1-synthetic-baseline",
+  "fixture": "synthetic",
+  "steadySeconds": 60,
+  "outageSeconds": 30,
+  "recoverySeconds": 60,
+  "readLoad": {
+    "scenario": "analytics-focus",
+    "concurrentUsers": 4,
+    "authorizedAccounts": 2
+  },
+  "groups": [
+    {
+      "name": "busy-https",
+      "tenantGroup": "busy",
+      "transport": "https",
+      "cameraCount": 3,
+      "senderSlots": 2,
+      "intervalSeconds": 2,
+      "bindingsPerFrame": 2,
+      "pauseConsumer": true,
+      "replayAttempts": 3,
+      "bytesPerFrame": 1200
+    },
+    {
+      "name": "busy-redis",
+      "tenantGroup": "busy",
+      "transport": "redis",
+      "cameraCount": 4,
+      "senderSlots": 2,
+      "intervalSeconds": 5,
+      "bindingsPerFrame": 3,
+      "pauseConsumer": true,
+      "replayAttempts": 2,
+      "bytesPerFrame": 1800
+    },
+    {
+      "name": "control-https",
+      "tenantGroup": "control",
+      "transport": "https",
+      "cameraCount": 1,
+      "senderSlots": 1,
+      "intervalSeconds": 5,
+      "bindingsPerFrame": 1,
+      "pauseConsumer": false,
+      "replayAttempts": 0,
+      "bytesPerFrame": 800
+    }
+  ]
+}
