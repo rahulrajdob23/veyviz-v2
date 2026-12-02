@@ -189,13 +189,6 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
   const activeAreaId = choices?.areas.some(area => area.areaId === areaId) ? areaId : undefined;
   const activeGroupId = staffGroupId && choices?.staffGroupIds.includes(staffGroupId) ? staffGroupId : undefined;
   const exactFilters = areaId === activeAreaId && staffGroupId === activeGroupId;
-  useEffect(() => {
-    if (site.status === 'loading' || exactFilters) return;
-    setAreaId(activeAreaId);
-    setStaffGroupId(activeGroupId);
-    setSelection(null);
-    setCursor(undefined);
-  }, [site.status, exactFilters, activeAreaId, activeGroupId]);
   const canList = canRead && exactFilters && (!hasPortfolio || Boolean(summary));
   const ticketQuery = useMemo(() => canList ? TicketDrilldownQuerySchema.parse({ level: 'tickets', siteId, from, to, state,
     ...(areaId && { areaId }), ...(staffGroupId && { staffGroupId }), ...(cursor && { cursor }) }) : null,
@@ -234,7 +227,8 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
       {onBack && <Button ref={back} variant="outline" onClick={onBack}>{t('Back to sites', 'الرجوع إلى المواقع')}</Button>}
       {!denied && (summary?.label || siteLabel) && <h2 className="font-semibold" aria-current="location">{displayResourceName(summary?.label || siteLabel || '', 'site', locale)}</h2>}
       {onRefreshWindow && !denied && <span className="text-sm text-muted-foreground">{t('Last 24 hours', 'آخر 24 ساعة')}</span>}
-      {!denied && <Button className="ms-auto" variant="outline" disabled={onBack ? site.status === 'loading' : tickets.status === 'loading'}
+      {!denied && <Button className="ms-auto" variant="outline"
+        disabled={onBack || !exactFilters ? site.status === 'loading' : tickets.status === 'loading'}
         onClick={() => { setSelection(null); setCursor(undefined); onRefreshWindow?.(); setRefresh(value => value + 1); }}>{t('Refresh site', 'تحديث الموقع')}</Button>}
     </div>
     {denied ? <p role="alert">{t('This site is unavailable for your access.', 'هذا الموقع غير متاح لصلاحياتك.')}</p> :
@@ -263,7 +257,7 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
             [t('Pending verification', 'بانتظار التحقق'), summary.pending_verify], [t('Total tickets', 'إجمالي التذاكر'), summary.total]]} />}
           <div className={liveLayout ? 'space-y-3 overflow-hidden rounded-2xl border bg-card p-4 shadow-sm' : 'border-border bg-card space-y-3 rounded-xl border p-4'}>
           <h3 id={ticketHeadingId} className="font-semibold">{t('Site tickets', 'تذاكر الموقع')}</h3>
-          {choices && <div className="flex flex-wrap gap-2">
+          {choices && exactFilters && <div className="flex flex-wrap gap-2">
             {choices.areas.length > 0 && <label className="grid gap-1 text-sm">
               {t('Area', 'المنطقة')}
               <select className="border-input bg-background rounded-md border px-3 py-2" value={activeAreaId ?? ''}
@@ -285,7 +279,14 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
             {filters.map(([value, label]) => <Button key={value} size="sm" variant={state === value ? 'default' : 'outline'} aria-pressed={state === value}
               onClick={() => { setSelection(null); setCursor(undefined); setState(value); }}>{label}</Button>)}
           </div>
-          {tickets.status === 'loading' && <p role="status">{t('Loading tickets…', 'جارٍ تحميل التذاكر…')}</p>}
+          {!exactFilters && site.status !== 'loading' && <div className="flex flex-wrap items-center gap-2">
+            <p role="status">{t('The selected filters are unavailable.', 'عوامل التصفية المختارة غير متاحة.')}</p>
+            <Button size="sm" variant="outline" onClick={() => {
+              setAreaId(undefined); setStaffGroupId(undefined); setSelection(null); setCursor(undefined);
+            }}>{t('Clear area and group filters', 'مسح عوامل تصفية المنطقة والمجموعة')}</Button>
+          </div>}
+          {tickets.status === 'loading' && (exactFilters || site.status === 'loading') &&
+            <p role="status">{t('Loading tickets…', 'جارٍ تحميل التذاكر…')}</p>}
           {tickets.status === 'unavailable' && <p role="alert">{t('Site tickets could not be read.', 'تعذرت قراءة تذاكر الموقع.')}</p>}
           {tickets.status === 'denied' && <p role="alert">{t('This ticket selection is unavailable.', 'اختيار التذاكر هذا غير متاح.')}</p>}
           {tickets.status === 'tickets' && <>

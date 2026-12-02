@@ -168,14 +168,19 @@ it('rejects a cross-site result without exposing a ticket from the previous site
 
 it('filters the ticket list using authorized choices while preserving the overall site totals', async () => {
   mockSiteId = 'site-a';
+  let summaryUnavailable = false;
   const other = { ...status, eventId: 'event-b', task: { ...status.task, assignedGroupId: 'team-b' } };
-  const readDrilldown = drilldown().mockImplementation(async query => query.level === 'site' ? {
-    status: 'sites', tenantId: selection.tenantId, query,
-    sites: [{ siteId: 'site-a', label: 'North', total: 11, unattended: 5, sla_breached: 3,
-      pending_verify: 2, in_progress: 3, resolved: 1 }],
-    filterChoices: { areas: [{ areaId: 'area-a', label: 'Front desk' }, { areaId: 'area-b' }], staffGroupIds: ['team-a', 'team-b'] },
-  } : { status: 'tickets', tenantId: selection.tenantId, query,
-    tickets: query.areaId === 'area-a' || query.staffGroupId === 'team-a' ? [status] : [status, other] });
+  const readDrilldown = drilldown().mockImplementation(async query => {
+    const scope = { tenantId: selection.tenantId, query };
+    if (query.level !== 'site') return { ...scope, status: 'tickets',
+      tickets: query.areaId === 'area-a' || query.staffGroupId === 'team-a' ? [status] : [status, other] };
+    if (summaryUnavailable) return { ...scope, status: 'unavailable' };
+    return { ...scope, status: 'sites',
+      sites: [{ siteId: 'site-a', label: 'North', total: 11, unattended: 5, sla_breached: 3,
+        pending_verify: 2, in_progress: 3, resolved: 1 }],
+      filterChoices: { areas: [{ areaId: 'area-a', label: 'Front desk' }, { areaId: 'area-b' }], staffGroupIds: ['team-a', 'team-b'] },
+    };
+  });
   await render({ readDrilldown, read: read() });
   expect(host.textContent).toContain('event-b');
   expect(readDrilldown).toHaveBeenCalledWith(expect.objectContaining({ level: 'site', includeFilterChoices: '1' }), expect.any(AbortSignal));
@@ -188,6 +193,21 @@ it('filters the ticket list using authorized choices while preserving the overal
   expect(readDrilldown.mock.calls.filter(([query]) => query.level === 'site')).toHaveLength(1);
   expect(Array.from(host.querySelectorAll('dl dd'), value => value.textContent)).toEqual(['5', '3', '2', '11']);
   expect(host.textContent).not.toContain('event-b');
+  const click = async (label: string) => {
+    const button = Array.from(host.querySelectorAll('button')).find(item => item.textContent === label);
+    if (!button) throw new Error(`Expected button ${label}`);
+    await act(async () => button.click());
+  };
+  summaryUnavailable = true;
+  readDrilldown.mockClear();
+  await click('Refresh site');
+  expect(host.textContent).toContain('The selected filters are unavailable.');
+  expect(readDrilldown.mock.calls.map(([query]) => query.level)).toEqual(['site']);
+  expect(host.textContent).not.toContain('event-b');
+  await click('Clear area and group filters');
+  expect(readDrilldown.mock.calls.at(-1)?.[0]).toMatchObject({ level: 'tickets', siteId: 'site-a' });
+  expect(readDrilldown.mock.calls.at(-1)?.[0]).not.toHaveProperty('staffGroupId');
+  expect(host.textContent).toContain('event-b');
 });
 
 it('mounts the authenticated browser reader when the server enables Gateway reads', async () => {
