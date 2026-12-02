@@ -2,12 +2,13 @@
 
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, rmdirSync, rmSync } = require('node:fs');
+const { mkdtempSync, rmdirSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { openMeasurementOutbox, deliverMeasurement } = require('./mock-ai-measurement-outbox.cjs');
 const { crossingBinding, reserveCrossing, deliverCrossing } = require('./mock-ai-crossing.cjs');
+const { assignedRedis } = require('./mock-ai-redis.cjs');
 
 test('recovers exact bytes across process termination and retains uncertain or conflicting batches', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'veyviz-mock-ai-'));
@@ -80,4 +81,45 @@ test('crossing resume uses its dedicated path and demands exact published bindin
     await assert.rejects(deliverCrossing(async () => ({ data: { sourceEventId: 'other' } }), payload, projection, 'publisher'), /CROSSING_ACCEPTANCE_UNCONFIRMED/);
     assert.equal((await deliverCrossing(send, payload, projection, 'publisher')).eventId, body.sourceEventId);
   } finally { outbox.close(); }
+});
+
+test('Redis retries the exact frames after a partial append on the original assigned stream', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'veyviz-mock-ai-redis-'));
+  const handoff = join(dir, 'issued.json');
+  const ca = join(dir, 'ca.pem');
+  const entry = join(dir, 'test-redis.cjs');
+  const stream = 'tenant:tenant:publisher:writer:analytics:measurements:v2';
+  try {
+    writeFileSync(handoff, JSON.stringify({ host: 'broker.example', port: 6380, redisDb: 0,
+      username: 'writer', password: 'fixture-password', stream }));
+    writeFileSync(ca, 'example CA');
+    writeFileSync(entry, `
+      module.exports = class TestRedis {
+        static calls = [];
+        constructor(options) {
+          require('node:assert/strict').equal(options.tls.rejectUnauthorized, true);
+          require('node:assert/strict').equal(options.autoResendUnfulfilledCommands, false);
+        }
+        on() {}
+        async connect() {}
+        disconnect() {}
+        async xadd(...args) {
+          const count = TestRedis.calls.push(args);
+          if (count === 2) throw new Error('response lost');
+          return count + '-0';
+        }
+      };
+    `);
+    const env = { VEYVIZ_MOCK_AI_REDIS_HANDOFF: handoff, VEYVIZ_MOCK_AI_REDIS_CA: ca, VEYVIZ_MOCK_AI_REDIS_ENTRY: entry };
+    assert.throws(() => assignedRedis(env, 'wrong-tenant'), /ASSIGNED_MEASUREMENT_STREAM_REQUIRED/);
+    const redis = assignedRedis(env, 'tenant');
+    const pending = { transport: 'redis', ...redis.route, items: ['{"first":1}', '{"second":2}'] };
+    await assert.rejects(redis.deliver({ ...pending, endpoint: 'another.example:6380' }), /PENDING_REDIS_STREAM_CHANGED/);
+    await assert.rejects(redis.deliver(pending), /REDIS_APPEND_UNCONFIRMED/);
+    assert.deepEqual(await redis.deliver(pending), { enqueued: 2, streamEntryIds: ['3-0', '4-0'] });
+    assert.deepEqual(require(entry).calls, [...pending.items, ...pending.items].map(bytes => [stream, '*', 'payload', bytes]));
+  } finally {
+    for (const file of [handoff, ca, entry]) rmSync(file, { force: true });
+    rmdirSync(dir);
+  }
 });
