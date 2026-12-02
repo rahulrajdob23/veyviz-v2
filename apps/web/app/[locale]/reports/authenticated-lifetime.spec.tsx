@@ -204,6 +204,60 @@ it.each(changes)('clears PDF history and summary and ignores prior-login actions
   } finally { await ui.cleanup(); }
 });
 
+it('prints only the loaded current preview', async () => {
+  const ui = await mount(ReportTemplatePage);
+  const printButtons = () => Array.from(ui.container.querySelectorAll('button')).filter(row => row.textContent === 'print');
+  const printIsDisabled = () => expect(printButtons().map(button => button.disabled)).toEqual([true, true]);
+  const selectTab = async (label: string) => {
+    const tab = Array.from(ui.container.querySelectorAll('[role="tab"]')).find(row => row.textContent === label)!;
+    await act(async () => { tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); });
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+  };
+  const loadFrame = async (frame: HTMLIFrameElement) => {
+    const print = jest.spyOn(frame.contentWindow!, 'print').mockImplementation(() => {});
+    await act(async () => { frame.dispatchEvent(new Event('load')); });
+    expect(printButtons().map(button => button.disabled)).toEqual([false, false]);
+    return print;
+  };
+  try {
+    printIsDisabled();
+    await ui.finish(ui.request('/template-data'), preview('first-report'));
+    const firstFrame = ui.container.querySelector('iframe')!;
+    const firstPrint = await loadFrame(firstFrame);
+    await ui.click('print');
+    expect(firstPrint).toHaveBeenCalledTimes(1);
+
+    await selectTab('reviewTab');
+    expect(ui.container.querySelector('iframe')).toBeNull();
+    printIsDisabled();
+    await ui.click('print');
+    expect(firstPrint).toHaveBeenCalledTimes(1);
+
+    await selectTab('previewTab');
+    const reopenedFrame = ui.container.querySelector('iframe')!;
+    expect(reopenedFrame).not.toBe(firstFrame);
+    const reopenedPrint = await loadFrame(reopenedFrame);
+
+    await ui.click('refresh');
+    printIsDisabled();
+    await act(async () => { reopenedFrame.dispatchEvent(new Event('load')); });
+    printIsDisabled();
+    await ui.click('print');
+    expect(reopenedPrint).not.toHaveBeenCalled();
+
+    await ui.finish(ui.request('/template-data'), preview('next-report'));
+    const nextFrame = ui.container.querySelector('iframe')!;
+    expect(nextFrame).not.toBe(reopenedFrame);
+    expect(nextFrame.getAttribute('srcdoc')).toContain('next-report');
+    const nextPrint = await loadFrame(nextFrame);
+    await ui.click('print');
+    expect(nextPrint).toHaveBeenCalledTimes(1);
+    expect(reopenedPrint).not.toHaveBeenCalled();
+  } finally {
+    await ui.cleanup();
+  }
+});
+
 it.each(changes)('removes preview HTML/facts/print state and rejects a late preview on %s', async (_, nextScope) => {
   const ui = await mount(ReportTemplatePage);
   try {

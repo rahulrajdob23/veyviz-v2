@@ -27,6 +27,8 @@ import { buildDashboardReportTemplateRequest, buildReportScopeLink } from '@/lib
 import { formatReportReviewNumber } from '@/lib/report-review-values';
 import { populateBrowserReport, type BrowserReportStatus } from '@/lib/report-browser-summary';
 import { ReportBrowserControl } from '@/components/report-browser-control';
+import { downloadTextFile } from '@/lib/download-file';
+import { buildReportPreviewCsv } from './report-preview-csv';
 
 export const dynamic = 'force-dynamic';
 
@@ -157,6 +159,8 @@ function TemplateInner() {
   const [loading, setLoading] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
   const [previewKey, setPreviewKey] = useState<string>();
+  const [documentTab, setDocumentTab] = useState('preview');
+  const [loadedPreviewKey, setLoadedPreviewKey] = useState<string>();
 
   // Clear HTML/facts before commit, including when the next login has the same site.
   if (visibleScope !== scope) {
@@ -164,6 +168,7 @@ function TemplateInner() {
     initialKey.current = undefined;
     pendingPreview.current = undefined;
     setPreviewKey(undefined);
+    setLoadedPreviewKey(undefined);
     setData(null);
     setHtml('');
     setError(null);
@@ -177,6 +182,7 @@ function TemplateInner() {
       return;
     }
     setLoading(true);
+    setLoadedPreviewKey(undefined);
     setError(null);
     previewAbort.current?.abort();
     const controller = new AbortController();
@@ -291,8 +297,18 @@ function TemplateInner() {
     });
   };
 
+  const canPrint = canFetchTemplatePreview && !loading && Boolean(previewKey) &&
+    loadedPreviewKey === previewKey && documentTab === 'preview';
+  const canExportCsv = canFetchTemplatePreview && !loading && Boolean(previewKey && data?.meta.reportId) &&
+    Boolean(data?.reportBusinessAnalysis?.sections.some(section => section.metrics.length));
+  const handleExportCsv = () => {
+    if (!canExportCsv || !data || !siteReady || scopeRef.current !== scope || visibleScope !== scope) return;
+    const csv = buildReportPreviewCsv(data);
+    if (csv) downloadTextFile('report-' + data.meta.reportId.replace(/[^a-zA-Z0-9_-]/g, '_') + '.csv',
+      csv, 'text/csv;charset=utf-8');
+  };
   const handlePrint = () => {
-    if (!authenticatedScope || !siteReady || scopeRef.current !== scope || visibleScope !== scope) return;
+    if (!canPrint || !siteReady || scopeRef.current !== scope || visibleScope !== scope) return;
     iframeRef.current?.contentWindow?.print();
   };
 
@@ -396,7 +412,7 @@ function TemplateInner() {
                     variant="outline"
                     className="bg-slate-950 text-white hover:bg-slate-800 hover:text-white"
                     onClick={handlePrint}
-                    disabled={!html}
+                    disabled={!canPrint}
                   >
                     {t('print')}
                   </Button>
@@ -437,7 +453,10 @@ function TemplateInner() {
         ) : null}
 
         <main className="min-w-0">
-          <Tabs defaultValue="preview" className="space-y-3">
+          <Tabs value={documentTab} onValueChange={value => {
+            setLoadedPreviewKey(undefined);
+            setDocumentTab(value);
+          }} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <div>
                 <h2 className="text-sm font-semibold text-slate-950">{t('documentTitle')}</h2>
@@ -448,12 +467,17 @@ function TemplateInner() {
                   <TabsTrigger value="preview">{t('previewTab')}</TabsTrigger>
                   <TabsTrigger value="review">{t('reviewTab')}</TabsTrigger>
                 </TabsList>
+                {canExportCsv ? (
+                  <Button type="button" variant="outline" onClick={handleExportCsv}>
+                    {locale === 'ar' ? 'تصدير مقاييس المعاينة بصيغة CSV' : 'Export preview metrics as CSV'}
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="outline"
                   className="bg-slate-950 text-white hover:bg-slate-800 hover:text-white"
                   onClick={handlePrint}
-                  disabled={!html}
+                  disabled={!canPrint}
                 >
                   {t('print')}
                 </Button>
@@ -498,9 +522,13 @@ function TemplateInner() {
               {html ? (
                 <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-300 shadow-sm">
                   <iframe
+                    key={previewKey}
                     ref={iframeRef}
                     title={t('documentFrameTitle')}
                     srcDoc={html}
+                    onLoad={event => {
+                      if (event.currentTarget === iframeRef.current) setLoadedPreviewKey(previewKey);
+                    }}
                     sandbox="allow-same-origin allow-modals"
                     className="h-[calc(100vh-11rem)] min-h-[760px] w-full bg-white"
                   />
