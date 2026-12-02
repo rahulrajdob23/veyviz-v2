@@ -1,5 +1,6 @@
 import { LedgerFactDispatcher } from './services/ledger-fact-dispatcher';
 import { VisitFollowUpDispatcher } from './services/visit-follow-up-dispatcher';
+import { TicketAcceptanceCandidates, ticketAcceptanceSweepAuthorityV3Provider } from './services/ticketing-acceptance-candidates';
 import { Module } from '@nestjs/common';
 import { OperationsLedgerMongoModule } from './config/operations-ledger-mongo.module';
 import { OperationsLedgerObservabilityController } from './observability/operations-ledger-observability.controller';
@@ -31,6 +32,8 @@ import { commandTowerCoreLedgerAuthorityProvider } from './domain/command-tower-
   providers: [
     LedgerFactDispatcher,
     VisitFollowUpDispatcher,
+    TicketAcceptanceCandidates,
+    ticketAcceptanceSweepAuthorityV3Provider,
     AlertsTriageProjectionService,
     AlertsTriageReportService,
     OperationsLedgerService,

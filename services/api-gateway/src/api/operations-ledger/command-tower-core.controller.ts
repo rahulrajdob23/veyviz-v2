@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, ForbiddenException, Get, Header, HttpCode, Inject, Logger, NotFoundException, Optional, Post, Query, Req,
+  BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header, HttpCode, Inject, Logger, NotFoundException, Optional, Post, Query, Req,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -118,14 +118,7 @@ export class CommandTowerCoreController {
     return { ...checked.data, query: TicketDrilldownQuerySchema.parse(resource.query) };
   }
 
-  @Get('ticket')
-  @Header('Cache-Control', 'no-store')
-  @RequirePermission('operations.ledger.read')
-  async readTicket(@Tenant() tenantId: string, @Req() request: GuardedRequest,
-    @Query(new ZodValidationPipe(ticketQuery)) query: TicketQuery) {
-    const { raw, read } = await this.readScoped(tenantId, request, { kind: 'ticket', selection: query });
-    if (read.request.resource.kind !== 'ticket') throw new NotFoundException();
-    const selection = read.request.resource.selection;
+  private bindTicketDetail(raw: unknown, tenantId: string, selection: TicketQuery) {
     const checked = detailResult.safeParse(raw);
     if (!checked.success) throw new ServiceUnavailableException('COMMAND_TOWER_TICKET_READ_UNAVAILABLE');
     const { status, timeline } = checked.data;
@@ -136,7 +129,20 @@ export class CommandTowerCoreController {
         timeline?.some(row => !matches(row) || row.cycleId !== selection.cycleId || row.eventVersion > status.task.eventVersion)) {
       throw new NotFoundException();
     }
-    if (tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || !this.objectAuth || !this.iam) return checked.data;
+    return checked.data;
+  }
+
+  @Get('ticket')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('operations.ledger.read')
+  async readTicket(@Tenant() tenantId: string, @Req() request: GuardedRequest,
+    @Query(new ZodValidationPipe(ticketQuery)) query: TicketQuery) {
+    const { raw, read } = await this.readScoped(tenantId, request, { kind: 'ticket', selection: query });
+    if (read.request.resource.kind !== 'ticket') throw new NotFoundException();
+    const selection = read.request.resource.selection;
+    const detail = this.bindTicketDetail(raw, tenantId, selection);
+    const { status } = detail;
+    if (tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID || !this.objectAuth || !this.iam) return detail;
     const { task } = status;
     const assignee = task.assigneeId === request.user?.sub;
     const action = task.state === 'unclaimed' ? 'claim' :
@@ -160,7 +166,7 @@ export class CommandTowerCoreController {
     if (closure && close && (!closure.facts.evidenceRequired || Object.keys(closure.facts.evidenceRefs).length > 0)) {
       actions.push({ action: close, evidenceRefs: closure.facts.evidenceRefs });
     }
-    return actions.length ? { ...checked.data, status: { ...status, actions } } : checked.data;
+    return actions.length ? { ...detail, status: { ...status, actions } } : detail;
   }
 
   @Post('ticket-actions')
@@ -177,7 +183,8 @@ export class CommandTowerCoreController {
     const enabled = process.env[claimRelease ? 'TICKETING_LEDGER_CLAIM_RELEASE_ENABLED' : 'TICKETING_LEDGER_CLOSE_ENABLED'];
     if (enabled !== 'true' || tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID) throw new NotFoundException();
     if (!this.objectAuth || !this.iam) throw new ServiceUnavailableException('TICKET_ACTION_AUTHORITY_UNAVAILABLE');
-    await this.readScoped(tenantId, request, { kind: 'ticket', selection: query });
+    const { raw, read } = await this.readScoped(tenantId, request, { kind: 'ticket', selection: query });
+    const { status } = this.bindTicketDetail(raw, tenantId, query);
     const input = {
       tenantId, siteId: query.siteId, registryId: query.registryId, incidentId: query.incidentId,
       user: request.user, sourceIp: request.ip, rawBody: command,
@@ -188,8 +195,20 @@ export class CommandTowerCoreController {
     const transition = claimRelease ? await executeTicketingClaimRelease(input,
       { ...deps, readActorGroupEligibility: readTicketingActionGroupEligibility }) : await executeTicketClosure(input,
       { ...deps, isRevoked: (tenant, sid, jti) => revocations!.isRevoked(tenant, sid, jti) });
-    if (!transition) throw new NotFoundException();
-    return transition;
+    if (transition) return transition;
+
+    // The exact command may be a replay. Only classify a stale selection after the owner path refuses it.
+    if (command.expectedVersion < status.task.eventVersion && request.user) {
+      const reviewable = await this.objectAuth.resolveAllowedCameraIds({
+        tenantId, permissionId: 'operations.events.review', user: request.user, sourceIp: request.ip,
+        requireExplicitCameraIds: true,
+      });
+      if (reviewable?.includes(query.registryId) && await read.recheckBeforeReadout()) {
+        const code = 'TICKET_VERSION_CONFLICT';
+        throw new ConflictException({ statusCode: 409, code, message: code });
+      }
+    }
+    throw new NotFoundException();
   }
 
   private async readScoped(tenantId: string, request: GuardedRequest, resource: CommandTowerReadAuthorityRequestV3['resource']) {

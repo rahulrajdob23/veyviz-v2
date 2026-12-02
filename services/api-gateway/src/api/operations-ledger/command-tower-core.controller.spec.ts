@@ -6,11 +6,13 @@ import { withInternalToken } from '../../common/internal-payload';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { CommandTowerCoreController } from './command-tower-core.controller';
+import { executeTicketingClaimRelease } from './ticketing-claim-release-executor';
 import { prepareCommandTowerCoreReadV3, type CommandTowerCorePreflightDependencies } from './command-tower-core-preflight';
 import { prepareCommandTowerLedgerCoreReadV3 } from './command-tower-read-preflight';
 
 jest.mock('../../common/internal-tcp-client', () => ({ createInternalTcpClient: jest.fn() }));
 jest.mock('../../common/internal-payload', () => ({ withInternalToken: jest.fn() }));
+jest.mock('./ticketing-claim-release-executor', () => ({ executeTicketingClaimRelease: jest.fn() }));
 jest.mock('./command-tower-core-preflight', () => ({ prepareCommandTowerCoreReadV3: jest.fn() }));
 jest.mock('./command-tower-read-preflight', () => ({
   ...jest.requireActual('./command-tower-read-preflight'),
@@ -205,4 +207,66 @@ it('refuses site pages with forged or out-of-scope cameras and incomplete contin
   send.mockReturnValueOnce(of(page));
   recheck.mockResolvedValueOnce(false);
   await expect(controller.listSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 404 });
+});
+
+describe('stale Command Tower actions', () => {
+  const executor = jest.mocked(executeTicketingClaimRelease);
+  const command = { action: 'claim' as const, eventId: selection.eventId, cycleId: selection.cycleId,
+    expectedVersion: 1, commandId: 'command-a' };
+  const current = { ...owner, status: { ...owner.status, task: { ...owner.status.task, eventVersion: 2 } } };
+  const resolveAllowedCameraIds = jest.fn();
+  let controller: CommandTowerCoreController;
+  let previous: Pick<NodeJS.ProcessEnv, 'TICKETING_STAFF_GROUPS_TENANT_ID' | 'TICKETING_LEDGER_CLAIM_RELEASE_ENABLED'>;
+
+  beforeEach(() => {
+    previous = {
+      TICKETING_STAFF_GROUPS_TENANT_ID: process.env.TICKETING_STAFF_GROUPS_TENANT_ID,
+      TICKETING_LEDGER_CLAIM_RELEASE_ENABLED: process.env.TICKETING_LEDGER_CLAIM_RELEASE_ENABLED,
+    };
+    process.env.TICKETING_STAFF_GROUPS_TENANT_ID = tenantId;
+    process.env.TICKETING_LEDGER_CLAIM_RELEASE_ENABLED = 'true';
+    resolveAllowedCameraIds.mockResolvedValue([selection.registryId]);
+    controller = new CommandTowerCoreController(authority, { resolveAllowedCameraIds } as never, {} as never);
+    send.mockReturnValue(of(current));
+    executor.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  it('returns a typed conflict after current camera and signed-in access are rechecked', async () => {
+    await expect(controller.actOnTicket(tenantId, request, selection, command))
+      .rejects.toMatchObject({ status: 409, response: { code: 'TICKET_VERSION_CONFLICT' } });
+    expect(executor).toHaveBeenCalledWith(expect.objectContaining({ rawBody: command }), expect.anything());
+    expect(resolveAllowedCameraIds).toHaveBeenCalledWith(expect.objectContaining({
+      tenantId, permissionId: 'operations.events.review', user: request.user, requireExplicitCameraIds: true,
+    }));
+    expect(recheck).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns the owner receipt for a successful replay of the older command', async () => {
+    const receipt = { action: 'claim', commandId: command.commandId, eventVersion: 2 } as never;
+    executor.mockResolvedValueOnce(receipt);
+    await expect(controller.actOnTicket(tenantId, request, selection, command)).resolves.toBe(receipt);
+    expect(resolveAllowedCameraIds).not.toHaveBeenCalled();
+  });
+
+  it('keeps refusals generic when camera scope or the signed-in session has changed', async () => {
+    resolveAllowedCameraIds.mockResolvedValueOnce(['other-camera']);
+    await expect(controller.actOnTicket(tenantId, request, selection, command)).rejects.toMatchObject({ status: 404 });
+    recheck.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(controller.actOnTicket(tenantId, request, selection, command)).rejects.toMatchObject({ status: 404 });
+    send.mockReturnValueOnce(of(owner));
+    await expect(controller.actOnTicket(tenantId, request, selection, command)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('refuses foreign owner details before attempting any write', async () => {
+    send.mockReturnValueOnce(of({ ...current, status: { ...current.status, registryId: 'other-camera' } }));
+    await expect(controller.actOnTicket(tenantId, request, selection, command)).rejects.toMatchObject({ status: 404 });
+    expect(executor).not.toHaveBeenCalled();
+  });
 });

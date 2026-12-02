@@ -175,3 +175,7 @@ OperationsLedgerEventSchema.index(
 );
 
 OperationsLedgerEventSchema.index({tenantId:1,'task.state':1,'task.nextAcceptanceCheckAt':1,id:1},{name:'operations_ledger_acceptance_due'});
+OperationsLedgerEventSchema.index({ tenantId: 1, 'ticketV3.acceptanceDueAt': 1, id: 1 }, {
+  name: 'operations_ledger_ticket_v3_acceptance_due',
+  partialFilterExpression: { 'ticketV3.acceptanceDueAt': { $type: 'number' } },
+});

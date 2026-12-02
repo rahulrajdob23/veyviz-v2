@@ -2,7 +2,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { randomUUID } from 'node:crypto';
-import type { IncidentTaskStatusV3Result } from '@veyviz/contracts/dist/incident-task-context-v3';
+import type { IncidentTaskStatusV3Result, TicketTransitionV3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { TicketDetailRequestError } from '@/components/operations-ledger/ticket-command-tower';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 import { LiveCommandTower, type CommandTowerReader } from './live-command-tower';
@@ -10,13 +10,14 @@ import { LiveCommandTower, type CommandTowerReader } from './live-command-tower'
 jest.mock('react', () => jest.requireActual(require.resolve('react', { paths: [require.resolve('react-dom')] })));
 jest.mock('react/jsx-runtime', () => jest.requireActual(require.resolve('react/jsx-runtime', { paths: [require.resolve('react-dom')] })));
 jest.mock('next-intl', () => ({ useLocale: () => mockLocale }));
+jest.mock('@/i18n/navigation', () => ({ Link: 'a' }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: {
   tenant: 'tenant-a', subject: 'actor-a',
 } }) }));
 jest.mock('@/hooks/use-authenticated-scope', () => ({ useAuthenticatedScope: () => 'scope-a' }));
 jest.mock('@/hooks/use-effective-access', () => ({ useEffectiveAccess: () => ({ access: {
   tenant: { realm: 'tenant-a' }, principalType: 'user', principalIds: ['actor-a'], permissions: [],
-  scopedPermissions: ['operations.ledger.read'],
+  scopedPermissions: ['operations.ledger.read', ...(mockCanReadAlerts ? ['alerts.alerts.read'] : [])],
 }, loading: false }) }));
 jest.mock('@/hooks/use-global-site-scope', () => ({ useGlobalSiteScope: () => ({
   ready: true, requestSiteId: mockSiteId, sites: [{ id: 'site-a', name: 'North' }, { id: 'site-b', name: 'South' }],
@@ -35,6 +36,7 @@ const status: Extract<IncidentTaskStatusV3Result, { available: true }> = {
 
 let mockLocale = 'en';
 let mockSiteId: string | undefined;
+let mockCanReadAlerts = false;
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 
@@ -46,6 +48,7 @@ const render = (reader?: CommandTowerReader, gatewayActionsEnabled = false) =>
 beforeEach(() => {
   mockLocale = 'en';
   mockSiteId = undefined;
+  mockCanReadAlerts = false;
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement('div');
   document.body.append(host);
@@ -89,7 +92,58 @@ it('reads only the selected site and opens its exact ticket with no mutation con
   expect(readTicket).toHaveBeenCalledWith(selection, expect.any(AbortSignal));
   const detail = document.querySelector('[role="dialog"]');
   expect(detail?.textContent).toContain('Ticket reference');
+  const closure = Array.from(detail?.querySelectorAll('dt') ?? []).find(label => label.textContent === 'Closure requirement');
+  expect(closure?.nextElementSibling?.textContent).toBe('Close');
+  expect(detail?.textContent).not.toContain('Waiting for independent verification.');
   expect(detail?.textContent).not.toContain('Claim');
+});
+
+it('shows committed assignment and escalation history and links evidence only for the same readable incident', async () => {
+  mockSiteId = 'site-a';
+  const current: typeof status = { ...status, task: {
+    ...status.task, state: 'resolved', eventVersion: 3, assigneeId: 'backup-b', verificationRequired: true,
+  }, actions: [] };
+  const opened: TicketTransitionV3 = {
+    ...selection, version: 3, eventType: 'operations.ledger.ticket.transition.v3',
+    openingAlertId: 'alert-a', sourceEventId: 'source-a', eventVersion: 1,
+    commandId: 'open-a', actorId: 'actor-a', occurredAt: 1, action: 'open',
+    state: 'unclaimed', severity: 'high', assigneeId: null, assignedGroupId: 'team-a',
+    staffGroupRevision: 3, policyRevision: 'policy-a',
+  };
+  const escalated: TicketTransitionV3 = { ...opened, eventVersion: 2, commandId: 'escalation-a',
+    occurredAt: 2, action: 'escalate', state: 'assigned', severity: 'critical', assigneeId: 'backup-b', escalationLevel: 2 };
+  const closed: TicketTransitionV3 = { ...opened, eventVersion: 3, commandId: 'close-a',
+    actorId: 'backup-b', occurredAt: 3, action: 'resolve', state: 'resolved', severity: 'critical', assigneeId: 'backup-b' };
+  const readDrilldown = drilldown().mockImplementation(async query => ({
+    status: 'tickets', tenantId: selection.tenantId, query, tickets: [current],
+  }));
+  const readTicket = read().mockResolvedValue({ status: current, timeline: [opened, escalated, closed] });
+  const reader = { readDrilldown, read: readTicket };
+  const openTicket = async () => {
+    const button = host.querySelector<HTMLButtonElement>('button[aria-label="Open ticket event-a"]');
+    if (!button) throw new Error('Expected selected-site ticket');
+    await act(async () => button.click());
+    return document.querySelector('[role="dialog"]');
+  };
+
+  await render(reader);
+  const withoutAlertAccess = await openTicket();
+  expect(withoutAlertAccess?.textContent).toContain('Effective priority: Critical');
+  expect(withoutAlertAccess?.textContent).toContain('Waiting for independent verification.');
+  expect(withoutAlertAccess?.querySelector('ol')?.textContent).toContain('Escalation level: 2');
+  expect(withoutAlertAccess?.querySelector('ol')?.textContent).toContain('Assigned staff: backup-b');
+  expect(withoutAlertAccess?.querySelector('a[href^="/alerts?"]')).toBeNull();
+
+  mockCanReadAlerts = true;
+  await render(reader);
+  const withAlertAccess = await openTicket();
+  expect(withAlertAccess?.querySelector('a')?.getAttribute('href')).toBe('/alerts?alertId=alert-a&incidentId=incident-a');
+
+  readTicket.mockResolvedValue({ status: current, timeline: [opened, escalated, { ...closed, openingAlertId: 'different-alert' }] });
+  const refresh = Array.from(withAlertAccess?.querySelectorAll('button') ?? []).find(button => button.textContent === 'Refresh ticket');
+  if (!refresh) throw new Error('Expected ticket refresh');
+  await act(async () => refresh.click());
+  expect(withAlertAccess?.querySelector('a[href^="/alerts?"]')).toBeNull();
 });
 
 it('rejects a cross-site result without exposing a ticket from the previous site', async () => {
@@ -182,9 +236,13 @@ it('reuses the exact note-free Release command on an uncertain result and review
 
     await click('Claim');
     await click('Confirm action');
+    expect(transition).toHaveBeenCalledTimes(3);
     expect(transition.mock.calls[2]?.[1]).toMatchObject({ action: 'claim', expectedVersion: 2 });
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Review the latest ticket before acting.');
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('No actions are available');
+    expect(readTicket).toHaveBeenLastCalledWith(selection, expect.any(AbortSignal));
+    const reconciled = document.querySelector('[role="dialog"]');
+    expect(reconciled?.textContent).toContain('Review the latest ticket before acting.');
+    expect(reconciled?.textContent).toContain('No actions are available');
+    expect(reconciled?.querySelector('form')).toBeNull();
     await click('Close investigation');
     expect(readDrilldown).toHaveBeenCalledTimes(2);
     expect(host.textContent).toContain('other');

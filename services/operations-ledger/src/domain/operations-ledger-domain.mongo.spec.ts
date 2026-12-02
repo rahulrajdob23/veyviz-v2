@@ -1179,6 +1179,22 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(await outbox.countDocuments({ eventId: cut.eventId })).toBe(1);
   });
 
+  it('commits an eligible V3 cut while leaving an unresolved page visible for reconciliation', async () => {
+    const { cut } = await seedTicketAcceptanceEligibility();
+    const candidates = { readDueCuts: jest.fn(async (scope: { sweepAsOf: number }) => ({
+      cuts: [{ ...cut, sweepAsOf: scope.sweepAsOf }], reconciliationPending: true,
+    })) };
+    const effects = { isReady: jest.fn().mockResolvedValue(true) };
+    await expect(domain.runAcceptanceDueTasks({
+      tenantId: cut.tenantId, limit: 2, ticketV3: { enabled: true, candidates, effects },
+    })).resolves.toEqual({ scanned: 0, emitted: 0, ticketV3: {
+      scanned: 1, confirmed: 1, reconciliationPending: true,
+    } });
+    expect(effects.isReady).toHaveBeenCalledTimes(2);
+    expect(await audits.countDocuments({ entityId: cut.eventId, action: 'ticket.acceptance_escalation' })).toBe(1);
+    expect(await outbox.countDocuments({ eventId: cut.eventId })).toBe(1);
+  });
+
   it('holds a V3 sweep cut when a human claim commits during eligibility resolution', async () => {
     const { cut, authority, command } = await seedTicketAcceptanceEligibility();
     const readDueCuts = jest.fn(async (scope: { sweepAsOf: number }) => {

@@ -3299,6 +3299,23 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     };
   }
 
+  async advanceTicketV3AcceptanceCursor(
+    tenantId: string,
+    version: number | undefined,
+    position: OperationsLedgerSettingsEntity['ticketV3AcceptanceCursor'],
+  ) {
+    if (this.settingsModel.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
+    return this.withActiveTenantFence(tenantId, async session => {
+      const advanced = await this.settingsModel.updateOne({
+        tenantId, enabled: true, ticketV3AcceptanceCursorVersion: version ?? { $exists: false },
+      }, {
+        $inc: { ticketV3AcceptanceCursorVersion: 1 },
+        ...(position ? { $set: { ticketV3AcceptanceCursor: position } } : { $unset: { ticketV3AcceptanceCursor: 1 } }),
+      }, { session }).maxTimeMS(5000).exec();
+      return advanced.matchedCount === 1 ? true : null;
+    }, true);
+  }
+
   async runAcceptanceDueTasks(input: { tenantId: string; limit: number; ticketV3?: TicketAcceptanceSweepAuthorityV3 }) {
     if (!input.tenantId?.trim() || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100) throw new BadRequestException('INVALID_LEDGER_DUE_BATCH');
     if (this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.auditModel.db || this.eventModel.db !== this.outboxModel.db || this.workflows?.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
@@ -3319,22 +3336,27 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     try {
       if (await effects.isReady(input) !== true) return unavailable;
       const raw = await candidates.readDueCuts(input);
-      if (!Array.isArray(raw) || raw.length > input.limit) return unavailable;
-      const page = ticketAcceptanceEscalationCutV3.array().safeParse(raw);
-      if (!page.success || page.data.some(cut => cut.tenantId !== input.tenantId || cut.sweepAsOf !== input.sweepAsOf ||
+      const page = z.object({ cuts: ticketAcceptanceEscalationCutV3.array().max(input.limit),
+        reconciliationPending: z.boolean() }).strict()
+        .safeParse(Array.isArray(raw) ? { cuts: raw, reconciliationPending: false } : raw);
+      if (!page.success) return unavailable;
+      const { cuts, reconciliationPending } = page.data;
+      if (cuts.some(cut => cut.tenantId !== input.tenantId || cut.sweepAsOf !== input.sweepAsOf ||
           cut.eligibility.tenantId !== input.tenantId || cut.history.tenantId !== input.tenantId) ||
-          new Set(page.data.map(cut => cut.eventId)).size !== page.data.length) return unavailable;
-      if (page.data.length === 0) return { scanned: 0, confirmed: 0, reconciliationPending: false };
+          new Set(cuts.map(cut => cut.eventId)).size !== cuts.length) return unavailable;
+      if (cuts.length === 0) return { scanned: 0, confirmed: 0, reconciliationPending };
       if (await effects.isReady(input) !== true || authority.enabled !== true) return unavailable;
       let confirmed = 0;
-      for (const cut of page.data) {
+      for (const cut of cuts) {
+        // The IAM eligibility claim is valid for at most 30 seconds from the frozen cut.
+        if (Date.now() >= input.sweepAsOf + 30_000) break;
         try {
           if (await this.commitTicketAcceptanceEscalationV3(cut)) confirmed++;
         } catch {
           // The fenced owner rolls back failures. A later sweep can reconcile the same cut.
         }
       }
-      return { scanned: page.data.length, confirmed, reconciliationPending: confirmed !== page.data.length };
+      return { scanned: cuts.length, confirmed, reconciliationPending: reconciliationPending || confirmed !== cuts.length };
     } catch {
       return unavailable;
     }

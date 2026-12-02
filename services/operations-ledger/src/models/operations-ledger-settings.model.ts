@@ -40,6 +40,8 @@ export class OperationsLedgerSettingsEntity {
 
   @Prop({ type: Object }) taskAcceptanceCursor?: { dueAt: Date; eventId: string; sweepAsOf: Date };
   @Prop() taskAcceptanceCursorVersion?: number;
+  @Prop({ type: Object }) ticketV3AcceptanceCursor?: { dueAt: number; eventId: string; asOf: number };
+  @Prop() ticketV3AcceptanceCursorVersion?: number;
   @Prop({ type: Object }) visitArrivalCursor?: { dueAt: Date; visitId: string; sweepAsOf: Date };
   @Prop() visitArrivalCursorVersion?: number;
 

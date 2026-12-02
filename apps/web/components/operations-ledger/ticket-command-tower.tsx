@@ -5,6 +5,9 @@ import { useLocale } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useEffectiveAccess } from '@/hooks/use-effective-access';
+import { Link } from '@/i18n/navigation';
+import { hasAccess } from '@/lib/access-control';
 import {
   IncidentTaskStatusV3ResultSchema, TICKET_RESOLUTION_CODES, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
   type IncidentTaskStatusV3Result, type TicketTaskActionV3Body, type TicketTransitionV3,
@@ -64,6 +67,7 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
   selection: TicketSelection; locale: string; rtl: boolean;
 }) {
   const t = (en: string, ar: string) => rtl ? ar : en;
+  const { access, loading: accessLoading, error: accessError } = useEffectiveAccess();
   const [detail, setDetail] = useState<CurrentDetail | null>(null);
   const [pending, setPending] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -243,6 +247,13 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
     value !== 'force_assign' || Boolean(detail?.eligibleAssignees?.length)) ?? [] : [];
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
   const formatTime = (time: number) => <time dir="ltr" dateTime={new Date(time).toISOString()}>{date.format(time)} UTC</time>;
+  const number = new Intl.NumberFormat(locale);
+  const openingAlertId = detail?.timeline?.[0]?.openingAlertId;
+  const incidentHref = openingAlertId && detail?.timeline?.every(item => item.openingAlertId === openingAlertId) &&
+    !accessLoading && !accessError && access?.principalType === 'user' && access.tenant?.realm === selection.tenantId &&
+    hasAccess(access, { any: ['alerts.alerts.read'] })
+    ? `/alerts?${new URLSearchParams({ alertId: openingAlertId, incidentId: selection.incidentId })}`
+    : null;
   const selectAction = (value: Action) => {
     setAction(value);
     setReasonCode('');
@@ -261,7 +272,16 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
     {pending && <p role="status">{action ? t('Confirming ticket change…', 'جارٍ تأكيد تغيير التذكرة…') : t('Loading ticket…', 'جارٍ تحميل التذكرة…')}</p>}
     {detail && <>
       <p>{t('Ticket reference', 'مرجع التذكرة')}: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{detail.status.eventId}</bdi></p>
-      <div className="flex flex-wrap gap-2"><Badge variant="outline">{stateLabel[detail.status.task.state]}</Badge><Badge variant={detail.status.task.severity === 'critical' ? 'destructive' : 'secondary'}>{severityLabel[detail.status.task.severity]}</Badge></div>
+      <div className="flex flex-wrap gap-2"><Badge variant="outline">{stateLabel[detail.status.task.state]}</Badge><Badge variant={detail.status.task.severity === 'critical' ? 'destructive' : 'secondary'}>{t('Effective priority', 'الأولوية الفعلية')}: {severityLabel[detail.status.task.severity]}</Badge></div>
+      <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+        <div><dt className="text-muted-foreground">{t('Assigned staff', 'الموظف المكلّف')}</dt><dd><bdi className="[overflow-wrap:anywhere]">{detail.status.task.assigneeId ?? t('Unassigned', 'دون مسؤول معيّن')}</bdi></dd></div>
+        <div><dt className="text-muted-foreground">{t('Staff group reference', 'مرجع مجموعة الموظفين')}</dt><dd><bdi className="[overflow-wrap:anywhere]">{detail.status.task.assignedGroupId}</bdi></dd></div>
+        <div><dt className="text-muted-foreground">{t('Closure requirement', 'متطلبات الإغلاق')}</dt><dd>{detail.status.task.verificationRequired
+          ? t('Close and independent verification', 'الإغلاق والتحقق المستقل') : t('Close', 'الإغلاق')}</dd></div>
+      </dl>
+      {detail.status.task.state === 'resolved' && detail.status.task.verificationRequired &&
+        <p role="status">{t('Waiting for independent verification.', 'بانتظار التحقق المستقل.')}</p>}
+      {incidentHref && <p><Link className="underline underline-offset-2" href={incidentHref}>{t('Open linked alert and evidence', 'عرض التنبيه المرتبط والأدلة')}</Link></p>}
       {detail.status.task.acceptanceDueAt !== undefined && Number.isFinite(new Date(detail.status.task.acceptanceDueAt).getTime()) && <p>{t('Acceptance due', 'موعد القبول')}: {formatTime(detail.status.task.acceptanceDueAt)}</p>}
       {detail.status.task.attendanceDueAt !== undefined && Number.isFinite(new Date(detail.status.task.attendanceDueAt).getTime()) && <p>{t('Attendance due', 'موعد المباشرة')}: {formatTime(detail.status.task.attendanceDueAt)}</p>}
       <div className="flex flex-wrap gap-2">
@@ -306,6 +326,11 @@ function TicketDetail({ selection, read, transition, onReconciled, locale, rtl }
             <ol className="mt-2 space-y-2">{detail.timeline.map(item => <li className="rounded-md border p-3" key={item.eventVersion}>
               <span className="font-medium">{actionLabel[item.action]}</span> · {stateLabel[item.state]}
               <p className="text-muted-foreground text-sm">{formatTime(item.occurredAt)}</p>
+              <p className="text-sm">{t('Assigned staff', 'الموظف المكلّف')}: <bdi className="[overflow-wrap:anywhere]">{item.assigneeId ?? t('Unassigned', 'دون مسؤول معيّن')}</bdi>
+                {' · '}{t('Staff group reference', 'مرجع مجموعة الموظفين')}: <bdi className="[overflow-wrap:anywhere]">{item.assignedGroupId}</bdi></p>
+              {item.action === 'escalate' && item.escalationLevel !== undefined && <p className="text-sm">
+                {t('Escalation level', 'مستوى التصعيد')}: {number.format(item.escalationLevel)}
+              </p>}
             </li>)}</ol>}
       </div>
     </>}
