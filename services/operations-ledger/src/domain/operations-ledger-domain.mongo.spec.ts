@@ -18,11 +18,15 @@ import { OperationsEscalationEntity, OperationsEscalationSchema } from '../model
 import { OperationsTaskWorkflowEntity, OperationsTaskWorkflowSchema } from '../models/operations-task-workflow.model';
 import { OperationsObservationEntity, OperationsObservationSchema } from '../models/operations-observation.model';
 import { readAlertsIncidentTaskOpening,readAlertsGenericIncidentTaskOpening } from '../services/incident-task-opening.client';
+import { TicketAcceptanceCandidates } from '../services/ticketing-acceptance-candidates';
+import { readTicketingDueStaffEligibility } from '../services/ticketing-due-eligibility.client';
 import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
 import { makeTicketingOpenReservationV3, ticketingOpenLookupV3 } from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
 import type { TicketingWorkflowClosurePolicyV3 } from '@veyviz/contracts/dist/ticketing-workflow-closure-v3';
+import { StaffGroupResolveMembersResultSchema } from '@veyviz/contracts/dist/staff-group-v1';
 import {StaffTaskAssignResultSchema} from '@veyviz/contracts/dist/staff-follow-up-v1';
 jest.mock('../services/incident-task-opening.client',()=>({readAlertsIncidentTaskOpening:jest.fn(),readAlertsGenericIncidentTaskOpening:jest.fn()}));
+jest.mock('../services/ticketing-due-eligibility.client', () => ({ readTicketingDueStaffEligibility: jest.fn() }));
 
 const uri = process.env.ALERTS_INTEGRATION_MONGO_URI;
 const databaseName = `veyviz_i5_ledger_${randomUUID().replace(/-/g, '')}`;
@@ -361,6 +365,51 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
             supervisorEscalated: false, roundRobinAfterPrincipalId: null },
         };
       }
+
+      it('revisits a due page left unprocessed when the sweep is interrupted after saving its position', async () => {
+        const first = await openOverdueTicket();
+        const second = await openOverdueTicket(makeTicketingOpenReservationV3({
+          ...reservation.witness, decisionId: 'restart-decision',
+          opening: { ...opening, incidentId: 'restart-incident', openingAlertId: 'restart-opening',
+            sourceEventId: 'restart-opening', sourceActionableId: 'restart-action' },
+        }));
+        const { tenantId } = first;
+        const secondDueAt = first.acceptanceDueAt + 1;
+        await events.updateOne({ tenantId, id: second.eventId }, { $set: { 'ticketV3.acceptanceDueAt': secondDueAt } });
+        const readEligibility = jest.mocked(readTicketingDueStaffEligibility);
+        const result = StaffGroupResolveMembersResultSchema.parse(first.eligibility.result);
+        if (!result.available) throw new Error('Fixture staff group unavailable');
+        readEligibility.mockResolvedValue({ tenantId, request: first.eligibility.request, result });
+        const newReader = () => new TicketAcceptanceCandidates(events, settings, workflows, audits, domain);
+        const isReady = jest.fn().mockResolvedValue(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+        const run = (candidates: TicketAcceptanceCandidates) => domain.runAcceptanceDueTasks({
+          tenantId, limit: 1, ticketV3: { enabled: true, candidates, effects: { isReady } },
+        });
+        const auditScope = { tenantId, action: 'ticket.acceptance_escalation' };
+        try {
+          await expect(run(newReader())).resolves.toMatchObject({
+            ticketV3: { scanned: 0, confirmed: 0, reconciliationPending: true },
+          });
+          await expect(settings.findOne({ tenantId }).lean()).resolves.toMatchObject({
+            ticketV3AcceptanceCursor: { eventId: first.eventId, dueAt: first.acceptanceDueAt },
+            ticketV3AcceptanceCursorVersion: 1,
+          });
+          expect(await audits.countDocuments(auditScope)).toBe(0);
+          await expect(run(newReader())).resolves.toMatchObject({ ticketV3: { scanned: 1, confirmed: 1 } });
+          const advanced = await settings.findOne({ tenantId }).lean().orFail();
+          expect(advanced).toMatchObject({ ticketV3AcceptanceCursorVersion: 2 });
+          expect(advanced).not.toHaveProperty('ticketV3AcceptanceCursor');
+          await expect(audits.findOne(auditScope).lean()).resolves.toMatchObject({ entityId: second.eventId });
+          await expect(run(newReader())).resolves.toMatchObject({ ticketV3: { scanned: 1, confirmed: 1 } });
+          await expect(run(newReader())).resolves.toMatchObject({ ticketV3: { scanned: 0, confirmed: 0 } });
+          for (const { eventId } of [first, second]) {
+            expect(await audits.countDocuments({ ...auditScope, entityId: eventId })).toBe(1);
+            expect(await outbox.countDocuments({ tenantId, eventId, 'envelope.action': 'escalate' })).toBe(1);
+          }
+        } finally {
+          readEligibility.mockReset();
+        }
+      });
 
       it('holds an overdue generic V3 ticket for the wrong scope or a stale opening revision', async () => {
         const cut = await openOverdueTicket();
@@ -843,6 +892,22 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...query, siteId: 'other-site' })).resolves.toBeNull();
     await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...query, level: 'tickets' }))
       .resolves.toMatchObject({ status: 'tickets', tickets: [expect.any(Object)], nextCursor: expect.any(String) });
+
+    const { _id, ...row } = first;
+    const extraTicket = (index: number) => {
+      const id = 'summary-ticket-' + index;
+      return {
+        ...row, id, idempotencyKey: id, sourceEventIds: [id],
+        ticketV3: { ...first.ticketV3, sourceEventId: id, cycleId: id, incidentId: id, openingAlertId: id },
+      };
+    };
+    await events.collection.insertMany(Array.from({ length: 498 }, (_, index) => extraTicket(index)));
+    await expect(domain.listCommandTowerSiteTicketsV3(scope, query)).resolves.toMatchObject({
+      status: 'sites', sites: [{ siteId, total: 500, unattended: 500, sla_breached: 500 }],
+    });
+    await events.collection.insertOne(extraTicket(498));
+    await expect(domain.listCommandTowerSiteTicketsV3(scope, query)).resolves.toBeNull();
+    await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...query, level: 'tickets' })).resolves.toBeNull();
   });
 
   it('plans a deterministic V3 round-robin assignment only when its pinned deadline is due', async () => {
