@@ -10,7 +10,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout, TimeoutError } from 'rxjs';
 import { createHash } from 'node:crypto';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { requireOwnerInternalToken } from '../../common/owner-internal-token';
@@ -21,7 +21,7 @@ import {
 import type { InternalMessage } from '../../common/internal-payload';
 import { PermissionsResolverService } from '../../auth/permissions-resolver.service';
 import type { RequestUser } from '../../auth/types';
-import { RedisAlertPublisherAuthorizationIntentV1Schema, RedisAlertPublisherAuthorizationResultV1Schema, RedisAlertPublisherAttachV1Schema, REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION } from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
+import { RedisAlertPublisherAuthorizationIntentV1Schema, RedisAlertPublisherAuthorizationResultV1Schema, RedisAlertPublisherAttachV1Schema, REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION, type RedisPublisherRenewExpiryV1 } from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 import { RedisAlertPublisherCreateBodyV1Schema } from '@veyviz/shared/dist/domain/redis-publisher-input';
 
 type RedisPublisherCommandMessage = InternalMessage & {
@@ -30,6 +30,8 @@ type RedisPublisherCommandMessage = InternalMessage & {
   publisherId?: string;
   body?: Record<string, unknown>;
 };
+
+const RENEW_EXPIRY_TIMEOUT_MS = 10_000;
 
 @Injectable()
 export class RedisPublishersService implements OnModuleDestroy {
@@ -65,6 +67,9 @@ export class RedisPublishersService implements OnModuleDestroy {
     const intent=RedisAlertPublisherAuthorizationIntentV1Schema.parse(raw);
     if(!user?.sub?.trim()||user.principalType!=='user'||user.tenantId!==tenantId||intent.tenantId!==tenantId||!this.permissions)
       throw new UnauthorizedException('Human authorization unavailable');
+    if (intent.operation === 'renew-expiry' && !user.roles?.includes('admin')) {
+      throw new ForbiddenException('Human authorization unavailable');
+    }
     const permissions=await this.permissions.resolvePermissions(tenantId,'user',user.sub);
     if(!Array.isArray(permissions)||!permissions.every(x=>typeof x==='string')||!permissions.includes(REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION))
       throw new ForbiddenException('Human authorization unavailable');
@@ -90,12 +95,19 @@ export class RedisPublishersService implements OnModuleDestroy {
 
   private async sendMappedLifecycle<T>(cmd:string,payload:RedisPublisherCommandMessage,bearer?:string):Promise<T>{
     if(!bearer)throw new UnauthorizedException('Human authorization unavailable');
-    const client=createInternalTcpClient({hostEnvKeys:['REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST','REDIS_PUBLISHER_LIFECYCLE_HOST'],
-      portEnvKeys:['REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT','REDIS_PUBLISHER_LIFECYCLE_PORT'],defaultHost:'redis-publisher-lifecycle-service',defaultPort:7013,tlsRequired:true});
+    const client=this.createHumanLifecycleClient();
     const humanBodyHash=createHash('sha256').update(JSON.stringify(payload.body)).digest('hex');
     try{return await firstValueFrom(client.send<T>({cmd},this.withInternalToken({...payload,humanBearer:bearer,humanBodyHash})));}
     catch{throw new ServiceUnavailableException('Human authorization unavailable');}
     finally{await client.close();}
+  }
+
+  private createHumanLifecycleClient() {
+    return createInternalTcpClient({
+      hostEnvKeys: ['REDIS_PUBLISHER_LIFECYCLE_SERVICE_HOST', 'REDIS_PUBLISHER_LIFECYCLE_HOST'],
+      portEnvKeys: ['REDIS_PUBLISHER_LIFECYCLE_SERVICE_PORT', 'REDIS_PUBLISHER_LIFECYCLE_PORT'],
+      defaultHost: 'redis-publisher-lifecycle-service', defaultPort: 7013, tlsRequired: true,
+    });
   }
 
   get(tenantId: string, publisherId: string) {
@@ -139,6 +151,31 @@ export class RedisPublishersService implements OnModuleDestroy {
         actorId,
       }) satisfies RedisPublisherCommandMessage,
     );
+  }
+
+  async renewExpiry(
+    tenantId: string, publisherId: string, body: RedisPublisherRenewExpiryV1,
+    actorId: string, bearer: string,
+  ) {
+    const payload = this.withInternalToken({
+      tenantId, publisherId, actorId, body, humanBearer: bearer,
+      humanBodyHash: createHash('sha256').update(JSON.stringify(body)).digest('hex'),
+    });
+    const client = this.createHumanLifecycleClient();
+    try {
+      return await firstValueFrom(client.send({ cmd: 'redis-publisher-access.renew-expiry.v1' }, payload)
+        .pipe(timeout({ first: RENEW_EXPIRY_TIMEOUT_MS })));
+    } catch (error) {
+      if (error instanceof TimeoutError) {
+        throw new ServiceUnavailableException('Redis publisher renewal timed out');
+      }
+      if (this.extractRpcStatusCode(error) === 503) {
+        throw new ServiceUnavailableException(this.extractRpcErrorMessage(error) ?? 'Redis publisher renewal unavailable');
+      }
+      this.mapRpcError(error);
+    } finally {
+      await client.close();
+    }
   }
 
   delete(tenantId: string, publisherId: string, actorId?: string) {

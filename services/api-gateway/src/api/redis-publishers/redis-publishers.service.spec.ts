@@ -6,7 +6,8 @@ jest.mock('../../common/production-observability', () => ({
   recordProviderCanaryFailure: jest.fn(),
 }));
 
-import { of, throwError } from 'rxjs';
+import { createHash } from 'node:crypto';
+import { Observable, of, throwError } from 'rxjs';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { recordProviderCanaryFailure } from '../../common/production-observability';
 import { RedisPublishersService } from './redis-publishers.service';
@@ -49,6 +50,56 @@ describe('RedisPublishersService', () => {
 
   afterAll(() => {
     process.env = originalEnv;
+  });
+
+  it('requires an admin role and the live service-identity permission for an expiry intent', async () => {
+    const resolvePermissions = jest.fn().mockResolvedValue(['topology.service_identity.configure']);
+    const service = new RedisPublishersService({ resolvePermissions } as never);
+    const intent = {
+      version: 1, nonce: '1a2b3c4d-0000-4000-8000-000000000000', operation: 'renew-expiry',
+      tenantId: 'tenant', publisherId: 'broker', producerGeneration: 'gen_1', bodyHash: 'a'.repeat(64),
+    };
+    const user = { sub: 'person', tenantId: 'tenant', principalType: 'user' as const, roles: ['admin'] };
+    await expect(service.mappingAuthorization(intent, 'tenant', { ...user, roles: ['viewer'] } as never))
+      .rejects.toMatchObject({ status: 403 });
+    resolvePermissions.mockResolvedValueOnce([]);
+    await expect(service.mappingAuthorization(intent, 'tenant', user as never)).rejects.toMatchObject({ status: 403 });
+    await expect(service.mappingAuthorization(intent, 'tenant', user as never)).resolves.toMatchObject({ intent, actorId: 'person' });
+  });
+
+  it('uses TLS for a bound renewal request and preserves the stale-write conflict', async () => {
+    const service = new RedisPublishersService();
+    const body = {
+      expectedGeneration: 'gen_1', expectedExpiresAt: '2026-11-20T12:00:00.000Z',
+      expiresAt: '2026-11-21T13:20:00.000Z',
+    };
+    topologyClient.send.mockReturnValueOnce(throwError(() => ({ statusCode: 409, message: 'stale' })));
+    await expect(service.renewExpiry('tenant', 'broker', body, 'admin-user', 'fixture')).rejects.toMatchObject({ status: 409 });
+    expect(mockedCreateInternalTcpClient).toHaveBeenLastCalledWith(expect.objectContaining({ tlsRequired: true }));
+    expect(topologyClient.send).toHaveBeenCalledWith({ cmd: 'redis-publisher-access.renew-expiry.v1' }, {
+      tenantId: 'tenant', publisherId: 'broker', actorId: 'admin-user', body, humanBearer: 'fixture',
+      humanBodyHash: createHash('sha256').update(JSON.stringify(body)).digest('hex'), internalToken: 'test-internal-token',
+    });
+    expect(topologyClient.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('times out and closes a renewal call when the lifecycle owner never replies', async () => {
+    jest.useFakeTimers();
+    try {
+      const service = new RedisPublishersService();
+      const unsubscribe = jest.fn();
+      topologyClient.send.mockReturnValueOnce(new Observable(() => unsubscribe));
+      const result = expect(service.renewExpiry('tenant', 'broker', {
+        expectedGeneration: 'gen_1', expectedExpiresAt: '2026-11-20T12:00:00.000Z',
+        expiresAt: '2026-11-21T13:20:00.000Z',
+      }, 'admin-user', 'fixture')).rejects.toMatchObject({ status: 503, message: 'Redis publisher renewal timed out' });
+      await jest.advanceTimersByTimeAsync(10_000);
+      await result;
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+      expect(topologyClient.close).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('bridges Redis publisher lifecycle commands through the lifecycle owner', async () => {

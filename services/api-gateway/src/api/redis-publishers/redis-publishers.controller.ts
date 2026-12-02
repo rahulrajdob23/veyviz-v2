@@ -12,7 +12,11 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { RedisAlertPublisherAuthorizationIntentV1Schema } from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
+import {
+  RedisAlertPublisherAuthorizationIntentV1Schema,
+  RedisPublisherRenewExpiryV1Schema,
+  type RedisPublisherRenewExpiryV1,
+} from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 import { RequirePermission } from '../../auth/permissions.decorator';
 import { Roles } from '../../auth/roles.decorator';
 import { Tenant } from '../../auth/tenant.decorator';
@@ -158,6 +162,23 @@ export class RedisPublishersController {
       publisherId,
       req.user?.sub,
     );
+  }
+
+  @Post(':publisherId/renew-expiry')
+  @HttpCode(200)
+  @Roles('admin')
+  @RequirePermission('topology.service_identity.configure')
+  @ApiOperation({ summary: 'Extend an active Redis external publisher expiry' })
+  renewExpiry(
+    @Body(new ZodValidationPipe(RedisPublisherRenewExpiryV1Schema)) body: RedisPublisherRenewExpiryV1,
+    @Tenant() tenantId: string,
+    @Param('publisherId') publisherId: string,
+    @Req() req: Request & { user?: RequestUser },
+  ) {
+    if (!req.user?.sub?.trim() || req.user.principalType !== 'user' || req.user.tenantId !== tenantId) {
+      throw new UnauthorizedException('An authenticated tenant administrator is required');
+    }
+    return this.redisPublishers.renewExpiry(tenantId, publisherId, body, req.user.sub, this.bearer(req));
   }
 
   @Delete(':publisherId')

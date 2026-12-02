@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { RedisPublisherRenewExpiryV1Schema } from '@veyviz/contracts/dist/redis-alert-publisher-mapping-v1';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
 import {ROLES_KEY} from '../../auth/roles.decorator';
 import { RedisPublishersController } from './redis-publishers.controller';
@@ -16,6 +17,7 @@ describe('RedisPublishersController', () => {
     rotatePassword: jest.fn(),
     revoke: jest.fn(),
     reactivate: jest.fn(),
+    renewExpiry: jest.fn(),
     delete: jest.fn(),
     handoff: jest.fn(),
     runtimeStatus: jest.fn(),
@@ -52,6 +54,26 @@ describe('RedisPublishersController', () => {
 
     expect(permissions).toEqual(['topology.service_identity.configure']);
     expect(Reflect.getMetadata(ROLES_KEY,RedisPublishersController.prototype.create)).toEqual(['admin']);
+  });
+
+  it('renewal uses the existing admin permission and forwards only the authenticated human identity', () => {
+    const action = RedisPublishersController.prototype.renewExpiry;
+    expect(Reflect.getMetadata(PERMISSIONS_KEY, action)).toEqual(['topology.service_identity.configure']);
+    expect(Reflect.getMetadata(ROLES_KEY, action)).toEqual(['admin']);
+    const body = {
+      expectedGeneration: 'gen_1', expectedExpiresAt: '2026-11-20T12:00:00.000Z',
+      expiresAt: '2026-11-21T13:20:00.000Z',
+    };
+    expect(RedisPublisherRenewExpiryV1Schema.safeParse({ ...body, actorId: 'forged' }).success).toBe(false);
+    const controller = new RedisPublishersController(service as never);
+    const req = { user: { sub: 'person', principalType: 'user', tenantId: 'tenant-a' }, headers: { authorization: 'Bearer fixture' } };
+    expect(() => controller.renewExpiry(body, 'tenant-b', 'broker', req as never)).toThrow();
+    expect(() => controller.renewExpiry(body, 'tenant-a', 'broker', {
+      ...req, user: { ...req.user, principalType: 'client' },
+    } as never)).toThrow();
+    expect(service.renewExpiry).not.toHaveBeenCalled();
+    controller.renewExpiry(body, 'tenant-a', 'broker', req as never);
+    expect(service.renewExpiry).toHaveBeenCalledWith('tenant-a', 'broker', body, 'person', 'fixture');
   });
 
   it('refuses an association create without an authenticated actor before forwarding',async()=>{

@@ -16,9 +16,20 @@ export const RedisAlertPublisherMappingResultV1Schema=z.object({data:z.object({t
 
 export const REDIS_ALERT_PUBLISHER_AUTHORIZATION_PATH='/api/redis-publishers/mapping-authorization';
 export const REDIS_ALERT_PUBLISHER_AUTHORIZATION_PERMISSION='topology.service_identity.configure';
-export const RedisAlertPublisherAuthorizationIntentV1Schema=z.object({version:z.literal(1),nonce:z.string().uuid(),
-  operation:z.enum(['create','attach']),tenantId:ref,publisherId:ref,producerGeneration:generation,serviceClientId:ref,
+export const RedisPublisherRenewExpiryV1Schema = z.object({
+  expectedExpiresAt: z.string().datetime({ precision: 3 }),
+  expectedGeneration: generation,
+  expiresAt: z.string().datetime({ precision: 3 }),
+}).strict();
+export type RedisPublisherRenewExpiryV1 = z.infer<typeof RedisPublisherRenewExpiryV1Schema>;
+
+const authorizationIntent = z.object({version:z.literal(1),nonce:z.string().uuid(),
+  tenantId:ref,publisherId:ref,producerGeneration:generation,
   bodyHash:z.string().regex(/^[a-f0-9]{64}(?![\s\S])/)}).strict();
+export const RedisAlertPublisherAuthorizationIntentV1Schema = z.union([
+  authorizationIntent.extend({ operation: z.enum(['create', 'attach']), serviceClientId: ref }),
+  authorizationIntent.extend({ operation: z.literal('renew-expiry') }),
+]);
 export type RedisAlertPublisherAuthorizationIntentV1=z.infer<typeof RedisAlertPublisherAuthorizationIntentV1Schema>;
 export const RedisAlertPublisherAuthorizationResultV1Schema=z.object({version:z.literal(1),
   intent:RedisAlertPublisherAuthorizationIntentV1Schema,principalType:z.literal('user'),actorId:ref,
