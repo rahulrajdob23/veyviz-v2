@@ -626,9 +626,9 @@ describe('HomeNavigator', () => {
     const view = wrap(<HomeNavigator />);
     try {
       expect(await view.findByText('Current incident before inventory')).toBeTruthy();
-      expect(view.queryByText('Warehouse')).toBeNull();
+      expect(view.queryByLabelText(/^Warehouse\./)).toBeNull();
       await act(async () => { resolveSites(await apiResult([{ id: 'site-1', name: 'Warehouse' }])); });
-      expect(await view.findByText('Warehouse')).toBeTruthy();
+      expect(await view.findByLabelText(/^Warehouse\./)).toBeTruthy();
       expect(view.getByText('Current incident before inventory')).toBeTruthy();
     } finally { view.unmount(); }
   });

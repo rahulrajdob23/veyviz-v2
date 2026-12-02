@@ -17,6 +17,12 @@ jest.mock('@react-native-community/netinfo', () => ({
 }));
 
 const session = { accessToken: 'private-token', tenantId: 'tenant-a', principalId: 'owner-a' };
+async function loadOwnedAlertPreview() {
+  return {
+    ok: true as const,
+    data: { alertId: 'alert-1', uri: 'file:///private/alert.jpg', expiresAt: new Date(Date.now() + 60_000).toISOString() },
+  };
+}
 const plateVisit = {
   id: 'visit-1',
   entrySnapshot: { tag: 'entry', media: { state: 'available' } },
@@ -69,7 +75,7 @@ function wrap(
 describe('vehicle visit evidence ownership', () => {
   it('preserves the English configured alert title and independent replay warning for linked alert evidence', async () => {
     const evidenceRuntime = {
-      loadPreview: jest.fn().mockResolvedValue({ ok: true, data: { uri: 'file:///private/alert.jpg' } }),
+      loadPreview: jest.fn(loadOwnedAlertPreview),
       handleNavigationAway: jest.fn().mockResolvedValue(undefined),
     };
     const { view } = wrap(alertVisit, evidenceRuntime, {
@@ -115,7 +121,7 @@ describe('vehicle visit evidence ownership', () => {
 
   it('uses the linked alert identity only for alert-owned evidence', async () => {
     const evidenceRuntime = {
-      loadPreview: jest.fn().mockResolvedValue({ ok: true, data: { uri: 'file:///private/alert.jpg' } }),
+      loadPreview: jest.fn(loadOwnedAlertPreview),
       loadVisitSnapshot: jest.fn(),
       handleNavigationAway: jest.fn().mockResolvedValue(undefined),
     };
@@ -146,7 +152,7 @@ describe('vehicle visit evidence ownership', () => {
 
   it('uses an alerts-owned snapshot ref over a different related alert', async () => {
     const evidenceRuntime = {
-      loadPreview: jest.fn().mockResolvedValue({ ok: true, data: { uri: 'file:///private/alert.jpg' } }),
+      loadPreview: jest.fn(loadOwnedAlertPreview),
       loadVisitSnapshot: jest.fn(),
       handleNavigationAway: jest.fn().mockResolvedValue(undefined),
     };
@@ -161,7 +167,7 @@ describe('vehicle visit evidence ownership', () => {
 
   it('accepts an alerts-owned owner/ref-only snapshot', async () => {
     const evidenceRuntime = {
-      loadPreview: jest.fn().mockResolvedValue({ ok: true, data: { uri: 'file:///private/alert.jpg' } }),
+      loadPreview: jest.fn(loadOwnedAlertPreview),
       loadVisitSnapshot: jest.fn(),
       handleNavigationAway: jest.fn().mockResolvedValue(undefined),
     };

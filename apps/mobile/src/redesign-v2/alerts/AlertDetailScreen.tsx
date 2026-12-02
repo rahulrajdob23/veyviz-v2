@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next';
 // notification or a deep link lands on directly, with only `route.params` to
 // go on - it must render correctly mounted straight at AlertDetail, not only
 // when reached by tapping through the app.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Image, ScrollView, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AppState, Image, ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
 import {
@@ -189,28 +189,6 @@ export function AlertDetailScreen({
     returnFromAlertDetail(navigation, route.params);
   }, [navigation, route.params]);
   const canAcknowledge = services.access?.canAcknowledge === true;
-  const actionAuthority = useRef({
-    active: true,
-    session: services.session,
-    alertId,
-    allowed: canAcknowledge,
-  });
-  actionAuthority.current = {
-    ...actionAuthority.current,
-    session: services.session,
-    alertId,
-    allowed: canAcknowledge,
-  };
-  useEffect(() => {
-    actionAuthority.current.active = true;
-    return () => {
-      actionAuthority.current.active = false;
-    };
-  }, []);
-  const ownsAction = useCallback(() => {
-    const current = actionAuthority.current;
-    return current.active && current.session === services.session && current.alertId === alertId;
-  }, [services.session, alertId]);
 
   const loader = useCallback(async (): Promise<LoaderResult<DetailModel>> => {
     const result = await services.api.getAlertDetail(services.session, alertId);
@@ -236,7 +214,7 @@ export function AlertDetailScreen({
     return result.ok
       ? { ok: true as const, data: { intent: result.intent } }
       : { ok: false as const, error: { code: 'saved_acknowledgement_check_failed', message: t('savedAcknowledgementFailed'), retryable: true } };
-  }, [services.acknowledgement, services.session, alertId, canAcknowledge]);
+  }, [services.acknowledgement, services.session, services.activeWorkspaceId, alertId, canAcknowledge, scopeGeneration, t]);
   const pendingResource = useResource<{ intent: { note?: string } | null }>(pendingLoader);
   const pendingChecked = pendingResource.status === 'ready' && !pendingResource.refreshing && !pendingResource.stale;
   const savedIntent = pendingChecked ? pendingResource.data?.intent : undefined;
@@ -267,6 +245,37 @@ export function AlertDetailScreen({
   const note = savedIntent ? savedIntent.note ?? '' : noteDraft.session === services.session && noteDraft.alertId === alertId ? noteDraft.value : '';
   const [noteLocked, setNoteLocked] = useState(false);
   const reload = resource.reload;
+  const workspaceId = services.activeWorkspaceId;
+  const allowed = canAcknowledge && pendingChecked && detailCurrent && evidenceActive && !acknowledging &&
+    !acknowledgedLocally && Boolean(resource.data && !isAlertAcknowledged(resource.data));
+  const authority = useMemo(() => ({ session, workspaceId, scopeGeneration, alertId, allowed }),
+    [session, workspaceId, scopeGeneration, alertId, services.access, pendingResource.data, allowed]);
+  const actionAuthority = useRef({
+    active: true,
+    foreground: AppState.currentState == null || AppState.currentState === 'active',
+    authority,
+    prompt: 0,
+  });
+  actionAuthority.current.authority = authority;
+  useEffect(() => {
+    const state = actionAuthority.current;
+    state.active = true;
+    const listener = AppState.addEventListener('change', next => {
+      state.foreground = next === 'active';
+      if (!state.foreground) state.prompt += 1;
+    });
+    return () => {
+      state.active = false;
+      state.prompt += 1;
+      listener.remove();
+    };
+  }, []);
+  const ownsAction = useCallback(() => {
+    const current = actionAuthority.current;
+    const owner = current.authority;
+    return current.active && owner.session === session && owner.workspaceId === workspaceId &&
+      owner.scopeGeneration === scopeGeneration && owner.alertId === alertId;
+  }, [session, workspaceId, scopeGeneration, alertId]);
   useEffect(() => {
     setAcknowledging(false);
     setAcknowledgedLocally(false);
@@ -274,7 +283,7 @@ export function AlertDetailScreen({
     setActionError(null);
     setNoteDraft({ session: services.session, alertId, value: '' });
     setNoteLocked(false);
-  }, [services.session, alertId]);
+  }, [services.session, workspaceId, scopeGeneration, alertId]);
 
   // The server accepted the request without saying so in its reply. Re-reading
   // the alert and letting the runtime judge that answer is also what releases
@@ -297,11 +306,6 @@ export function AlertDetailScreen({
   // owners: a second set of words here would let two screens describe the same
   // failure differently, and one of them would be the wrong one.
   const runAcknowledge = useCallback(async (confirmedNote?: string) => {
-    const current = actionAuthority.current;
-    if (
-      !current.active || !current.allowed ||
-      current.session !== services.session || current.alertId !== alertId
-    ) return;
     setAcknowledging(true);
     setNoteLocked(true);
     setNoteDraft({ session: services.session, alertId, value: confirmedNote ?? '' });
@@ -393,19 +397,24 @@ export function AlertDetailScreen({
   // Recorded and not undoable, so it is confirmed before anything is sent.
   const confirmAcknowledge = useCallback(() => {
     const current = actionAuthority.current;
-    if (
-      !current.active || !current.allowed || !pendingChecked ||
-      current.session !== services.session || current.alertId !== alertId
-    ) return;
+    if (!current.active || !current.foreground || !authority.allowed || current.authority !== authority) return;
+    const prompt = ++current.prompt;
     Alert.alert(
       t('acknowledgeConfirmTitle'),
       t('acknowledgeConfirmBody'),
       [
         { text: t('cancel'), style: 'cancel' },
-        { text: t('acknowledge'), onPress: () => void runAcknowledge(note.trim() || undefined) },
+        { text: t('acknowledge'), onPress: () => {
+          const latest = actionAuthority.current;
+          if (!latest.active || !latest.foreground || latest.prompt !== prompt ||
+            latest.authority !== authority || !latest.authority.allowed ||
+            (AppState.currentState != null && AppState.currentState !== 'active')) return;
+          latest.prompt += 1;
+          void runAcknowledge(note.trim() || undefined);
+        } },
       ],
     );
-  }, [runAcknowledge, services.session, alertId, note, pendingChecked, t]);
+  }, [authority, runAcknowledge, note, t]);
 
   return (
     // The bar names the screen, not the record (dc.html:690). Putting the

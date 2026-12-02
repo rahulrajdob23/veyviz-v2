@@ -8,9 +8,13 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 // useConnectivity loads this lazily; the installed native module has no native
 // side under jest, so it is stubbed to report "online" rather than throwing
 // partway through every fetch.
+const mockConnectivityListeners = new Set<(state: { isConnected: boolean; isInternetReachable: boolean }) => void>();
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
-  addEventListener: () => () => undefined,
+  addEventListener: (listener: (state: { isConnected: boolean; isInternetReachable: boolean }) => void) => {
+    mockConnectivityListeners.add(listener);
+    return () => { mockConnectivityListeners.delete(listener); };
+  },
   fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
 }));
 
@@ -266,7 +270,7 @@ describe('LiveNavigator', () => {
     expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
   });
 
-  it('closes fullscreen when the current workspace receives a camera-list denial', async () => {
+  it('closes fullscreen after reconnect returns a camera-list denial', async () => {
     const view = wrap();
     await showCameras(view);
     fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
@@ -275,8 +279,14 @@ describe('LiveNavigator', () => {
     api.getLiveGroups.mockImplementation(() => Promise.resolve({
       ok: false, error: { status: 403, code: 'HTTP_403', message: 'Forbidden', retryable: false },
     }) as never);
-    view.rerender(tree());
-
+    const reads = api.getLiveGroups.mock.calls.length;
+    await act(async () => {
+      for (const listener of mockConnectivityListeners) listener({ isConnected: false, isInternetReachable: false });
+    });
+    await act(async () => {
+      for (const listener of mockConnectivityListeners) listener({ isConnected: true, isInternetReachable: true });
+    });
+    await waitFor(() => expect(api.getLiveGroups.mock.calls.length).toBeGreaterThan(reads));
     await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
     expect(fullscreenSurfaces(view)).toHaveLength(0);
   });

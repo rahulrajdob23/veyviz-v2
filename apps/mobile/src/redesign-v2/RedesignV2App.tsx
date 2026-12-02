@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
   Alert,
+  AppState,
   Modal,
   Platform,
   Pressable,
@@ -20,8 +21,8 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
   Inter_800ExtraBold,
-  useFonts,
 } from '@expo-google-fonts/inter';
+import { useFonts } from 'expo-font';
 
 import { NativeLiveGridPlaybackPool } from '../native/media/nativeLiveGridPlaybackPool';
 import { NativeMobileAlertAcknowledgementRuntime } from '../services/mobileAlertAcknowledgementRuntime';
@@ -453,6 +454,20 @@ function AuthenticatedApp({
   const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
   const checkingForegroundAccess = controller.foregroundValidationPending ||
     (loaded.status === 'ready' && loaded.foregroundAccessCheck !== foregroundAccessCheck);
+  const confirmationGeneration = useRef(0);
+  const confirmationGate = useRef(checkingForegroundAccess);
+  confirmationGate.current = checkingForegroundAccess;
+  const confirmationAccess = useRef('');
+  confirmationAccess.current = loaded.status === 'ready' ? loaded.access.accessRevision ?? '' : '';
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') confirmationGeneration.current += 1;
+    });
+    return () => {
+      confirmationGeneration.current += 1;
+      subscription.remove();
+    };
+  }, []);
   useEffect(() => {
     if (checkingForegroundAccess) setAccountSheetOpen(false);
   }, [checkingForegroundAccess]);
@@ -585,12 +600,13 @@ function AuthenticatedApp({
   };
 
   function confirmSwitchAccount() {
+    const generation = confirmationGeneration.current;
     void controller.biometric.isEnabledOrAssumed().then((enrolled) => {
-      if (sessionRef.current !== session) return;
+      if (generation !== confirmationGeneration.current || confirmationGate.current || sessionRef.current !== session) return;
       Alert.alert(t('account.switchTitle'), signOutConsequence(enrolled, authT), [
         { text: t('account.cancel'), style: 'cancel' },
         { text: t('account.switch'), onPress: () => {
-          if (sessionRef.current === session) void authorityController.switchAccount();
+          if (generation === confirmationGeneration.current && !confirmationGate.current && sessionRef.current === session) void authorityController.switchAccount();
         } },
       ]);
     });
@@ -731,12 +747,18 @@ function AuthenticatedApp({
   // Both ways in - this sheet's own business list and the switcher in the More tab - are
   // wired from here, so one question covers both.
   function confirmSwitchWorkspace(workspace: { tenantId: string; displayLabel: string }) {
+    const generation = confirmationGeneration.current;
+    const access = confirmationAccess.current;
     Alert.alert(
-      t('account.switchBusinessTitle', { name: isolateData(workspace.displayLabel) }),
-      t('account.switchBusinessBody', { name: isolateData(workspace.displayLabel) }),
+      t('account.switchBusinessGenericTitle'),
+      t('account.switchBusinessGenericBody'),
       [
         { text: t('account.cancel'), style: 'cancel' },
-        { text: t('account.switch'), onPress: () => void authorityController.switchWorkspace(workspace) },
+        { text: t('account.switch'), onPress: () => {
+          if (generation === confirmationGeneration.current && access === confirmationAccess.current && !confirmationGate.current && sessionRef.current === session) {
+            void authorityController.switchWorkspace(workspace);
+          }
+        } },
       ],
     );
   }
@@ -793,10 +815,14 @@ function AuthenticatedApp({
               const needed = ROUTE_CAPABILITY[screen];
               return Boolean(services.access.accessRevision && needed !== undefined && (!needed || services.access.granted.includes(needed)));
             }}
-            confirmNotificationSite={(name) => new Promise(resolve => Alert.alert(t('push.openSite', { name: isolateData(name) }), t('push.differentSite'), [
+            confirmNotificationSite={() => new Promise(resolve => {
+              const generation = confirmationGeneration.current;
+              const access = confirmationAccess.current;
+              Alert.alert(t('push.openOtherSite'), t('push.differentSite'), [
               { text: t('push.cancel'), style: 'cancel', onPress: () => resolve(false) },
-              { text: t('push.open'), onPress: () => resolve(true) },
-            ], { cancelable: true, onDismiss: () => resolve(false) }))}
+              { text: t('push.open'), onPress: () => resolve(generation === confirmationGeneration.current && access === confirmationAccess.current && !confirmationGate.current && sessionRef.current === session) },
+            ], { cancelable: true, onDismiss: () => resolve(false) });
+            })}
             initialState={navigationSnapshot.current?.state}
             onStateChange={(state) => {
               if (state && currentAuthority && mayRestoreNavigation(state, loaded.access.granted)) {

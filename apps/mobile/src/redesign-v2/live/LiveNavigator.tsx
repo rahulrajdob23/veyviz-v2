@@ -493,7 +493,7 @@ export default function LiveNavigator() {
       {/* onRequestClose is what makes Android's hardware Back leave fullscreen
           instead of leaving the app. The body only mounts while the overlay is
           open, so no socket is opened until a camera is actually being watched. */}
-      {!checkingForegroundAccess && <Modal animationType="fade" onRequestClose={closeFullscreen} visible={visibleFullscreen !== null}>
+      {!liveBlocked && <Modal animationType="fade" onRequestClose={closeFullscreen} visible={visibleFullscreen !== null}>
         {visibleFullscreen ? (
           <FullscreenLiveOverlay
             camera={visibleFullscreen}
@@ -544,7 +544,7 @@ export default function LiveNavigator() {
 
       {/* Only ever on screen while a camera the tab does not already hold is being
           looked up, or after that lookup came back with nothing. */}
-      {!checkingForegroundAccess && <Modal
+      {!liveBlocked && <Modal
         animationType={modalAnimation}
         onRequestClose={cancelOpening}
         transparent

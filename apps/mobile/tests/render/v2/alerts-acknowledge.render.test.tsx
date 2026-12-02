@@ -5,7 +5,7 @@
 // and never called. These assert what the owner sees when they clear an alert,
 // and what they are told when it does not clear.
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 jest.mock('@react-native-community/netinfo', () => ({
@@ -111,12 +111,63 @@ async function confirmDialog(spy: jest.SpyInstance) {
 
 describe('acknowledging an alert', () => {
   let alertSpy: jest.SpyInstance;
+  let initialAppState: AppStateStatus;
 
   beforeEach(() => {
+    initialAppState = AppState.currentState;
+    AppState.currentState = 'active';
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
-  afterEach(() => alertSpy.mockRestore());
+  afterEach(() => {
+    AppState.currentState = initialAppState;
+    alertSpy.mockRestore();
+  });
+
+  it('requires a new confirmation after the app backgrounds and returns', async () => {
+    const listeners: Array<(state: AppStateStatus) => void> = [];
+    const subscriptions = jest.spyOn(AppState, 'addEventListener').mockImplementation((event, listener) => {
+      if (event === 'change') listeners.push(listener);
+      return { remove: jest.fn() };
+    });
+    try {
+      const services = buildServices(NEW_ALERT);
+      const view = wrap(services);
+      await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+      fireEvent.press(view.getByLabelText('Acknowledge'));
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      act(() => { listeners.forEach(listener => listener('background')); });
+      act(() => { listeners.forEach(listener => listener('active')); });
+      await confirmDialog(alertSpy);
+      expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+
+      alertSpy.mockClear();
+      await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+      fireEvent.press(view.getByLabelText('Acknowledge'));
+      await confirmDialog(alertSpy);
+      expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
+    } finally {
+      subscriptions.mockRestore();
+    }
+  });
+
+  it('invalidates a confirmation when the saved-intent check starts again in the same session', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+
+    let finish!: (value: { ok: boolean; intent: null }) => void;
+    const pending = jest.fn(() => new Promise<{ ok: boolean; intent: null }>(resolve => { finish = resolve; }));
+    view.rerender(tree({ ...services, acknowledgement: { ...services.acknowledgement, pending } }));
+    await waitFor(() => expect(pending).toHaveBeenCalledTimes(1));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+    await act(async () => { finish({ ok: true, intent: null }); });
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+  });
 
   it('cold reopen shows the authenticated saved note locked and sends only that retry note', async () => {
     const services = buildServices(NEW_ALERT);
