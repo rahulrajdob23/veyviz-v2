@@ -1,5 +1,34 @@
 # Veyviz delivery tracker
 
+## 2 December continuation from r465
+
+Master was verified at `ff1bcbf61d38ac0ff821136b441874bec00de7c6` and Helm reported r465 deployed at intake. The prior Camera 01 v4/projection 59 proof remains the acceptance reference for both independently issued bindings, their readiness and application, values 3 and 0, exact replay, Camera 02 denial and tenant-wide snapshot denial. Root owns this delta. [Current handoff](CURRENT_TASK.md#2-december-delta-follow-up)
+
+| Pack | New evidence | Open distinction |
+|---|---|---|
+| D1 / E3 | Current Camera 01 MQTT grant, exact subscription and startup/reconnect projection 59, observed on the laptop in read-only mode. Cursor Web source `3543093bf` passed Cloud type checking and 12 tests. Signed-in Drawings on r466 displayed the validated publication cursor 268 and both existing readiness receipts. | Publish one changed calibration on a separate approved camera and capture the exact notice, duplicate outcome, offline catch-up and per-binding receipts. |
+| D2 | The extended sender journals exact HTTPS, Redis and crossing payloads with stable sequences. Local process termination and same-body recovery passed with a controlled response. | Use a separate approved camera and assigned publisher to prove exact accepted history after append and restore. Exercise same-login expiry renewal, rotation, obsolete-writer denial and initial ambiguity with two eligible clients and zero retained holder. |
+| U1 / U3 | Source adds Dashboard and Entry/Exit visual zero guides, selected-window directory and dwell ranking. The initial Dashboard and selected-window range source passed focused Cloud application qualification. Current results and the measured-zero vs missing distinction stay in their existing owners. | Prove the scoped graph rollout, then finish the owner ports and verify chart advance, zero versus unavailable, time selection, area isolation and the signed-in views below. |
+| D4 / I3 / I4 / I5 / U4 | Existing contracts and evaluator boundaries reviewed. No active rule was exercised by this sender. | First confirm notification sink and applicable staff-action isolation on an approved fixture. Then prove threshold, duration, absence, recurrence, AND/OR and sequence cases, with linked incident and ticket continuity on escalation and replay. |
+| J5 / Z1 | Forecasting and integrated acceptance retain their existing order after the P0 belt. | Advance after the required feature outcomes. |
+
+### Analytics and Dashboard acceptance matrix
+
+The saved-result column names the currently verified record or the owner to check. Pending rows still require a fixture and signed-in readback.
+
+| Component / selection | Mock evidence | Expected calculation or result | Saved result | Signed-in result |
+|---|---|---|---|---|
+| Analytics Operator Facts, named-area readings, area history | Two named Count Zones with separate frames | Exact per-binding readings, including measured zero | Camera 01 v4 accepted both and deduplicated replay | 3 and 0 verified at r464. Alternate time, site and role unverified. |
+| Dashboard current estimate and Analytics site total / corrections | Independently configured site opening baseline and eligible boundary or authoritative estimate readings | Whole-site estimate from its owner, provenance, and correction carried forward | Pending owner fact and correction | Historical Dashboard scope passed. Current scenario pending. Dashboard has no Area counts card. |
+| Dashboard rolling people history and Analytics entry/exit history | One matched entry and one exit with covered intervals, explicit zero, and an unobserved gap | Dated interval totals, isolated occupancy readings, time-axis advance and chart-only zero guide | Pending exact crossing and estimate history | Dashboard guide source ready for qualification. Live chart advance and Analytics graph variants pending. |
+| Analytics floor, camera, site and time filters, infrastructure and Alerts ribbon | Camera-scoped intake plus distinct permitted/denied actor and a dated isolated incident | Each card reads its own camera/infrastructure/incident facts within authorized scope | Pending owner rows | Pending role, site, floor, Day/Week/Month and disabled-scope checks. |
+| Analytics KPIs and camera detail | Independent hourly readings, crossing deltas and queue observations by binding | Latest and peak values, applicable counts and totals, stale display and no inferred zero | Pending sample and current-record comparison | Pending cards, charts, camera analytics panel and deep-dive drill-down. |
+| Analytics conversion selectors and chart | Matched passage and store-entry observations in a shared window | Defined entry-to-passage ratio, no ratio when denominator is unavailable or zero | Pending authorized passage/store owners | Pending selector switching and capture-rate chart. |
+| Analytics hot/cold and leaderboard tabs | Two distinct scoped area and line series, one measured zero and one missing sample | Rank boundary activity, direct readings, conversion and estimated dwell by their own units | Pending scoped reports | Pending rankings, partial state, and drill-down links. |
+| Analytics store, passage, perimeter directory and their charts/tables | Occupancy and arrivals at different times, plus same-named other camera area | Same-window sampled arrivals, mean occupancy and estimated dwell. Other camera cannot supply arrivals. | Pending live owner rows. Focused Cloud day/week and cross-camera checks passed. | Pending named rows, sorting, Day/Week/Month, detail chart and time-window changes. |
+| Dashboard Cameras Online, floor cards/map, camera inventory/status, playback and Alerts side panel/detail | No mock input for device state or media. An isolated observation may produce an alert after effect isolation. | Inventory, topology and installed playback use their existing owners. Alerts show the exact incident and scope. | Existing owners. New alert fixture pending. | No new acceptance claim for these surfaces. |
+| LPR panels and workflow selectors | Require the authorized existing LPR gate/visit contracts | LPR totals and dwell use the owner visit history | Outside this delta's LPR application scope | Deferred with unrelated LPR work. |
+
 ## Consolidated checkpoint, 29 November 2026 IST
 
 **Current state.** Live Helm readback confirmed veyviz-staging r427 deployed. Core, Alerts, Ledger, Analytics, Topology, Device Identity, LPR, Watchlist and Web had ready replicas. The recorded r427 rollout succeeded. The last commissioning mock was cancelled before product writes. No ongoing regional Cloud Build jobs were listed when checked. Recheck release authority before the next deployment. [r427 rollout](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/5b1a48bc-48bf-43fb-9435-aff518b8a5be?project=veyviz-staging)
