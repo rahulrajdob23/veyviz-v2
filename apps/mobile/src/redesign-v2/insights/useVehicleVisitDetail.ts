@@ -7,11 +7,12 @@
 // target (navigation/linking.ts: `lnpr` -> Insights / VehicleVisitDetail /
 // visitId) - a tap from a notification can never assume the list screen ever
 // ran in this session.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { insightsT } from './insightsTranslation';
 import { mergeVisitPages, visitPageHasMore } from './visitPaging';
 
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
+import { statusForError } from '../state/resourceState';
 import { useServices } from '../state/ServicesContext';
 import {
   projectLnprVisit,
@@ -38,14 +39,30 @@ export type VehicleVisitDetailModel = ProjectedVehicleVisit &
 export function useVehicleVisitDetail(visitId: string) {
   const services = useServices();
   const identity = JSON.stringify([services.activeWorkspaceId, services.session.tenantId, services.session.principalId, visitId]);
-  const pages = useRef({ identity, rows: new Map<number, ProjectedVehicleVisit[]>() });
-  const [cursor, setCursor] = useState({ identity, page: 1 });
-  const page = cursor.identity === identity ? cursor.page : 1;
+  const pages = useRef({ identity, page: 1, rows: new Map<number, ProjectedVehicleVisit[]>() });
 
   const loader = useCallback(async (signal: AbortSignal): Promise<LoaderResult<VehicleVisitDetailModel>> => {
+    if (pages.current.identity !== identity) pages.current = { identity, page: 1, rows: new Map() };
+    const request = pages.current;
+    const { page, rows: historyPages } = request;
+    const resetHistory = () => {
+      historyPages.clear();
+      request.page = 1;
+    };
     const detailResult = await services.api.getLnprVisitDetail(services.session, visitId);
-    if (!detailResult.ok) return { ok: false, error: detailResult.error };
+    const cancelled = (): LoaderResult<VehicleVisitDetailModel> => ({
+      ok: false, error: { code: 'cancelled', message: insightsT('visit.requestCancelled'), retryable: true },
+    });
+    if (signal.aborted || pages.current !== request) return cancelled();
+    if (!detailResult.ok) {
+      if (statusForError(detailResult.error) !== 'error') resetHistory();
+      return { ok: false, error: detailResult.error };
+    }
     const visit = detailResult.data;
+    if (visit.id !== visitId) {
+      resetHistory();
+      return { ok: false, error: { code: 'MOBILE_RESOURCE_NOT_FOUND', message: insightsT('visit.couldNotOpen'), retryable: false } };
+    }
     const siteId = readString(visit, 'siteId') ?? undefined;
 
     const [sitesResult, zonesResult, camerasResult, historyResult] = await Promise.all([
@@ -54,6 +71,7 @@ export function useVehicleVisitDetail(visitId: string) {
       services.api.getCameras(services.session, siteId),
       services.api.getVehicleHistory(services.session, visitId, { page, limit: PAGE_LIMIT }),
     ]);
+    if (signal.aborted || pages.current !== request) return cancelled();
 
     const sites = sitesResult.ok ? sitesResult.data : [];
     const zones = zonesResult.ok ? zonesResult.data : [];
@@ -77,16 +95,13 @@ export function useVehicleVisitDetail(visitId: string) {
       };
     }
     const facts = projectVehicleVisitDetail(visit);
-    // A failed history read used to arrive here as an empty array, and the screen
-    // printed "No other visits are recorded for this vehicle yet." over it - the
-    // app stating, on the page an owner opens to see where else a plate has been,
-    // a fact it does not have. The rows are still kept as [] so the rest of the
-    // page renders, and the failure is carried alongside them instead.
-    const historyRows = historyResult.ok ? historyResult.data : [];
-    if (signal.aborted) return { ok: false, error: { code: 'cancelled', message: insightsT('visit.requestCancelled'), retryable: true } };
-    if (pages.current.identity !== identity || (page === 1 && historyResult.ok)) pages.current = { identity, rows: new Map() };
-    if (historyResult.ok) pages.current.rows.set(page, projectLnprVisits(historyRows, names));
-    const history = mergeVisitPages(pages.current.rows);
+    if (historyResult.ok) {
+      if (page === 1) historyPages.clear();
+      historyPages.set(page, projectLnprVisits(historyResult.data, names));
+    } else if (statusForError(historyResult.error) !== 'error') {
+      resetHistory();
+    }
+    const history = mergeVisitPages(historyPages);
 
     return {
       ok: true,
@@ -94,21 +109,27 @@ export function useVehicleVisitDetail(visitId: string) {
         ...core,
         ...facts,
         history,
-        historyCapped: historyResult.ok ? visitPageHasMore(historyResult.meta, page, historyRows.length) : page > 1,
+        historyCapped: historyResult.ok
+          ? visitPageHasMore(historyResult.meta, page, historyResult.data.length) : request.page > 1,
         historyUnavailable: !historyResult.ok,
       },
     };
-  }, [services, visitId, identity, page]);
+  }, [services, visitId, identity]);
 
   const state = useResource<VehicleVisitDetailModel>(loader, { key: identity });
   const loadMoreHistory = useCallback(() => {
-    if (state.refreshing || state.status === 'loading') return;
-    if (state.data?.historyUnavailable) state.reload();
-    else if (state.data?.historyCapped) setCursor({ identity, page: page + 1 });
-  }, [state.refreshing, state.status, state.data, state.reload, identity, page]);
+    const request = pages.current;
+    if (state.refreshing || state.status === 'loading' || request.identity !== identity) return;
+    if (!state.data?.historyUnavailable) {
+      if (!state.data?.historyCapped) return;
+      if (request.rows.has(request.page)) request.page += 1;
+    }
+    state.reload();
+  }, [state.refreshing, state.status, state.data, state.reload, identity]);
   const reload = useCallback(() => {
-    if (page !== 1) setCursor({ identity, page: 1 });
-    else state.reload();
-  }, [page, identity, state.reload]);
+    if (pages.current.identity !== identity) return;
+    pages.current = { ...pages.current, page: 1 };
+    state.reload();
+  }, [identity, state.reload]);
   return { ...state, reload, loadMoreHistory };
 }

@@ -1,7 +1,7 @@
 import { useAppLanguage } from '../i18n';
 import { useTranslation } from 'react-i18next';
 // apps/mobile/src/redesign-v2/alerts/EvidenceViewerScreen.tsx
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   PanResponder,
@@ -16,7 +16,6 @@ import {
 } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-import type { MobileApiResult } from '../../services/mobileApiClient';
 import type {
   LocalAlertEvidenceClip,
   LocalAlertEvidencePreview,
@@ -27,6 +26,7 @@ import { IconButton } from '../design-system/components/IconButton';
 import { useScreenInsets } from '../design-system/safeArea';
 import { ThemeProvider, useTheme } from '../design-system/theme';
 import { useServices } from '../state/ServicesContext';
+import { useAlertEvidence, type MediaError, type MediaResult } from './useAlertEvidence';
 
 declare const require: (specifier: string) => unknown;
 
@@ -58,25 +58,6 @@ export type EvidenceViewerAlert = {
   hasClip: boolean;
 };
 
-type MediaError = { status?: number; retryable: boolean; message: string };
-type MediaResult<T> =
-  | { status: 'idle' }
-  | { status: 'preparing' }
-  | { status: 'ready'; data: T }
-  | { status: 'error'; error: MediaError };
-
-function toMediaResult<T>(result: MobileApiResult<T>): MediaResult<T> {
-  if (result.ok) return { status: 'ready', data: result.data };
-  return {
-    status: 'error',
-    error: {
-      status: result.error.status,
-      retryable: result.error.retryable,
-      message: result.error.message,
-    },
-  };
-}
-
 export function EvidenceViewerScreen({
   evidence,
   onClose,
@@ -97,36 +78,16 @@ export function EvidenceViewerScreen({
   const [activeMedia, setActiveMedia] = useState<'still' | 'video'>(
     evidence.hasPreview ? 'still' : 'video',
   );
-  const [preview, setPreview] = useState<MediaResult<LocalAlertEvidencePreview>>({
-    status: 'idle',
-  });
-  const [clip, setClip] = useState<MediaResult<LocalAlertEvidenceClip>>({ status: 'idle' });
-
-  const loadPreview = useCallback(() => {
-    setPreview({ status: 'preparing' });
-    void services.evidenceRuntime
-      .loadPreview({ session: services.session, alertId: evidence.alertId })
-      .then((result) => setPreview(toMediaResult(result)));
-  }, [evidence.alertId, services.evidenceRuntime, services.session]);
-
-  const startClip = useCallback(() => {
-    setClip({ status: 'preparing' });
-    void services.evidenceRuntime
-      .prepareClipPlayback({ session: services.session, alertId: evidence.alertId })
-      .then((result) => setClip(toMediaResult(result)));
-  }, [evidence.alertId, services.evidenceRuntime, services.session]);
+  const { active, preview, loadPreview, clip, startClip } = useAlertEvidence(evidence.alertId);
 
   // Every viewer entry re-authorizes its media, per mobileAlertEvidenceRuntime's own
   // rule - a cached still or clip proves only past authority. When only one kind of
   // evidence exists it loads immediately; when both exist, video waits for the
   // explicit "Play video" tap below.
   useEffect(() => {
-    if (evidence.hasPreview) loadPreview();
-    else if (evidence.hasClip) startClip();
-    // Deps are the identity of the evidence, not the loaders. Including
-    // loadPreview/startClip would re-authorize the media on every render that
-    // changes their identity, and re-authorizing is a real network call.
-  }, [evidence.alertId, evidence.hasPreview, evidence.hasClip]);
+    if (activeMedia === 'still' && evidence.hasPreview) loadPreview();
+    else if (activeMedia === 'video' && evidence.hasClip) startClip();
+  }, [activeMedia, evidence.hasPreview, evidence.hasClip, loadPreview, startClip]);
 
   useEffect(() => {
     return () => {
@@ -134,11 +95,7 @@ export function EvidenceViewerScreen({
     };
   }, [services.evidenceRuntime]);
 
-  const selectStill = useCallback(() => setActiveMedia('still'), []);
-  const selectVideo = useCallback(() => {
-    setActiveMedia('video');
-    if (clip.status === 'idle' || clip.status === 'error') startClip();
-  }, [clip.status, startClip]);
+  if (!active) return null;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg, paddingBottom: landscape ? bottom : 0 }}>
@@ -261,13 +218,13 @@ export function EvidenceViewerScreen({
             active={activeMedia === 'still'}
             icon="photo"
             label={t('stillImage')}
-            onPress={selectStill}
+            onPress={() => setActiveMedia('still')}
           />
           <MediaTab
             active={activeMedia === 'video'}
             icon="play-circle-filled"
             label={t('playVideo')}
-            onPress={selectVideo}
+            onPress={() => setActiveMedia('video')}
           />
         </View>
       ) : null}

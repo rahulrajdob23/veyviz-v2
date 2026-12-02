@@ -12,9 +12,9 @@
 import { render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
-jest.mock('@expo-google-fonts/inter', () => ({
+jest.mock('expo-font', () => ({
   __esModule: true,
-  ...jest.requireActual('@expo-google-fonts/inter'),
+  ...jest.requireActual('expo-font'),
   useFonts: () => [false, new Error('font asset could not be fetched')],
 }));
 

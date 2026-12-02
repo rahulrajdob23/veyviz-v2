@@ -1,6 +1,6 @@
 import React from 'react';
 import { changeAppLanguage } from '../../../src/redesign-v2/i18n/translate';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Modal } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../../src/redesign-v2/design-system/theme';
@@ -49,8 +49,8 @@ function buildServices(
   };
 }
 
-function wrap(services: unknown) {
-  return render(
+function tree(services: unknown) {
+  return (
     <ThemeProvider scheme="dark">
       <ServicesProvider value={services as never}>
         <ScopeProvider>
@@ -62,11 +62,64 @@ function wrap(services: unknown) {
           />
         </ScopeProvider>
       </ServicesProvider>
-    </ThemeProvider>,
+    </ThemeProvider>
   );
 }
 
+function wrap(services: unknown) { return render(tree(services)); }
+
 describe('LP10 native vehicle visit triage', () => {
+  it('drops an unconfirmed decision during the foreground access check', async () => {
+    const { services, triage } = buildServices({ status: 'recorded' });
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByLabelText('Record visit decision').props.accessibilityState.disabled).toBe(false));
+    fireEvent.press(view.getByLabelText('Record visit decision'));
+    fireEvent.press(view.getByLabelText('Denied entry'));
+    expect(view.getByText('Confirm visit decision')).toBeTruthy();
+
+    view.rerender(tree({ ...services, checkingForegroundAccess: true }));
+    expect(view.UNSAFE_queryByType(Modal)).toBeNull();
+    view.rerender(tree(services));
+    expect(view.queryByText('Confirm visit decision')).toBeNull();
+    expect(triage).not.toHaveBeenCalled();
+  });
+
+  it('clears denied history and fetches pages one and two in order after losing page three', async () => {
+    const { services } = buildServices({ status: 'recorded' });
+    services.api.getVehicleHistory
+      .mockResolvedValueOnce({
+        ok: true, data: [{ id: 'old', cameraName: 'Old gate', direction: 'entry' }],
+        meta: { hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        ok: true, data: [{ id: 'older', cameraName: 'Older gate', direction: 'entry' }],
+        meta: { hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        ok: false, error: { status: 403, code: 'HTTP_403', message: 'Forbidden', retryable: false },
+      })
+      .mockResolvedValueOnce({
+        ok: true, data: [{ id: 'fresh', cameraName: 'Current gate', direction: 'entry' }],
+        meta: { hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        ok: true, data: [{ id: 'fresh-second', cameraName: 'Previous gate', direction: 'entry' }],
+        meta: { hasMore: false },
+      });
+    const view = wrap(services);
+    expect(await view.findByText(/Old gate/)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Show older visits'));
+    expect(await view.findByText(/Older gate/)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Show older visits'));
+    expect(await view.findByLabelText('Retry visit history')).toBeTruthy();
+    expect(view.queryByText(/Old gate/)).toBeNull();
+    fireEvent.press(view.getByLabelText('Retry visit history'));
+    expect(await view.findByText(/Current gate/)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Show older visits'));
+    expect(await view.findByText(/Previous gate/)).toBeTruthy();
+    expect(services.api.getVehicleHistory.mock.calls.map((call) => call[2].page)).toEqual([1, 2, 3, 1, 2]);
+  });
+
   it('does not expose the decision to an actor without triage access', async () => {
     const { services } = buildServices({ status: 'recorded' }, false);
     const view = wrap(services);

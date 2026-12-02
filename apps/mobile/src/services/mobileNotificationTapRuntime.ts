@@ -125,6 +125,7 @@ export class NativeNotificationTapRuntime {
   }
 
   async handleColdStartTap(tap: NativeNotificationTap): Promise<NativeNotificationTapResult> {
+    const generation = this.generation;
     try {
       const raw = await this.pendingStorage?.getItemAsync(ACKNOWLEDGED_TAP_KEY);
       const saved = raw ? JSON.parse(raw) : null;
@@ -134,6 +135,7 @@ export class NativeNotificationTapRuntime {
     } catch {
       // The opaque response still needs authorization if its receipt is unavailable.
     }
+    if (generation !== this.generation) return { status: 'ignored', reason: 'no-pending-tap' };
     return this.handleTap(tap, 'cold');
   }
 

@@ -2,15 +2,19 @@
 import React from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { BackHandler, Text } from 'react-native';
+import { BackHandler, Modal, Text } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 // useConnectivity loads this lazily; the installed native module has no native
 // side under jest, so it is stubbed to report "online" rather than throwing
 // partway through every fetch.
+const mockConnectivityListeners = new Set<(state: { isConnected: boolean; isInternetReachable: boolean }) => void>();
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
-  addEventListener: () => () => undefined,
+  addEventListener: (listener: (state: { isConnected: boolean; isInternetReachable: boolean }) => void) => {
+    mockConnectivityListeners.add(listener);
+    return () => { mockConnectivityListeners.delete(listener); };
+  },
   fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }),
 }));
 
@@ -102,10 +106,10 @@ const services = {
   onRequestReauth: jest.fn(),
 };
 
-function tree(activeWorkspaceId = 'tenant-1', initialState?: object) {
+function tree(activeWorkspaceId = 'tenant-1', initialState?: object, checkingForegroundAccess = false) {
   return (
     <ThemeProvider scheme="light">
-      <ServicesProvider value={{ ...services, activeWorkspaceId } as never}>
+      <ServicesProvider value={{ ...services, activeWorkspaceId, checkingForegroundAccess } as never}>
         <CapabilityProvider granted={['live', 'recordings']}>
           <ScopeProvider>
             <NavigationContainer initialState={initialState as never}>
@@ -264,6 +268,46 @@ describe('LiveNavigator', () => {
     expect(fullscreenSurfaces(view)).toHaveLength(0);
     view.rerender(tree('tenant-1'));
     expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+  });
+
+  it('closes fullscreen after reconnect returns a camera-list denial', async () => {
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+
+    api.getLiveGroups.mockImplementation(() => Promise.resolve({
+      ok: false, error: { status: 403, code: 'HTTP_403', message: 'Forbidden', retryable: false },
+    }) as never);
+    const reads = api.getLiveGroups.mock.calls.length;
+    await act(async () => {
+      for (const listener of mockConnectivityListeners) listener({ isConnected: false, isInternetReachable: false });
+    });
+    await act(async () => {
+      for (const listener of mockConnectivityListeners) listener({ isConnected: true, isInternetReachable: true });
+    });
+    await waitFor(() => expect(api.getLiveGroups.mock.calls.length).toBeGreaterThan(reads));
+    await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+  });
+
+  it('unmounts the native fullscreen modal until foreground access has been checked', async () => {
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+    const closeFullscreen = view.UNSAFE_queryAllByType(Modal).find(modal => modal.props.visible)?.props.onRequestClose;
+    expect(closeFullscreen).toBeDefined();
+
+    view.rerender(tree('tenant-1', undefined, true));
+    expect(view.UNSAFE_queryAllByType(Modal).some(modal => modal.props.onRequestClose === closeFullscreen)).toBe(false);
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+
+    view.rerender(tree());
+    await showCameras(view);
+    expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    expect(await view.findByLabelText('Exit fullscreen')).toBeTruthy();
   });
 
   it('ignores a deep-link camera lookup that completes after the workspace changes', async () => {

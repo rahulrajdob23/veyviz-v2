@@ -21,6 +21,7 @@ import { PrimaryButton, SecondaryButton } from '../../design-system/components';
 import { useScreenInsets } from '../../design-system/safeArea';
 import { useTheme } from '../../design-system/theme';
 import { useModalAnimationType } from '../../state/ReduceMotionContext';
+import { useOptionalServices } from '../../state/ServicesContext';
 import { ALERT_RANGE_HOURS, NO_ALERT_FILTERS, type AlertChip, type AlertFilterState, type AlertSeverityFilterKey } from '../alertFilters';
 import { AlertChipRail } from './AlertChipRail';
 
@@ -129,6 +130,7 @@ export function AlertFilterSheet({
 }) {
   const { t } = useTranslation('alerts');
   const theme = useTheme();
+  const checkingAccess = useOptionalServices()?.checkingForegroundAccess === true;
   // The sheet draws in a Modal, outside the app's SafeAreaView, so its own bottom
   // padding is all it gets - without this the Apply row lands under Android's
   // gesture bar and a tap can dismiss the app instead of applying the filter.
@@ -141,6 +143,9 @@ export function AlertFilterSheet({
   useEffect(() => {
     if (visible) { setDraft({ category, severity, siteId, zoneId, timeRange }); setSiteIntent('explicit'); }
   }, [visible, category, severity, siteId, zoneId, timeRange]);
+  useEffect(() => {
+    if (visible && checkingAccess) onClose();
+  }, [visible, checkingAccess, onClose]);
 
   const clear = () => { setDraft(NO_ALERT_FILTERS); setSiteIntent('default'); };
   const apply = () => {
@@ -152,6 +157,7 @@ export function AlertFilterSheet({
   // An owner who turned on "remove animations" in Android accessibility settings
   // gets the sheet without the slide.
   const animationType = useModalAnimationType();
+  if (checkingAccess) return null;
 
   return (
     <Modal animationType={animationType} onRequestClose={onClose} transparent visible={visible}>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, addEventListener: () => () => undefined, fetch: () => Promise.resolve({ isConnected: true, isInternetReachable: true }) }));
@@ -10,6 +10,23 @@ import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 
 describe('Insights native modal safe-area layout', () => {
+  it('unmounts the native Insights window during access checks', () => {
+    const services = { session: { tenantId: 'tenant-1', principalId: 'actor-1' }, sites: [], names: { site: new Map() }, onOpenAccount: jest.fn() };
+    const tree = (checkingForegroundAccess: boolean) => (
+      <ThemeProvider scheme="light"><ServicesProvider value={{ ...services, checkingForegroundAccess } as never}><CapabilityProvider granted={['live']}><ScopeProvider>
+        <InsightsOverlayProvider><InsightsButton /></InsightsOverlayProvider>
+      </ScopeProvider></CapabilityProvider></ServicesProvider></ThemeProvider>
+    );
+    const view = render(tree(false));
+    fireEvent.press(view.getByRole('button', { name: 'Insights' }));
+    expect(view.getByTestId('insights-modal-content')).toBeTruthy();
+
+    view.rerender(tree(true));
+    expect(view.UNSAFE_queryByType(Modal)).toBeNull();
+    view.rerender(tree(false));
+    expect(view.queryByTestId('insights-modal-content')).toBeNull();
+  });
+
   it.each([
     { top: 24, bottom: 34, left: 12, right: 16 },
     null,

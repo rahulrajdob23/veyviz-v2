@@ -1,5 +1,5 @@
 // apps/mobile/src/redesign-v2/design-system/components/ScopeSelector.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isolateData } from '../../i18n/translate';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -28,9 +28,12 @@ export function ScopeSelector() {
   const { t } = useTranslation();
   // Sites come from the services seam, so every screen scopes correctly without
   // threading a prop - and no screen can quietly pass an empty list.
-  const { sites } = useServices();
+  const { sites, checkingForegroundAccess } = useServices();
   const { scope, setScope, scopeNotice } = useScope();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (checkingForegroundAccess) setOpen(false);
+  }, [checkingForegroundAccess]);
   const label = scope.kind === 'all-sites' ? t('allSites') : scopeLabel(scope);
   // An owner who has asked their phone to reduce motion gets no slide.
   const animationType = useModalAnimationType();
@@ -105,6 +108,7 @@ export function ScopeSelector() {
             ? t('changeScopeNotice', { label: isolateData(label), notice: scopeNotice })
             : t('changeScope', { label: isolateData(label) })
         }
+        disabled={checkingForegroundAccess}
         onPress={() => setOpen(true)}
         style={{
           flexDirection: 'row',
@@ -139,7 +143,7 @@ export function ScopeSelector() {
       </Pressable>
 
       {/* Selection lives in a bottom sheet, in the thumb zone rather than a top-right menu. */}
-      <Modal
+      {!checkingForegroundAccess && <Modal
         animationType={animationType}
         transparent
         visible={open}
@@ -255,7 +259,7 @@ export function ScopeSelector() {
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </Modal>}
     </>
   );
 }

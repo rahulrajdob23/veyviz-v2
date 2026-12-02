@@ -11,7 +11,7 @@ import { CapabilityProvider } from '../../../src/redesign-v2/state/CapabilityCon
 import { ScopeProvider } from '../../../src/redesign-v2/state/ScopeContext';
 import { ServicesProvider } from '../../../src/redesign-v2/state/ServicesContext';
 import { PortfolioHomeScreen } from '../../../src/redesign-v2/home/PortfolioHomeScreen';
-import { i18n } from '../../../src/redesign-v2/i18n/instance';
+import { changeAppLanguage, i18n } from '../../../src/redesign-v2/i18n/instance';
 
 const mockScrollTo = jest.fn();
 jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
@@ -474,6 +474,31 @@ describe('PortfolioHomeScreen', () => {
       />,
     );
     expect(view.getByLabelText('Cameras online: 18 of 50+. Opens live cameras')).toBeTruthy();
+  });
+
+  it('speaks unavailable camera health and the capped total entirely in Arabic', async () => {
+    await changeAppLanguage('ar', 'ar-EG');
+    const onOpenCameras = jest.fn();
+    const view = wrap(
+      <PortfolioHomeScreen
+        {...props}
+        onOpenCameras={onOpenCameras}
+        state={{
+          status: 'partial',
+          data: { ...model, camerasOnline: null, camerasTotal: 50, camerasPartial: true },
+          error: null,
+          truncated: { shown: 50 },
+        }}
+      />,
+    );
+    try {
+      const camera = view.getByRole('button', { name: 'الكاميرات المتصلة: غير متاح من ٥٠+. يفتح الكاميرات المباشرة' });
+      fireEvent.press(camera);
+      expect(onOpenCameras).toHaveBeenCalledTimes(1);
+    } finally {
+      view.unmount();
+      await changeAppLanguage('en', 'en-US');
+    }
   });
 
   // The stack threshold is inclusive: a phone whose largest font setting is exactly

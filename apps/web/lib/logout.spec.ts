@@ -10,12 +10,15 @@ jest.mock('@/lib/live/media-cache', () => ({ resetLiveMedia: jest.fn() }));
 import { signOut } from 'next-auth/react';
 import { performLogout } from './logout';
 import { resetLiveMedia } from './live/media-cache';
+import { PWA_CLEAR_RUNTIME_CACHE, PWA_SHELL_CACHE, PWA_STATIC_CACHE } from './pwa/cache-names';
 
 describe('logout helper', () => {
   const originalDocument = globalThis.document;
   const originalWindow = globalThis.window;
   const originalLocalStorage = globalThis.localStorage;
   const originalSessionStorage = globalThis.sessionStorage;
+  const originalCaches = globalThis.caches;
+  const originalNavigator = globalThis.navigator;
   const originalEnv = process.env;
 
   afterEach(() => {
@@ -24,6 +27,8 @@ describe('logout helper', () => {
     setGlobal('window', originalWindow);
     setGlobal('localStorage', originalLocalStorage);
     setGlobal('sessionStorage', originalSessionStorage);
+    setGlobal('caches', originalCaches);
+    setGlobal('navigator', originalNavigator);
     process.env = originalEnv;
   });
 
@@ -32,6 +37,8 @@ describe('logout helper', () => {
     const assign = jest.fn();
     const removeLocal = jest.fn();
     const removeSession = jest.fn();
+    const deleteCache = jest.fn().mockResolvedValue(true);
+    const postMessage = jest.fn();
 
     process.env = {
       ...originalEnv,
@@ -60,6 +67,15 @@ describe('logout helper', () => {
       getItem: jest.fn().mockReturnValue('demo'),
       removeItem: removeSession,
     });
+    setGlobal('caches', {
+      keys: async () => [PWA_SHELL_CACHE, PWA_STATIC_CACHE, 'veyviz-pwa-static-v9', 'other'],
+      delete: deleteCache,
+    });
+    setGlobal('navigator', {
+      serviceWorker: {
+        getRegistrations: async () => [{ active: { postMessage } }],
+      },
+    });
 
     await performLogout({
       tenant: 'demo',
@@ -73,6 +89,8 @@ describe('logout helper', () => {
       .toBeLessThan(jest.mocked(signOut).mock.invocationCallOrder[0]);
     expect(removeLocal).toHaveBeenCalledWith('veyviz:alerts:last-url:demo');
     expect(removeSession).toHaveBeenCalledWith('veyviz:alerts:active-tenant');
+    expect(deleteCache.mock.calls.map(([name]) => name)).toEqual([PWA_STATIC_CACHE, 'veyviz-pwa-static-v9']);
+    expect(postMessage).toHaveBeenCalledWith({ type: PWA_CLEAR_RUNTIME_CACHE });
     if (preserveTaxonomyDraft) expect(removeSession).not.toHaveBeenCalledWith('veyviz:settings:taxonomy-draft:v1');
     else expect(removeSession).toHaveBeenCalledWith('veyviz:settings:taxonomy-draft:v1');
     expect(replace).not.toHaveBeenCalled();
@@ -205,7 +223,7 @@ describe('logout helper', () => {
 });
 
 function setGlobal(
-  name: 'document' | 'window' | 'localStorage' | 'sessionStorage',
+  name: 'document' | 'window' | 'localStorage' | 'sessionStorage' | 'caches' | 'navigator',
   value: unknown,
 ) {
   Object.defineProperty(globalThis, name, {

@@ -1,6 +1,6 @@
 // apps/mobile/tests/render/v2/scope-selector.render.test.tsx
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { fireEvent, render, within } from '@testing-library/react-native';
 
@@ -32,23 +32,23 @@ const sites = [
 // is the case every other render suite exercises - the sheet must survive both.
 const gestureBar = { top: 24, bottom: 48, left: 0, right: 0 };
 
-function wrap(insets: typeof gestureBar | null = null) {
-  const tree = (
+function tree(insets: typeof gestureBar | null, checkingForegroundAccess = false) {
+  const content = (
     <ThemeProvider scheme="light">
-      <ServicesProvider value={{ sites, onOpenAccount: jest.fn() } as never}>
+      <ServicesProvider value={{ sites, checkingForegroundAccess, onOpenAccount: jest.fn() } as never}>
         <ScopeProvider>
           <ScopeSelector />
         </ScopeProvider>
       </ServicesProvider>
     </ThemeProvider>
   );
-  return render(
-    insets ? (
-      <SafeAreaInsetsContext.Provider value={insets}>{tree}</SafeAreaInsetsContext.Provider>
-    ) : (
-      tree
-    ),
-  );
+  return insets
+    ? <SafeAreaInsetsContext.Provider value={insets}>{content}</SafeAreaInsetsContext.Provider>
+    : content;
+}
+
+function wrap(insets: typeof gestureBar | null = null) {
+  return render(tree(insets));
 }
 
 function open(view: ReturnType<typeof wrap>) {
@@ -56,6 +56,21 @@ function open(view: ReturnType<typeof wrap>) {
 }
 
 describe('v2 ScopeSelector', () => {
+  it('removes the native scope picker while checking and waits for a new open gesture', () => {
+    const view = wrap();
+    open(view);
+    expect(view.getByLabelText('Warehouse')).toBeTruthy();
+
+    view.rerender(tree(null, true));
+    expect(view.UNSAFE_queryByType(Modal)).toBeNull();
+    expect(view.queryByLabelText('Warehouse')).toBeNull();
+
+    view.rerender(tree(null));
+    expect(view.queryByLabelText('Warehouse')).toBeNull();
+    open(view);
+    expect(view.getByLabelText('Warehouse')).toBeTruthy();
+  });
+
   it('keeps Latin owner site names isolated and exact inside an Arabic accessibility sentence', async () => {
     await changeAppLanguage('ar', 'ar-EG');
     const view = wrap();

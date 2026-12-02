@@ -31,8 +31,9 @@ type Props = {
 
 const copies = {
   en: {
-    actions: { claim: 'Claim ticket', release: 'Release ticket', accept: 'Accept ticket', attend: 'Mark on-site', resolve: 'Resolve ticket', verify: 'Verify resolution', reopen: 'Reopen ticket' },
+    actions: { claim: 'Claim ticket', release: 'Release ticket', attend: 'Mark on-site', resolve: 'Resolve ticket', verify: 'Verify resolution' },
     states: { unclaimed: 'Unclaimed', assigned: 'Assigned', accepted: 'Accepted', attended: 'On-site', resolved: 'Resolved', verified: 'Verified' },
+    priority: { low: 'Low priority', medium: 'Medium priority', high: 'High priority', critical: 'Critical priority' },
     reasons: { genuine_resolved: 'Issue resolved', false_alarm: 'False alarm', maintenance_needed: 'Maintenance needed', escalated_external: 'Escalated externally', authorized_activity: 'Authorized activity' },
     note: 'Action note', cancel: 'Cancel', refresh: 'Refresh ticket', offline: 'Reconnect to act on this ticket.',
     queued: 'Action queued. Ownership has not changed yet.', syncing: 'Waiting for confirmation from the ticket owner.',
@@ -40,8 +41,9 @@ const copies = {
     denied: 'Ticket actions are unavailable for your current access.',
   },
   ar: {
-    actions: { claim: 'استلام التذكرة', release: 'إعادة التذكرة إلى المجموعة', accept: 'قبول التذكرة', attend: 'تسجيل الوصول إلى الموقع', resolve: 'حل التذكرة', verify: 'التحقق من الحل', reopen: 'إعادة فتح التذكرة' },
+    actions: { claim: 'استلام التذكرة', release: 'إعادة التذكرة إلى المجموعة', attend: 'تسجيل الوصول إلى الموقع', resolve: 'حل التذكرة', verify: 'التحقق من الحل' },
     states: { unclaimed: 'لم يتسلّمها أحد', assigned: 'معيّنة', accepted: 'مقبولة', attended: 'تم الوصول', resolved: 'تم الحل', verified: 'تم التحقق' },
+    priority: { low: 'أولوية منخفضة', medium: 'أولوية متوسطة', high: 'أولوية عالية', critical: 'أولوية حرجة' },
     reasons: { genuine_resolved: 'تم حل المشكلة', false_alarm: 'إنذار كاذب', maintenance_needed: 'تحتاج إلى صيانة', escalated_external: 'صُعّدت إلى جهة خارجية', authorized_activity: 'نشاط مصرح به' },
     note: 'ملاحظة الإجراء', cancel: 'إلغاء', refresh: 'تحديث التذكرة', offline: 'أعد الاتصال لاتخاذ إجراء بشأن هذه التذكرة.',
     queued: 'الإجراء في قائمة الانتظار. لم تتغير المسؤولية بعد.', syncing: 'بانتظار تأكيد الجهة المسؤولة عن التذكرة.',
@@ -128,10 +130,13 @@ function ScopedActions({ context, origin, ticket, pending, online, submit, refre
       return;
     }
     const params = visible.actions.find(item => item.action === action);
+    const note = form?.action === action ? form.note.trim() : '';
     const input = TicketTaskActionV3BodySchema.safeParse({
       action, commandId: randomUUID(), eventId: context.eventId, cycleId: context.cycleId,
-      expectedVersion: visible.task.eventVersion, evidenceRefs: params?.evidenceRefs,
-      ...(form?.action === action ? { note: form.note, reasonCode: form.reason } : {}),
+      expectedVersion: visible.task.eventVersion,
+      ...(action !== 'claim' && action !== 'release' && params ? { evidenceRefs: params.evidenceRefs } : {}),
+      ...(note ? { note } : {}),
+      ...(action === 'resolve' && form?.reason ? { reasonCode: form.reason } : {}),
     });
     if (input.success) void run(input.data);
   }
@@ -143,10 +148,11 @@ function ScopedActions({ context, origin, ticket, pending, online, submit, refre
   if (current?.disposition === 'denied') return <Text accessibilityLiveRegion="polite" style={{ color: theme.color.text }}>{copy.denied}</Text>;
   return <View style={{ gap: theme.spacing.sm, direction: isRTL ? 'rtl' : 'ltr' }}>
     <Text accessibilityRole="header" style={{ color: theme.color.text }}>{copy.states[visible.task.state]}</Text>
+    <Text style={{ color: theme.color.text2 }}>{copy.priority[visible.task.severity]}</Text>
     {message && <Text accessibilityLiveRegion="polite" style={{ color: theme.color.text }}>{message}</Text>}
     {visible.actions.map(({ action }) => isMobileAction(action) && (!form || form.action === action) && <SecondaryButton
       key={action} label={copy.actions[action]} onPress={() => act(action)}
-      disabled={disabled || (form?.action === action && (!form.note.trim() || (action === 'resolve' && !form.reason)))}
+      disabled={disabled || (action === 'resolve' && form?.action === action && (!form.note.trim() || !form.reason))}
       disabledHint={message ?? undefined} />)}
     {form && !blocked && <>
       <TextInput accessibilityLabel={copy.note} placeholder={copy.note} value={form.note} maxLength={2000} multiline

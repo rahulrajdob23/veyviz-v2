@@ -50,7 +50,7 @@ function Probe({ siteId, cameraId }: { siteId?: string; cameraId?: string }) {
 }
 
 function wrap(getRecordings: jest.Mock, siteId?: string, cameraId?: string) {
-  const services = { api: { getRecordings }, session: {} };
+  let services = { api: { getRecordings }, session: { principalId: 'owner-a' }, activeWorkspaceId: 'first' };
   const view = render(
     <ServicesProvider value={services as never}>
       <Probe cameraId={cameraId} siteId={siteId} />
@@ -64,10 +64,54 @@ function wrap(getRecordings: jest.Mock, siteId?: string, cameraId?: string) {
         </ServicesProvider>,
       );
     },
+    setWorkspace(activeWorkspaceId: string) {
+      services = { ...services, activeWorkspaceId };
+      view.rerender(
+        <ServicesProvider value={services as never}>
+          <Probe cameraId={cameraId} siteId={siteId} />
+        </ServicesProvider>,
+      );
+    },
   });
 }
 
 describe('useRecordings paging', () => {
+  it('starts at page one and hides old rows when the workspace changes with the same site filter', async () => {
+    const getRecordings = jest.fn(async () => ({ ok: true, data: fullPage('old') }));
+    const view = wrap(getRecordings, 'same-site');
+    await waitFor(() => expect(view.getByText(/^old-0\|/)).toBeTruthy());
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(getRecordings).toHaveBeenCalledTimes(2));
+
+    getRecordings.mockResolvedValue({ ok: true, data: [fullPage('new')[0]] });
+    view.setWorkspace('second');
+    await waitFor(() => expect(view.getByText('new-0')).toBeTruthy());
+    expect(view.queryByText(/^old-0\|/)).toBeNull();
+    expect(getRecordings).toHaveBeenLastCalledWith(expect.anything(), 'same-site', 1, undefined, expect.any(AbortSignal));
+  });
+
+  it('clears denied rows and fetches pages one and two in order after losing page three', async () => {
+    const getRecordings = jest.fn()
+      .mockResolvedValueOnce({ ok: true, data: fullPage('old') })
+      .mockResolvedValueOnce({ ok: true, data: fullPage('old-page-two') })
+      .mockResolvedValueOnce({ ok: false, error: { status: 403, code: 'HTTP_403', message: 'Forbidden', retryable: false } })
+      .mockResolvedValueOnce({ ok: true, data: [fullPage('fresh')[0]], meta: { total: 2 } })
+      .mockResolvedValueOnce({ ok: true, data: [fullPage('fresh-second')[0]], meta: { total: 2 } });
+    const view = wrap(getRecordings);
+    await waitFor(() => expect(view.getByText(/^old-0\|/)).toBeTruthy());
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(view.getByText(/\|old-page-two-49$/)).toBeTruthy());
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(view.getByText('denied')).toBeTruthy());
+    expect(view.queryByText(/^old-0\|/)).toBeNull();
+
+    fireEvent.press(view.getByLabelText('load-more'));
+    await waitFor(() => expect(view.getByText('fresh-0')).toBeTruthy());
+    fireEvent.press(view.getByLabelText('load-more'));
+    expect(await view.findByText('fresh-0|fresh-second-0')).toBeTruthy();
+    expect(getRecordings.mock.calls.map((call) => call[2])).toEqual([1, 2, 3, 1, 2]);
+  });
+
   it('offers a way to reach recording 51 instead of stopping dead at page one', async () => {
     const getRecordings = jest.fn(async (_session: unknown, _siteId: unknown, page: number) =>
       page === 1

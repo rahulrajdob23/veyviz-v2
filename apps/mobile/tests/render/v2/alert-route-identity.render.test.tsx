@@ -29,7 +29,7 @@ function apiResult<T>(data: T) {
   return Promise.resolve({ ok: true as const, data, meta: {} });
 }
 
-function buildServices() {
+function buildServices(mediaAvailable = false) {
   return {
     api: {
       getAlertDetail: jest.fn((_session: unknown, alertId: string) =>
@@ -42,8 +42,8 @@ function buildServices() {
             cameraId: 'camera-1',
             siteId: 'site-1',
             occurredAt: '2026-10-13T01:00:00.000Z',
-            hasPreview: false,
-            hasClip: false,
+            hasPreview: mediaAvailable,
+            hasClip: mediaAvailable,
           },
           evidence: { previewPath: '', clipPath: '', downloadPath: '' },
         }),
@@ -125,20 +125,30 @@ describe('changing the alert within an existing route', () => {
   });
 
   it('clears the previous clip and starts the next alert with its own still image', async () => {
-    const services = buildServices();
-    const evidence = { alertId: 'a', cameraName: 'Main Gate', hasPreview: true, hasClip: true };
-    const view = wrap(services, 'EvidenceViewer', { evidence });
+    const services = buildServices(true);
+    const view = wrap(services, 'EvidenceViewer', { alertId: 'a' });
     await waitFor(() => expect(view.getByTestId('evidence-viewer.still')).toBeTruthy());
     fireEvent.press(view.getByLabelText('Play video'));
     await waitFor(() => expect(view.getByTestId('protected-alert-video')).toBeTruthy());
     const routeKey = view.navigation.getCurrentRoute()?.key;
 
-    act(() => view.navigation.setParams({ evidence: { ...evidence, alertId: 'b' } }));
+    act(() => view.navigation.setParams({ alertId: 'b' }));
     await waitFor(() => expect(view.getByTestId('evidence-viewer.still').props.source.uri).toBe('file:///b.jpg'));
+    expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'b');
     expect(view.navigation.getCurrentRoute()?.key).toBe(routeKey);
     expect(view.queryByTestId('protected-alert-video')).toBeNull();
     fireEvent.press(view.getByLabelText('Play video'));
     await waitFor(() => expect(services.evidenceRuntime.prepareClipPlayback).toHaveBeenCalledTimes(2));
     expect(services.evidenceRuntime.prepareClipPlayback.mock.calls[1][0].alertId).toBe('b');
+  });
+
+  it('does not open private media for an owner detail returned under the wrong alert ID', async () => {
+    const services = buildServices(true);
+    const readForeignAlert = services.api.getAlertDetail.getMockImplementation()!;
+    services.api.getAlertDetail.mockImplementation(session => readForeignAlert(session, 'foreign'));
+    const view = wrap(services, 'EvidenceViewer', { alertId: 'a' });
+    await view.findByText('No evidence available');
+    expect(services.evidenceRuntime.loadPreview).not.toHaveBeenCalled();
+    expect(view.queryByText('Incident foreign')).toBeNull();
   });
 });

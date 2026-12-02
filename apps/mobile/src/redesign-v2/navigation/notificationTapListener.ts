@@ -73,6 +73,7 @@ export function startNotificationTapListener(options: {
   onResult: (result: NativeNotificationTapResult) => void | 'pending-navigation' | Promise<void | 'pending-navigation'>;
 }): NotificationTapListenerHandle {
   let active = true;
+  let receivedWarmResponse = false;
   const handledNotificationIds = new Set<string>();
   const inFlight = new Set<string>();
 
@@ -98,11 +99,15 @@ export function startNotificationTapListener(options: {
   }
 
   const subscription = options.notifications.addNotificationResponseReceivedListener((response) => {
+    if (!notificationIdFromResponse(response)) return;
+    receivedWarmResponse = true;
     void handle(response, 'warm').catch(() => undefined);
   });
   void options.notifications
     .getLastNotificationResponseAsync()
-    .then((response) => handle(response, 'cold'))
+    .then((response) => {
+      if (!receivedWarmResponse) return handle(response, 'cold');
+    })
     .catch(() => undefined);
 
   const stop = () => {

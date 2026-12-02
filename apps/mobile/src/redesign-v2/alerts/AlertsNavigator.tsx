@@ -16,10 +16,13 @@ import { AlertsListScreen } from './AlertsListScreen';
 import {
   AlertDetailScreen,
   returnFromAlertDetail,
+  toEvidence,
   type AlertDetailNavigation,
   type AlertDetailRouteParams,
 } from './AlertDetailScreen';
 import { EvidenceViewerScreen, type EvidenceViewerAlert } from './EvidenceViewerScreen';
+import { projectAlertDetail } from './alertDetailProjection';
+import { useVisibleAlertScreen } from './useAlertEvidence';
 import { AlertFilterSheet, type AlertFilterFacet } from './components/AlertFilterSheet';
 import { useAlerts, useAlertFacets } from './useAlerts';
 import {
@@ -35,7 +38,8 @@ import {
 } from './alertFilters';
 import { resolveAlertSearchTypeAliases, type ProjectedAlert } from './alertProjection';
 import { resolveIncidentWindow, type IncidentWindow } from './incidentWindowIntent';
-import { AppShell, ErrorState } from '../design-system/components';
+import { AppShell, ErrorState, ResourceBoundary } from '../design-system/components';
+import { useResource, type LoaderResult } from '../state/useResource';
 
 import { IncidentListScreen, IncidentDetailScreen, type IncidentListParams, type SharedIncidentFilters } from './IncidentScreens';
 
@@ -45,9 +49,7 @@ export type AlertsStackParamList = {
   AlertsList: (Omit<Partial<IncidentListParams>, 'view'> & { view?: 'incidents' | 'events' }) | undefined;
   IncidentDetail: { incidentId: string; returnTab?: 'Home' };
   AlertDetail: AlertDetailRouteParams;
-  // The viewer is a pure-props screen, so the already-built, already-human
-  // record travels as the route parameter rather than being resolved again.
-  EvidenceViewer: { evidence: EvidenceViewerAlert };
+  EvidenceViewer: { alertId: string };
 };
 
 const Stack = createNativeStackNavigator<AlertsStackParamList>();
@@ -303,7 +305,7 @@ function AlertDetailRoute({
   route,
 }: {
   navigation: AlertDetailNavigation & {
-    navigate: (screen: 'EvidenceViewer', params: { evidence: EvidenceViewerAlert }) => void;
+    navigate: (screen: 'EvidenceViewer', params: AlertsStackParamList['EvidenceViewer']) => void;
   };
   route: { params: AlertDetailRouteParams };
 }) {
@@ -321,7 +323,7 @@ function AlertDetailRoute({
     <AlertDetailScreen
       key={route.params.alertId}
       navigation={navigation}
-      onOpenEvidence={(evidence) => navigation.navigate('EvidenceViewer', { evidence })}
+      onOpenEvidence={({ alertId }) => navigation.navigate('EvidenceViewer', { alertId })}
       route={route}
     />
   );
@@ -351,17 +353,35 @@ function EvidenceViewerRoute({
   route,
 }: {
   navigation: { goBack: () => void };
-  route: { params: { evidence: EvidenceViewerAlert } };
+  route: { params: AlertsStackParamList['EvidenceViewer'] };
 }) {
+  const { t } = useTranslation('alerts');
   const services = useServices();
-  return (
+  const { scopeGeneration } = useScope();
+  const visible = useVisibleAlertScreen();
+  const alertId = route.params.alertId;
+  const load = useCallback(async (): Promise<LoaderResult<EvidenceViewerAlert | null>> => {
+    if (!visible || !alertId) return { ok: true, data: null };
+    const result = await services.api.getAlertDetail(services.session, alertId);
+    if (!result.ok) return result;
+    const model = projectAlertDetail(services.names, result.data.alert);
+    return { ok: true, data: model?.id === alertId ? toEvidence(model) : null };
+  }, [alertId, scopeGeneration, services, visible]);
+  const resource = useResource(load, { isEmpty: evidence => evidence === null });
+  if (!visible) return null;
+  const evidence = resource.status === 'ready' && !resource.refreshing ? resource.data : null;
+  if (evidence) return (
     <EvidenceViewerScreen
-      key={route.params.evidence.alertId}
-      evidence={route.params.evidence}
+      key={alertId}
+      evidence={evidence}
       onClose={navigation.goBack}
       onReauthenticate={services.onRequestReauth}
     />
   );
+  return <AppShell title={t('evidenceTitle')} onBack={navigation.goBack}>
+    <ResourceBoundary state={resource} onRetry={resource.reload} onReauthenticate={services.onRequestReauth}
+      emptyTitle={t('noEvidence')} emptyBody={t('outsideScope')}>{() => null}</ResourceBoundary>
+  </AppShell>;
 }
 
 // A DEFAULT export taking no props. AlertsTab re-exports this, and a

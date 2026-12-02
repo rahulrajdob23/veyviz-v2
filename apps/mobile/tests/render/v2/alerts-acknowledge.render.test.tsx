@@ -5,7 +5,7 @@
 // and never called. These assert what the owner sees when they clear an alert,
 // and what they are told when it does not clear.
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 jest.mock('@react-native-community/netinfo', () => ({
@@ -118,6 +118,65 @@ describe('acknowledging an alert', () => {
 
   afterEach(() => alertSpy.mockRestore());
 
+  it('holds alert detail and saved acknowledgements until foreground access is validated', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap({ ...services, checkingForegroundAccess: true });
+    expect(services.api.getAlertDetail).not.toHaveBeenCalled();
+    expect(services.acknowledgement.pending).not.toHaveBeenCalled();
+    expect(view.queryByText('Perimeter breach')).toBeNull();
+
+    view.rerender(tree({ ...services, checkingForegroundAccess: false }));
+    await view.findByText('Perimeter breach');
+    expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'alert-1');
+    expect(services.acknowledgement.pending).toHaveBeenCalledWith(services.session, 'alert-1');
+  });
+
+  it('requires a new confirmation after the app backgrounds and returns', async () => {
+    const listeners: Array<(state: AppStateStatus) => void> = [];
+    const subscribe = AppState.addEventListener;
+    AppState.addEventListener = (event, listener) => {
+      if (event === 'change') listeners.push(listener);
+      return { remove: jest.fn() };
+    };
+    try {
+      const services = buildServices(NEW_ALERT);
+      const view = wrap(services);
+      await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+      fireEvent.press(view.getByLabelText('Acknowledge'));
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      act(() => { listeners.forEach(listener => listener('background')); });
+      act(() => { listeners.forEach(listener => listener('active')); });
+      await confirmDialog(alertSpy);
+      expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+
+      alertSpy.mockClear();
+      await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+      fireEvent.press(view.getByLabelText('Acknowledge'));
+      await confirmDialog(alertSpy);
+      expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
+    } finally {
+      AppState.addEventListener = subscribe;
+    }
+  });
+
+  it('invalidates a confirmation when the saved-intent check starts again in the same session', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap(services);
+    await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
+    fireEvent.press(view.getByLabelText('Acknowledge'));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+
+    let finish!: (value: { ok: boolean; intent: null }) => void;
+    const pending = jest.fn(() => new Promise<{ ok: boolean; intent: null }>(resolve => { finish = resolve; }));
+    view.rerender(tree({ ...services, acknowledgement: { ...services.acknowledgement, pending } }));
+    await waitFor(() => expect(pending).toHaveBeenCalledTimes(1));
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+    await act(async () => { finish({ ok: true, intent: null }); });
+    await confirmDialog(alertSpy);
+    expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+  });
+
   it('cold reopen shows the authenticated saved note locked and sends only that retry note', async () => {
     const services = buildServices(NEW_ALERT);
     services.acknowledgement.pending.mockResolvedValue({ ok: true, intent: { note: 'Original pending note' } });
@@ -157,16 +216,18 @@ describe('acknowledging an alert', () => {
 
   it('a failed saved-intent read blocks writing until its explicit check retry succeeds', async () => {
     const services = buildServices(NEW_ALERT);
-    services.acknowledgement.pending.mockResolvedValueOnce({ ok: false, intent: null });
+    services.acknowledgement.pending.mockResolvedValue({ ok: false, intent: null });
     const view = wrap(services);
     await view.findByText('Saved acknowledgement could not be checked.');
     expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(false);
     fireEvent.press(view.getByLabelText('Acknowledge'));
     expect(alertSpy).not.toHaveBeenCalled();
     expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+    const attempts = services.acknowledgement.pending.mock.calls.length;
+    services.acknowledgement.pending.mockResolvedValue({ ok: true, intent: null });
     fireEvent.press(view.getByLabelText('Check saved acknowledgement'));
     await waitFor(() => expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(true));
-    expect(services.acknowledgement.pending).toHaveBeenCalledTimes(2);
+    expect(services.acknowledgement.pending).toHaveBeenCalledTimes(attempts + 1);
   });
 
   it('a late pending-note read cannot leak into a replacement actor', async () => {
@@ -306,16 +367,18 @@ describe('acknowledging an alert', () => {
   });
 
   it('does not confirm an old pending receipt after its authority changes during the detail read', async () => {
-    const services = buildServices(NEW_ALERT, { status: 'pending-confirmation', alertId: 'alert-1' });
+    const services = buildServices(NEW_ALERT);
     let finish!: (result: { ok: true; data: { alert: typeof NEW_ALERT; evidence: { previewPath: string; clipPath: string; downloadPath: string } }; meta: object }) => void;
-    services.api.getAlertDetail.mockImplementationOnce(() => apiResult({
-      alert: NEW_ALERT, evidence: { previewPath: '', clipPath: '', downloadPath: '' },
-    })).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    services.acknowledgement.acknowledge.mockImplementationOnce(async () => {
+      services.api.getAlertDetail.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      return { status: 'pending-confirmation', alertId: 'alert-1' };
+    });
     const view = wrap(services);
-    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    await view.findByText('Perimeter breach');
+    await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
     fireEvent.press(view.getByLabelText('Acknowledge'));
     await confirmDialog(alertSpy);
-    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(finish).toEqual(expect.any(Function)));
     view.rerender(tree({
       ...services,
       session: { accessToken: 'replacement', tenantId: 'tenant-b', principalId: 'principal-b' },

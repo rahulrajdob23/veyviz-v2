@@ -1,0 +1,5 @@
+export const PWA_CACHE_PREFIX = 'veyviz-pwa-';
+const PWA_CACHE_VERSION = 10;
+export const PWA_SHELL_CACHE = `${PWA_CACHE_PREFIX}shell-v${PWA_CACHE_VERSION}`;
+export const PWA_STATIC_CACHE = `${PWA_CACHE_PREFIX}static-v${PWA_CACHE_VERSION}`;
+export const PWA_CLEAR_RUNTIME_CACHE = `CLEAR_RUNTIME_CACHE_V${PWA_CACHE_VERSION}`;

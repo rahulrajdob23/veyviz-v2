@@ -618,6 +618,21 @@ describe('HomeNavigator', () => {
     } finally { services.session = previousSession; view.unmount(); }
   });
 
+  it('shows the current incidents while the site inventory is still loading', async () => {
+    let resolveSites!: (value: Awaited<ReturnType<typeof api.listSites>>) => void;
+    api.listSites.mockImplementationOnce(() => new Promise(resolve => { resolveSites = resolve; }));
+    api.listIncidents.mockImplementation(() =>
+      incidentPage([{ ...openPage[0], id: 'urgent', title: 'Current incident before inventory' }], 1, 1));
+    const view = wrap(<HomeNavigator />);
+    try {
+      expect(await view.findByText('Current incident before inventory')).toBeTruthy();
+      expect(view.queryByLabelText(/^Warehouse\./)).toBeNull();
+      await act(async () => { resolveSites(await apiResult([{ id: 'site-1', name: 'Warehouse' }])); });
+      expect(await view.findByLabelText(/^Warehouse\./)).toBeTruthy();
+      expect(view.getByText('Current incident before inventory')).toBeTruthy();
+    } finally { view.unmount(); }
+  });
+
   it('mounts Portfolio Home as the root screen and greets the owner by name', async () => {
     const view = wrap(<HomeNavigator />);
     // The design gives Home no title bar (prototype 207-316) - the greeting is

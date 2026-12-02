@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import React from 'react';
-import { AccessibilityInfo, Alert, RefreshControl, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, RefreshControl, StyleSheet, type AppStateStatus } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { ScreenStackItem } from 'react-native-screens';
 
@@ -362,8 +362,8 @@ describe('RedesignV2App account sheet', () => {
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
     const [title, message, buttons] = alertSpy.mock.calls[0];
-    expect(title).toBe('Switch to \u2068Mehta Group\u2069?');
-    expect(message).toContain('you will need your password for \u2068Mehta Group\u2069');
+    expect(title).toBe('Switch business?');
+    expect(message).toContain('you will need its password');
     expect(message).not.toContain('ingerprint');
     // The tap alone changed nothing - the owner is still where they were.
     expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
@@ -372,6 +372,30 @@ describe('RedesignV2App account sheet', () => {
     await waitFor(() => expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull());
 
     alertSpy.mockRestore();
+  });
+
+  it('ignores a business confirmation left open when the app backgrounds', async () => {
+    const listeners: Array<(state: AppStateStatus) => void> = [];
+    const appStateMock = AppState.addEventListener as jest.Mock;
+    const originalSubscribe = appStateMock.getMockImplementation();
+    appStateMock.mockImplementation((type, listener) => {
+      if (type === 'change') listeners.push(listener as (state: AppStateStatus) => void);
+      return originalSubscribe?.(type, listener) ?? { remove: jest.fn() };
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    try {
+      const { environment, view } = await openAccountSheet();
+      fireEvent.press(view.getByLabelText('Mehta Group'));
+      const buttons = alertSpy.mock.calls[0][2];
+      await act(async () => { listeners.forEach((listener) => listener('background')); });
+      await act(async () => { buttons?.find((button) => button.text === 'Switch')?.onPress?.(); });
+      expect(environment.api.logout).not.toHaveBeenCalled();
+      view.unmount();
+    } finally {
+      alertSpy.mockRestore();
+      if (originalSubscribe) appStateMock.mockImplementation(originalSubscribe);
+      else appStateMock.mockReset();
+    }
   });
 
   // The dimmed area behind the sheet used to be the sheet's parent, and a labelled

@@ -1,11 +1,11 @@
-import React, { useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AppState, Image, type ViewToken } from 'react-native';
-import { NavigationContext } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Image, type ViewToken } from 'react-native';
 
 import type { LocalAlertEvidencePreview } from '../../../services/mobileAlertEvidenceRuntime';
-import type { AuthSession } from '../../../services/veyvizPorts';
 import { useTheme } from '../../design-system/theme';
+import { useScope } from '../../state/ScopeContext';
 import { useOptionalServices } from '../../state/ServicesContext';
+import { useVisibleAlertScreen } from '../useAlertEvidence';
 
 export const alertThumbnailSize = { width: 64, height: 44 };
 
@@ -27,42 +27,35 @@ export function AlertThumbnail({ alertId, fallback = null, size = alertThumbnail
 }) {
   const services = useOptionalServices();
   const session = services?.session;
+  const workspaceId = services?.activeWorkspaceId;
   const evidenceRuntime = services?.evidenceRuntime;
   const accessRevision = services?.access?.accessRevision;
   const theme = useTheme();
-  const navigation = useContext(NavigationContext);
-  const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
-  const [foreground, setForeground] = useState(() => AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
-  const [image, setImage] = useState<{ session: AuthSession; accessRevision?: string; preview: LocalAlertEvidencePreview }>();
-  useEffect(() => {
-    const blur = navigation?.addListener('blur', () => { setImage(undefined); setFocused(false); });
-    const focus = navigation?.addListener('focus', () => setFocused(true));
-    const app = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') setImage(undefined);
-      setForeground(state === 'active');
-    });
-    return () => { blur?.(); focus?.(); app.remove(); };
-  }, [navigation]);
+  const { scopeGeneration } = useScope();
+  const visible = useVisibleAlertScreen();
+  const request = useMemo(() => visible && session && evidenceRuntime
+    ? { alertId, session, accessRevision, evidenceRuntime }
+    : null, [visible, alertId, session, workspaceId, accessRevision, scopeGeneration, evidenceRuntime]);
+  const [image, setImage] = useState<{ request: NonNullable<typeof request>; preview: LocalAlertEvidencePreview }>();
 
   useEffect(() => {
-    if (!session || !evidenceRuntime || !foreground || !focused) return;
+    if (!request) return;
     const controller = new AbortController();
     let expiry: ReturnType<typeof setTimeout> | undefined;
-    void evidenceRuntime.loadThumbnail({ session, alertId }, accessRevision, controller.signal).then((result) => {
+    void request.evidenceRuntime.loadThumbnail({ session: request.session, alertId: request.alertId }, request.accessRevision, controller.signal).then((result) => {
       if (controller.signal.aborted || !result.ok) return;
       const remaining = Date.parse(result.data.expiresAt) - Date.now();
       if (!(remaining > 0)) return;
-      setImage({ session, accessRevision, preview: result.data });
+      setImage({ request, preview: result.data });
       expiry = setTimeout(() => setImage(undefined), remaining);
     }).catch(() => undefined);
     return () => {
       controller.abort();
       clearTimeout(expiry);
     };
-  }, [accessRevision, alertId, evidenceRuntime, focused, foreground, session]);
+  }, [request]);
 
-  if (!foreground || !focused || !image || image.session !== session ||
-    image.accessRevision !== accessRevision || image.preview.alertId !== alertId) return fallback;
+  if (!request || image?.request !== request || image.preview.alertId !== alertId) return fallback;
   return (
     <Image
       accessible={false}

@@ -11,7 +11,7 @@
 // fetches - while the analytics request lives in exactly one place instead of
 // being repeated per tab.
 import { useTranslation } from 'react-i18next';
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Modal, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 
@@ -23,7 +23,7 @@ import { IconButton } from '../design-system/components';
 import { useScreenInsets } from '../design-system/safeArea';
 import { useTheme } from '../design-system/theme';
 import { useScope } from '../state/ScopeContext';
-import { useServices } from '../state/ServicesContext';
+import { useOptionalServices, useServices } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
 import {
   DEFAULT_ANALYTICS_WINDOW,
@@ -164,9 +164,17 @@ function InsightsOverlayBody({ onClose, navigation }: { onClose: () => void; nav
 }
 
 export function InsightsOverlayProvider({ children }: { children: React.ReactNode }) {
+  const checkingAccess = useOptionalServices()?.checkingForegroundAccess === true;
   const [opened, setOpened] = useState<{ navigation: CrossTabNavigation | null } | null>(null);
-  const value = useMemo(() => ({ open: (navigation: CrossTabNavigation | null) => setOpened({ navigation }) }), []);
+  const value = useMemo(() => ({
+    open: (navigation: CrossTabNavigation | null) => {
+      if (!checkingAccess) setOpened({ navigation });
+    },
+  }), [checkingAccess]);
   const close = useCallback(() => setOpened(null), []);
+  useEffect(() => {
+    if (checkingAccess) close();
+  }, [checkingAccess, close]);
 
   return (
     <InsightsOverlayContext.Provider value={value}>
@@ -174,9 +182,9 @@ export function InsightsOverlayProvider({ children }: { children: React.ReactNod
       {/* onRequestClose is what makes Android's hardware Back dismiss the
           overlay rather than leave the app. The body is only mounted while the
           overlay is open, so nothing fetches analytics until it is asked for. */}
-      <Modal animationType="slide" onRequestClose={close} visible={opened !== null}>
+      {!checkingAccess && <Modal animationType="slide" onRequestClose={close} visible={opened !== null}>
         {opened ? <InsightsOverlayBody onClose={close} navigation={opened.navigation} /> : null}
-      </Modal>
+      </Modal>}
     </InsightsOverlayContext.Provider>
   );
 }

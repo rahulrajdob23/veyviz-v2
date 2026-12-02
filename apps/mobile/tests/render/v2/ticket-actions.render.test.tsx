@@ -40,13 +40,26 @@ it('binds one online claim to the owner version and waits for scoped readback', 
   fireEvent.press(claim);
   fireEvent.press(claim);
   expect(submit).toHaveBeenCalledTimes(1);
-  expect(submit).toHaveBeenCalledWith(context, { action: 'claim', eventId: 'event', cycleId: 'cycle', expectedVersion: 4, commandId: 'command-1', evidenceRefs: {} }, expect.anything());
+  expect(submit).toHaveBeenCalledWith(context, { action: 'claim', eventId: 'event', cycleId: 'cycle', expectedVersion: 4, commandId: 'command-1' }, expect.anything());
   await waitFor(() => expect(refresh).toHaveBeenCalledWith(context, expect.anything()));
   expect(ui.getByText('Unclaimed')).toBeTruthy();
+  expect(ui.getByText('High priority')).toBeTruthy();
   expect(ui.getByText('Waiting for confirmation from the ticket owner.')).toBeTruthy();
   await act(async () => { confirm(updated()); });
   expect(ui.getByText('Assigned')).toBeTruthy();
   expect(ui.queryByRole('button', { name: 'Claim ticket' })).toBeNull();
+});
+
+it('releases a ticket without a note or a rejected evidenceRefs field', async () => {
+  const submit = jest.fn().mockResolvedValue('accepted');
+  const read = updated({ assigneeId: scope.principalId }, [{ action: 'release', evidenceRefs: {} }]);
+  const refresh = jest.fn().mockResolvedValue(updated({ eventVersion: 6, state: 'unclaimed', assigneeId: null }));
+  const ui = setup({ read, submit, refresh });
+  fireEvent.press(ui.getByRole('button', { name: 'Release ticket' }));
+  fireEvent.press(ui.getByRole('button', { name: 'Release ticket' }));
+  await ui.findByText('Unclaimed');
+  expect(submit).toHaveBeenCalledWith(context, { action: 'release', eventId: 'event', cycleId: 'cycle', expectedVersion: 5,
+    commandId: 'command-1' }, expect.anything());
 });
 
 it('refreshes a conflict without resubmitting, then shows the newer same-ticket owner status', async () => {

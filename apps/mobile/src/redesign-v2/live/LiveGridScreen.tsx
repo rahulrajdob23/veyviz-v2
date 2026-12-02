@@ -3,7 +3,7 @@ import { getAppLocale } from '../i18n/translate';
 import { liveData, liveText } from './copy';
 import { streamingHealthLabel } from './records';
 // apps/mobile/src/redesign-v2/live/LiveGridScreen.tsx
-import React, { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { FlatList, Keyboard, Pressable, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { RawLiveVideoView } from '../../native/media/NativeLiveVideoSurface';
@@ -507,7 +507,7 @@ export function LiveGridScreen({
   const theme = useTheme();
   const { t } = useTranslation('live');
   const refreshControl = useRefreshControl(state.refreshing, onRetry);
-  const { workspaces, activeWorkspaceId } = useServices();
+  const { workspaces, activeWorkspaceId, checkingForegroundAccess } = useServices();
   const { scope } = useScope();
   const pins = usePins(screenFocused && appActive);
   const [favouritesOnly, setFavouritesOnly] = useState(false);
@@ -579,6 +579,9 @@ export function LiveGridScreen({
   // `collapsed`: it narrows what is drawn and nothing outside this screen reads it.
   const [filter, setFilter] = useState<LiveFilter>(NO_LIVE_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
+  useEffect(() => {
+    if (checkingForegroundAccess) setFilterOpen(false);
+  }, [checkingForegroundAccess]);
   const filterActive = isLiveFilterActive(filter);
 
   // Built from every camera, always. The narrowing below decides what is drawn; it
@@ -912,14 +915,14 @@ export function LiveGridScreen({
     <AppShell title={t('title')} scopeRowInContent={scrollControls}>
       {scrollControls ? null : controls}
 
-      <LiveFilterSheet
+      {!checkingForegroundAccess && <LiveFilterSheet
         cameras={cameras}
         filter={filter}
         favourites={{ checked: favouritesOnly, disabled: pins.ids === null, onChange: setFavouritesOnly }}
         onChange={setFilter}
         onClose={() => setFilterOpen(false)}
         visible={filterOpen}
-      />
+      />}
 
       {/* `flex: 1` is what gives the list a real scroll viewport. Without it the boundary
           is only as tall as its content wants to be, so the tree below the fold could not
