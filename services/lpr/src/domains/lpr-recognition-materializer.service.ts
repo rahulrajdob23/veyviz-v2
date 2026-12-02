@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { ClientProxy } from '@nestjs/microservices';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { Types, type Model } from 'mongoose';
+import { Types, type ClientSession, type Model } from 'mongoose';
 import { TimeoutError, defer, firstValueFrom, retry, throwError, timeout, timer } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
@@ -52,11 +52,12 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
 
   onModuleDestroy() { (this.topologyClient as ClientProxy).close?.(); }
 
-  async materialize(payload: Record<string, unknown>) {
-    return this.materializeRecognition(payload);
+  async materialize(payload: Record<string, unknown>, claimSnapshot?: (session: ClientSession) => Promise<void>) {
+    return this.materializeRecognition(payload, false, claimSnapshot);
   }
 
-  private async materializeRecognition(payload: Record<string, unknown>, retained = false) {
+  private async materializeRecognition(payload: Record<string, unknown>, retained = false,
+    claimSnapshot?: (session: ClientSession) => Promise<void>) {
     const event = this.normalizePayload(payload);
     const tenantId = this.nonEmpty(event.tenantId);
     const plateText = this.resolvePlateText(event);
@@ -164,14 +165,24 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     };
 
     let lnprUpserted = 0;
+    let authoredVisitChanged: number | undefined;
     if (!stored) {
       const insertedId = new Types.ObjectId();
       try {
-        stored = await withLprTenantWrite(this.lnprEventModel.db,tenantId,async session=>await this.lnprEventModel.findOneAndUpdate(
-          { tenantId, sourceEventId },
-          { $setOnInsert: { _id: insertedId, ...common, ts, policyEvaluation: evaluation } },
-          { upsert: true, new: true, session },
-        ).lean());
+        const committed = await withLprTenantWrite(this.lnprEventModel.db, tenantId, async session => {
+          const winner = await this.lnprEventModel.findOneAndUpdate(
+            { tenantId, sourceEventId },
+            { $setOnInsert: { _id: insertedId, ...common, ts, policyEvaluation: evaluation } },
+            { upsert: true, new: true, session },
+          ).lean();
+          const inserted = winner && String(winner._id) === String(insertedId);
+          if (inserted && claimSnapshot) await claimSnapshot(session);
+          const visitChanged = winner && inserted && this.isAuthoredVisit(winner)
+            ? await this.projectAuthoredVisit(tenantId, winner, session) : undefined;
+          return { winner, visitChanged };
+        });
+        stored = committed.winner;
+        authoredVisitChanged = committed.visitChanged;
         lnprUpserted = String(stored?._id) === String(insertedId) ? 1 : 0;
       } catch (error) {
         if ((error as { code?: number }).code !== 11000) throw error;
@@ -185,6 +196,11 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     const recognition = { materialized: true, sourceEventIdHash: this.shortHash(sourceEventId), lnprUpserted };
     if (payload.verifiedSnapshot && JSON.stringify(stored.snapshotStoredObject) !== JSON.stringify(payload.verifiedSnapshot)) {
       throw new ConflictException('Recognition snapshot conflicts with committed evidence');
+    }
+    if (this.isAuthoredVisit(stored)) {
+      // A scoped rebuild can omit the other gate's events. The live association is durable.
+      const changed = retained ? 0 : authoredVisitChanged ?? await this.projectAuthoredVisit(tenantId, stored);
+      return { ...recognition, visitSessionUpserted: changed };
     }
     // Reuse the committed direction and gate role for both retries and rebuilds.
     if (stored.direction !== 'inbound' || stored.lprFlowRoleAtRecognition === 'exit') {
@@ -229,6 +245,120 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
     return {
       ...recognition,
       visitSessionUpserted: this.changedCount(sessionResult),
+    };
+  }
+
+  private isAuthoredVisit(event: LprDoc): boolean {
+    return ['entry', 'exit', 'bidirectional'].includes(String(event.lprFlowRoleAtRecognition)) &&
+      Boolean(event.policyEvaluation && this.nonEmpty(event.siteId));
+  }
+
+  private async projectAuthoredVisit(tenantId: string, stored: LprDoc, existingSession?: ClientSession) {
+    if (stored.visitProjection) return 0;
+    if (this.lnprEventModel.db !== this.visitSessionModel.db) {
+      throw new ServiceUnavailableException('Vehicle visit transactional owner unavailable');
+    }
+    const project = async (session: ClientSession) => {
+      const event = await this.lnprEventModel.findOne({ tenantId, _id: stored._id }).session(session).lean();
+      if (!event) throw new ServiceUnavailableException('Recognition commit is unavailable for visit projection');
+      if (event.visitProjection) return 0;
+      const { _id, ts, policyEvaluation, lprFlowRoleAtRecognition, ...facts } = event;
+      const scope = { tenantId, siteId: facts.siteId, normalizedPlateText: facts.normalizedPlateText };
+      const capturedAt = Number(ts);
+      const inbound = facts.direction === 'inbound' && lprFlowRoleAtRecognition !== 'exit';
+      const outbound = facts.direction === 'outbound' && lprFlowRoleAtRecognition !== 'entry';
+      const remember = async (outcome: string, visitId?: string) => {
+        const written = await this.lnprEventModel.updateOne({ tenantId, _id, visitProjection: { $exists: false } },
+          { $set: { visitProjection: { outcome, ...(visitId ? { visitId } : {}) } } }, { session });
+        if (written.modifiedCount !== 1) throw new ServiceUnavailableException('Vehicle visit association was not committed');
+      };
+      if (!inbound && !outbound) {
+        await remember('direction_unresolved');
+        return 0;
+      }
+
+      const open = await this.visitSessionModel.find({ ...scope, status: { $in: ['open', 'inside'] } })
+        .session(session).limit(2).lean();
+      if (open.length > 1) {
+        await remember('ambiguous_open_visit');
+        return 0;
+      }
+      const visit = open[0];
+      if (visit) {
+        const entryAt = Number(visit.entryAt);
+        const lastSeen = Number(visit.latestDetectionAt ?? visit.entryAt);
+        const visitId = this.nonEmpty(visit.id) ?? this.nonEmpty(visit.sourceEventId);
+        if (!visitId || !Number.isFinite(entryAt) || !Number.isFinite(lastSeen) || capturedAt < entryAt ||
+          (outbound && capturedAt <= Math.max(entryAt, lastSeen))) {
+          await remember('event_order_unresolved');
+          return 0;
+        }
+
+        // Visits created before this projection had no per-recognition receipt.
+        if (inbound && visit.sourceEventId === facts.sourceEventId) {
+          await this.visitSessionModel.updateOne({ tenantId, _id: visit._id },
+            { $set: { visitProjectionVersion: 1 } }, { session });
+          await remember('opened', visitId);
+          return 0;
+        }
+        if (inbound && visit.cameraId && visit.cameraId !== facts.cameraId) {
+          // Keep the other gate's raw evidence separate from entry-camera activity totals.
+          await remember('repeated_entry', visitId);
+          return 0;
+        }
+        const exitSnapshot = outbound ? this.authoredSnapshot(event, 'exit') : undefined;
+        const update = outbound ? {
+          $set: {
+            status: 'closed', exitAt: capturedAt, durationSeconds: Math.floor((capturedAt - entryAt) / 1000),
+            exitCameraId: facts.cameraId, exitSourceEventId: facts.sourceEventId, visitProjectionVersion: 1,
+            preExitLatestDetectionAt: lastSeen,
+            preExitDetectionCount: Number.isSafeInteger(visit.detectionCount) ? visit.detectionCount : 1,
+            ...(exitSnapshot ? { exitSnapshot } : {}),
+            ...(exitSnapshot && !Array.isArray(visit.snapshots) ? { snapshots: [exitSnapshot] } : {}),
+          },
+          ...(exitSnapshot && Array.isArray(visit.snapshots) ? { $push: { snapshots: exitSnapshot } } : {}),
+        } : { $set: { visitProjectionVersion: 1 } };
+        const result = await this.visitSessionModel.updateOne({ tenantId, _id: visit._id, status: visit.status }, {
+          ...update, $max: { latestDetectionAt: capturedAt }, $inc: { detectionCount: 1 },
+        }, { session });
+        if (result.modifiedCount !== 1) throw new ServiceUnavailableException('Vehicle visit update was not committed');
+        await remember(outbound ? 'closed' : 'repeated_entry', visitId);
+        return 1;
+      }
+
+      if (outbound) {
+        await remember('unmatched_exit');
+        return 0;
+      }
+      const laterVisit = await this.visitSessionModel.exists({ ...scope, status: 'closed', exitAt: { $gte: capturedAt } }).session(session);
+      if (laterVisit) {
+        await remember('event_order_unresolved');
+        return 0;
+      }
+      const visitId = String(facts.sourceEventId);
+      const entrySnapshot = this.authoredSnapshot(event, 'entry');
+      const firstPolicy = this.evaluationFields(this.validateEvaluation(policyEvaluation));
+      await this.visitSessionModel.updateOne({ tenantId, sourceEventId: visitId }, { $setOnInsert: {
+        ...facts, ...firstPolicy, id: visitId, visitProjectionVersion: 1,
+        status: 'open', entryAt: capturedAt, firstDetectionAt: capturedAt, latestDetectionAt: capturedAt, detectionCount: 1,
+        snapshots: entrySnapshot ? [entrySnapshot] : [], ...(entrySnapshot ? { entrySnapshot } : {}),
+        visitorLog: [], operatorActions: [],
+      } }, { upsert: true, session });
+      await remember('opened', visitId);
+      return 1;
+    };
+    return existingSession ? project(existingSession) : withLprTenantWrite(this.visitSessionModel.db, tenantId, project);
+  }
+
+  private authoredSnapshot(event: LprDoc, tag: 'entry' | 'exit') {
+    const imageUrl = this.nonEmpty(event.snapshotUrl);
+    if (!imageUrl && !event.snapshotStoredObject && !event.snapshotId && !event.alertId) return undefined;
+    return {
+      tag, ts: event.ts, cameraId: event.cameraId, sourceEventId: event.sourceEventId,
+      ...(imageUrl ? { imageUrl } : {}),
+      ...(event.snapshotStoredObject ? { snapshotStoredObject: event.snapshotStoredObject } : {}),
+      ...(event.snapshotId ? { snapshotId: event.snapshotId } : {}),
+      ...(event.alertId ? { alertId: event.alertId } : {}),
     };
   }
 
@@ -306,16 +436,25 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
 
     let deletedSessionCount = 0;
     if (payload.clearExisting === true) {
-      const deleteResult = await withLprTenantWrite(this.visitSessionModel.db,tenantId,async session=>await this.visitSessionModel.deleteMany(sessionQuery,{session}));
+      const authoredCount = await this.lnprEventModel.countDocuments({ ...eventQuery,
+        lprFlowRoleAtRecognition: { $in: ['entry', 'exit', 'bidirectional'] }, 'policyEvaluation.schemaVersion': 1 });
+      if (authoredCount) throw new ConflictException('Scoped rebuild cannot clear authored vehicle visits');
+      const deleteResult = await withLprTenantWrite(this.visitSessionModel.db, tenantId, async session =>
+        this.visitSessionModel.deleteMany({ ...sessionQuery, visitProjectionVersion: { $ne: 1 } }, { session }));
       deletedSessionCount = deleteResult.deletedCount ?? 0;
     }
 
     const batchSize = Math.max(1, this.numberValue(payload.batchSize) ?? 200);
     const cursor = this.lnprEventModel.find(eventQuery).sort({ ts: 1, _id: 1 }).lean().cursor();
     let processed = 0;
+    let authoredSkipped = 0;
     let batch: LprDoc[] = [];
 
     for await (const event of cursor) {
+      if (this.isAuthoredVisit(event as LprDoc)) {
+        authoredSkipped += 1;
+        continue;
+      }
       batch.push(event as LprDoc);
       if (batch.length >= batchSize) {
         processed += await this.materializeBatch(batch);
@@ -330,6 +469,7 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
       existingSessionCount,
       eventCount,
       processed,
+      ...(authoredSkipped ? { authoredSkipped } : {}),
       deletedSessionCount,
       skipped: false,
       requiresClearExisting: false,

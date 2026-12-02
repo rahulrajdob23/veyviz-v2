@@ -38,6 +38,7 @@ const SENSITIVE_PAYLOAD_KEYS = new Set([
   'accesstoken',
   'access_token',
   'authorization',
+  'claimsnapshot',
   'clientsecret',
   'client_secret',
   'cookie',
@@ -50,6 +51,7 @@ const SENSITIVE_PAYLOAD_KEYS = new Set([
   'refreshtoken',
   'refresh_token',
   'token',
+  'verifiedsnapshot',
 ]);
 
 @Controller()
@@ -214,7 +216,7 @@ export class LprWriteController {
   async ingestRecognition(@Payload() payload: LprWritePayload) {
     requireInternalServiceToken(payload, 'lpr service');
     if (!this.snapshotUploads && managedSnapshotPointer(payload)) throw new ConflictException('LPR snapshot authority unavailable');
-    const verifiedSnapshot = await this.snapshotUploads?.verifyRecognition(payload);
+    const verification = await this.snapshotUploads?.verifyRecognition(payload);
     const command: LprOutboxCommand = {
       command: 'lpr.recognitions.ingest',
       eventType: 'lpr.recognition.ingest.requested',
@@ -223,8 +225,10 @@ export class LprWriteController {
         this.firstNonEmpty(input.recognitionId, input.eventId, input.sourceEventId, input.id),
     };
     const result = await this.enqueue(payload, command);
-    const payloadWithoutToken = this.omitUnverifiedSnapshot(payload, verifiedSnapshot);
-    const materialized = await this.recognitionMaterializer?.materialize(payloadWithoutToken);
+    const payloadWithoutToken = this.omitUnverifiedSnapshot(payload, verification?.snapshot);
+    const materialized = verification
+      ? await this.recognitionMaterializer?.materialize(payloadWithoutToken, verification.claimSnapshot)
+      : await this.recognitionMaterializer?.materialize(payloadWithoutToken);
     if (materialized !== undefined) {
       await this.appendAnalyticsSummary(payload, command, result, materialized);
     }
@@ -233,7 +237,6 @@ export class LprWriteController {
 
   private omitUnverifiedSnapshot(payload: LprWritePayload, verifiedSnapshot: unknown) {
     const result = this.omitInternalToken(payload);
-    delete result.verifiedSnapshot;
     return verifiedSnapshot ? { ...result, verifiedSnapshot } : result;
   }
 

@@ -238,6 +238,32 @@ describe('LprReadService', () => {
     });
   });
 
+  it('excludes unauthorized exit durations from dwell without excluding their authorized entries', async () => {
+    const visits = createFindModel();
+    const service = createService({ visits });
+    const scope = { tenantId: 'tenant-a', allowedCameraIds: ['cam-entry'] };
+    const scopes = [scope, { ...scope, allowedCameraIds: ['cam-entry', 'cam-exit'] }, { ...scope, allowedCameraIds: undefined }];
+    for (const [index, payload] of scopes.entries()) {
+      await service.getLprVisitSummary(payload);
+      const [match, group] = visits.aggregate.mock.calls[index][0];
+      expect(match.$match).toEqual({ tenantId: scope.tenantId,
+        ...(payload.allowedCameraIds ? { cameraId: { $in: payload.allowedCameraIds } } : {}) });
+      expect(group.$group).toMatchObject({ totalVisits: { $sum: 1 } });
+      const [guard, duration, otherwise] = group.$group.avgDwellSeconds.$avg.$cond;
+      expect([duration, otherwise]).toEqual(['$durationSeconds', '$$REMOVE']);
+      expect(guard.$and[0]).toEqual({ $gt: ['$durationSeconds', 0] });
+      const scopedExit = guard.$and[1].$let;
+      expect(scopedExit.vars.exitCamera.$ifNull[0]).toBe('$exitCameraId');
+      expect(scopedExit.in.$or).toEqual([
+        { $and: [{ $ne: [{ $ifNull: ['$visitProjectionVersion', 0] }, 1] }, { $eq: ['$$exitCamera', null] }] },
+        { $and: [
+          { $in: ['$cameraId', { $literal: payload.allowedCameraIds ?? [] }] },
+          { $in: ['$$exitCamera', { $literal: payload.allowedCameraIds ?? [] }] },
+        ] },
+      ]);
+    }
+  });
+
   it('rejects blank tenant ids before querying native LPR read models', async () => {
     const lnprEventModel = createFindModel();
     const visitSessionModel = createFindModel();
@@ -686,6 +712,21 @@ describe('LprReadService', () => {
   });
 
   describe('visit snapshot media metadata', () => {
+    it('shows only bounded visit outcomes on camera-scoped recognition evidence', async () => {
+      const outcomes = ['opened', 'repeated_entry', 'closed', 'direction_unresolved', 'ambiguous_open_visit',
+        'event_order_unresolved', 'unmatched_exit'];
+      const items = [...outcomes, 'unexpected', undefined].map((outcome, index) => ({
+        tenantId: 'tenant-a', id: `event-${index}`, cameraId: 'cam-1', ts: 1000,
+        visitProjection: { outcome, visitId: 'private-linked-visit' },
+      }));
+      const service = createService({ events: createFindModel(items) });
+      const result = await service.getLnprEvents({ tenantId: 'tenant-a', allowedCameraIds: ['cam-1'] });
+      expect(result.data.map((row) => row.visitOutcome)).toEqual([...outcomes, undefined, undefined]);
+      expect(JSON.stringify(result)).not.toMatch(/private-linked-visit|visitProjection|visitId|unexpected/);
+      const denied = await service.getLnprEvents({ tenantId: 'tenant-a', allowedCameraIds: ['cam-2'] });
+      expect(JSON.stringify(denied)).not.toContain('visitOutcome');
+    });
+
     it('exposes only safe snapshot availability on recognition rows', async () => {
       const items = [{ tenantId: 'tenant-a', id: 'event-1', cameraId: 'cam-1', ts: 1000,
         snapshotStoredObject: { owner: 'lpr', provider: 'gcs', tenantId: 'tenant-a', cameraId: 'cam-1',
@@ -710,13 +751,192 @@ describe('LprReadService', () => {
       stored.version = '';
       await expect(service.getLnprEventSnapshotMediaMetadata({ tenantId: 'tenant-a', id: 'event-1', allowedCameraIds: ['cam-1'] })).rejects.toThrow('media not found');
     });
-    function createVisitModel(item: unknown) {
-      const visits = createFindModel() as ReturnType<typeof createFindModel> & {
-        findOne: jest.Mock;
-      };
-      visits.findOne = jest.fn(() => ({ lean: jest.fn().mockResolvedValue(item) }));
-      return visits;
+    function createVisitModel(item: unknown, rows: unknown[] = []) {
+      return Object.assign(createFindModel(rows), {
+        findOne: jest.fn(() => ({ lean: jest.fn().mockResolvedValue(item) })),
+      });
     }
+
+    function authoredVisit() {
+      const entryAt = 1_800_000_000_000;
+      const exitAt = entryAt + 60_000;
+      const storage = (cameraId: string, name: string, version: string) => ({
+        owner: 'lpr', provider: 'gcs', tenantId: 'tenant-a', cameraId, bucketName: 'private-bucket',
+        objectKey: `tenants/tenant-a/lpr/snapshots/${cameraId}/${name}.jpg`, version,
+        sizeBytes: 3, contentType: 'image/jpeg',
+      });
+      const entrySnapshot = {
+        tag: 'entry', ts: entryAt, cameraId: 'cam-entry', sourceEventId: 'source-entry',
+        snapshotStoredObject: storage('cam-entry', 'entry', '17'),
+      };
+      const exitSnapshot = {
+        tag: 'exit', ts: exitAt, cameraId: 'cam-exit', sourceEventId: 'source-exit',
+        snapshotStoredObject: storage('cam-exit', 'exit', '23'),
+      };
+      return {
+        tenantId: 'tenant-a', id: 'visit-authored', cameraId: 'cam-entry', exitCameraId: 'cam-exit',
+        visitProjectionVersion: 1, entryAt, exitAt, status: 'closed', durationSeconds: 60,
+        latestDetectionAt: exitAt, detectionCount: 2, entrySnapshot, exitSnapshot,
+        snapshots: [entrySnapshot, exitSnapshot],
+      };
+    }
+
+    it('reads and proxies each pinned authored snapshot under its own camera', async () => {
+      const item = authoredVisit();
+      const service = createService({ visits: createVisitModel(item, [item]) });
+      const scope = { tenantId: item.tenantId, id: item.id, allowedCameraIds: ['cam-entry', 'cam-exit'] };
+      const result = await service.getLprVisitSession(scope);
+      const snapshots = [
+        expect.objectContaining({ tag: 'entry', cameraId: 'cam-entry', relationRefs: { sourceEventRef: 'source-entry' },
+          media: { state: 'available', reason: 'stored_object' } }),
+        expect.objectContaining({ tag: 'exit', cameraId: 'cam-exit', relationRefs: { sourceEventRef: 'source-exit' },
+          media: { state: 'available', reason: 'stored_object' } }),
+      ];
+      expect(result).toMatchObject({ entrySnapshot: snapshots[0], exitSnapshot: snapshots[1], snapshots });
+      expect(JSON.stringify(result)).not.toMatch(/private-bucket|tenants\/tenant-a|snapshotStoredObject|gs:\/\//);
+
+      const onlyEntry = { ...scope, allowedCameraIds: ['cam-entry'] };
+      const page = await service.getLprVisitSessions(onlyEntry);
+      const entryOnly = { status: 'open', exitAt: undefined, durationSeconds: undefined,
+        latestDetectionAt: new Date(item.entryAt).toISOString(), detectionCount: 1,
+        entrySnapshot: snapshots[0], exitSnapshot: undefined, snapshots: [snapshots[0]] };
+      expect(page.data[0]).toMatchObject(entryOnly);
+      expect(JSON.stringify(page)).not.toMatch(/cam-exit|source-exit|private-bucket/);
+      const restricted = await service.getLprVisitSession(onlyEntry);
+      expect(restricted).toMatchObject(entryOnly);
+      expect(JSON.stringify(restricted)).not.toMatch(/cam-exit|source-exit|private-bucket/);
+
+      for (const snapshot of [item.entrySnapshot, item.exitSnapshot]) {
+        const { cameraId, snapshotStoredObject: { contentType, sizeBytes, ...storedObject } } = snapshot;
+        await expect(service.getLprVisitSnapshotMediaMetadata({ ...scope, kind: snapshot.tag })).resolves.toEqual({
+          id: item.id, tenantId: item.tenantId, cameraId, objectKey: storedObject.objectKey, storedObject, sizeBytes, contentType,
+        });
+      }
+      for (const allowedCameraIds of [['cam-entry'], ['cam-exit'], []]) {
+        await expect(service.getLprVisitSnapshotMediaMetadata({ ...scope, kind: 'exit', allowedCameraIds }))
+          .rejects.toThrow('media not found');
+      }
+      await expect(service.getLprVisitSnapshotMediaMetadata({ ...scope, kind: 'exit', allowedCameraIds: undefined }))
+        .rejects.toThrow('media not found');
+    });
+
+    it('projects pre-exit visit facts when access to the exit camera is absent or revoked', async () => {
+      const item = authoredVisit();
+      const repeatedAt = item.entryAt + 10_000;
+      const row = { ...item, detectionCount: 4, preExitDetectionCount: 3, preExitLatestDetectionAt: repeatedAt,
+        lastSeenCameraId: 'cam-exit', pairingReason: 'verified-exit' };
+      const service = createService({ visits: createVisitModel(row, [row]) });
+      const scope = { tenantId: item.tenantId, id: item.id, allowedCameraIds: ['cam-entry', 'cam-exit'] };
+      const full = { status: 'closed', exitAt: new Date(item.exitAt).toISOString(), durationSeconds: 60,
+        latestDetectionAt: new Date(item.exitAt).toISOString(), detectionCount: 4 };
+      await expect(service.getLprVisitSession(scope)).resolves.toMatchObject(full);
+      expect((await service.getLprVisitSessions(scope)).data[0]).toMatchObject(full);
+
+      const beforeExit = { status: 'open', exitAt: undefined, durationSeconds: undefined,
+        latestDetectionAt: new Date(repeatedAt).toISOString(), detectionCount: 3, exitSnapshot: undefined,
+        lastSeenCameraId: undefined, pairingReason: undefined };
+      for (const allowedCameraIds of [['cam-entry'], undefined]) {
+        const request = { ...scope, allowedCameraIds };
+        await expect(service.getLprVisitSession(request)).resolves.toMatchObject(beforeExit);
+        expect((await service.getLprVisitSessions(request)).data[0]).toMatchObject(beforeExit);
+      }
+    });
+
+    it('fails closed for unattributed authored exits and preserves authorized observations on open visits', async () => {
+      const item = authoredVisit();
+      const row = { ...item, exitCameraId: undefined };
+      const service = createService({ visits: createVisitModel(row) });
+      const scope = { tenantId: item.tenantId, id: item.id, allowedCameraIds: ['cam-entry', 'cam-exit'] };
+      await expect(service.getLprVisitSession(scope)).resolves.toMatchObject({
+        status: 'open', exitAt: undefined, durationSeconds: undefined, exitSnapshot: undefined,
+        latestDetectionAt: new Date(item.entryAt).toISOString(), detectionCount: 1,
+      });
+
+      const repeatedAt = item.entryAt + 10_000;
+      const open = { ...row, status: 'open', exitAt: undefined, durationSeconds: undefined, latestDetectionAt: repeatedAt };
+      await expect(createService({ visits: createVisitModel(open) }).getLprVisitSession(scope)).resolves.toMatchObject({
+        status: 'open', latestDetectionAt: new Date(repeatedAt).toISOString(), detectionCount: 2,
+      });
+    });
+
+    it.each([
+      ['tenant', { tenantId: 'tenant-b' }],
+      ['camera', { cameraId: 'cam-entry' }],
+      ['object camera', { objectKey: 'tenants/tenant-a/lpr/snapshots/cam-entry/exit.jpg' }],
+      ['object tenant', { objectKey: 'tenants/tenant-b/lpr/snapshots/cam-exit/exit.jpg' }],
+      ['object traversal', { objectKey: 'tenants/tenant-a/lpr/snapshots/cam-exit/../cam-entry/exit.jpg' }],
+      ['encoded traversal', { objectKey: 'tenants/tenant-a/lpr/snapshots/cam-exit/%2e%2e/exit.jpg' }],
+      ['bucket', { bucketName: 'https://bad.example' }],
+      ['generation', { version: '0' }],
+      ['length', { sizeBytes: 0 }],
+      ['content type', { contentType: 'video/mp4' }],
+    ] as const)('withholds authored exit media with invalid %s metadata', async (_field, invalid) => {
+      const item = authoredVisit();
+      const exitSnapshot = {
+        ...item.exitSnapshot,
+        imageUrl: 'gs://private-bucket/tenants/tenant-a/lpr/exit.jpg',
+        snapshotStoredObject: { ...item.exitSnapshot.snapshotStoredObject, ...invalid },
+      };
+      const service = createService({ visits: createVisitModel({ ...item, exitSnapshot }) });
+      const scope = { tenantId: item.tenantId, id: item.id, allowedCameraIds: ['cam-entry', 'cam-exit'] };
+      await expect(service.getLprVisitSession(scope)).resolves.toMatchObject({
+        exitSnapshot: { media: { state: 'missing' } },
+      });
+      await expect(service.getLprVisitSnapshotMediaMetadata({ ...scope, kind: 'exit' })).rejects.toThrow('media not found');
+    });
+
+    it('withholds an exit whose snapshot camera and projected camera disagree', async () => {
+      const item = authoredVisit();
+      const service = createService({ visits: createVisitModel({ ...item, exitCameraId: 'cam-entry' }) });
+      const scope = { tenantId: item.tenantId, id: item.id, allowedCameraIds: ['cam-entry', 'cam-exit'] };
+      const result = await service.getLprVisitSession(scope);
+      expect(result.exitSnapshot).toBeUndefined();
+      expect(JSON.stringify(result)).not.toContain('source-exit');
+      await expect(service.getLprVisitSnapshotMediaMetadata({ ...scope, kind: 'exit' })).rejects.toThrow('media not found');
+    });
+
+    it('keeps retained entry storage when a versioned exit closes the visit', async () => {
+      const item = authoredVisit();
+      const snapshotStoredObject = {
+        ...item.entrySnapshot.snapshotStoredObject,
+        objectKey: 'tenants/tenant-a/lpr/snapshots/retained-entry.jpg',
+      };
+      const visits = createVisitModel({
+        ...item, entrySnapshot: undefined, snapshots: [item.exitSnapshot], snapshotStoredObject,
+      });
+      const service = createService({ visits });
+      const scope = { tenantId: item.tenantId, id: item.id, allowedCameraIds: ['cam-entry'] };
+      await expect(service.getLprVisitSession(scope)).resolves.toMatchObject({
+        entrySnapshot: { media: { state: 'available', reason: 'stored_object' } }, exitSnapshot: undefined,
+      });
+      await expect(service.getLprVisitSnapshotMediaMetadata(scope)).resolves.toMatchObject({
+        cameraId: 'cam-entry', objectKey: snapshotStoredObject.objectKey,
+      });
+    });
+
+    it('resolves a scoped exit Alerts reference against the exit camera', async () => {
+      const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
+      process.env.INTERNAL_SERVICE_TOKEN = 'internal-test-token';
+      try {
+        const item = authoredVisit();
+        const exitSnapshot = { ...item.exitSnapshot, snapshotStoredObject: undefined, alertId: 'exit-alert' };
+        const alertsClient = { send: jest.fn()
+          .mockReturnValueOnce(of({ tenantId: item.tenantId, cameraId: 'cam-entry' }))
+          .mockReturnValueOnce(of({ tenantId: item.tenantId, cameraId: 'cam-exit' })) };
+        const service = createService({ visits: createVisitModel({ ...item, exitSnapshot }), alertsClient });
+        const cameras = ['cam-entry', 'cam-exit'];
+        const scope = { tenantId: item.tenantId, id: item.id, allowedCameraIds: cameras, allowedAlertCameraIds: cameras };
+        const denied = await service.getLprVisitSession(scope);
+        expect(denied.exitSnapshot).toMatchObject({ media: { state: 'restricted', owner: 'alerts' } });
+        expect(JSON.stringify(denied)).not.toContain('exit-alert');
+        await expect(service.getLprVisitSession(scope)).resolves.toMatchObject({
+          exitSnapshot: { media: { state: 'available', owner: 'alerts', ref: 'exit-alert' } },
+        });
+      } finally {
+        if (previousToken === undefined) delete process.env.INTERNAL_SERVICE_TOKEN;
+        else process.env.INTERNAL_SERVICE_TOKEN = previousToken;
+      }
+    });
 
     it('resolves a stored object into storage coordinates without returning the URL', async () => {
       const visits = createVisitModel({

@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { createConnection, Schema, type Connection, type Model } from 'mongoose';
-import { createLprTenantFenceSchema, LPR_TENANT_FENCE_MODEL, markLprTenantPurged } from '../domains/lpr-tenant-fence';
+import { createLprTenantFenceSchema, LPR_TENANT_FENCE_MODEL, markLprTenantPurged, withLprTenantWrite } from '../domains/lpr-tenant-fence';
 import { LPR_SNAPSHOT_UPLOAD_MODEL, LprSnapshotUploadSchema, LPR_SNAPSHOT_ADMISSION_MODEL, LprSnapshotAdmissionSchema } from './lpr-snapshot-upload.model';
 import { LprSnapshotUploadService } from './lpr-snapshot-upload.service';
 
@@ -39,6 +39,20 @@ const uri = process.env.LPR_INTEGRATION_MONGO_URI;
     if (oldBucket === undefined) delete process.env.LPR_SNAPSHOT_BUCKET; else process.env.LPR_SNAPSHOT_BUCKET = oldBucket;
     if (connection) { await connection.dropDatabase(); await connection.close(); }
   });
+  beforeEach(async () => {
+    await Promise.all([grants.deleteMany({}), admissions.deleteMany({})]);
+    jest.clearAllMocks();
+  });
+
+  async function verifyPendingSnapshot(tenantId: string, timestamp: number) {
+    const input = { ...request, requestId: randomUUID(), timestamp };
+    const { data } = await service.issue(tenantId, 'client-a', input);
+    const payload = { tenantId, uploader: { principalId: 'client-a' }, body: { ...input, snapshot: data.snapshot } };
+    const verification = await service.verifyRecognition(payload);
+    const row = await grants.findOne({ id: data.uploadGrantId }).lean();
+    return { payload, row: row!, verification: verification! };
+  }
+
   it('re-signs the same reservation and fixed expiry, settles once, and rejects conflicting reuse', async () => {
     const first = await service.issue('tenant-a', 'client-a', request);
     const again = await service.issue('tenant-a', 'client-a', request);
@@ -60,9 +74,12 @@ const uri = process.env.LPR_INTEGRATION_MONGO_URI;
     expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(8);
     expect((await admissions.findOne({ tenantId: 'tenant-b', principalId: 'client-b' }).lean())!.grantIds).toHaveLength(8);
     const row = await grants.findOne({ tenantId: 'tenant-b', state: 'reserved' }).lean();
+    const { payload, row: settled } = await verifyPendingSnapshot('tenant-legacy', 2100);
     const now = Date.now();
-    const settled = await grants.findOne({ tenantId: 'tenant-a', state: 'settled' }).lean();
-    await grants.updateOne({ _id: settled!._id }, { $set: { expiresAt: now - 1, nextCleanupAt: now - 1 } });
+    await grants.updateOne({ _id: settled._id }, {
+      $set: { receipt: settled.pendingReceipt, expiresAt: Date.parse(settled.pendingReceipt.timeCreated), nextCleanupAt: now - 1 },
+      $unset: { pendingReceipt: '', associationExpiresAt: '' },
+    });
     await grants.updateOne({ _id: row!._id }, { $set: { expiresAt: now - 1, nextCleanupAt: now - 1 } });
     storage.inspectUploadedObject.mockRejectedValueOnce(Object.assign(new Error('missing'), { code: 'STORAGE_OBJECT_MISSING' }));
     await service.reconcileExpired(now);
@@ -71,8 +88,62 @@ const uri = process.env.LPR_INTEGRATION_MONGO_URI;
     await grants.updateOne({ _id: row!._id }, { $set: { nextCleanupAt: now - 1 } });
     await service.reconcileExpired(now);
     expect(storage.delete).toHaveBeenCalledWith(row!.object, '123');
-    expect(storage.delete).not.toHaveBeenCalledWith(settled!.object, expect.anything());
-    expect(await grants.findOne({ tenantId: 'tenant-a', state: 'settled' }).lean()).not.toBeNull();
+    expect(storage.delete).not.toHaveBeenCalledWith(settled.object, expect.anything());
+    expect(await grants.findById(settled._id).lean()).toMatchObject({ state: 'settled', receipt: { version: '123' } });
+    await expect(service.verifyRecognition(payload)).resolves.toMatchObject({ snapshot: { version: '123' } });
+  });
+
+  it('allows fixed-window retries and protects a committed snapshot after the deadline', async () => {
+    const tenantId = 'tenant-snapshot-attached';
+    const { payload, row, verification } = await verifyPendingSnapshot(tenantId, 2200);
+    expect(row).toMatchObject({ state: 'settled', pendingReceipt: { version: '123' } });
+    expect(row.receipt).toBeUndefined();
+    expect(row.nextCleanupAt).toBe(row.associationExpiresAt);
+    await service.reconcileExpired(row.associationExpiresAt - 1);
+    expect(storage.delete).not.toHaveBeenCalledWith(row.object, expect.anything());
+    await expect(service.verifyRecognition(payload)).resolves.toMatchObject({ snapshot: verification.snapshot });
+    expect((await grants.findById(row._id).lean())!.associationExpiresAt).toBe(row.associationExpiresAt);
+
+    await withLprTenantWrite(connection, tenantId, verification.claimSnapshot);
+    await service.reconcileExpired(row.associationExpiresAt);
+    const attached = await grants.findById(row._id).lean();
+    expect(attached).toMatchObject({ state: 'settled', receipt: { version: '123' } });
+    expect(attached!.pendingReceipt).toBeUndefined();
+    expect(storage.delete).not.toHaveBeenCalledWith(row.object, expect.anything());
+    await grants.updateOne({ _id: row._id }, { $set: { expiresAt: Date.parse(attached!.receipt.timeCreated) } });
+    await expect(service.verifyRecognition(payload)).resolves.toMatchObject({ snapshot: verification.snapshot });
+  });
+
+  it('expires an aborted attachment and retries an uncertain delete using only the verified generation', async () => {
+    const tenantId = 'tenant-snapshot-orphan';
+    const { payload, row, verification } = await verifyPendingSnapshot(tenantId, 2300);
+    await expect(withLprTenantWrite(connection, tenantId, async session => {
+      await verification.claimSnapshot(session);
+      throw new Error('recognition failed');
+    })).rejects.toThrow('recognition failed');
+    expect(await grants.findById(row._id).lean()).toMatchObject({ state: 'settled', pendingReceipt: { version: '123' } });
+
+    const deadline = Date.now() - 1;
+    await grants.updateOne({ _id: row._id }, { $set: { associationExpiresAt: deadline, nextCleanupAt: deadline } });
+    await expect(service.verifyRecognition(payload)).rejects.toThrow('association expired');
+    await expect(withLprTenantWrite(connection, tenantId, verification.claimSnapshot)).rejects.toThrow('association unavailable');
+
+    let stateBeforeDelete: string | undefined;
+    storage.delete.mockImplementationOnce(async () => {
+      stateBeforeDelete = (await grants.findById(row._id).lean())?.state;
+      throw new Error('delete response lost');
+    });
+    await service.reconcileExpired(deadline);
+    expect(stateBeforeDelete).toBe('orphaned');
+    const claimed = await grants.findById(row._id).lean();
+    expect(claimed).toMatchObject({ state: 'orphaned', pendingReceipt: { version: '123' } });
+    await service.reconcileExpired(claimed!.nextCleanupAt);
+    expect(await grants.findById(row._id).lean()).toMatchObject({ state: 'reconciled' });
+    expect(storage.delete.mock.calls.filter(([object]) => object.objectKey === row.object.objectKey)).toEqual([
+      [row.object, '123'], [row.object, '123'],
+    ]);
+    expect(storage.inspectUploadedObject.mock.calls.filter(([object]) => object.objectKey === row.object.objectKey)).toHaveLength(1);
+    await expect(service.verifyRecognition(payload)).rejects.toThrow('grant unavailable');
   });
   it('does not settle after the expirer wins the same reservation', async () => {
     const issued = await service.issue('tenant-c', 'client-c', { ...request, requestId: randomUUID(), timestamp: 3000 });

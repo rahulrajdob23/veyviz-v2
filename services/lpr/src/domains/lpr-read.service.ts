@@ -29,8 +29,12 @@ import { reportOwnerSummaryRequestSchema, lprReportSummarySchema } from '@veyviz
 import { listReportSiteCameras, resolveReportOwnerScope } from '@veyviz/shared/dist/domain/report-owner-scope';
 
 type LprDoc = Record<string, unknown>;
+type VisitSnapshotKind = 'entry' | 'exit';
 type NumberRangeFilter = { $gte?: number; $lte?: number };
 const POLICY_MODES = ['log_only', 'monitor', 'restrict', 'auto_allow'] as const;
+const VISIT_OUTCOMES = new Set([
+  'opened', 'repeated_entry', 'closed', 'direction_unresolved', 'ambiguous_open_visit', 'event_order_unresolved', 'unmatched_exit',
+]);
 
 @Injectable()
 export class LprReadService {
@@ -460,33 +464,78 @@ export class LprReadService {
     }
     this.requireMatchingTenant(item, tenantId);
     const kind = payload.kind === 'exit' ? 'exit' : 'entry';
-    const stored = kind === 'entry' ? this.record(item.snapshotStoredObject) : undefined;
-    if (stored) {
-      const cameraId = String(item.cameraId ?? '');
-      if (stored.owner !== 'lpr' || stored.provider !== 'gcs' || stored.tenantId !== tenantId || stored.cameraId !== cameraId ||
-        typeof stored.objectKey !== 'string' || !stored.objectKey.startsWith(`tenants/${tenantId}/lpr/snapshots/`) ||
-        typeof stored.bucketName !== 'string' || typeof stored.version !== 'string' || !/^[1-9][0-9]*$/.test(stored.version) ||
-        !Number.isSafeInteger(stored.sizeBytes) || Number(stored.sizeBytes) <= 0 ||
-        !['image/jpeg', 'image/png', 'image/webp'].includes(String(stored.contentType))) throw new NotFoundException('media not found');
-      const { sizeBytes, contentType, ...storedObject } = stored;
-      return { id: String(item.id ?? item._id ?? payload.id), tenantId, cameraId,
-        objectKey: stored.objectKey, storedObject, sizeBytes, contentType };
-    }
-    const snapshot = this.record(kind === 'exit' ? item.exitSnapshot : item.entrySnapshot);
-    const object = storageObjectFromUrl(
-      snapshot?.imageUrl ?? (kind === 'entry' ? item.snapshotUrl : undefined),
-    );
-    if (!object || object.objectKey.includes('/lpr/snapshots/')) {
+    const snapshot = this.selectVisitSnapshot(item, kind);
+    const cameraId = snapshot && this.visitSnapshotCamera(item, snapshot, kind);
+    const entryCameraId = nonEmptyString(item.cameraId);
+    if (!snapshot || !cameraId || !entryCameraId ||
+      !this.isCameraAllowed(entryCameraId, payload.allowedCameraIds) ||
+      !this.isCameraAllowed(cameraId, payload.allowedCameraIds)) {
       throw new NotFoundException('media not found');
     }
-    return {
-      id: String(item.id ?? item._id ?? payload.id),
-      tenantId,
-      cameraId: String(item.cameraId ?? ''),
-      bucket: object.bucket,
-      objectKey: object.objectKey,
-      contentType: object.objectKey.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg',
-    };
+    const media = this.visitSnapshotStorage(item, snapshot, kind, tenantId, cameraId);
+    if (!media) throw new NotFoundException('media not found');
+    return { id: String(item.id ?? item._id ?? payload.id), tenantId, cameraId, ...media };
+  }
+
+  private selectVisitSnapshot(item: LprDoc, kind: VisitSnapshotKind) {
+    const direct = item[kind === 'entry' ? 'entrySnapshot' : 'exitSnapshot'];
+    if (direct != null) {
+      const snapshot = this.record(direct);
+      return snapshot && (snapshot.tag === kind || (snapshot.tag == null && item.visitProjectionVersion !== 1))
+        ? snapshot : undefined;
+    }
+    const snapshot = Array.isArray(item.snapshots)
+      ? item.snapshots.map((value) => this.record(value)).find((value) => value?.tag === kind)
+      : undefined;
+    if (snapshot) return snapshot;
+    if (kind === 'entry' && (item.snapshotStoredObject != null || item.snapshotUrl != null)) {
+      return { tag: kind, ts: item.entryAt };
+    }
+    return undefined;
+  }
+
+  private visitSnapshotCamera(item: LprDoc, snapshot: LprDoc, kind: VisitSnapshotKind) {
+    const entryCameraId = nonEmptyString(item.cameraId);
+    const snapshotCameraId = nonEmptyString(snapshot.cameraId);
+    if (!entryCameraId || (snapshot.cameraId != null && !snapshotCameraId)) return undefined;
+    if (kind === 'entry') return !snapshotCameraId || snapshotCameraId === entryCameraId ? entryCameraId : undefined;
+
+    const exitCameraId = nonEmptyString(item.exitCameraId);
+    if ((item.exitCameraId != null && !exitCameraId) || (exitCameraId && snapshotCameraId && exitCameraId !== snapshotCameraId)) {
+      return undefined;
+    }
+    if (item.visitProjectionVersion === 1 && (!exitCameraId || !snapshotCameraId)) return undefined;
+    return exitCameraId ?? snapshotCameraId ?? entryCameraId;
+  }
+
+  private visitSnapshotStorage(item: LprDoc, snapshot: LprDoc, kind: VisitSnapshotKind, tenantId: string, cameraId: string) {
+    const legacyEntry = kind === 'entry' && (item.visitProjectionVersion !== 1 || snapshot.cameraId == null);
+    const storedValue = snapshot.snapshotStoredObject ?? (legacyEntry ? item.snapshotStoredObject : undefined);
+    if (storedValue != null) {
+      const stored = this.record(storedValue);
+      if (!stored) return undefined;
+      const { owner, provider, tenantId: storedTenantId, cameraId: storedCameraId, bucketName, objectKey, version, sizeBytes, contentType } = stored;
+      const prefix = `tenants/${tenantId}/lpr/snapshots/`;
+      if (owner !== 'lpr' || provider !== 'gcs' || storedTenantId !== tenantId || storedCameraId !== cameraId ||
+        typeof bucketName !== 'string' || typeof objectKey !== 'string' ||
+        !validSnapshotCoordinates(bucketName, objectKey) || !objectKey.startsWith(prefix) ||
+        typeof version !== 'string' || !/^[1-9][0-9]*$/.test(version) ||
+        typeof sizeBytes !== 'number' || !Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 ||
+        (contentType !== 'image/jpeg' && contentType !== 'image/png' && contentType !== 'image/webp')) return undefined;
+      const path = objectKey.slice(prefix.length);
+      if (!path.startsWith(`${cameraId}/`) && !(legacyEntry && snapshot.snapshotStoredObject == null && !path.includes('/'))) return undefined;
+      return { objectKey, storedObject: { owner, provider, tenantId, cameraId, bucketName, objectKey, version }, sizeBytes, contentType };
+    }
+
+    const url = snapshot.imageUrl ?? (legacyEntry ? item.snapshotUrl : undefined);
+    const object = storageObjectFromUrl(url);
+    if (!object || typeof url !== 'string' || url.trim() !== `gs://${object.bucket}/${object.objectKey}` ||
+      !validSnapshotCoordinates(object.bucket, object.objectKey) ||
+      (!object.objectKey.startsWith(`tenants/${tenantId}/`) && !object.objectKey.startsWith(`${tenantId}/`)) ||
+      object.objectKey.toLowerCase().includes('/lpr/snapshots/')) return undefined;
+
+    const extension = object.objectKey.split('.').pop()?.toLowerCase();
+    return { ...object, contentType: extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg' };
   }
 
   async getLprVisitSummary(payload: LprScopedReadMessage) {
@@ -500,6 +549,38 @@ export class LprReadService {
     Object.assign(filter, cameraFilter);
     this.addRangeFilter(filter, 'entryAt', payload.from, payload.to);
 
+    const allowedCameras = { $literal: Array.isArray(payload.allowedCameraIds) ? payload.allowedCameraIds.filter(nonEmptyString) : [] };
+    const isLegacyVisit = { $ne: [{ $ifNull: ['$visitProjectionVersion', 0] }, 1] };
+    const legacyExitCamera = {
+      $cond: [
+        { $ne: [{ $ifNull: ['$exitSnapshot', null] }, null] },
+        { $ifNull: ['$exitSnapshot.cameraId', null] },
+        {
+          $let: {
+            vars: {
+              snapshot: {
+                $arrayElemAt: [{ $filter: {
+                  input: { $cond: [{ $isArray: '$snapshots' }, '$snapshots', []] },
+                  as: 'snapshot', cond: { $eq: ['$$snapshot.tag', 'exit'] }, limit: 1,
+                } }, 0],
+              },
+            },
+            in: { $ifNull: ['$$snapshot.cameraId', null] },
+          },
+        },
+      ],
+    };
+    const scopedExit = {
+      $let: {
+        vars: { exitCamera: { $ifNull: ['$exitCameraId', { $cond: [isLegacyVisit, legacyExitCamera, null] }] } },
+        in: {
+          $or: [
+            { $and: [isLegacyVisit, { $eq: ['$$exitCamera', null] }] },
+            { $and: [{ $in: ['$cameraId', allowedCameras] }, { $in: ['$$exitCamera', allowedCameras] }] },
+          ],
+        },
+      },
+    };
     const [result] = await this.visitSessionModel.aggregate([
       { $match: filter },
       {
@@ -515,7 +596,7 @@ export class LprReadService {
           },
           avgDwellSeconds: {
             $avg: {
-              $cond: [{ $gt: ['$durationSeconds', 0] }, '$durationSeconds', '$$REMOVE'],
+              $cond: [{ $and: [{ $gt: ['$durationSeconds', 0] }, scopedExit] }, '$durationSeconds', '$$REMOVE'],
             },
           },
         },
@@ -758,35 +839,65 @@ export class LprReadService {
   ) {
     const tenantId = this.requireMatchingTenant(item, expectedTenantId);
     const cameraId = String(item.cameraId ?? '');
-    const snapshots = Array.isArray(item.snapshots)
-      ? item.snapshots
-          .map((snapshot) => {
-            const value = snapshot as LprDoc;
-            // Recognition materialization stores durable owner references on
-            // the visit. Individual snapshots contain only their temporal
-            // fields, so inherit those relations before building safe refs.
-            const relationSource = { ...item, ...value };
-            const ts = Number(value?.ts);
-            const tag = nonEmptyString(value?.tag) ?? '';
-            if (!Number.isFinite(ts) || !['entry', 'exit', 'pass'].includes(tag)) {
-              return null;
-            }
-            return {
-              tenantId,
-              tag,
-              occurredAt: new Date(ts).toISOString(),
-              relationRefs: this.relationRefs(relationSource, cameraId, capabilities),
-              media: this.snapshotMedia(relationSource, cameraId, capabilities),
-            };
-          })
-          .filter(Boolean)
-      : [];
+    const entry = this.selectVisitSnapshot(item, 'entry');
+    const exit = this.selectVisitSnapshot(item, 'exit');
+    const authored = item.visitProjectionVersion === 1;
+    const exitCameraId = item.exitCameraId ?? (authored ? undefined : exit?.cameraId);
+    const scopedExitCameraId = nonEmptyString(exitCameraId);
+    const status = String(item.status ?? 'open');
+    const hasExitFacts = item.exitAt != null || item.durationSeconds != null || status === 'closed' || status === 'exited';
+    const hideExit = exitCameraId == null
+      ? authored && hasExitFacts
+      : !scopedExitCameraId || !this.isCameraAllowed(cameraId, capabilities.allowedCameraIds) ||
+        !this.isCameraAllowed(scopedExitCameraId, capabilities.allowedCameraIds);
+    const entries: [LprDoc | undefined, VisitSnapshotKind | 'pass'][] = [[entry, 'entry']];
+    if (Array.isArray(item.snapshots)) {
+      for (const value of item.snapshots) {
+        const snapshot = this.record(value);
+        if (snapshot?.tag === 'pass') entries.push([snapshot, 'pass']);
+      }
+    }
+    entries.push([exit, 'exit']);
+    const snapshots = entries.flatMap(([value, tag]) => {
+      if (!value || (tag === 'exit' && hideExit) || (typeof value.ts !== 'number' && typeof value.ts !== 'string')) return [];
+      const timestamp = new Date(Number(value.ts));
+      const snapshotCamera = tag === 'pass'
+        ? nonEmptyString(value.cameraId ?? item.cameraId)
+        : this.visitSnapshotCamera(item, value, tag);
+      if (!Number.isFinite(timestamp.getTime()) || !snapshotCamera ||
+        !this.isCameraAllowed(cameraId, capabilities.allowedCameraIds) ||
+        !this.isCameraAllowed(snapshotCamera, capabilities.allowedCameraIds)) return [];
 
-    const entrySnapshot = snapshots.find((snapshot) => snapshot?.tag === 'entry') ?? undefined;
-    const exitSnapshot = snapshots.find((snapshot) => snapshot?.tag === 'exit') ?? undefined;
+      // Old entry evidence inherited visit relations. A selected exit with its own camera has its own evidence.
+      const hasOwnScope = value.cameraId != null || (tag === 'exit' && item.exitCameraId != null);
+      const relationSource = hasOwnScope ? value : { ...item, ...value };
+      const hasStoredMedia = tag === 'pass'
+        ? Boolean(storageObjectFromUrl(value.imageUrl ?? item.snapshotUrl))
+        : Boolean(this.visitSnapshotStorage(item, value, tag, tenantId, snapshotCamera));
+      return [{
+        tenantId,
+        tag,
+        ...(hasOwnScope ? { cameraId: snapshotCamera } : {}),
+        occurredAt: timestamp.toISOString(),
+        relationRefs: this.relationRefs(relationSource, snapshotCamera, capabilities),
+        media: hasStoredMedia && hasOwnScope
+          ? { state: 'available' as const, reason: 'stored_object' }
+          : this.snapshotMedia(relationSource, snapshotCamera, capabilities, hasStoredMedia),
+      }];
+    });
+
+    const entrySnapshot = snapshots.find((snapshot) => snapshot.tag === 'entry');
+    const exitSnapshot = snapshots.find((snapshot) => snapshot.tag === 'exit');
     const firstDetectionAtValue = Number(item.firstDetectionAt ?? item.entryAt);
-    const latestDetectionAtValue = Number(item.latestDetectionAt ?? item.exitAt ?? item.entryAt);
-    const detectionCountValue = Number(item.detectionCount);
+    const preExitLatest = item.preExitLatestDetectionAt;
+    const preExitLatestDetectionAt = hideExit && typeof preExitLatest === 'number' && preExitLatest >= Number(item.entryAt) &&
+      (typeof item.exitAt !== 'number' || preExitLatest < item.exitAt) ? numberToIso(preExitLatest) : undefined;
+    const latestDetectionAt = hideExit
+      ? preExitLatestDetectionAt ?? this.requireTimestampIso(item.entryAt, 'visit entryAt')
+      : numberToIso(Number(item.latestDetectionAt ?? item.exitAt ?? item.entryAt));
+    const detectionCountValue = hideExit
+      ? (Number.isSafeInteger(item.preExitDetectionCount) ? item.preExitDetectionCount : undefined)
+      : Number(item.detectionCount);
     const visitorLogEntries = Array.isArray(item.visitorLog) ? item.visitorLog : [];
     const operatorActionEntries = Array.isArray(item.operatorActions) ? item.operatorActions : [];
 
@@ -806,19 +917,17 @@ export class LprReadService {
       firstDetectionAt: Number.isFinite(firstDetectionAtValue)
         ? new Date(firstDetectionAtValue).toISOString()
         : undefined,
-      latestDetectionAt: Number.isFinite(latestDetectionAtValue)
-        ? new Date(latestDetectionAtValue).toISOString()
-        : undefined,
+      latestDetectionAt,
       detectionCount:
-        Number.isFinite(detectionCountValue) && detectionCountValue > 0
+        typeof detectionCountValue === 'number' && Number.isFinite(detectionCountValue) && detectionCountValue > 0
           ? Math.round(detectionCountValue)
-          : snapshots.length || 1,
-      exitAt: numberToIso(item.exitAt),
+          : hideExit ? 1 : snapshots.length || 1,
+      exitAt: hideExit ? undefined : numberToIso(item.exitAt),
       durationSeconds:
-        typeof item.durationSeconds === 'number' && Number.isFinite(item.durationSeconds)
+        !hideExit && typeof item.durationSeconds === 'number' && Number.isFinite(item.durationSeconds)
           ? item.durationSeconds
           : undefined,
-      status: String(item.status ?? 'open'),
+      status: hideExit ? 'open' : status,
       policyStatus: String(item.policyStatus ?? 'unconfigured'),
       policyId: nonEmptyString(item.policyId),
       alertOnDetection: item.alertOnDetection === true,
@@ -849,8 +958,8 @@ export class LprReadService {
           }
         : {}),
       relationRefs: this.relationRefs(item, cameraId, capabilities),
-      lastSeenCameraId: nonEmptyString(item.lastSeenCameraId),
-      pairingReason: nonEmptyString(item.pairingReason),
+      lastSeenCameraId: hideExit ? undefined : nonEmptyString(item.lastSeenCameraId),
+      pairingReason: hideExit ? undefined : nonEmptyString(item.pairingReason),
       entrySnapshot,
       exitSnapshot,
       snapshots,
@@ -908,6 +1017,7 @@ export class LprReadService {
     const tenantId = this.requireMatchingTenant(item, expectedTenantId);
     const occurredAt = this.requireTimestampIso(item.ts, 'LNPR event ts');
     const cameraId = String(item.cameraId ?? '');
+    const visitOutcome = nonEmptyString(this.record(item.visitProjection)?.outcome);
     const stored = this.record(item.snapshotStoredObject);
     const managed = stored && stored.owner === 'lpr' && stored.provider === 'gcs' && stored.tenantId === tenantId && stored.cameraId === cameraId &&
       typeof stored.objectKey === 'string' && stored.objectKey.startsWith(`tenants/${tenantId}/lpr/snapshots/`) &&
@@ -929,6 +1039,9 @@ export class LprReadService {
       plateText: item.plateText,
       confidence: item.confidence,
       direction: item.direction,
+      ...(visitOutcome && VISIT_OUTCOMES.has(visitOutcome) && this.isCameraAllowed(cameraId, capabilities.allowedCameraIds)
+        ? { visitOutcome }
+        : {}),
       snapshotMedia: available ? { state: 'available', reason: 'stored_object' } : { state: 'unavailable', reason: 'not_stored' },
       bbox: item.bbox,
       ...(this.isCameraAllowed(cameraId, capabilities.allowedWatchlistCameraIds)
@@ -967,6 +1080,7 @@ export class LprReadService {
     item: LprDoc,
     cameraId: string,
     capabilities: LprScopedReadMessage | LprVisitSessionMessage,
+    hasStoredMedia: boolean,
   ) {
     const rawRef = this.opaqueRelation(item.alertId ?? item.evidenceId ?? item.snapshotId);
     if (rawRef && !this.isCameraAllowed(cameraId, capabilities.allowedAlertCameraIds)) {
@@ -989,7 +1103,7 @@ export class LprReadService {
         reason: 'owner_resolution_required',
       };
     }
-    if (storageObjectFromUrl(item.imageUrl ?? item.snapshotUrl)) {
+    if (hasStoredMedia) {
       return { state: 'available' as const, reason: 'stored_object' };
     }
     return { state: 'missing' as const, reason: 'no_evidence_reference' };
@@ -1044,27 +1158,37 @@ export class LprReadService {
     });
     if (!internalToken) return visit;
 
-    // Older LPR rows may contain only the Alerts-owned evidence/snapshot
-    // reference. Resolve that opaque reference through Alerts just like the
-    // newer explicit alertRef; never turn a stored URL into an owner lookup.
-    const alertRef = this.opaqueRelation(refs.alertRef ?? refs.evidenceRef);
     const recordingRef = this.opaqueRelation(refs.recordingRef);
-    const [alertState, recordingState] = await Promise.all([
-      alertRef
-        ? this.resolveOwnerReference(
-            this.alertsClient,
-            'alerts.detail',
-            {
-              tenantId,
-              id: alertRef,
-              permissionId: 'alerts.alerts.read',
-              allowedCameraIds: capabilities.allowedAlertCameraIds ?? [],
-              internalToken,
-            },
-            tenantId,
-            cameraId,
-          )
-        : undefined,
+    const alertLookups = new Map<string, ReturnType<typeof this.resolveOwnerReference>>();
+    const snapshotResolutions = ['entrySnapshot', 'exitSnapshot'].map(async (key) => {
+      const snapshot = this.record(visit[key]);
+      const media = this.record(snapshot?.media);
+      if (!snapshot || media?.owner !== 'alerts' || media.state !== 'processing') return;
+      const alertRef = this.opaqueRelation(media.ref);
+      if (!alertRef) return;
+
+      const snapshotCamera = nonEmptyString(snapshot.cameraId) ?? cameraId;
+      const lookupKey = JSON.stringify([snapshotCamera, alertRef]);
+      let lookup = alertLookups.get(lookupKey);
+      if (!lookup) {
+        lookup = this.resolveOwnerReference(this.alertsClient, 'alerts.detail', {
+          tenantId, id: alertRef, permissionId: 'alerts.alerts.read',
+          allowedCameraIds: capabilities.allowedAlertCameraIds ?? [], internalToken,
+        }, tenantId, snapshotCamera);
+        alertLookups.set(lookupKey, lookup);
+      }
+      const state = await lookup;
+      if (state === 'restricted' && snapshot.cameraId) {
+        const { alertRef: _alertRef, evidenceRef: _evidenceRef, ...allowedRefs } = this.record(snapshot.relationRefs) ?? {};
+        snapshot.relationRefs = allowedRefs;
+      }
+      snapshot.media = {
+        state, owner: 'alerts',
+        ...(state === 'available' ? { ref: alertRef } : {}),
+        ...(state === 'processing' ? { ref: alertRef, reason: 'owner_temporarily_unavailable' } : {}),
+      };
+    });
+    const [recordingState] = await Promise.all([
       recordingRef
         ? this.resolveOwnerReference(
             this.recordingsClient,
@@ -1079,6 +1203,7 @@ export class LprReadService {
             cameraId,
           )
         : undefined,
+      Promise.all(snapshotResolutions),
     ]);
 
     if (recordingRef && recordingState) {
@@ -1090,25 +1215,6 @@ export class LprReadService {
           ? { ref: recordingRef, reason: 'owner_temporarily_unavailable' }
           : {}),
       };
-    }
-    if (alertRef && alertState) {
-      for (const key of ['entrySnapshot', 'exitSnapshot'] as const) {
-        const snapshot = this.record(visit[key]);
-        const snapshotRefs = this.record(snapshot?.relationRefs);
-        if (
-          snapshot &&
-          (snapshotRefs?.alertRef === alertRef || snapshotRefs?.evidenceRef === alertRef)
-        ) {
-          snapshot.media = {
-            state: alertState,
-            owner: 'alerts',
-            ...(alertState === 'available' ? { ref: alertRef } : {}),
-            ...(alertState === 'processing'
-              ? { ref: alertRef, reason: 'owner_temporarily_unavailable' }
-              : {}),
-          };
-        }
-      }
     }
     return visit;
   }
@@ -1129,7 +1235,7 @@ export class LprReadService {
       if (!row) return 'missing';
       if (
         nonEmptyString(row.tenantId) !== tenantId ||
-        (nonEmptyString(row.cameraId) && nonEmptyString(row.cameraId) !== cameraId)
+        ((command === 'alerts.detail' || nonEmptyString(row.cameraId)) && row.cameraId !== cameraId)
       ) {
         return 'restricted';
       }
@@ -1246,10 +1352,16 @@ function storageObjectFromUrl(value: unknown) {
   return { bucket, objectKey };
 }
 
+function validSnapshotCoordinates(bucket: string, objectKey: string) {
+  return /^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(bucket) &&
+    Buffer.byteLength(objectKey) <= 1024 && !/[\\%?#\x00-\x1f\x7f]/.test(objectKey) &&
+    objectKey.split('/').every((part) => part.trim() === part && part !== '' && part !== '.' && part !== '..');
+}
+
 function numberToIso(value: unknown) {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? new Date(value).toISOString()
-    : undefined;
+  if (typeof value !== 'number') return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
 }
 
 function dateLikeToIso(value: unknown) {
