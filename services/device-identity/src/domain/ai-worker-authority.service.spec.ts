@@ -718,14 +718,24 @@ test('reconciles eligible measurement work only for a single approved sender; re
   const beforeSecond = changes.length;
   issued.measurementBindingIds = ['count-a', 'dwell-a', 'queue-a'];
   issued.eligibleBindingIds = ['count-a', 'queue-a'];
+  const withoutQueueAuthority = await reconcile();
+  assert.equal(changes.length, beforeSecond);
+  assert.ok(withoutQueueAuthority.data.work.assignments.some(row => row.status === 'missing' && row.measurementBindingIds.includes('queue-a')));
+  const expiresAt = new Date(Date.now() + 180_000).toISOString();
+  decision = { reason: 'commissioning_grant', status: 'eligible', tenantId, commissioning: {
+    clientId: publisherId, issuedAt: new Date(Date.now() - 60_000).toISOString(), expiresAt,
+    scopes: [{ registryId, measurementBindingIds: ['queue-a'] }],
+  } };
   const withQueue = await reconcile();
   assert.deepEqual(changes.slice(beforeSecond), [{ action: 'grant', expectedGeneration: 0 }]);
   assert.deepEqual(rows.map(row => row.desired.measurementBindingIds), [['count-a'], ['queue-a']]);
   assert.match(rows[1].desired.assignmentId, /^measurement:/);
   assert.ok(withQueue.data.work.assignments.some(row => row.status === 'missing' && row.measurementBindingIds.includes('dwell-a')));
   assert.equal(rows[1].reconciliation.requiresCommissioningScope, true);
+  rows[1] = { ...rows[1], pending: false, effective: rows[1].desired, effectiveAuthorityEventId: 'old-queue-event' };
+  const legacyQueue = await reconcile();
+  assert.ok(legacyQueue.data.work.assignments.some(row => row.measurementBindingIds.includes('queue-a') && !row.authority));
 
-  const expiresAt = new Date(Date.now() + 180_000).toISOString();
   decision = { reason: 'commissioning_grant', status: 'eligible', tenantId, commissioning: {
     clientId: 'different-client', issuedAt: new Date(Date.now() - 60_000).toISOString(), expiresAt,
     scopes: [{ registryId, measurementBindingIds: ['queue-c', 'queue-b'] }],

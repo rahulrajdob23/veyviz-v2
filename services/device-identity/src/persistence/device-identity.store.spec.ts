@@ -1013,6 +1013,10 @@ test('non-counting automatic work cannot inherit the counting commissioning exce
   const credential = { client: { clientId: 'worker-a' }, connector: { deviceId: 'box-a' },
     certificate: { validTo: new Date(Date.now() + 180_000).toISOString() } };
   const f = workFixture(credential);
+  const authority = { version: 1 as const, principalType: 'device_identity_reconciler' as const, publisherId: 'worker-a',
+    action: 'grant' as const, calibrationVersion: 2, projectionSeq: 3, requiresCommissioningScope: true as const };
+  await assert.rejects(f.store.transitionMeasurementWork(f.request, authority, credential), /has not been installed/);
+  assert.equal(f.commands.size, 0);
   const initial = planInstall();
   const decision = { ...initial.fence.decision, reason: 'commissioning_grant', commissioning: {
     tenantId: 'tenant-a', grantId: 'temporary-grant', issuerRef: 'admin', clientId: 'worker-a', mode: 'synthetic',
@@ -1026,8 +1030,6 @@ test('non-counting automatic work cannot inherit the counting commissioning exce
   const install = { ...payload, payloadHash: createHash('sha256').update(measurementWorkCanonical(payload)).digest('hex') };
   await f.store.acceptMeasurementPlanControl(install, async () => install);
   await f.store.acknowledgeMeasurementPlanControl(destinationAcks(workAck(install)));
-  const authority = { version: 1 as const, principalType: 'device_identity_reconciler' as const, publisherId: 'worker-a',
-    action: 'grant' as const, calibrationVersion: 2, projectionSeq: 3, requiresCommissioningScope: true as const };
 
   await assert.rejects(f.store.transitionMeasurementWork(f.request, authority, credential, planStamp(install)), /commissioning scope denied/);
   assert.equal(f.commands.size, 0);

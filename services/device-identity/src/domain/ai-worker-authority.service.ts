@@ -155,7 +155,8 @@ export class AiWorkerAuthorityService {
       ? (await this.store.readMeasurementPlanControlAck(tenantId)).data?.fence.decision : undefined;
     const commissioning = decision?.reason === 'commissioning_grant' ? decision.commissioning : undefined;
     const holderFor = (bindingIds: string[]) => {
-      if (!decision || bindingIds.every(id => counting.has(id))) return holder;
+      if (bindingIds.every(id => counting.has(id))) return holder;
+      if (!decision) return undefined;
       const expiresAt = commissioning && Date.parse(commissioning.expiresAt) < Date.parse(holder.expiresAt)
         ? commissioning.expiresAt : holder.expiresAt;
       return measurementCommissioningAllows(decision, { tenantId, registryId, clientId: publisherId,
@@ -316,6 +317,8 @@ export class AiWorkerAuthorityService {
       const eligibleBindingIds = issued.eligibleBindingIds ?? issued.countingBindingIds;
       if (issued.calibrationVersion !== proof.calibrationVersion || issued.projectionSeq !== proof.projectionSeq ||
           !fence.measurementBindingIds.every(id => eligibleBindingIds.includes(id))) this.deny();
+      if (fence.measurementBindingIds.some(id => !issued.countingBindingIds.includes(id)) &&
+          (!row.effectiveCommercialAuthority || row.effectiveAdmission === 'camera_counting_v1')) this.deny();
     }
     await this.assertMeasurementScope(current, proof, fence.measurementBindingIds);
     if (typeof row!.effectiveAuthorityEventId !== 'string') this.deny();
@@ -396,6 +399,8 @@ export class AiWorkerAuthorityService {
           if (currentProjection.calibrationVersion !== proof.calibrationVersion ||
               currentProjection.projectionSeq !== proof.projectionSeq ||
               !fence.measurementBindingIds.every(id => eligibleBindingIds.includes(id))) this.deny();
+          if (fence.measurementBindingIds.some(id => !currentProjection.countingBindingIds.includes(id)) &&
+              (!row.effectiveCommercialAuthority || row.effectiveAdmission === 'camera_counting_v1')) this.deny();
         }
         const current=await this.currentMeasurementGrant(tenantId,fence.publisherId);
         if (current.assignment.state!=='active' || current.grant.installationRef!==fence.installationRef || current.grant.sessionEpoch!==fence.sessionEpoch ||

@@ -310,7 +310,9 @@ export class DeviceIdentityStore {
         commercial = MeasurementCommercialAuthoritySchema.parse(commercialInput);
         if (measurementWorkCanonical(commercial) !== measurementWorkCanonical(currentCommercial))
           throw new ConflictException('Measurement assignment requires current commercial authority');
-      } else if (request.holder && (v2Authority.success || commercialInput !== undefined)) throw new ConflictException('Commercial measurement authority has not been installed');
+      } else if (request.holder && (v2Authority.success || commercialInput !== undefined || (automated.success && !cameraCounting))) {
+        throw new ConflictException('Commercial measurement authority has not been installed');
+      }
       const commandAuthority = 'actorId' in authority ? { actorId: authority.actorId, reason: authority.reason } : { reconciliation: authority };
       const requestHash = createHash('sha256').update(measurementWorkCanonical(commercial
         ? { version: 2, request, ...commandAuthority, commercialAuthority: commercial }
