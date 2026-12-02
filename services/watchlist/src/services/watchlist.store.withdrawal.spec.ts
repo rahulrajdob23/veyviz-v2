@@ -27,7 +27,7 @@ describe('Watchlist durable withdrawal', () => {
     const first = await store.deletePerson('tenant-a', 'person-a'), second = await store.deletePerson('tenant-a', 'person-a');
     expect(first).toEqual(second);
     expect(model.findOneAndUpdate.mock.calls[0][0]).toEqual({ tenantId: 'tenant-a', personId: 'person-a', withdrawal: { $exists: false } });
-    expect(model.findOneAndUpdate.mock.calls[0][1].$unset).toEqual({ person: '', faces: '' });
+    expect(model.findOneAndUpdate.mock.calls[0][1].$unset).toEqual({ person: '', faces: '', recognitionDisabledAt: '' });
     expect(row.withdrawal).toMatchObject({ eventId: first?.eventId, occurredAt: first?.occurredAt, status: 'projected', cursor: '10-0' });
     expect(pipeline.eval.mock.calls[0]).toContain(first?.eventId);
     expect(pipeline.eval.mock.calls[1]).toContain(first?.eventId);
