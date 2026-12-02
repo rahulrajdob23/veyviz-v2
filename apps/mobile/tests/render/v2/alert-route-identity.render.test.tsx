@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert } from 'react-native';
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
@@ -97,8 +97,6 @@ function wrap(services: unknown, name: 'AlertDetail' | 'EvidenceViewer', params:
 describe('changing the alert within an existing route', () => {
   it('does not carry a local acknowledgement from alert A into alert B', async () => {
     const dialog = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const initialAppState = AppState.currentState;
-    AppState.currentState = 'active';
     try {
       const services = buildServices();
       const view = wrap(services, 'AlertDetail', { alertId: 'a' });
@@ -122,7 +120,6 @@ describe('changing the alert within an existing route', () => {
       expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
       expect(view.queryByText('Alert acknowledged.')).toBeNull();
     } finally {
-      AppState.currentState = initialAppState;
       dialog.mockRestore();
     }
   });

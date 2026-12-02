@@ -1220,7 +1220,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
   it('a second in another app and back does not throw away the screen the owner was on', async () => {
     const environment = await createEnvironment({ storedSession: true });
     const view = render(<RedesignV2App auth={environment.dependencies} scheme={'dark'} />);
-    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    const originalHeader = await view.findByRole('header', { name: HOME_HEADER_NAME });
 
     // Nothing here answers from now on. If coming back restarts the load, the app is left on
     // a loading skeleton with the owner's screen gone - which is exactly what a slow moment
@@ -1233,7 +1233,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
 
     // The mounted screen keeps its state while access is checked, but its contents are
     // hidden from accessibility and interaction until the current scope is known.
-    expect(view.getByRole('header', { name: HOME_HEADER_NAME, includeHiddenElements: true })).toBeTruthy();
+    expect(view.getByText(HOME_HEADER_NAME, { includeHiddenElements: true })).toBe(originalHeader);
     expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
   });
 
@@ -1272,7 +1272,7 @@ describe('v2 auth controller bootstrap and unlock', () => {
     fireEvent.press(await view.findByRole('button', { name: 'Pukalakkatt Builders' }));
 
     await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
-    expect(alertSpy.mock.calls[0][1]).toContain('you will need your password');
+    expect(alertSpy.mock.calls[0][1]).toContain('you will need its password');
     alertSpy.mock.calls[0][2]?.find((button) => button.text === 'Switch')?.onPress?.();
     alertSpy.mockRestore();
 

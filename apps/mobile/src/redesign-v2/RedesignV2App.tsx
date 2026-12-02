@@ -456,7 +456,9 @@ function AuthenticatedApp({
     (loaded.status === 'ready' && loaded.foregroundAccessCheck !== foregroundAccessCheck);
   const confirmationGeneration = useRef(0);
   const confirmationGate = useRef(checkingForegroundAccess);
-  confirmationGate.current = checkingForegroundAccess;
+  // Access-error screens must still allow the owner to leave the account while a
+  // recheck is pending; they contain no protected content or workspace actions.
+  confirmationGate.current = checkingForegroundAccess && loaded.status === 'ready';
   const confirmationAccess = useRef('');
   confirmationAccess.current = loaded.status === 'ready' ? loaded.access.accessRevision ?? '' : '';
   useEffect(() => {
@@ -465,7 +467,7 @@ function AuthenticatedApp({
     });
     return () => {
       confirmationGeneration.current += 1;
-      subscription.remove();
+      subscription?.remove();
     };
   }, []);
   useEffect(() => {

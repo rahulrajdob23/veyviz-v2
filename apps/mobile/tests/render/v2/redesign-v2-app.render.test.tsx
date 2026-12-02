@@ -376,23 +376,25 @@ describe('RedesignV2App account sheet', () => {
 
   it('ignores a business confirmation left open when the app backgrounds', async () => {
     const listeners: Array<(state: AppStateStatus) => void> = [];
-    const originalSubscribe = AppState.addEventListener.bind(AppState);
-    const appStateSpy = jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+    const appStateMock = AppState.addEventListener as jest.Mock;
+    const originalSubscribe = appStateMock.getMockImplementation();
+    appStateMock.mockImplementation((type, listener) => {
       if (type === 'change') listeners.push(listener as (state: AppStateStatus) => void);
-      return originalSubscribe(type, listener);
+      return originalSubscribe?.(type, listener) ?? { remove: jest.fn() };
     });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     try {
-      const { view } = await openAccountSheet();
+      const { environment, view } = await openAccountSheet();
       fireEvent.press(view.getByLabelText('Mehta Group'));
       const buttons = alertSpy.mock.calls[0][2];
       await act(async () => { listeners.forEach((listener) => listener('background')); });
       await act(async () => { buttons?.find((button) => button.text === 'Switch')?.onPress?.(); });
-      expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+      expect(environment.api.logout).not.toHaveBeenCalled();
       view.unmount();
     } finally {
       alertSpy.mockRestore();
-      appStateSpy.mockRestore();
+      if (originalSubscribe) appStateMock.mockImplementation(originalSubscribe);
+      else appStateMock.mockReset();
     }
   });
 

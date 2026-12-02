@@ -61,15 +61,11 @@ function useScopedTransfer<T extends { alertId: string; expiresAt: string }>(
 export function useVisibleAlertScreen() {
   const navigation = useContext(NavigationContext);
   const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
-  // Startup can report unknown until the native state arrives. A fresh owner read can
-  // start there, but any subsequent non-active event clears the visible evidence.
-  const [foreground, setForeground] = useState(() => {
-    const initial = AppState.currentState;
-    return initial == null || initial === 'active' || initial === 'unknown';
-  });
+  const [foreground, setForeground] = useState(() => AppState.currentState == null || AppState.currentState === 'active');
   useEffect(() => {
     const blur = navigation?.addListener('blur', () => setFocused(false));
     const focus = navigation?.addListener('focus', () => setFocused(true));
+    setFocused(navigation?.isFocused() ?? true);
     const app = AppState.addEventListener('change', state => setForeground(state === 'active'));
     return () => { blur?.(); focus?.(); app.remove(); };
   }, [navigation]);

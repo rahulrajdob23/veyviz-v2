@@ -3,11 +3,18 @@
 // fails on the missing native module.
 import 'react-native-gesture-handler/jestSetup';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import { setI18n } from 'react-i18next';
 import { changeAppLanguage, i18n } from './src/redesign-v2/i18n/instance';
 
 setI18n(i18n);
-beforeEach(async () => { await AsyncStorage.clear?.(); await changeAppLanguage('en', 'en-US'); });
+beforeEach(async () => {
+  // React Native's Jest mock supplies a function here. Render an active device
+  // by default so lifecycle-aware screens receive a real state value.
+  AppState.currentState = 'active';
+  await AsyncStorage.clear?.();
+  await changeAppLanguage('en', 'en-US');
+});
 
 // Use the package's stateful API mock; components can import the provider without native storage.
 jest.mock('@react-native-async-storage/async-storage', () =>

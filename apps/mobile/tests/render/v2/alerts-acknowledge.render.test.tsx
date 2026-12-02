@@ -111,25 +111,20 @@ async function confirmDialog(spy: jest.SpyInstance) {
 
 describe('acknowledging an alert', () => {
   let alertSpy: jest.SpyInstance;
-  let initialAppState: AppStateStatus;
 
   beforeEach(() => {
-    initialAppState = AppState.currentState;
-    AppState.currentState = 'active';
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   });
 
-  afterEach(() => {
-    AppState.currentState = initialAppState;
-    alertSpy.mockRestore();
-  });
+  afterEach(() => alertSpy.mockRestore());
 
   it('requires a new confirmation after the app backgrounds and returns', async () => {
     const listeners: Array<(state: AppStateStatus) => void> = [];
-    const subscriptions = jest.spyOn(AppState, 'addEventListener').mockImplementation((event, listener) => {
+    const subscribe = AppState.addEventListener;
+    AppState.addEventListener = (event, listener) => {
       if (event === 'change') listeners.push(listener);
       return { remove: jest.fn() };
-    });
+    };
     try {
       const services = buildServices(NEW_ALERT);
       const view = wrap(services);
@@ -147,7 +142,7 @@ describe('acknowledging an alert', () => {
       await confirmDialog(alertSpy);
       expect(services.acknowledgement.acknowledge).toHaveBeenCalledTimes(1);
     } finally {
-      subscriptions.mockRestore();
+      AppState.addEventListener = subscribe;
     }
   });
 

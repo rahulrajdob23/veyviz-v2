@@ -252,7 +252,7 @@ export function AlertDetailScreen({
     [session, workspaceId, scopeGeneration, alertId, services.access, pendingResource.data, allowed]);
   const actionAuthority = useRef({
     active: true,
-    foreground: AppState.currentState == null || AppState.currentState === 'active',
+    foreground: AppState.currentState === 'active',
     authority,
     prompt: 0,
   });
@@ -408,7 +408,7 @@ export function AlertDetailScreen({
           const latest = actionAuthority.current;
           if (!latest.active || !latest.foreground || latest.prompt !== prompt ||
             latest.authority !== authority || !latest.authority.allowed ||
-            (AppState.currentState != null && AppState.currentState !== 'active')) return;
+            AppState.currentState !== 'active') return;
           latest.prompt += 1;
           void runAcknowledge(note.trim() || undefined);
         } },
