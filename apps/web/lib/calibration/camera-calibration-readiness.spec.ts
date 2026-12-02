@@ -1,4 +1,4 @@
-import type { CameraCalibrationReadiness } from '@veyviz/shared';
+import { DrawingRuleSetDraftSchema, type CameraCalibrationReadiness } from '@veyviz/shared';
 const base: CameraCalibrationReadiness = {
   tenantId: 'tenant',
   siteId: 'site',
@@ -19,6 +19,7 @@ import {
   formatCameraCalibrationReadiness,
   pickCameraCalibrationReadiness,
   pickCameraCalibrationRuleReadiness,
+  pickPublishedMeasurementReadiness,
 } from './camera-calibration-readiness';
 
 describe('camera calibration readiness UI helpers', () => {
@@ -131,6 +132,25 @@ describe('camera calibration readiness UI helpers', () => {
 });
 
 describe('replacement and source identity safety', () => {
+  it('matches each issued measurement separately without promoting an unrelated rule report', () => {
+    const target = { geometryId: 'zone-1', intent: 'count_zone', ruleId: 'legacy-rule' };
+    const issued = DrawingRuleSetDraftSchema.parse({ schemaVersion: '2', rules: [], bindings: [
+      { measurementBindingId: 'count-person', geometryId: target.geometryId, intent: target.intent,
+        measurementKind: 'occupancy', objectClass: 'person' },
+      { measurementBindingId: 'count-vehicle', geometryId: target.geometryId, intent: target.intent,
+        measurementKind: 'occupancy', objectClass: 'vehicle' },
+    ] });
+    const personReport = { ruleId: 'count-person', geometryId: target.geometryId, intent: 'count_zone' as const,
+      status: 'ready' as const, supportedMetricKinds: ['count' as const], errors: [], warnings: [] };
+    const readiness = { ...base, ruleReadiness: [personReport, { ...personReport, ruleId: target.ruleId }] };
+
+    expect(pickPublishedMeasurementReadiness(readiness, target, issued)).toEqual([
+      { id: 'count-person', objectClass: 'person', measurementKind: 'occupancy', report: personReport },
+      { id: 'count-vehicle', objectClass: 'vehicle', measurementKind: 'occupancy', report: null },
+    ]);
+    expect(pickPublishedMeasurementReadiness(readiness, target, undefined)[0]?.report?.ruleId).toBe(target.ruleId);
+  });
+
   it('does not use an older ready report as readiness for the new published version', () => {
     expect(
       pickCameraCalibrationReadiness({

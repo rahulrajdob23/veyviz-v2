@@ -63,6 +63,7 @@ import {
 import {
   pickCameraCalibrationReadiness,
   pickCameraCalibrationRuleReadiness,
+  pickPublishedMeasurementReadiness,
   type CameraCalibrationReadinessState,
 } from '@/lib/calibration/camera-calibration-readiness';
 import {
@@ -1572,9 +1573,6 @@ export default function VideoCanvasOverlay() {
     () => new Map(cameraCalibrationToRois(calibrationPublished).map((roi) => [roi.id, roi])),
     [calibrationPublished],
   );
-  const lastApplicationReceipt = [...(calibrationReadiness?.data?.items ?? [])]
-    .filter((report) => report.appliedAt && report.processorGeneration)
-    .sort((a, b) => Date.parse(b.appliedAt!) - Date.parse(a.appliedAt!))[0];
   const calibrationUpdatedAt =
     calibrationPublished?.audit.publishedAt ??
     calibrationPublished?.audit.updatedAt ??
@@ -1587,6 +1585,8 @@ export default function VideoCanvasOverlay() {
       publishedCalibrationVersion: calibrationVersion ?? null,
     },
   });
+  // Topology includes an aggregate application time only when all current assignments have receipts.
+  const lastApplicationReceipt = activeReadiness?.appliedAt ? activeReadiness : null;
   const isAdvancedRuleSelected = isAdvancedCriteriaIntent(activeRuleIntent);
   const selectedRuleId = drawingRuleSet
     ? (selectedCanonicalRuleId ?? undefined)
@@ -5569,11 +5569,11 @@ export default function VideoCanvasOverlay() {
               {rois.map((roi) => {
                 const intent = intentForRoi(roi);
                 const publishedShape = publishedShapesById.get(roi.id);
-                const report = pickCameraCalibrationRuleReadiness(activeReadiness, {
+                const measurements = pickPublishedMeasurementReadiness(activeReadiness, {
                   ruleId: ruleIdForRoi(roi),
                   geometryId: roi.id,
                   intent,
-                });
+                }, calibrationPublished?.drawingRuleSet);
                 const expectedMetric = intent
                   ? (
                       {
@@ -5649,25 +5649,23 @@ export default function VideoCanvasOverlay() {
                     <td className="p-2">
                       {!publishedShape
                         ? UI_TEXT.measurementNotPublished
-                        : !report
-                          ? UI_TEXT.measurementNoMatchingReport
-                          : formatCanvasText(UI_TEXT.measurementReadinessReport, {
-                              status: report.status,
-                              checkedAt:
-                                report.checkedAt ?? activeReadiness?.checkedAt ?? UI_TEXT.unknown,
-                              applicationState:
-                                activeReadiness?.appliedAt && activeReadiness.processorGeneration
+                        : measurements.map(({ id, objectClass, measurementKind, report }) => (
+                            <div key={id}>
+                              {measurements.length > 1 && objectClass && measurementKind && (
+                                <div>{objectClassLabel(objectClass)} · {measurementKind.replaceAll('_', ' ')}</div>
+                              )}
+                              {report ? formatCanvasText(UI_TEXT.measurementReadinessReport, {
+                                status: report.status,
+                                checkedAt: report.checkedAt ?? activeReadiness?.checkedAt ?? UI_TEXT.unknown,
+                                applicationState: lastApplicationReceipt
                                   ? UI_TEXT.measurementApplicationReceiptRecorded
                                   : UI_TEXT.measurementApplicationUnconfirmed,
-                            })}
-                      <br />
-                      {expectedMetric &&
-                      report &&
-                      !report.supportedMetricKinds.includes(expectedMetric)
-                        ? formatCanvasText(UI_TEXT.measurementRequiredMetricNotReported, {
-                            metric: expectedMetric,
-                          })
-                        : ''}
+                              }) : UI_TEXT.measurementNoMatchingReport}
+                              {expectedMetric && report && !report.supportedMetricKinds.includes(expectedMetric) && (
+                                <div>{formatCanvasText(UI_TEXT.measurementRequiredMetricNotReported, { metric: expectedMetric })}</div>
+                              )}
+                            </div>
+                          ))}
                     </td>
                   </tr>
                 );

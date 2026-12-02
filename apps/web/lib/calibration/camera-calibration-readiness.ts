@@ -1,4 +1,4 @@
-import type { CameraCalibrationReadiness, CameraCalibrationRuleReadiness } from '@veyviz/shared';
+import type { CameraCalibrationReadiness, CameraCalibrationRuleReadiness, DrawingRuleSetDraft } from '@veyviz/shared';
 
 export type CameraCalibrationReadinessState = {
   data?: {
@@ -63,6 +63,29 @@ export function pickCameraCalibrationRuleReadiness(
   const supplied = selectors.filter((key) => target[key]);
   if (!supplied.length) return null;
   return rules.find((rule) => supplied.every((key) => rule[key] === target[key])) ?? null;
+}
+
+export function pickPublishedMeasurementReadiness(
+  readiness: CameraCalibrationReadiness | null,
+  target: { geometryId: string; intent?: string; ruleId: string },
+  published: DrawingRuleSetDraft | undefined,
+) {
+  const bindings = published?.bindings.filter(binding => binding.enabled &&
+    binding.geometryId === target.geometryId && binding.intent === target.intent) ?? [];
+  if (!bindings.length) {
+    return [{ id: target.ruleId, objectClass: undefined, measurementKind: undefined,
+      report: pickCameraCalibrationRuleReadiness(readiness, target) }];
+  }
+  return bindings.map(binding => {
+    const { measurementBindingId: id, objectClass, measurementKind } = binding;
+    const direct = pickCameraCalibrationRuleReadiness(readiness, { ...target, ruleId: id });
+    const linked = published?.rules.filter(rule => rule.geometryId === target.geometryId &&
+      rule.measurementBindingIds.includes(id)) ?? [];
+    const linkedIds = new Set(linked.map(rule => rule.ruleId));
+    const fallback = readiness?.ruleReadiness.find(report => linkedIds.has(report.ruleId) &&
+      report.geometryId === target.geometryId && report.intent === target.intent);
+    return { id, objectClass, measurementKind, report: direct ?? fallback ?? null };
+  });
 }
 
 export function formatCameraCalibrationReadiness(
