@@ -44,7 +44,6 @@ export function ObservationHistory({ siteId, cameraId, from, to }: Props) {
   return (
     <Card>
       <CardContent className="space-y-3 p-4">
-        <h2 className="text-lg font-semibold">{t('observations.title')}</h2>
         <p className="text-muted-foreground text-sm">{t('observations.description')}</p>
         {error ? (
           <div role="alert" className="flex items-center gap-3 text-sm">

@@ -2,9 +2,9 @@ export const LNPR_MESSAGES = {
   en: {
     lnpr: {
       observations: {
-        "title": "Recognition history",
-        "description": "Recognitions are observations, not visits. Camera and time filters apply.",
-        "error": "Recognition history is unavailable.",
+        "title": "Plate reads",
+        "description": "Individual plates spotted by cameras. Vehicle visits appear in the table above.",
+        "error": "Plate reads are unavailable.",
         "loading": "Loading recognitions…",
         "empty": "No recognitions in this range.",
         "confidence": "Confidence: {value}%",
@@ -429,9 +429,9 @@ export const LNPR_MESSAGES = {
   ar: {
     lnpr: {
       observations: {
-        "title": "سجل التعرف",
-        "description": "عمليات التعرف هي مشاهدات وليست زيارات. تنطبق مرشحات الكاميرا والوقت.",
-        "error": "سجل التعرف غير متاح.",
+        "title": "قراءات اللوحات",
+        "description": "لوحات رصدتها الكاميرات. تظهر زيارات المركبات في الجدول أعلاه.",
+        "error": "قراءات اللوحات غير متاحة.",
         "loading": "جارٍ تحميل عمليات التعرف…",
         "empty": "لا توجد عمليات تعرف في هذه الفترة.",
         "confidence": "الثقة: {value}٪",

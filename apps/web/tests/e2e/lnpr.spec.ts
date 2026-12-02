@@ -1112,7 +1112,14 @@ test.describe('LPR browser slice', () => {
 
     await page.goto('/en/lnpr', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByText('No LPR visit sessions matched the active filters.')).toBeVisible();
+    const table = page.getByRole('table');
+    await expect(table.getByRole('columnheader', { name: /plate/i })).toBeVisible();
+    await expect(table.getByText('No LPR visit sessions matched the active filters.')).toBeVisible();
+    const plateReads = page.locator('details').filter({ hasText: 'Plate reads' });
+    await expect(plateReads).not.toHaveAttribute('open', '');
+    await plateReads.locator('summary').click();
+    await expect(plateReads.getByText('Individual plates spotted by cameras.', { exact: false }))
+      .toBeVisible();
     const totalVisits = page
       .getByText('Visits in selected time range', { exact: true })
       .locator('..');

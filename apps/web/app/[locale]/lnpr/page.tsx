@@ -857,6 +857,7 @@ export default function LnprPage() {
   const [selectedCameraId, setSelectedCameraId] = React.useState('');
   const [selectedVisitId, setSelectedVisitId] = React.useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = React.useState(false);
+  const [plateReadsOpen, setPlateReadsOpen] = React.useState(false);
   const [page, setPage] = React.useState(1);
   const [limit, setLimit] = React.useState(DEFAULT_LIMIT);
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -2074,13 +2075,23 @@ export default function LnprPage() {
           openFilters={() => setFiltersOpen(true)}
         />
         {hasAccess(access, { any: ['analytics.lnpr.read'] }) && (
-          <ObservationHistory
-            key={JSON.stringify([requestSiteId, filters.cameraId, rangeFromMs, rangeToMs])}
-            siteId={requestSiteId}
-            cameraId={filters.cameraId}
-            from={rangeFromMs}
-            to={rangeToMs}
-          />
+          <details
+            className="border-border rounded-xl border"
+            onToggle={(event) => setPlateReadsOpen(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium">
+              {t('observations.title')}
+            </summary>
+            {plateReadsOpen && (
+              <ObservationHistory
+                key={JSON.stringify([requestSiteId, filters.cameraId, rangeFromMs, rangeToMs])}
+                siteId={requestSiteId}
+                cameraId={filters.cameraId}
+                from={rangeFromMs}
+                to={rangeToMs}
+              />
+            )}
+          </details>
         )}
         <LprVisitInspector
           open={inspectorOpen}
@@ -2765,7 +2776,7 @@ function LprVisitLedgerTable({
           </div>
         </div>
 
-        {events.length ? (
+        {events.length > 0 || (!loading && !error) ? (
           <div className="border-border bg-card overflow-hidden rounded-2xl border dark:border-[#1e2d3e] dark:bg-[#111820]">
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
@@ -2826,6 +2837,13 @@ function LprVisitLedgerTable({
                   </tr>
                 </thead>
                 <tbody>
+                  {events.length === 0 && (
+                    <tr>
+                      <td colSpan={10} className={cn('px-4 py-8', lprSubtleTextClass)}>
+                        {t('ledger.noSessions')}
+                      </td>
+                    </tr>
+                  )}
                   {events.map((entry, index) => {
                     const snapshot = visitSnapshot(entry);
                     const selected = entry.id === selectedVisitId;
@@ -3036,7 +3054,7 @@ function LprVisitLedgerTable({
           >
             {t('ledger.loading')}
           </div>
-        ) : error ? (
+        ) : (
           <div
             role="alert"
             className="border-border bg-card text-muted-foreground flex flex-col gap-3 rounded-2xl border border-dashed p-8 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500"
@@ -3052,10 +3070,6 @@ function LprVisitLedgerTable({
             >
               {t('ledger.retry')}
             </Button>
-          </div>
-        ) : (
-          <div className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-8 text-sm dark:border-[#1e2d3e] dark:bg-[#111820] dark:text-slate-500">
-            {t('ledger.noSessions')}
           </div>
         )}
 
