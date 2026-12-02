@@ -1,7 +1,7 @@
 import { reportGenerationScopeSchema, type ReportGenerationScope } from '@veyviz/contracts/dist/report-generation-scope';
 import { reportFixedCutSchema, type ReportFixedCutInput, type GenerationRequest } from './report-generation-requests.service';
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, Optional, ServiceUnavailableException } from '@nestjs/common';
-import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { ClientProxy, ClientProxyFactory, RpcException, Transport } from '@nestjs/microservices';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -370,12 +370,13 @@ export class ReportsService implements OnModuleDestroy {
   private async readIncidentFacts(
     tenantId:string,site:string,cameraIds:string[],from:number,to:number,timezone:string,
     restrictCameraScope = false,
+    preview = false,
   ):Promise<ReportIncidentFactsWithSnapshot>{
     const mode=readReportIncidentSourceMode(process.env.REPORTS_INCIDENT_SOURCE_MODE);
     const selected=mode==='owner'?'owner':'legacy';
     const [legacy,owner]=await Promise.all([
       mode==='owner'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'legacy',restrictCameraScope),
-      mode==='legacy'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'owner',restrictCameraScope),
+      mode==='legacy'?Promise.resolve(undefined):this.readIncidentFactsSource(tenantId,site,cameraIds,from,to,timezone,'owner',restrictCameraScope,preview),
     ]);
     const facts=selected==='owner'?owner:legacy;
     if(!facts)throw new Error('Selected incident source is unavailable');
@@ -390,6 +391,7 @@ export class ReportsService implements OnModuleDestroy {
     timezone: string,
     source:'legacy'|'owner',
     restrictCameraScope = false,
+    preview = false,
   ): Promise<ReportIncidentFactsWithSnapshot> {
     if (to <= from) {
       throw new Error('Incident facts require a non-empty report time range');
@@ -397,11 +399,19 @@ export class ReportsService implements OnModuleDestroy {
     this.ensureAlertsFactsClient();
     if (source==='owner') {
       if(!this.incidentProjection)throw new Error('Owner incident projection is unavailable; source fallback is disabled');
-      if (process.env.REPORTS_INCIDENT_READ_MODE === 'cached') {
-        await this.incidentProjection.requestRefresh(tenantId);
-        return this.incidentProjection.readCachedFacts(
-          { tenantId, siteId: site, cameraIds, from, to, timezone }, new Date().toISOString(), restrictCameraScope,
-        );
+      const readMode = process.env.REPORTS_INCIDENT_READ_MODE;
+      const cachedPreview = preview && readMode === 'cached-preview';
+      if (cachedPreview || readMode === 'cached') {
+        try {
+          await this.incidentProjection.requestRefresh(tenantId);
+          return await this.incidentProjection.readCachedFacts(
+            { tenantId, siteId: site, cameraIds, from, to, timezone }, new Date().toISOString(), restrictCameraScope,
+          );
+        } catch (error) {
+          if (!cachedPreview) throw error;
+          throw new RpcException({ statusCode: 503, code: 'REPORT_PREVIEW_HISTORY_UNAVAILABLE',
+            message: 'Report preview incident history is unavailable' });
+        }
       }
       return this.incidentProjection.readFacts(
         { tenantId, siteId: site, cameraIds, from, to, timezone },
@@ -1925,6 +1935,7 @@ export class ReportsService implements OnModuleDestroy {
     browserSummary?: ReportBrowserSummaryRequest,
     generationScope?: ReportGenerationScope,
     fixedCutInput?: ReportFixedCutInput,
+    preview = false,
   ): Promise<TemplateDataWithOperatorFacts> {
     // Same reason as the scheduler's: an on-demand report for a tenant created minutes ago must
     // carry that tenant's identity rather than the deploy-time one. Cache-windowed, so this is one
@@ -2046,6 +2057,7 @@ export class ReportsService implements OnModuleDestroy {
       now,
       context.timezone,
       site === 'all' || !!generationScope,
+      preview || browserSummary !== undefined,
     ));
     if (!authoritative) {
       incidentFacts.completeness = 'partial';
@@ -2575,7 +2587,7 @@ export class ReportsService implements OnModuleDestroy {
       site,
       tenantId,
       localeInput,
-      executionContext, undefined, undefined, generationScope,
+      executionContext, undefined, undefined, generationScope, undefined, true,
     );
     return this.renderTemplateHtml(templateData, localeInput ?? executionContext);
   }

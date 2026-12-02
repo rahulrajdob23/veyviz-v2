@@ -149,7 +149,7 @@ describe('ReportsDomainService', () => {
         expect(reports.buildTemplateData).toHaveBeenNthCalledWith(1, 60_000, expectedSite, 'realmtesting', request,
           expectedContext, configuredCameraAuthority, undefined, generationScope('realmtesting'));
         expect(reports.buildTemplateData).toHaveBeenNthCalledWith(2, 60_000, expectedSite, 'realmtesting', request,
-          expectedContext, undefined, undefined, generationScope('realmtesting'));
+          expectedContext, undefined, undefined, generationScope('realmtesting'), undefined, true);
         expect(reports.buildTemplateHtml).toHaveBeenCalledWith(60_000, expectedSite, 'realmtesting', request,
           expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }), generationScope('realmtesting'));
         expect(reports.run).toHaveBeenCalledWith(60_000, expectedSite, false, 'realmtesting', undefined, request,
@@ -234,6 +234,44 @@ describe('ReportsDomainService', () => {
       .toEqual(['analytics.dashboard.site.history', 'analytics.operator_facts.current']);
     expect(fixture.cameraStatusRead).toHaveBeenCalledTimes(1);
     expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+  });
+
+  it('reattaches a cold assisted preview once scoped cached incident history is available', async () => {
+    const oldReadMode = process.env.REPORTS_INCIDENT_READ_MODE;
+    process.env.REPORTS_INCIDENT_READ_MODE = 'cached-preview';
+    process.env.REPORTS_INCIDENT_SOURCE_MODE = 'owner';
+    try {
+      const fixture = createReportsServiceFixture();
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+      const { incidentProjection } = fixture;
+      const readFixtureFacts = incidentProjection.readFacts.getMockImplementation()!;
+      const readCachedFacts = jest.fn(async (...args: Parameters<typeof readFixtureFacts>) => {
+        const facts = await readFixtureFacts(...args);
+        facts.completeness = 'partial';
+        facts.reportSnapshot.completeness = 'partial';
+        return facts;
+      }).mockRejectedValueOnce(new Error('missing projection'));
+      const requestRefresh = jest.fn(async () => undefined);
+      Object.assign(incidentProjection, { requestRefresh, readCachedFacts });
+      const service = createService({}, fixture.service);
+      const prepare = () => service.templateData({ internalToken: 'test-token', tenantId: 'tenant-1',
+        site: 'site-a', windowMs: 3_600_000, timezone: 'UTC', generationScope: generationScope('tenant-1'),
+        idempotencyKey: 'cold-assisted-preview', browserSummary: { phase: 'prepare' } });
+
+      await expect(prepare()).rejects.toMatchObject({ error: { statusCode: 503, code: 'REPORT_PREVIEW_HISTORY_UNAVAILABLE' } });
+      expect(fixture.reportSnapshots.freeze).not.toHaveBeenCalled();
+      const preview = await prepare();
+      expect(preview).toMatchObject({ data: { incidentFacts: { completeness: 'partial' } }, html: expect.any(String) });
+      expect(await prepare()).toEqual(preview);
+      expect(requestRefresh).toHaveBeenCalledTimes(2);
+      expect(requestRefresh).toHaveBeenCalledWith('tenant-1');
+      expect(readCachedFacts).toHaveBeenCalledTimes(2);
+      expect(incidentProjection.readFacts).not.toHaveBeenCalled();
+      expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+    } finally {
+      if (oldReadMode === undefined) delete process.env.REPORTS_INCIDENT_READ_MODE;
+      else process.env.REPORTS_INCIDENT_READ_MODE = oldReadMode;
+    }
   });
 
   it('R02 reuses the frozen relative window after a delayed identical retry and rejects a changed scope', async () => {

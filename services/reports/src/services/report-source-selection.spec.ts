@@ -5,7 +5,7 @@ import type {ReportForecastHistoryReader} from './report-forecast-owner-adapter'
 
 type PrivateReaders={
   readIncidentFacts:(tenant:string,site:string,cameras:string[],from:number,to:number,timezone:string)=>Promise<ReportIncidentFactsWithSnapshot>;
-  readIncidentFactsSource:(tenant:string,site:string,cameras:string[],from:number,to:number,timezone:string,source:'legacy'|'owner')=>Promise<ReportIncidentFactsWithSnapshot>;
+  readIncidentFactsSource:(tenant:string,site:string,cameras:string[],from:number,to:number,timezone:string,source:'legacy'|'owner',restrictCameraScope?:boolean,preview?:boolean)=>Promise<ReportIncidentFactsWithSnapshot>;
   forecastHistoryReader?:ReportForecastHistoryReader;
 };
 const previousMode=process.env.REPORTS_INCIDENT_SOURCE_MODE;
@@ -31,6 +31,30 @@ describe('Reports incident source rollout and frozen retries',()=>{
     expect(result).toBe(history.facts);expect(requestRefresh).toHaveBeenCalledWith('tenant');
     expect(readCachedFacts).toHaveBeenCalledWith({tenantId:'tenant',siteId:'site',cameraIds:['camera'],from:0,to:100,timezone:'UTC'},expect.any(String),false);
     expect(readFacts).not.toHaveBeenCalled();
+  });
+
+  it('refreshes a cold preview without synchronous recovery and preserves the existing non-preview path', async () => {
+    process.env.REPORTS_INCIDENT_READ_MODE = 'cached-preview';
+    const service = createReportsServiceFixture().service as unknown as PrivateReaders & { incidentProjection: unknown };
+    const { history } = reportForecastOwnerFixture();
+    const partial = structuredClone(history.facts);
+    partial.completeness = 'partial';
+    const requestRefresh = jest.fn(async () => undefined);
+    const readCachedFacts = jest.fn(async () => partial).mockRejectedValueOnce(new Error('missing cache'));
+    const readFacts = jest.fn(async () => history.facts);
+    service.incidentProjection = { requestRefresh, readCachedFacts, readFacts };
+
+    const readPreview = () => service.readIncidentFactsSource('tenant', 'site', ['camera'], 0, 100, 'UTC', 'owner', true, true);
+    await expect(readPreview()).rejects.toMatchObject({ error: { statusCode: 503, code: 'REPORT_PREVIEW_HISTORY_UNAVAILABLE' } });
+    expect(requestRefresh).toHaveBeenCalledWith('tenant');
+    expect(readFacts).not.toHaveBeenCalled();
+    await expect(readPreview()).resolves.toMatchObject({ completeness: 'partial' });
+    expect(readCachedFacts).toHaveBeenLastCalledWith(
+      { tenantId: 'tenant', siteId: 'site', cameraIds: ['camera'], from: 0, to: 100, timezone: 'UTC' }, expect.any(String), true,
+    );
+    await expect(service.readIncidentFactsSource('tenant', 'site', ['camera'], 0, 100, 'UTC', 'owner', true)).resolves.toBe(history.facts);
+    expect(readFacts).toHaveBeenCalledTimes(1);
+    expect(readCachedFacts).toHaveBeenCalledTimes(2);
   });
 
   it('never reads legacy after owner failure',async()=>{

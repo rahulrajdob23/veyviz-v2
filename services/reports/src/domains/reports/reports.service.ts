@@ -317,7 +317,8 @@ export class ReportsDomainService {
         payload.idempotencyKey.trim().length > 200) throw new BadRequestException('Browser summary requires a report retry key');
       return this.reports.buildBrowserSummaryTemplateData(windowMs, site, tenantId, payload, context, browserSummary, generationScope);
     }
-    const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context, undefined, undefined, generationScope);
+    const data = await this.reports.buildTemplateData(windowMs, site, tenantId, payload, context,
+      undefined, undefined, generationScope, undefined, true);
     return { data, html: this.reports.renderTemplateHtml(data) };
   }
 
