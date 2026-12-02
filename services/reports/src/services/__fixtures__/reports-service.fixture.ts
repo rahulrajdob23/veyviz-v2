@@ -474,10 +474,8 @@ function aggregateResult(type: string, pipeline: AnyDoc[], docs: AnyDoc[]) {
 
 /**
  * A stand-in for the `report_scheduled_ticks` collection that keeps the one property
- * the scheduling lock rests on: `report_scheduled_tick_tenant_key_unique`. An upsert
- * whose filter does not match the stored row is pushed into an insert, and that insert
- * fails with a duplicate key error — exactly what MongoDB does, and the whole reason two
- * replicas cannot both run one firing.
+ * the scheduling lock rests on: `report_scheduled_tick_tenant_key_unique`. Competing
+ * inserts fail with a duplicate key error once the index exists.
  *
  * Shared between service instances on purpose: two ReportsService objects holding one
  * store is two pods holding one database.
@@ -520,6 +518,14 @@ export function createScheduledTickStore() {
     createIndexes: jest.fn(async () => {
       indexBuilt = true;
     }),
+    create: jest.fn(async (doc: AnyDoc) => {
+      const key = keyOf(doc);
+      if (docs.has(key) && indexBuilt) {
+        throw Object.assign(new Error('E11000 duplicate key error'), { code: 11000 });
+      }
+      docs.set(key, { ...doc });
+      return doc;
+    }),
     find: jest.fn((filter: AnyDoc) => {
       let order: AnyDoc = {},
         limit = Number.MAX_SAFE_INTEGER;
@@ -554,30 +560,13 @@ export function createScheduledTickStore() {
       };
       return chain;
     }),
-    findOneAndUpdate: jest.fn((filter: AnyDoc, update: AnyDoc, options?: AnyDoc) => {
-      const key = keyOf(filter);
-      const existing = docs.get(key);
+    findOneAndUpdate: jest.fn((filter: AnyDoc, update: AnyDoc) => {
+      const existing = docs.get(keyOf(filter));
       if (existing && matchesTick(existing, filter)) {
         applyTickUpdate(existing, update);
         return leanChain({ ...existing });
       }
-      if (!options?.upsert) return leanChain(null);
-      if (existing && indexBuilt) {
-        // The unique index refuses the insert the upsert falls back to.
-        return leanChain(
-          null,
-          Object.assign(new Error('E11000 duplicate key error'), { code: 11000 }),
-        );
-      }
-      if (existing) {
-        // No index: the second writer simply wins the row, which is the duplicate report.
-        applyTickUpdate(existing, update);
-        return leanChain({ ...existing });
-      }
-      const created: AnyDoc = { ...(update.$setOnInsert ?? {}) };
-      applyTickUpdate(created, update);
-      docs.set(key, created);
-      return leanChain({ ...created });
+      return leanChain(null);
     }),
     updateOne: jest.fn((filter: AnyDoc, update: AnyDoc) => {
       const doc = docs.get(keyOf(filter));
@@ -592,13 +581,10 @@ export function createScheduledTickStore() {
   return model;
 }
 
-function leanChain(value: unknown, failure?: Error) {
+function leanChain(value: unknown) {
   const chain = {
     lean: () => chain,
-    exec: async () => {
-      if (failure) throw failure;
-      return value;
-    },
+    exec: async () => value,
   };
   return chain;
 }

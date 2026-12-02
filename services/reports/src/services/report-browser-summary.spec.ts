@@ -9,7 +9,9 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
   const previousMode = process.env.REPORTS_INCIDENT_SOURCE_MODE;
   const request = { internalToken: 'browser-summary-token', tenantId: 'tenant-1', site: 'site-a',
-    windowMs: 3_600_000, timezone: 'UTC', locale: 'en', idempotencyKey: 'browser-summary-001' };
+    windowMs: 3_600_000, timezone: 'UTC', locale: 'en', idempotencyKey: 'browser-summary-001',
+    generationScope: { tenantId: 'tenant-1', principalId: 'test-operator',
+      allowedCameraIds: ['cam-a-1', 'cam-b-1'], tenantWideAuthority: true } };
   beforeEach(() => {
     process.env.INTERNAL_SERVICE_TOKEN = request.internalToken;
     process.env.REPORTS_INCIDENT_SOURCE_MODE = 'legacy';
@@ -41,11 +43,16 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
     const fixture = createReportsServiceFixture({ summaryText: 'Existing server summary mechanism' });
     const reportSettings = { getEmails: jest.fn(async (_tenantId: string) => ['ops@example.com']) };
     const domain = new ReportsDomainService(reportSettings as never, fixture.service, {} as never);
-    const prepare = () => domain.templateData({ ...request, browserSummary: { phase: 'prepare' } });
+    async function template(payload: Parameters<ReportsDomainService['templateData']>[0] = request) {
+      const result = await domain.templateData(payload);
+      if (!result.data) throw new Error('Expected report template data');
+      return { ...result, data: result.data };
+    }
+    const prepare = () => template({ ...request, browserSummary: { phase: 'prepare' } });
     const commit = (meta: ReturnType<typeof browser>, factIds = Object.keys(meta.catalogue).slice(0, 2),
-      overrides: Partial<ReturnType<typeof receipt>> = {}) => domain.templateData({ ...request,
+      overrides: Partial<ReturnType<typeof receipt>> = {}) => template({ ...request,
       browserSummary: { phase: 'commit', ...receipt(meta, factIds), ...overrides } });
-    return { fixture, domain, prepare, commit, reportSettings };
+    return { fixture, domain, template, prepare, commit, reportSettings };
   }
   async function legacySnapshot(fixture: ReturnType<typeof createReportsServiceFixture>, reportRunId: string) {
     const row = await fixture.reportSnapshots.readRun(request.tenantId, reportRunId);
@@ -78,7 +85,7 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   });
 
   it('commits a complete bound model receipt and reuses its immutable selection for ordinary generation', async () => {
-    const { fixture, domain, prepare, commit } = setup();
+    const { fixture, domain, template, prepare, commit } = setup();
     const meta = browser(await prepare());
     const ids = Object.keys(meta.catalogue).slice(0, 2).reverse();
     const row = await fixture.reportSnapshots.readRun(request.tenantId, meta.reportRunId);
@@ -88,10 +95,10 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
     const selected = await commit(meta, ids);
     expect(selected.data.summary.text).toBe(expected);
     expect(browser(selected).finalized).toBe(true);
-    expect((await domain.templateData(request)).data.summary.text).toBe(expected);
+    expect((await template()).data.summary.text).toBe(expected);
     expect((await domain.summary(request)).display.text).toBe(expected);
     expect((await fixture.service.buildTemplateData(request.windowMs, request.site, request.tenantId, request,
-      selected.data.meta.runContext!)).summary.text).toBe(expected);
+      selected.data.meta.runContext!, undefined, undefined, request.generationScope)).summary.text).toBe(expected);
     expect(fixture.reportSummaryLlm.generateSummary).not.toHaveBeenCalled();
     expect(fixture.reportSnapshots.saveSummary).toHaveBeenCalledTimes(1);
     expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
@@ -133,9 +140,9 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   );
 
   it('keeps failed/unsupported-browser fallback exactly as frozen without calling the server provider', async () => {
-    const { fixture, domain, prepare } = setup();
+    const { fixture, template, prepare } = setup();
     const prepared = await prepare();
-    const ordinary = await domain.templateData(request);
+    const ordinary = await template();
     expect(ordinary.data.meta.reportId).toBe(browser(prepared).reportRunId);
     expect(ordinary.data.summary.text).toBe(prepared.data.summary.text);
     expect(browser(await prepare()).finalized).toBe(true);
@@ -267,13 +274,13 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   });
 
   it.each(['unknown', 'duplicate', 'too few', 'too many'])('preserves legacy server fallback for %s IDs', async variant => {
-    const { fixture, domain, prepare } = setup();
+    const { fixture, template, prepare } = setup();
     const meta = browser(await prepare());
     await legacySnapshot(fixture, meta.reportRunId);
     const ids = Object.keys(boundedBrowserSummaryCatalogue(meta.catalogue)).slice(0, 2);
     const invalid = variant === 'unknown' ? [ids[0], 'C-stale'] : variant === 'duplicate' ? [ids[0], ids[0]]
       : variant === 'too few' ? [ids[0]] : [...ids, ...ids, ids[0]];
-    const result = await domain.templateData({ ...request,
+    const result = await template({ ...request,
       browserSummary: { phase: 'commit', reportRunId: meta.reportRunId, factIds: invalid } });
     expect(result.data.summary.text).toBe('Existing server summary mechanism');
     expect(fixture.reportSummaryLlm.generateSummary).toHaveBeenCalledTimes(1);
@@ -281,16 +288,16 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   });
 
   it('preserves saved legacy summaries and legacy frozen fallback when inference has no result', async () => {
-    const { fixture, domain, prepare } = setup();
+    const { fixture, template, prepare } = setup();
     const prepared = await prepare();
     const meta = browser(prepared);
     const row = await legacySnapshot(fixture, meta.reportRunId);
     fixture.reportSummaryLlm.generateSummary.mockResolvedValueOnce(null);
-    const fallback = await domain.templateData({ ...request,
+    const fallback = await template({ ...request,
       browserSummary: { phase: 'commit', reportRunId: meta.reportRunId, factIds: ['unknown-1', 'unknown-2'] } });
     expect(fallback.data.summary.text).toBe(prepared.data.summary.text);
     row.summary = 'Previously saved legacy summary';
-    expect((await domain.templateData(request)).data.summary.text).toBe(row.summary);
+    expect((await template()).data.summary.text).toBe(row.summary);
     expect(fixture.reportSnapshots.saveSummary).toHaveBeenCalledTimes(1);
   });
 

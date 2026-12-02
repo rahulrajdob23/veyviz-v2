@@ -2655,6 +2655,7 @@ describe('ReportsService regression coverage', () => {
           email: {
             enabled: true,
             recipients: ['ops@example.com'],
+          recipientSites: [{ email: 'ops@example.com', siteIds: ['tenant-one-site'] }],
             useConfiguredRecipients: true,
           },
         },
@@ -2721,6 +2722,7 @@ describe('ReportsService regression coverage', () => {
           email: {
             enabled: true,
             recipients: ['ops@example.com'],
+          recipientSites: [{ email: 'ops@example.com', siteIds: ['tenant-one-site'] }],
             useConfiguredRecipients: true,
           },
         },
@@ -2775,6 +2777,7 @@ describe('ReportsService regression coverage', () => {
         email: {
           enabled: true,
           recipients: ['ops@example.com'],
+          recipientSites: [{ email: 'ops@example.com', siteIds: ['site-a'] }],
           useConfiguredRecipients: true,
         },
       },
@@ -2817,7 +2820,7 @@ describe('ReportsService regression coverage', () => {
             filename: 'scheduled.pdf',
             link: null,
             window: { from: FIXED_FROM, to: FIXED_NOW },
-            site: 'all',
+            site: args[1] as string,
           };
         }) as never);
         return { service, runSpy, access };
@@ -2837,7 +2840,7 @@ describe('ReportsService regression coverage', () => {
     }
 
     const withCatalog = <T>(fn: () => Promise<T>) =>
-      withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': {} }) }, fn);
+      withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': { siteScope: 'site-a' } }) }, fn);
 
     function schedulerAccess(service: unknown) {
       return service as {
@@ -2848,11 +2851,11 @@ describe('ReportsService regression coverage', () => {
       };
     }
 
-    async function leaveClaim(replica: ReturnType<typeof createReplicas>['replicas'][number], now = FIXED_NOW, tenantId = 'tenant-1') {
+    async function leaveClaim(replica: ReturnType<typeof createReplicas>['replicas'][number], now = FIXED_NOW, tenantId = 'tenant-1', site = 'site-a') {
       const settings = { ...SCHEDULED_SETTINGS, schedule: { ...SCHEDULED_SETTINGS.schedule, cron: '0 * * * *' } };
       replica.access.reportSettings.getSettings.mockResolvedValue(settings);
       const owner = schedulerAccess(replica.service);
-      const context = owner.buildExecutionContext({ tenantId, site: 'all', windowMs: 60 * 60 * 1000, now,
+      const context = owner.buildExecutionContext({ tenantId, site, windowMs: 60 * 60 * 1000, now,
         localeInput: { locale: 'en', timezone: 'UTC' } });
       const { tickKey } = owner.shouldRunScheduledReport(tenantId, settings, now);
       await owner.claimScheduledTick(tenantId, tickKey, now, context);
@@ -2865,7 +2868,7 @@ describe('ReportsService regression coverage', () => {
       replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
       jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
       await withEnv({ REPORT_WINDOW_MS: String(2 * 60 * 60 * 1000) }, () => withCatalog(() => replicas[1].service.runScheduled()));
-      expect(replicas[1].runSpy).toHaveBeenCalledWith(60 * 60 * 1000, 'all', true, 'tenant-1', SCHEDULED_SETTINGS.emails,
+      expect(replicas[1].runSpy).toHaveBeenCalledWith(60 * 60 * 1000, 'site-a', true, 'tenant-1', SCHEDULED_SETTINGS.emails,
         { locale: 'en', timezone: 'UTC' }, context, undefined, 'configured');
       expect(Array.from(scheduledTicks.docs.values())[0].completedAt).toBeInstanceOf(Date);
       expect(scheduledTicks.find).toHaveBeenCalledWith(expect.objectContaining({ tenantId: 'tenant-1', completedAt: { $exists: false } }));
@@ -2876,7 +2879,7 @@ describe('ReportsService regression coverage', () => {
       const {context,settings} = await leaveClaim(replicas[0]);
       replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
       replicas[1].runSpy.mockResolvedValueOnce({reportId:context.reportRunId,filename:'scheduled.pdf',link:null,
-        window:{from:FIXED_FROM,to:FIXED_NOW},site:'all',delivery:{email:{retryable,jobs:[]}}} as never);
+        window:{from:FIXED_FROM,to:FIXED_NOW},site:'site-a',delivery:{email:{retryable,jobs:[]}}} as never);
       jest.spyOn(Date,'now').mockReturnValue(FIXED_NOW+6*60*1000);
       await withCatalog(()=>replicas[1].service.runScheduled());
       const tick = Array.from(scheduledTicks.docs.values())[0];
@@ -2901,14 +2904,14 @@ describe('ReportsService regression coverage', () => {
       jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 60 * 1000);
       await withCatalog(() => replicas[1].service.runScheduled());
       expect(replicas[1].runSpy).not.toHaveBeenCalled();
-      expect(scheduledTicks.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(scheduledTicks.findOneAndUpdate).not.toHaveBeenCalled();
       expect(Array.from(scheduledTicks.docs.values())[0].completedAt).toBeUndefined();
     });
 
     it('replays generation before a missing completion receipt with the same natural delivery identity', async () => {
       const { replicas, scheduledTicks, deliveryJobs } = createReplicas(2);
       const { context, settings } = await leaveClaim(replicas[0]);
-      await replicas[0].service.run(60 * 60 * 1000, 'all', true, 'tenant-1', settings.emails,
+      await replicas[0].service.run(60 * 60 * 1000, 'site-a', true, 'tenant-1', settings.emails,
         { locale: 'en', timezone: 'UTC' }, context);
       replicas[1].access.reportSettings.getSettings.mockResolvedValue(settings);
       jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
@@ -2941,7 +2944,7 @@ describe('ReportsService regression coverage', () => {
       jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
       await withCatalog(() => replicas[1].service.runScheduled());
       expect(replicas[1].runSpy).not.toHaveBeenCalled();
-      expect(scheduledTicks.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(scheduledTicks.findOneAndUpdate).not.toHaveBeenCalled();
       expect(tick.lastError).toBe('scheduled_tick_schedule_withdrawn_or_mismatched');
       expect(tick.completedAt).toBeUndefined();
     });
@@ -2952,12 +2955,41 @@ describe('ReportsService regression coverage', () => {
       replicas[1].access.reportSettings.getSettings.mockResolvedValue(reason === 'schedule withdrawal'
         ? { ...settings, schedule: { ...settings.schedule, enabled: false } } : settings);
       jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
-      await withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': reason === 'site scope change' ? { siteScope: 'different-site' } : {} }) },
+      await withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': { siteScope: reason === 'site scope change' ? 'different-site' : 'site-a' } }) },
         () => replicas[1].service.runScheduled());
       const tick = Array.from(scheduledTicks.docs.values())[0];
       expect(replicas[1].runSpy).not.toHaveBeenCalled();
       expect(tick.lastError).toBe(reason === 'schedule withdrawal' ? 'scheduled_tick_schedule_withdrawn_or_mismatched' : 'scheduled_tick_scope_changed');
       expect(tick.completedAt).toBeUndefined();
+    });
+
+    it('keeps an existing due firing bound to its original site after a catalog change', async () => {
+      const { replicas, scheduledTicks, deliveryJobs } = createReplicas(2);
+      const { context, settings } = await leaveClaim(replicas[0], FIXED_NOW, 'tenant-1', 'site-a');
+      const tick = Array.from(scheduledTicks.docs.values())[0];
+      tick.claimExpiresAt = new Date(FIXED_NOW - 1);
+      replicas[1].access.reportSettings.getSettings.mockResolvedValue({
+        ...settings, delivery: { email: { ...settings.delivery.email,
+          recipientSites: [{ email: 'ops@example.com', siteIds: ['site-a', 'site-b'] }],
+        } },
+      });
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 1000);
+
+      await withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': { siteScope: 'site-b' } }) },
+        () => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).not.toHaveBeenCalled();
+      expect(deliveryJobs.size).toBe(0);
+      expect(tick.executionContext).toEqual(context);
+      expect(tick.lastError).toBe('scheduled_tick_scope_changed');
+      expect(tick.completedAt).toBeUndefined();
+
+      await withEnv({ REPORT_TENANT_CATALOG_JSON: JSON.stringify({ 'tenant-1': { siteScope: 'site-a' } }) },
+        () => replicas[1].service.runScheduled());
+      expect(replicas[1].runSpy).toHaveBeenCalledTimes(1);
+      expect(replicas[1].runSpy).toHaveBeenCalledWith(60 * 60 * 1000, 'site-a', true, 'tenant-1', settings.emails,
+        { locale: 'en', timezone: 'UTC' }, context, undefined, 'configured');
+      expect(deliveryJobs.size).toBe(1);
+      expect(tick.completedAt).toBeInstanceOf(Date);
     });
 
     it('bounds recovery to ten existing tenant ticks per pass and never catches up absent firings', async () => {
@@ -2976,6 +3008,54 @@ describe('ReportsService regression coverage', () => {
       expect(scheduledTicks.docs.get('other-tenant::0 * * * *|UTC|2026-03-25T12:00')?.completedAt).toBeUndefined();
       await withCatalog(() => replicas[1].service.runScheduled());
       expect(replicas[1].runSpy).toHaveBeenCalledTimes(14);
+    });
+
+    it('claims a fresh firing only for recipients assigned to its selected site', async () => {
+      const { replicas: [{ service, access, runSpy }], scheduledTicks, deliveryJobs } = createReplicas(1);
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW);
+      const other = 'other@example.com';
+      const base = SCHEDULED_SETTINGS;
+      const otherAssignment = { email: other, siteIds: ['site-b'] };
+      const settings = {
+        ...base,
+        emails: [...base.emails, other],
+        delivery: { email: { ...base.delivery.email, recipientSites: [otherAssignment] } },
+      };
+      access.reportSettings.getSettings.mockResolvedValue(settings);
+      await withCatalog(() => service.runScheduled());
+      expect(scheduledTicks.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(runSpy).not.toHaveBeenCalled();
+      expect(deliveryJobs.size).toBe(0);
+
+      access.reportSettings.getSettings.mockResolvedValue({
+        ...settings,
+        delivery: { email: { ...settings.delivery.email,
+          recipientSites: [...base.delivery.email.recipientSites, otherAssignment],
+        } },
+      });
+      await withCatalog(() => service.runScheduled());
+      expect(runSpy).toHaveBeenCalledTimes(1);
+      expect(runSpy.mock.calls[0].slice(1, 5)).toEqual(['site-a', true, 'tenant-1', base.emails]);
+      expect(deliveryJobs.size).toBe(1);
+    });
+
+    it('leaves an expired firing unclaimed when its site recipient was withdrawn', async () => {
+      const { replicas, scheduledTicks, deliveryJobs } = createReplicas(2);
+      const { settings } = await leaveClaim(replicas[0]);
+      const receiver = replicas[1];
+      receiver.access.reportSettings.getSettings.mockResolvedValue({
+        ...settings,
+        delivery: { email: { ...settings.delivery.email, recipientSites: [] } },
+      });
+      jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW + 6 * 60 * 1000);
+      await withCatalog(() => receiver.service.runScheduled());
+
+      expect(scheduledTicks.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(receiver.runSpy).not.toHaveBeenCalled();
+      expect(deliveryJobs.size).toBe(0);
+      const tick = Array.from(scheduledTicks.docs.values())[0];
+      expect(tick.completedAt).toBeUndefined();
+      expect(tick.lastError).toBe('scheduled_tick_recipients_unavailable');
     });
 
     it('lets exactly one replica run a firing when two tick at the same minute', async () => {
@@ -3022,16 +3102,7 @@ describe('ReportsService regression coverage', () => {
     it('does not run the report when the lock cannot be read', async () => {
       mockAdvancingClock();
       const { replicas, deliveryJobs, scheduledTicks } = createReplicas(1);
-      scheduledTicks.findOneAndUpdate.mockImplementation(
-        () =>
-          ({
-            lean: () => ({
-              exec: async () => {
-                throw new Error('replica set unreachable');
-              },
-            }),
-          }) as never,
-      );
+      scheduledTicks.create.mockRejectedValue(new Error('replica set unreachable'));
 
       await withCatalog(async () => {
         await replicas[0].service.runScheduled();
@@ -3058,7 +3129,8 @@ describe('runtime tenant catalog source', () => {
   const SCHEDULED_SETTINGS = {
     emails: ['ops@example.com'],
     delivery: {
-      email: { enabled: true, recipients: ['ops@example.com'], useConfiguredRecipients: true },
+      email: { enabled: true, recipients: ['ops@example.com'], useConfiguredRecipients: true,
+        recipientSites: [{ email: 'ops@example.com', siteIds: ['live-site', 'nine-site', 'deployed-site'] }] },
     },
     schedule: { enabled: true, cron: '* * * * *', timezone: 'UTC' },
   };

@@ -70,6 +70,27 @@ describe('frozen daily detection forecast methodology', () => {
     expect(result.quality.candidateMae).toBeCloseTo((90 + 80 + 72 + 720 / 11) / 4, 10);
     expect(result.forecast).toEqual([]);
   });
+  it('withholds a forecast when one horizon misses every observed range despite better point errors', () => {
+    const counts = Array(84).fill(10);
+    [11, 9, 11, 9].forEach((count, week) => {
+      counts[56 + week * 7] = count;
+    });
+
+    const result = buildDailyDetectionForecast(history(counts));
+
+    expect(result).toMatchObject({
+      status: 'unavailable',
+      reason: 'held_out_coverage_failed',
+      method: { version: 'daily-detection-weekday-mean-v2' },
+      quality: { accepted: false, lag7Mae: 0.25 },
+      forecast: [],
+    });
+    expect(result.quality.trailing7MeanMae).toBeCloseTo(0.25);
+    expect(result.quality.candidateMae).toBeLessThan(0.25);
+    expect(result.heldOutCoverage).toEqual(
+      Array.from({ length: 7 }, (_, index) => ({ horizon: index + 1, covered: index === 0 ? 0 : 4, total: 4 })),
+    );
+  });
   it('noise golden oracle distinguishes weekday mean from lag7 and clamps empirical lower counts', () => {
     const result = buildDailyDetectionForecast(
       history(

@@ -152,6 +152,10 @@ describe('Reports bounded background activation', () => {
     expect(reportBackgroundProviders({})).toEqual([]);
     const cached=reportBackgroundProviders({REPORTS_INCIDENT_READ_MODE:'cached'});
     expect(cached).toContain(ReportIncidentProjectionWorker); expect(cached).not.toContain(ReportGenerationWorker);
+    expect(reportBackgroundProviders({REPORTS_INCIDENT_READ_MODE:'cached-preview'})).toEqual([
+      ReportIncidentProjectionWorker,
+      { provide: REPORT_INCIDENT_PROJECTION_OWNER, inject: [ReportsService], useFactory: expect.any(Function) },
+    ]);
     const queued=reportBackgroundProviders({REPORTS_FIXED_WATERMARK_REPORTS_ENABLED:'true'});
     expect(queued).toEqual(expect.arrayContaining([ReportIncidentProjectionWorker,ReportGenerationWorker]));
     const projection=queued.find(p=>typeof p==='object' && 'provide' in p && p.provide===REPORT_INCIDENT_PROJECTION_OWNER) as {useFactory:Function};

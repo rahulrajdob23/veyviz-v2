@@ -29,7 +29,7 @@ import { REPORT_FORECAST_HISTORY_READER, type ReportForecastHistoryReader } from
 
 export function reportBackgroundProviders(env: NodeJS.ProcessEnv): Provider[] {
   const generation = env.REPORTS_FIXED_WATERMARK_REPORTS_ENABLED === 'true';
-  const projection = generation || env.REPORTS_INCIDENT_READ_MODE === 'cached';
+  const projection = generation || ['cached', 'cached-preview'].includes(env.REPORTS_INCIDENT_READ_MODE ?? '');
   return [
     ...(projection ? [ReportIncidentProjectionWorker,
       {provide: REPORT_INCIDENT_PROJECTION_OWNER, inject:[ReportsService],
