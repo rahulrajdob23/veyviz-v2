@@ -136,9 +136,9 @@ describe('replacement and source identity safety', () => {
     const target = { geometryId: 'zone-1', intent: 'count_zone', ruleId: 'legacy-rule' };
     const issued = DrawingRuleSetDraftSchema.parse({ schemaVersion: '2', rules: [], bindings: [
       { measurementBindingId: 'count-person', geometryId: target.geometryId, intent: target.intent,
-        measurementKind: 'occupancy', objectClass: 'person' },
+        measurementKind: 'occupancy', objectClass: 'person', freshnessThresholdSeconds: 30 },
       { measurementBindingId: 'count-vehicle', geometryId: target.geometryId, intent: target.intent,
-        measurementKind: 'occupancy', objectClass: 'vehicle' },
+        measurementKind: 'occupancy', objectClass: 'vehicle', freshnessThresholdSeconds: 30 },
     ] });
     const personReport = { ruleId: 'count-person', geometryId: target.geometryId, intent: 'count_zone' as const,
       status: 'ready' as const, supportedMetricKinds: ['count' as const], errors: [], warnings: [] };
