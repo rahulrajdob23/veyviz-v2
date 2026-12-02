@@ -227,7 +227,7 @@ function AuthorizedInventoryPage({
     () => ({ 'Content-Type': 'application/json' }),
     [],
   );
-  const { agents: initialAgents, refetch: refetchAgents } = useAgents();
+  const { agents: allAgents, refetch: refetchAgents } = useAgents();
   const {
     cameras: initialCameras,
     loading: camerasLoading,
@@ -237,7 +237,6 @@ function AuthorizedInventoryPage({
   const { sites, loading: sitesLoading, refetch: refetchSites } = useSites();
   const { zones: allRegisteredZones, refetch: refetchZones } = useZonesRegistry();
 
-  const [allAgents, setAgents] = useState<InventoryAgent[]>([]);
   const [allCameras, setCameras] = useState<InventoryCamera[]>([]);
   const agents = useMemo(() => allAgents.filter((agent) => !requestSiteId || agent.siteId === requestSiteId), [allAgents, requestSiteId]);
   const cameras = useMemo(() => allCameras.filter((camera) => !requestSiteId || camera.site === requestSiteId), [allCameras, requestSiteId]);
@@ -247,10 +246,6 @@ function AuthorizedInventoryPage({
     error: camerasError,
     count: cameras.length,
   });
-
-  useEffect(() => {
-    setAgents(initialAgents);
-  }, [initialAgents]);
 
   useEffect(() => {
     setCameras(initialCameras);

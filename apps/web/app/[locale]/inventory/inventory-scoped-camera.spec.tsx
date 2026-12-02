@@ -13,13 +13,17 @@ const mockMenu = { inventoryTabs: { sites: true, agents: true, zones: true, came
 const mockRefetch = jest.fn();
 const mockPlayback = jest.fn();
 const mockNoAgents: never[] = [];
+const mockReadAgents = jest.fn(() => mockNoAgents);
 const mockNoSites: never[] = [];
 const mockNoZones: never[] = [];
 const mockCurrentCamera = {
   id: 'registry-allowed', cameraId: 'camera-allowed', agentId: 'unavailable-connector',
-  site: 'site-unavailable', name: 'Floor Entrance', streamStatus: 'up', rtspUrl: '',
+  site: 'site-unavailable', name: 'Floor Entrance', streamStatus: 'up' as const, rtspUrl: '',
 };
-let mockCameras: Array<typeof mockCurrentCamera & {streamPolicy?:{aiHdEnabled?:boolean;sdMode?:'always'|'on_demand';version?:number;sdEnabled?:boolean;sdCloudEnabled?:boolean}}> = [mockCurrentCamera];
+let mockCameras: Array<Omit<typeof mockCurrentCamera, 'streamStatus'> & {
+  streamStatus: 'up' | 'down';
+  streamPolicy?: { aiHdEnabled?: boolean; sdMode?: 'always' | 'on_demand'; version?: number; sdEnabled?: boolean; sdCloudEnabled?: boolean };
+}> = [mockCurrentCamera];
 
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
@@ -39,7 +43,7 @@ jest.mock('@/hooks/use-global-site-scope', () => ({
 jest.mock('@/components/providers/menu-config-provider', () => ({ useMenuConfig: () => mockMenu }));
 jest.mock('@/components/layout/menu-route-gate', () => ({ MenuRouteGate: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('@/hooks/use-mock-data', () => ({
-  useAgents: () => ({ agents: mockNoAgents, error: '403', refetch: mockRefetch }),
+  useAgents: () => ({ agents: mockReadAgents(), error: '403', refetch: mockRefetch }),
   useSites: () => ({ sites: mockNoSites, loading: false, error: '403', refetch: mockRefetch }),
   useZonesRegistry: () => ({ zones: mockNoZones, refetch: mockRefetch }),
   useInventoryCameras: () => ({ cameras: mockCameras, loading: false, error: null, refetch: mockRefetch }),
@@ -59,7 +63,7 @@ jest.mock('@/components/ui/dialog', () => {
   };
 });
 
-it('keeps the scoped camera discoverable without site or connector permission and opens its preview', async () => {
+it('opens scoped preview without connector-list access and follows camera availability and removal', async () => {
   const priorAct = (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const previousUrl = window.location.href;
@@ -71,6 +75,12 @@ it('keeps the scoped camera discoverable without site or connector permission an
   const root = createRoot(host);
   mockPlayback.mockClear();
   mockCameras = [mockCurrentCamera];
+  let agentReads = 0;
+  mockReadAgents.mockImplementation(() => {
+    // The real hook returns a fresh empty array on every render without connector-list permission.
+    if (++agentReads > 30) throw new Error('Inventory repeatedly rendered after the connector list was denied');
+    return [];
+  });
   try {
     await act(async () => { root.render(<InventoryPage />); });
     const text = host.textContent ?? '';
@@ -89,16 +99,29 @@ it('keeps the scoped camera discoverable without site or connector permission an
       camera: expect.objectContaining({ id: 'registry-allowed' }),
       cameraId: 'camera-allowed', agentId: 'unavailable-connector',
     }));
+
+    mockCameras = [{ ...mockCurrentCamera, streamStatus: 'down' }];
+    await act(async () => { root.render(<InventoryPage />); });
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain(
+      INVENTORY_MESSAGES.en.inventory.cameras.previewEmptyTitle,
+    );
+    expect(host.querySelector('[data-testid="scoped-preview"]')).toBeNull();
+
+    mockCameras = [mockCurrentCamera];
+    await act(async () => { root.render(<InventoryPage />); });
+    expect(host.querySelector('[data-testid="scoped-preview"]')).not.toBeNull();
+
     mockCameras = [];
     await act(async () => { root.render(<InventoryPage />); });
     expect(host.textContent).not.toContain('Floor Entrance');
-    expect(host.querySelector('[data-testid="scoped-preview"]')).toBeNull();
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
   } finally {
     await act(async () => { root.unmount(); });
     host.remove();
     globalThis.fetch = previousFetch;
     window.history.replaceState(null, '', previousUrl);
     mockCameras = [mockCurrentCamera];
+    mockReadAgents.mockImplementation(() => mockNoAgents);
     if (priorAct === undefined) delete (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT;
     else (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = priorAct;
   }
