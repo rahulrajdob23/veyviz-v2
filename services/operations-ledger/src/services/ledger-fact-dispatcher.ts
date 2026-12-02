@@ -60,8 +60,9 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       if (this.client) eligible.push({ eventType: { $in: TYPES }, ...(!enabled ? { 'ledgerFactDelivery.state': 'reserved' } : {}) });
       if (this.ticketingClient) eligible.push({ tenantId: this.ticketingTenant, eventType: TICKET_TRANSITION_EVENT_V3,
         sourceService: 'operations-ledger', 'envelope.action': { $in: ['resolve', 'verify'] } });
+      const typeFilter = eligible.length === 1 ? eligible[0] : { $and: [{ $or: eligible }] };
       row = await this.outbox.findOneAndUpdate({ direction: 'outbound',
-        $and: [{ $or: eligible }],
+        ...typeFilter,
         $or: [{ status: 'pending', availableAt: { $lte: now } }, { status: 'processing', processingStartedAt: { $lte: stale } }] },
         { $set: { status: 'processing', processingStartedAt: now }, $inc: { attempts: 1 } },
         { sort: { availableAt: 1, id: 1 }, new: true }).lean().exec();
