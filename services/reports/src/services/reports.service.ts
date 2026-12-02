@@ -2057,7 +2057,7 @@ export class ReportsService implements OnModuleDestroy {
       now,
       context.timezone,
       site === 'all' || !!generationScope,
-      preview || browserSummary !== undefined,
+      preview && browserSummary === undefined,
     ));
     if (!authoritative) {
       incidentFacts.completeness = 'partial';
@@ -2581,13 +2581,14 @@ export class ReportsService implements OnModuleDestroy {
     localeInput?: ReportLocaleInput,
     executionContext?: ReportRunContext,
     generationScope?: ReportGenerationScope,
+    standalonePreview = false,
   ) {
     const templateData = await this.buildTemplateData(
       windowMs,
       site,
       tenantId,
       localeInput,
-      executionContext, undefined, undefined, generationScope, undefined, true,
+      executionContext, undefined, undefined, generationScope, undefined, standalonePreview,
     );
     return this.renderTemplateHtml(templateData, localeInput ?? executionContext);
   }

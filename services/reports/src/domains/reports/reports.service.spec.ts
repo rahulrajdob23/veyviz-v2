@@ -151,7 +151,7 @@ describe('ReportsDomainService', () => {
         expect(reports.buildTemplateData).toHaveBeenNthCalledWith(2, 60_000, expectedSite, 'realmtesting', request,
           expectedContext, undefined, undefined, generationScope('realmtesting'), undefined, true);
         expect(reports.buildTemplateHtml).toHaveBeenCalledWith(60_000, expectedSite, 'realmtesting', request,
-          expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }), generationScope('realmtesting'));
+          expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }), generationScope('realmtesting'), true);
         expect(reports.run).toHaveBeenCalledWith(60_000, expectedSite, false, 'realmtesting', undefined, request,
           expect.objectContaining({ tenantId: 'realmtesting', site: expectedSite }),
           expect.objectContaining({ tenantId: 'realmtesting', source: 'authenticated-tenant-context' }), 'configured', generationScope('realmtesting'));
@@ -236,7 +236,7 @@ describe('ReportsDomainService', () => {
     expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
   });
 
-  it('reattaches a cold assisted preview once scoped cached incident history is available', async () => {
+  it('uses the scoped incident cache for a standalone preview and preserves generation facts', async () => {
     const oldReadMode = process.env.REPORTS_INCIDENT_READ_MODE;
     process.env.REPORTS_INCIDENT_READ_MODE = 'cached-preview';
     process.env.REPORTS_INCIDENT_SOURCE_MODE = 'owner';
@@ -253,21 +253,38 @@ describe('ReportsDomainService', () => {
       }).mockRejectedValueOnce(new Error('missing projection'));
       const requestRefresh = jest.fn(async () => undefined);
       Object.assign(incidentProjection, { requestRefresh, readCachedFacts });
-      const service = createService({}, fixture.service);
-      const prepare = () => service.templateData({ internalToken: 'test-token', tenantId: 'tenant-1',
-        site: 'site-a', windowMs: 3_600_000, timezone: 'UTC', generationScope: generationScope('tenant-1'),
-        idempotencyKey: 'cold-assisted-preview', browserSummary: { phase: 'prepare' } });
+      const service = createService({}, {
+        buildTemplateData: fixture.service.buildTemplateData.bind(fixture.service),
+        buildBrowserSummaryTemplateData: fixture.service.buildBrowserSummaryTemplateData.bind(fixture.service),
+        renderTemplateHtml: fixture.service.renderTemplateHtml.bind(fixture.service),
+        run: (...args: Parameters<ReportsService['run']>) => fixture.service.buildTemplateData(
+          args[0], args[1], args[3], args[5], args[6], undefined, undefined, args[9],
+        ),
+      });
+      const request = { internalToken: 'test-token', tenantId: 'tenant-1',
+        site: 'site-a', windowMs: 3_600_000, timezone: 'UTC', generationScope: generationScope('tenant-1') };
+      const prepare = () => service.templateData(request);
 
       await expect(prepare()).rejects.toMatchObject({ error: { statusCode: 503, code: 'REPORT_PREVIEW_HISTORY_UNAVAILABLE' } });
       expect(fixture.reportSnapshots.freeze).not.toHaveBeenCalled();
       const preview = await prepare();
       expect(preview).toMatchObject({ data: { incidentFacts: { completeness: 'partial' } }, html: expect.any(String) });
-      expect(await prepare()).toEqual(preview);
       expect(requestRefresh).toHaveBeenCalledTimes(2);
       expect(requestRefresh).toHaveBeenCalledWith('tenant-1');
       expect(readCachedFacts).toHaveBeenCalledTimes(2);
       expect(incidentProjection.readFacts).not.toHaveBeenCalled();
       expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(1);
+
+      const keyed = { ...request, idempotencyKey: 'prepare-to-generate', email: false };
+      const assisted = await service.templateData({ ...keyed, browserSummary: { phase: 'prepare' } });
+      expect(assisted).toMatchObject({ data: { incidentFacts: { completeness: 'complete' } } });
+      const generated = await service.run(keyed);
+      expect(generated).toMatchObject({ incidentFacts: { completeness: 'complete' } });
+      expect((generated as { meta: { reportId: string } }).meta.reportId)
+        .toBe((assisted as { data: { meta: { reportId: string } } }).data.meta.reportId);
+      expect(incidentProjection.readFacts).toHaveBeenCalledTimes(1);
+      expect(readCachedFacts).toHaveBeenCalledTimes(2);
+      expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(2);
     } finally {
       if (oldReadMode === undefined) delete process.env.REPORTS_INCIDENT_READ_MODE;
       else process.env.REPORTS_INCIDENT_READ_MODE = oldReadMode;
