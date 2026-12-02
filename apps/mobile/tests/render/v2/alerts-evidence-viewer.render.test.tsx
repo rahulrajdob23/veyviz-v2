@@ -115,9 +115,10 @@ describe('reaching the evidence for an alert', () => {
     const openEvidence = await waitFor(() => view.getByLabelText('View evidence'));
     fireEvent.press(openEvidence);
 
-    // The viewer's own title - proof the route exists and is reachable.
-    await waitFor(() => expect(view.getByText('Evidence')).toBeTruthy());
-    // It was handed names, not the ids it would have had to resolve itself.
+    await view.findByLabelText('Close evidence viewer');
+    await view.findByTestId('evidence-viewer.caption');
+    expect(services.api.getAlertDetail.mock.calls.length).toBeGreaterThanOrEqual(2);
+    // The viewer resolves names from its own authorized detail read.
     // getAllBy, because the queue card and the alert behind the viewer are still
     // mounted and carry the same names.
     expect(view.getAllByText('HQ · Loading Bay').length).toBeGreaterThan(0);

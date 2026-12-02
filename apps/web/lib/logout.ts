@@ -1,6 +1,7 @@
 'use client';
 
 import { signOut } from 'next-auth/react';
+import { PWA_CACHE_PREFIX, PWA_CLEAR_RUNTIME_CACHE, PWA_SHELL_CACHE } from '@/lib/pwa/cache-names';
 import { clearPwaStorage } from '@/lib/pwa/indexed-db';
 import { normalizeInternalRedirectPath } from '@/lib/auth/redirect';
 import { SESSION_EXPIRED_NOTICE_STORAGE_KEY } from '@/lib/auth/session-recovery';
@@ -68,7 +69,7 @@ async function clearPwaClientState() {
       const cacheNames = await caches.keys();
       await Promise.all(
         cacheNames
-          .filter((name) => name.startsWith('veyviz-pwa-'))
+          .filter((name) => name.startsWith(PWA_CACHE_PREFIX) && name !== PWA_SHELL_CACHE)
           .map((name) => caches.delete(name)),
       );
     } catch {
@@ -80,7 +81,8 @@ async function clearPwaClientState() {
     try {
       const registrations = await navigator.serviceWorker.getRegistrations();
       registrations.forEach((registration) => {
-        registration.active?.postMessage({ type: 'CLEAR_RUNTIME_CACHE' });
+        // Older workers would also remove an installed update's public shell.
+        registration.active?.postMessage({ type: PWA_CLEAR_RUNTIME_CACHE });
       });
     } catch {
       // keep logout best-effort

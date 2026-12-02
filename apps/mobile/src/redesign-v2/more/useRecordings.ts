@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import { PAGE_LIMIT, useResource } from '../state/useResource';
 import { useServices } from '../state/ServicesContext';
+import { statusForError } from '../state/resourceState';
 // One rule for reading the server's own count, shared with the alerts queue rather than
 // written twice: anything that is not a real finite number stays unknown.
 import { readTotal } from '../alerts/useAlerts';
@@ -22,50 +23,43 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
   // the owner pulled them in. Keying by page number - instead of appending -
   // means a page that gets refetched (an aborted load that still resolved,
   // say) replaces itself instead of appearing in the list twice.
-  const pagesRef = useRef(new Map<number, RecordingListItem[]>());
-  const [page, setPage] = useState(1);
-  // Mirrors `siteId` so a scope switch (a different site, or "all businesses")
-  // can be told apart from a re-render of the same scope during render itself
-  // - the React-documented way to reset state when a prop changes without an
-  // extra effect firing a second, wasted fetch for the old page number against
-  // the new site.
-  // One key for both, so arriving from a camera - or leaving it - restarts the list
-  // exactly the way a site switch already did.
-  const scope = `${siteId ?? ''}|${cameraId ?? ''}`;
-  const [loadedScope, setLoadedScope] = useState(scope);
-  if (loadedScope !== scope) {
-    setLoadedScope(scope);
-    pagesRef.current.clear();
-    setPage(1);
-  }
+  const scope = JSON.stringify([
+    services.activeWorkspaceId, services.session.tenantId, services.session.principalId, siteId, cameraId,
+  ]);
+  const cache = useRef({ scope, pages: new Map<number, RecordingListItem[]>() });
+  const [cursor, setCursor] = useState({ scope, page: 1 });
+  const page = cursor.scope === scope ? cursor.page : 1;
 
   const loader = useCallback(
     async (signal: AbortSignal) => {
+      if (cache.current.scope !== scope) cache.current = { scope, pages: new Map() };
+      const pages = cache.current.pages;
+      // Reopen from page one when a previous response stopped authorizing the list.
+      const requestPage = pages.has(1) ? page : 1;
       // The signal goes to the network as well as being checked below: a camera
       // switched away from used to keep downloading its page in full before the
       // rows were discarded.
       const result = await services.api.getRecordings(
         services.session,
         siteId,
-        page,
+        requestPage,
         cameraId,
         signal,
       );
+      if (signal.aborted || cache.current.pages !== pages) {
+        return { ok: true as const, data: [] as RecordingListItem[] };
+      }
       if (!result.ok) {
         // A request nobody is waiting for any more must not become the support
         // reference Help shows: the owner would quote a cancelled request's id to
         // support for a failure they never saw.
-        if (!signal.aborted) setLastRequestId(result.error.requestId, services.session);
+        setLastRequestId(result.error.requestId, services.session);
+        if (['denied', 'reauthenticate', 'terms', 'unavailable'].includes(statusForError(result.error))) pages.clear();
         return result;
       }
-      // Already given up on - a different site or camera was picked while this
-      // was in the air. These rows are discarded either way, but writing them
-      // into the shared page cache would leave one site's recordings sitting
-      // under another's name the next time the list is flattened.
-      if (signal.aborted) return { ok: true as const, data: flattenPages(pagesRef.current) };
       const fetched = projectRecordings(result.data);
-      pagesRef.current.set(page, fetched);
-      const items = flattenPages(pagesRef.current);
+      pages.set(requestPage, fetched);
+      const items = flattenPages(pages);
       // The server does send its own count of everything that matched, and the port keeps it.
       // Reading it means "Show older" appears when there really is an older recording, and
       // goes away when there is not: guessing from a full page alone kept the control on
@@ -81,7 +75,7 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
         truncation: { shown: items.length, capped },
       };
     },
-    [services, siteId, cameraId, page],
+    [services, siteId, cameraId, page, scope],
   );
 
   // The site and camera are the question; the page is not. Without saying so, a
@@ -95,7 +89,8 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
   const state = useResource<RecordingListItem[]>(loader, {
     isEmpty: (data) => data.length === 0,
     key: scope,
-    extending: page > 1 && !pagesRef.current.has(page),
+    extending: page > 1 && cache.current.scope === scope && cache.current.pages.has(1) &&
+      !cache.current.pages.has(page),
   });
 
   // Reaching the end of a page the owner already asked for is what "Show
@@ -108,9 +103,9 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
     // is cached but not capped is genuinely the end (truncated stays null on
     // purpose); a page that isn't cached is one whose fetch failed.
     if (state.refreshing || state.status === 'loading') return;
-    if (pagesRef.current.has(page)) {
+    if (cache.current.pages.has(page)) {
       if (state.truncated === null) return;
-      setPage((current) => current + 1);
+      setCursor({ scope, page: page + 1 });
       return;
     }
     // `page` already advanced past the last page pagesRef actually holds,
@@ -119,15 +114,15 @@ export function useRecordings(siteId: string | undefined, cameraId?: string) {
     // retrying the same page is what closes it. (state.refreshing is already
     // known false here - checked above - so this always re-fires the fetch.)
     state.reload();
-  }, [page, state.refreshing, state.status, state.truncated, state.reload]);
+  }, [page, scope, state.refreshing, state.status, state.truncated, state.reload]);
 
   // Pull-to-refresh starts back at the top: refetching whichever page happens
   // to be last would leave every page above it as stale as before the pull.
   const reload = useCallback(() => {
-    pagesRef.current.clear();
-    if (page !== 1) setPage(1);
+    cache.current = { scope, pages: new Map() };
+    if (page !== 1) setCursor({ scope, page: 1 });
     else state.reload();
-  }, [page, state.reload]);
+  }, [page, scope, state.reload]);
 
   return {
     ...state,

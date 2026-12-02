@@ -199,6 +199,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     ? { ...account, tenantLabel: authT('business') }
     : account, [account, authT]);
   const [session, setSessionState] = useState<AuthSession | null>(null);
+  const [foregroundAccessCheck, setForegroundAccessCheck] = useState(0);
   const [workspaces, setWorkspaces] = useState<MobileTenantDiscovery['tenants']>([]);
   const [availability, setAvailability] = useState<BiometricAvailability>('no-hardware');
   const [screenLockAvailable, setScreenLockAvailable] = useState(false);
@@ -703,6 +704,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
           if (sessionRef.current !== current || accountRef.current?.tenantId !== current.tenantId) return;
           if (checked.status === 'ok') {
             setSession(checked.session);
+            setForegroundAccessCheck((value) => value + 1);
             return;
           }
           // A flat network is not a reason to sign anyone out; the screens say so for
@@ -1230,6 +1232,7 @@ export function useAuthController(dependencies: AuthControllerDependencies = {})
     destination,
     account: displayAccount,
     session,
+    foregroundAccessCheck,
     workspaces,
     availability,
     screenLockAvailable,

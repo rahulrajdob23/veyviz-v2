@@ -71,6 +71,29 @@ function wrap(node: React.ReactElement, services: unknown) {
 }
 
 describe('EvidenceViewerScreen', () => {
+  it('discards a late still authorization from the previous session for the same alert', async () => {
+    const old = harness();
+    const current = harness();
+    current.services.session = { ...current.services.session, accessToken: 'new-token', principalId: 'principal-b' };
+    const screen = (services: unknown) => <ThemeProvider scheme="dark">
+      <ServicesProvider value={services as never}>
+        <EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />
+      </ServicesProvider>
+    </ThemeProvider>;
+    const view = render(screen(old.services));
+    view.rerender(screen(current.services));
+
+    await act(async () => {
+      old.previewDeferred.resolve({ ok: true, data: { alertId: 'alert-1', uri: 'file:///old.jpg', expiresAt: '' } });
+    });
+    expect(view.queryByTestId('evidence-viewer.still')).toBeNull();
+
+    await act(async () => {
+      current.previewDeferred.resolve({ ok: true, data: { alertId: 'alert-1', uri: 'file:///current.jpg', expiresAt: '' } });
+    });
+    expect(view.getByTestId('evidence-viewer.still').props.source.uri).toBe('file:///current.jpg');
+  });
+
   it('retains the exact English configured alert title independently of replay while media is unavailable', async () => {
     const { services, previewDeferred } = harness();
     const title = 'TEST REPLAY —   operator_code_01  ';

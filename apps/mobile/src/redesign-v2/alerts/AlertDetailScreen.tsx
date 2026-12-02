@@ -11,7 +11,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { NativeAlertEvidenceVideoSurface as NativeAlertEvidenceVideoSurfaceComponent } from '../../native/media/NativeAlertEvidenceVideoSurface';
-import type { LocalAlertEvidenceClip } from '../../services/mobileAlertEvidenceRuntime';
 import {
   AppShell,
   HumanLocationLabel,
@@ -23,6 +22,7 @@ import {
 } from '../design-system/components';
 import { ThemeProvider, useTheme } from '../design-system/theme';
 import { useCapability } from '../state/CapabilityContext';
+import { useScope } from '../state/ScopeContext';
 import { useServices, type Services } from '../state/ServicesContext';
 import { useResource, type LoaderResult } from '../state/useResource';
 import {
@@ -42,6 +42,7 @@ import { formatOccurredAt } from './alertProjection';
 import type { EvidenceViewerAlert } from './EvidenceViewerScreen';
 import { navigateToTabScreen } from '../navigation/crossTabNavigation';
 import { TicketActions } from './components/TicketActions';
+import { useAlertEvidence } from './useAlertEvidence';
 
 declare const require: (specifier: string) => unknown;
 
@@ -141,7 +142,7 @@ function openLiveCamera(navigation: AlertDetailNavigation, cameraId: string): vo
 // The evidence viewer takes an already-human record and resolves nothing for
 // itself, so the location chain is joined here from names that are already
 // names. It must never be handed an identifier to look up.
-function toEvidence(model: AlertDetailModel): EvidenceViewerAlert {
+export function toEvidence(model: AlertDetailModel): EvidenceViewerAlert {
   const location = [model.site, model.zone].filter(Boolean).join(' · ');
   return {
     alertId: model.id,
@@ -173,6 +174,7 @@ export function AlertDetailScreen({
   const { locale, isRTL } = useAppLanguage();
   const theme = useTheme();
   const services = useServices();
+  const { scopeGeneration } = useScope();
   const liveEnabled = useCapability('live');
   const alertsReadEnabled = useCapability('notifications');
   const alertId = route.params.alertId;
@@ -214,7 +216,7 @@ export function AlertDetailScreen({
     const result = await services.api.getAlertDetail(services.session, alertId);
     if (!result.ok) return { ok: false, error: result.error };
     const model = projectAlertDetail(services.names, result.data.alert);
-    if (!model) {
+    if (!model || model.id !== alertId) {
       return {
         ok: false,
         error: {
@@ -225,7 +227,7 @@ export function AlertDetailScreen({
       };
     }
     return { ok: true, data: { ...model, ticketSiteId: result.data.alert.siteId } };
-  }, [services, alertId]);
+  }, [services, alertId, scopeGeneration, t]);
 
   const resource = useResource<DetailModel>(loader);
   const pendingLoader = useCallback(async () => {
@@ -239,50 +241,17 @@ export function AlertDetailScreen({
   const pendingChecked = pendingResource.status === 'ready' && !pendingResource.refreshing && !pendingResource.stale;
   const savedIntent = pendingChecked ? pendingResource.data?.intent : undefined;
 
-  const [previewUri, setPreviewUri] = useState<string | null>(null);
-  const [previewFailed, setPreviewFailed] = useState(false);
-  const hasPreview = resource.data?.hasPreview ?? false;
-
-  useEffect(() => {
-    setPreviewUri(null);
-    setPreviewFailed(false);
-    if (!hasPreview) return undefined;
-    let cancelled = false;
-    setPreviewFailed(false);
-    services.evidenceRuntime
-      .loadPreview({ session: services.session, alertId })
-      .then((result) => {
-        if (cancelled) return;
-        if (result.ok) setPreviewUri(result.data.uri);
-        else setPreviewFailed(true);
-      })
-      .catch(() => {
-        if (!cancelled) setPreviewFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [hasPreview, services, alertId]);
-
-  const [clipSource, setClipSource] = useState<LocalAlertEvidenceClip['source'] | null>(null);
-  const [clipLoading, setClipLoading] = useState(false);
-  const [clipFailed, setClipFailed] = useState(false);
-
-  const onViewVideo = useCallback(() => {
-    setClipLoading(true);
-    setClipFailed(false);
-    services.evidenceRuntime
-      .prepareClipPlayback({ session: services.session, alertId })
-      .then((result) => {
-        setClipLoading(false);
-        if (result.ok) setClipSource(result.data.source);
-        else setClipFailed(true);
-      })
-      .catch(() => {
-        setClipLoading(false);
-        setClipFailed(true);
-      });
-  }, [services, alertId]);
+  const detailCurrent = resource.status === 'ready' && !resource.refreshing && !resource.stale && resource.data?.id === alertId;
+  const { active: evidenceActive, preview, clip, loadPreview, startClip } = useAlertEvidence(alertId, detailCurrent);
+  const hasPreview = detailCurrent && resource.data?.hasPreview;
+  useEffect(() => { if (hasPreview) loadPreview(); }, [hasPreview, loadPreview]);
+  const previewUri = preview.status === 'ready' ? preview.data.uri : null;
+  const previewFailed = preview.status === 'error';
+  const [failedPlayback, setFailedPlayback] = useState<unknown>();
+  const playbackFailed = clip.status === 'ready' && failedPlayback === clip.data.source;
+  const clipSource = clip.status === 'ready' && !playbackFailed ? clip.data.source : null;
+  const clipLoading = clip.status === 'preparing';
+  const clipFailed = clip.status === 'error' || playbackFailed;
 
   const EvidenceVideoSurface = clipSource ? loadEvidenceVideoSurface() : null;
 
@@ -452,6 +421,7 @@ export function AlertDetailScreen({
           emptyTitle={t('notFound')}
           emptyBody={t('outsideScope')}
           onRetry={resource.reload}
+          onReauthenticate={services.onRequestReauth}
         >
           {(model) => (
             <View style={{ gap: theme.spacing.md }}>
@@ -604,7 +574,7 @@ export function AlertDetailScreen({
                 {EvidenceVideoSurface ? (
                   <EvidenceVideoSurface
                     label={(model.titleKey ? alertText(model.titleKey, t) : model.title)}
-                    onPlaybackError={() => setClipFailed(true)}
+                    onPlaybackError={() => setFailedPlayback(clipSource)}
                     source={clipSource!}
                   />
                 ) : clipFailed ? (
@@ -657,7 +627,8 @@ export function AlertDetailScreen({
                     <View style={{ flex: 1 }}>
                       <SecondaryButton
                         label={t('viewEvidence')}
-                        onPress={() => onOpenEvidence(toEvidence(model))}
+                        disabled={!evidenceActive}
+                        onPress={() => { if (evidenceActive) onOpenEvidence(toEvidence(model)); }}
                       />
                     </View>
                   ) : model.hasClip ? (
@@ -667,10 +638,10 @@ export function AlertDetailScreen({
                     // viewer.
                     <View style={{ flex: 1 }}>
                       <SecondaryButton
-                        disabled={clipLoading}
+                        disabled={!evidenceActive || clipLoading}
                         disabledHint={t('openingVideo')}
                         label={t('viewVideo')}
-                        onPress={onViewVideo}
+                        onPress={startClip}
                       />
                     </View>
                   ) : null}

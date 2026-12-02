@@ -67,6 +67,32 @@ function wrap(services: unknown) {
 }
 
 describe('LP10 native vehicle visit triage', () => {
+  it('removes held history on denial and rereads its first page on retry', async () => {
+    const { services } = buildServices({ status: 'recorded' });
+    services.api.getVehicleHistory
+      .mockResolvedValueOnce({
+        ok: true, data: [{ id: 'old', cameraName: 'Old gate', direction: 'entry' }],
+        meta: { hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        ok: false, error: { status: 403, code: 'HTTP_403', message: 'Forbidden', retryable: false },
+      })
+      .mockResolvedValueOnce({
+        ok: true, data: [{ id: 'fresh', cameraName: 'Current gate', direction: 'entry' }],
+        meta: { hasMore: false },
+      });
+    const view = wrap(services);
+    expect(await view.findByText(/Old gate/)).toBeTruthy();
+    fireEvent.press(view.getByLabelText('Show older visits'));
+    expect(await view.findByLabelText('Retry visit history')).toBeTruthy();
+    expect(view.queryByText(/Old gate/)).toBeNull();
+    fireEvent.press(view.getByLabelText('Retry visit history'));
+    expect(await view.findByText(/Current gate/)).toBeTruthy();
+    expect(services.api.getVehicleHistory).toHaveBeenLastCalledWith(
+      services.session, 'visit-1', { page: 1, limit: 50 },
+    );
+  });
+
   it('does not expose the decision to an actor without triage access', async () => {
     const { services } = buildServices({ status: 'recorded' }, false);
     const view = wrap(services);

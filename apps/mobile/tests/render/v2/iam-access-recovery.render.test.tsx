@@ -38,6 +38,20 @@ describe('IAM account recovery and identity boundary', () => {
     question.mockRestore();
   });
 
+  it('checks current permissions when the app resumes with the same session', async () => {
+    const environment = await createEnvironment({ storedSession: true });
+    const view = render(<RedesignV2App auth={environment.dependencies} scheme="dark" />);
+    expect(await view.findByRole('header', { name: HOME_HEADER_NAME })).toBeTruthy();
+    jest.spyOn(environment.sessions, 'bootstrapForForeground').mockResolvedValueOnce({
+      status: 'authenticated', session: { ...SESSION }, source: 'stored',
+    });
+    environment.api.me.mockResolvedValue({ ok: true, data: { ...ACCESS, permissions: [], scopedPermissions: [] }, meta: {} });
+    await act(async () => { environment.appState.emit('active'); });
+    expect(await view.findByText('No mobile access')).toBeTruthy();
+    expect(view.queryByRole('header', { name: HOME_HEADER_NAME })).toBeNull();
+    view.unmount();
+  });
+
   it('retains same-session Settings navigation but remounts and stops old media for another authority', async () => {
     const environment = await createEnvironment({ storedSession: true });
     environment.api.me.mockImplementation(async (session) => ({ ok: true, data: { ...ACCESS, principalIds: [session.principalId!] }, meta: {} }));

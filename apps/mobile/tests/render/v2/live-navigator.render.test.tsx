@@ -266,6 +266,21 @@ describe('LiveNavigator', () => {
     expect(view.queryByLabelText('Exit fullscreen')).toBeNull();
   });
 
+  it('closes fullscreen when the current workspace receives a camera-list denial', async () => {
+    const view = wrap();
+    await showCameras(view);
+    fireEvent.press(view.getByRole('button', { name: /Loading Dock C/ }));
+    await waitFor(() => expect(view.getByLabelText('Exit fullscreen')).toBeTruthy());
+
+    api.getLiveGroups.mockImplementation(() => Promise.resolve({
+      ok: false, error: { status: 403, code: 'HTTP_403', message: 'Forbidden', retryable: false },
+    }) as never);
+    view.rerender(tree());
+
+    await waitFor(() => expect(view.queryByLabelText('Exit fullscreen')).toBeNull());
+    expect(fullscreenSurfaces(view)).toHaveLength(0);
+  });
+
   it('ignores a deep-link camera lookup that completes after the workspace changes', async () => {
     type LookupResult = { ok: true; data: typeof LIVE_ROWS; meta: object };
     let finishLookup!: (result: LookupResult) => void;

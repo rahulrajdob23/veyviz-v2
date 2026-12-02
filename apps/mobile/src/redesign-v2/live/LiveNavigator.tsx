@@ -297,13 +297,15 @@ export default function LiveNavigator() {
   authorityRef.current = authorityKey;
   const recordingsEnabled = useCapability('recordings');
   const state = useLiveCameras();
+  const liveRefused = state.status === 'denied' || state.status === 'reauthenticate' || state.status === 'terms';
   const [search, setSearch] = useState('');
   const [fullscreen, setFullscreen] = useState<{ camera: LiveCamera; key: string } | null>(null);
-  const visibleFullscreen = fullscreen?.key === authorityKey ? fullscreen.camera : null;
+  const visibleFullscreen = !liveRefused && fullscreen?.key === authorityKey ? fullscreen.camera : null;
   const openKnownCamera = useCallback((camera: LiveCamera) => {
+    if (liveRefused) return;
     returnTabRef.current = undefined;
     setFullscreen({ camera, key: authorityKey });
-  }, [authorityKey]);
+  }, [authorityKey, liveRefused]);
   // The overlay is a Modal beside the stack, so it has no navigation of its
   // own. LiveGrid is the stack's first screen and stays mounted underneath
   // everything, so its navigation object is always the current one.
@@ -371,15 +373,16 @@ export default function LiveNavigator() {
   const openToken = useRef(0);
   const previousAuthority = useRef(authorityKey);
   useEffect(() => {
-    if (previousAuthority.current === authorityKey) return;
+    if (previousAuthority.current === authorityKey && !liveRefused) return;
     previousAuthority.current = authorityKey;
     openToken.current += 1;
     setOpening(null);
     setFullscreen(null);
-  }, [authorityKey]);
+  }, [authorityKey, liveRefused]);
 
   const openLive = useCallback(
     async (cameraId: string) => {
+      if (liveRefused) return;
       const known = cameras.find((row) => row.cameraId === cameraId || row.id === cameraId);
       if (known) {
         setFullscreen({ camera: known, key: authorityKey });
@@ -396,7 +399,7 @@ export default function LiveNavigator() {
       }
       setOpening({ cameraId, failed: true, key: authorityKey });
     },
-    [authorityKey, cameras, findCamera],
+    [authorityKey, cameras, findCamera, liveRefused],
   );
 
   const cancelOpening = useCallback(() => {
@@ -407,7 +410,7 @@ export default function LiveNavigator() {
     if (returnTab) navigationRef.current?.getParent()?.navigate(returnTab);
   }, []);
 
-  const visibleOpening = opening?.key === authorityKey ? opening : null;
+  const visibleOpening = !liveRefused && opening?.key === authorityKey ? opening : null;
   const openingCameraId = visibleOpening?.cameraId;
   const retryOpening = useCallback(() => {
     if (openingCameraId) void openLive(openingCameraId);

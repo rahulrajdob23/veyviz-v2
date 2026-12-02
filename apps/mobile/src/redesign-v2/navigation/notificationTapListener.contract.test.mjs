@@ -52,7 +52,7 @@ function tick() {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-test('handles the last response as one bounded cold-start intent and clears it', async () => {
+test('handles the last response as one bounded cold-start intent without clearing native state', async () => {
   const native = notifications(response('notification-cold'));
   const calls = [];
   const stop = startNotificationTapListener({
@@ -76,9 +76,33 @@ test('handles the last response as one bounded cold-start intent and clears it',
       { status: 'deferred', notificationId: 'notification-cold', source: 'cold' },
     ],
   ]);
-  assert.equal(native.state().cleared, 1);
+  assert.equal(native.state().cleared, 0);
   stop();
   assert.equal(native.state().removed, true);
+});
+
+test('keeps a newer warm response when the initial native lookup returns later', async () => {
+  const native = notifications();
+  const calls = [];
+  let complete;
+  native.source.getLastNotificationResponseAsync = () => new Promise((resolve) => { complete = resolve; });
+  const stop = startNotificationTapListener({
+    notifications: native.source,
+    runtime: {
+      async handleColdStartTap(tap) { calls.push(tap.notificationId); },
+      async handleWarmTap(tap) {
+        calls.push(tap.notificationId);
+        return { status: 'deferred', notificationId: tap.notificationId, source: 'warm' };
+      },
+    },
+    onResult: () => {},
+  });
+  native.warm(response('new'));
+  complete(response('old'));
+  await tick();
+  assert.deepEqual(calls, ['new']);
+  assert.equal(native.state().cleared, 0);
+  stop();
 });
 
 test('handles a foreground response through the warm tap path', async () => {

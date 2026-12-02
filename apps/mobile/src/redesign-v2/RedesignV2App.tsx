@@ -90,6 +90,7 @@ type ServiceLoad =
   | {
       status: 'ready';
       session: AuthSession;
+      foregroundAccessCheck: number;
       access: ReturnType<typeof resolveAccess>;
       displayName: string;
       rows: ServiceRows;
@@ -447,6 +448,7 @@ function AuthenticatedApp({
   const theme = useTheme();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [revision, setRevision] = useState(0);
+  const foregroundAccessCheck = controller.foregroundAccessCheck;
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
   const [loaded, setLoaded] = useState<ServiceLoad>({ status: 'loading' });
   const navigationSnapshot = useRef<{ authority: string; state: NavigationState } | null>(null);
@@ -633,6 +635,7 @@ function AuthenticatedApp({
       setLoaded({
         status: 'ready',
         session,
+        foregroundAccessCheck,
         access: resolved,
         displayName: access.data.displayName?.trim() ?? '',
         rows: {
@@ -661,9 +664,9 @@ function AuthenticatedApp({
     // meant any unrelated change inside it - the stored theme landing, the stored unlock delay
     // landing - emptied Home, Live and Alerts back to a loading skeleton and re-asked the
     // server for the account, the sites, the cameras and the zones.
-  }, [controller.api, controller.refreshSession, controller.requestReauth, revision, session]);
+  }, [controller.api, controller.refreshSession, controller.requestReauth, foregroundAccessCheck, revision, session]);
 
-  // Previous rows and grants cannot accompany a replacement token before its /me settles.
+  // Previous rows must never accompany a replacement token.
   if (loaded.status === 'loading' || (loaded.status === 'ready' && loaded.session !== session)) {
     return <SplashScreen />;
   }
@@ -761,17 +764,26 @@ function AuthenticatedApp({
     navigationSnapshot.current = null;
   }
 
+  const checkingForegroundAccess = loaded.foregroundAccessCheck !== foregroundAccessCheck;
   return (
+    <View style={styles.app}>
+      <View
+        style={styles.app}
+        pointerEvents={checkingForegroundAccess ? 'none' : 'auto'}
+        accessibilityElementsHidden={checkingForegroundAccess}
+        importantForAccessibility={checkingForegroundAccess ? 'no-hide-descendants' : 'auto'}
+      >
     <ServicesProvider value={services}>
       <CapabilityProvider granted={services.access.granted}>
         <ScopeProvider sitesComplete={sitesComplete}>
           <RetainedFrameAuthority>
           <PushReadinessBridge />
           <RootNavigator
+            key={services.access.accessRevision}
             controller={authorityController}
             notificationIntake={notificationIntake}
             navigationRef={navigationRef}
-            notificationAccessRevision={services.access.accessRevision}
+            notificationAccessRevision={checkingForegroundAccess ? undefined : services.access.accessRevision}
             canOpenNotification={(screen) => {
               const needed = ROUTE_CAPABILITY[screen];
               return Boolean(services.access.accessRevision && needed !== undefined && (!needed || services.access.granted.includes(needed)));
@@ -799,10 +811,17 @@ function AuthenticatedApp({
         onSelectWorkspace={confirmSwitchWorkspace}
         onSignOut={() => void authorityController.signOut()}
         personName={personName}
-        visible={accountSheetOpen}
+        visible={accountSheetOpen && !checkingForegroundAccess}
         workspaces={controller.workspaces}
       />
     </ServicesProvider>
+      </View>
+      {checkingForegroundAccess && (
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          <SplashScreen />
+        </View>
+      )}
+    </View>
   );
 }
 

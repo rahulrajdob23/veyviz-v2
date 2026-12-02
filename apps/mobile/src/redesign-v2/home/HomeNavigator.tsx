@@ -12,6 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useServices } from '../state/ServicesContext';
 import { PAGE_LIMIT, useResource, type LoaderResult } from '../state/useResource';
+import { resolveResourceState, statusForError, type ResourceState } from '../state/resourceState';
 import { loadActiveIncidentPages, HOME_INCIDENT_PAGE_SIZE } from './activeIncidents';
 import { AttentionCentreScreen } from './AttentionCentreScreen';
 import type { AttentionItem, AttentionTarget } from './attentionRanking';
@@ -169,122 +170,127 @@ function hasSomethingToShow(model: HomeModel): boolean {
   );
 }
 
-function useHomeModel() {
+function useHomeModel(): ResourceState<HomeModel> & {
+  refreshing: boolean;
+  reload: () => void;
+  cameraLoadEpoch: number;
+} {
   const services = useServices();
   const incidentDay = useIncidentDay();
   const [cameraLoadEpoch, setCameraLoadEpoch] = useState(0);
   const usedInitialInventory = useRef<typeof services.initialWorkspaceInventory>(undefined);
 
-  // Home answers for the whole business, always - it is the one screen a multi-site
-  // owner can trust to add everything up. Live, Plates and Recordings read the site
-  // the owner picked there (LiveNavigator.tsx:75, RecordingsScreen.tsx:20) because
-  // each of those is about one place at a time; Home is the opposite kind of screen.
-  // It used to read that same picked-elsewhere scope and narrow its own cameras,
-  // alerts and site count to it, then show the result under a business-wide banner
-  // ("Business", the tenant's own name, "Sites: 1") with nothing on screen saying it
-  // had quietly answered a smaller question. Picking "Reception" on Live and coming
-  // back to Home used to turn a six-site business into a one-site one everywhere Home
-  // speaks. Home therefore never asks any of the calls below for a siteId.
-  const loader = useCallback(async (): Promise<LoaderResult<HomeModel>> => {
-    // Scoped facts belong to this load, including refreshes that later fail.
+  const { api, session, activeWorkspaceId, initialWorkspaceInventory } = services;
+  const inventoryLoader = useCallback(async () => {
     setCameraLoadEpoch((epoch) => epoch + 1);
-    const incidentWindow = todayIncidentWindow();
-    // The first Home load can use the inventory fetched during sign-in. Pull to refresh asks again.
-    const snapshot = services.initialWorkspaceInventory;
+    const snapshot = initialWorkspaceInventory;
     const initial = snapshot && usedInitialInventory.current !== snapshot && Date.now() - snapshot.receivedAt < 5000
       ? snapshot : undefined;
     usedInitialInventory.current = snapshot;
-    const [sitesResult, zonesResult, camerasResult, activeIncidentsResult, incidentsResult] = await Promise.all([
-      initial?.sites.ok ? initial.sites : services.api.listSites(services.session),
-      initial?.zones.ok ? initial.zones : services.api.listZones(services.session),
-      initial?.cameras.ok && !initial.cameras.meta?.liveStatusUnavailable ? initial.cameras : services.api.getCameras(services.session, undefined),
-      loadActiveIncidentPages(page => services.api.listIncidents(services.session, { status: 'active', page, limit: HOME_INCIDENT_PAGE_SIZE })),
-      services.api.getAlertAggregate(services.session, undefined, { view: 'incidents', ...incidentWindow }),
+    const [sites, zones, cameras] = await Promise.all([
+      initial?.sites.ok ? initial.sites : api.listSites(session),
+      initial?.zones.ok ? initial.zones : api.listZones(session),
+      initial?.cameras.ok && !initial.cameras.meta?.liveStatusUnavailable ? initial.cameras : api.getCameras(session, undefined),
     ]);
+    if (!sites.ok) return sites;
+    return { ok: true as const, data: { sites, zones, cameras } };
+  }, [api, session, activeWorkspaceId, initialWorkspaceInventory]);
 
-    // Sites are the backbone of Home - without them there is nothing to
-    // project, so a failed sites fetch is the whole screen's failure.
-    if (!sitesResult.ok) return { ok: false, error: sitesResult.error };
-    if (!incidentsResult.ok && (incidentsResult.error.status === 401 || incidentsResult.error.status === 403)) {
-      return { ok: false, error: incidentsResult.error };
+  const activeLoader = useCallback(async () => {
+    const result = await loadActiveIncidentPages(page => api.listIncidents(session, { status: 'active', page, limit: HOME_INCIDENT_PAGE_SIZE }));
+    if (result.error) {
+      const status = statusForError(result.error);
+      if (status === 'denied' || status === 'reauthenticate' || status === 'terms') {
+        return { ok: false as const, error: result.error };
+      }
     }
+    return { ok: true as const, data: result };
+  }, [api, session, activeWorkspaceId]);
 
-    const failed: string[] = [];
-    const incidentCountState = incidentsResult.ok ? incidentsResult.data.completeness === 'complete' ? 'complete' : 'incomplete' : 'error';
-    const incidentsToday = incidentsResult.ok && incidentsResult.data.completeness === 'complete'
-      ? incidentsResult.data.total : (failed.push('incident totals today'), null);
-    const cameras = camerasResult.ok ? camerasResult.data : (failed.push('cameras'), []);
-    // The registry can succeed while the live health lookup behind it failed - the
-    // port still returns the camera list (a name is better than nothing) but flags
-    // that no camera's health was actually re-checked this load. Every registry
-    // camera keeps whatever health it last carried (usually none), so without this a
-    // site with no faults on record read as a site confirmed fault-free, when the
-    // truth is nobody looked this time.
-    if (
-      camerasResult.ok &&
-      camerasResult.meta?.liveStatusUnavailable &&
-      !failed.includes('camera status')
-    ) {
-      failed.push('camera status');
-    }
-    if (activeIncidentsResult.error?.status === 401 || activeIncidentsResult.error?.status === 403) {
-      return { ok: false, error: activeIncidentsResult.error };
-    }
-    if (activeIncidentsResult.failed) failed.push('active incidents');
-    const zones = zonesResult.ok ? zonesResult.data : [];
+  const todayLoader = useCallback(async () => {
+    const window = todayIncidentWindow();
+    const result = await api.getAlertAggregate(session, undefined, { view: 'incidents', ...window });
+    if (!result.ok) return result;
+    return { ok: true as const, data: { result: result.data, window } };
+  }, [api, session, activeWorkspaceId, incidentDay]);
 
-    const sites = sitesResult.data;
+  // All three reads cover the whole workspace. A slow inventory must not hide current incidents.
+  const inventory = useResource(inventoryLoader);
+  const active = useResource(activeLoader);
+  const today = useResource(todayLoader);
+  const reloadInventory = inventory.reload;
+  const reloadActive = active.reload;
+  const reloadToday = today.reload;
+  const reload = useCallback(() => {
+    reloadInventory();
+    reloadActive();
+    reloadToday();
+  }, [reloadInventory, reloadActive, reloadToday]);
+  const sections = [inventory, active, today];
+  const refreshing = sections.some(section => section.refreshing);
+  const refused = sections.find(section => ['denied', 'reauthenticate', 'terms', 'offline'].includes(section.status));
+  const hasData = sections.some(section => section.data !== null);
+  if (refused || !hasData) {
+    const section = refused ?? sections.find(section => section.status === 'loading') ?? inventory;
+    return { status: section.status, error: section.error, data: null, truncated: null, refreshing, reload, cameraLoadEpoch };
+  }
 
-    const capped = {
-      sites: sitesResult.data.length >= PAGE_LIMIT,
-      cameras: camerasResult.ok && hasCompleteCameraInventory(camerasResult.meta ?? {}, cameras.length)
-        ? false : cameras.length >= PAGE_LIMIT,
-      // A prefix cannot establish exact per-site active incident counts.
-      alerts: !activeIncidentsResult.complete,
-    };
+  const failed: string[] = [];
+  const inventoryData = inventory.data;
+  const activeData = active.data;
+  const todayData = today.data;
+  const sites = inventoryData?.sites.data ?? [];
+  const camerasResult = inventoryData?.cameras;
+  const zonesResult = inventoryData?.zones;
+  const cameras = camerasResult?.ok ? camerasResult.data : (failed.push('cameras'), []);
+  if (!inventoryData) failed.push('sites');
+  if (camerasResult?.ok && camerasResult.meta?.liveStatusUnavailable) failed.push('camera status');
+  if (!activeData || activeData.failed) failed.push('active incidents');
+  const completeToday = todayData?.result.completeness === 'complete' ? todayData.result : null;
+  const incidentCountState = completeToday ? 'complete' : todayData ? 'incomplete' : 'error';
+  if (!completeToday) failed.push('incident totals today');
+  const capped = {
+    sites: sites.length >= PAGE_LIMIT,
+    cameras: camerasResult?.ok && hasCompleteCameraInventory(camerasResult.meta ?? {}, cameras.length)
+      ? false : cameras.length >= PAGE_LIMIT,
+    alerts: activeData?.complete !== true,
+  };
 
-    const model = projectHome({
-      names: buildNameMaps({ cameras, sites: sitesResult.data, zones }),
-      sites,
-      cameras,
-      alerts: [],
-      alertAggregate: null,
-      activeIncidents: activeIncidentsResult.rows,
-      activeIncidentTotal: activeIncidentsResult.total,
-      activeIncidentsComplete: activeIncidentsResult.complete,
-      failed,
-      capped,
-      incidentsToday,
-      incidentCountState,
-      incidentCountRetryable: !incidentsResult.ok && incidentsResult.error.retryable,
-      openIncidentsToday: incidentsResult.ok && incidentsResult.data.completeness === 'complete' ? incidentsResult.data.openTotal ?? null : null,
-      incidentWindow,
-      cameraInventoryComplete: camerasResult.ok && camerasResult.meta?.completeness === 'complete',
-      cameraInventoryTotal: camerasResult.ok && Number.isSafeInteger(camerasResult.meta?.total) && Number(camerasResult.meta?.total) >= 0
-        ? Number(camerasResult.meta.total) : null,
-    });
-
-    return {
-      ok: true,
-      data: model,
-      // ponytail: "shown" reports whichever capped page produced the floor;
-      // Home has no single paginated list, so this is the closest honest
-      // count to show in the "more not loaded" banner.
-      //
-      // The alerts cap is deliberately not reported here. Now that the active grouped collection is
-      // read, it is only true for a business holding more than two hundred active incidents,
-      // and the banner would read "Showing 200 - more not loaded" over three attention
-      // cards, which describes nothing the owner can see. That cap is already told
-      // honestly where it matters: the per-site counts are withheld rather than stated.
-      truncation:
-        capped.sites || capped.cameras
-          ? { shown: capped.cameras ? cameras.length : sitesResult.data.length, capped: true }
-          : undefined,
-    };
-  }, [incidentDay, services.activeWorkspaceId, services.api, services.initialWorkspaceInventory, services.session]);
-
-  const resource = useResource<HomeModel>(loader, { isEmpty: (data) => !hasSomethingToShow(data) });
-  return { ...resource, cameraLoadEpoch };
+  const model = projectHome({
+    names: buildNameMaps({ cameras, sites, zones: zonesResult?.ok ? zonesResult.data : [] }),
+    sites,
+    cameras,
+    alerts: [],
+    alertAggregate: null,
+    activeIncidents: activeData?.rows ?? [],
+    activeIncidentTotal: activeData?.total ?? null,
+    activeIncidentsComplete: activeData?.complete === true,
+    failed,
+    capped,
+    incidentsToday: completeToday?.total ?? null,
+    incidentCountState,
+    incidentCountRetryable: today.error?.retryable === true,
+    openIncidentsToday: completeToday?.openTotal ?? null,
+    incidentWindow: todayData?.window,
+    cameraInventoryComplete: camerasResult?.ok && camerasResult.meta?.completeness === 'complete',
+    cameraInventoryTotal: camerasResult?.ok && Number.isSafeInteger(camerasResult.meta?.total) && Number(camerasResult.meta?.total) >= 0
+      ? Number(camerasResult.meta.total) : null,
+  });
+  // Pending sections supply unknowns until they settle. Only failed reads belong in the warning.
+  model.unavailable = model.unavailable.filter(source =>
+    !((inventory.status === 'loading' && (source === 'sites' || source === 'cameras')) ||
+      (active.status === 'loading' && source === 'active incidents') ||
+      (today.status === 'loading' && source === 'incident totals today')));
+  const stale = sections.some(section => section.stale === true);
+  const truncation = capped.sites || capped.cameras
+    ? { shown: capped.cameras ? cameras.length : sites.length, capped: true } : undefined;
+  const projected = resolveResourceState({
+    result: { ok: true, data: model },
+    isEmpty: data => !refreshing && !hasSomethingToShow(data),
+    isStale: stale,
+    truncation,
+  });
+  return { ...projected, refreshing, reload, cameraLoadEpoch };
 }
 
 // Alerts and cameras are owned by other tabs' stacks, not this one, and
