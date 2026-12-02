@@ -1,4 +1,5 @@
 import { CameraCalibrationCompiledSchema } from '@veyviz/shared/dist/domain/camera-calibration';
+import { AiClientProjectionReadinessContextSchema } from '@veyviz/contracts/dist/ai-client-delivery-v1';
 import { BadRequestException, GoneException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type {
@@ -14,7 +15,7 @@ import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraEntity } from '../models/camera.model';
 import { MeasurementConfigProjectionOutboxEntity } from '../models/drawing-revisions.model';
 import { SiteEntity } from '../models/site.model';
-import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
+import { publishedCalibrationSyncEventFilter, TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { ZoneEntity } from '../models/zone.model';
 import {
   toTopologySyncAiRuleCriteria,
@@ -51,6 +52,40 @@ export class TopologySyncService {
       return (await session.withTransaction(() => this.readSnapshot(tenantId, session, includeMeasurementConfig), {
         readConcern: { level: 'snapshot' },
       })) as { data: TopologySyncSnapshot };
+    } finally {
+      await session.endSession();
+    }
+  }
+
+  async getManagedProjection(tenantId: string, camera: CameraEntity) {
+    const scope = { tenantId, registryId: camera.id };
+    const session = await this.topologySyncEventModel.db.startSession();
+    try {
+      return await session.withTransaction(async () => {
+        const calibration = await this.cameraCalibrationModel.findOne({ ...scope, calibrationVersion: { $exists: true } })
+          .session(session).sort({ calibrationVersion: -1 }).lean<CameraCalibrationEntity>().exec();
+        if (!calibration || calibration.status !== 'published') return { data: null };
+        if (calibration.agentId !== camera.agentId || calibration.siteId !== camera.siteId ||
+          calibration.cameraId !== camera.cameraId) {
+          throw new ServiceUnavailableException('Managed readiness camera changed');
+        }
+
+        const issued = await this.projectionModel.findOne({ ...scope, calibrationVersion: calibration.calibrationVersion })
+          .session(session).sort({ projectionSeq: -1 }).lean<MeasurementConfigProjectionOutboxEntity>().exec();
+        const projection = issued?.projection;
+        if (!issued || !projection || projection.tenantId !== tenantId || projection.registryId !== camera.id ||
+          projection.cameraId !== camera.cameraId || projection.siteId !== camera.siteId ||
+          projection.calibrationVersion !== calibration.calibrationVersion || projection.projectionSeq !== issued.projectionSeq) {
+          throw new ServiceUnavailableException('Managed readiness projection is unavailable');
+        }
+
+        const publication = await this.topologySyncEventModel.findOne(publishedCalibrationSyncEventFilter(tenantId, calibration))
+          .session(session).sort({ seq: -1 }).lean<TopologySyncEventEntity>().exec();
+        const context = AiClientProjectionReadinessContextSchema.safeParse({ agentId: camera.agentId,
+          streamVariant: calibration.frame.streamVariant, topologyCursor: String(publication?.seq) });
+        if (!context.success) throw new ServiceUnavailableException('Managed readiness publication is unavailable');
+        return { data: projection, readinessContext: context.data };
+      }, { readConcern: { level: 'snapshot' } });
     } finally {
       await session.endSession();
     }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   AiAssignmentReadinessSchema,
@@ -27,8 +27,9 @@ export class AiSyncController {
     @Tenant() tenantId: string,
     @Param('cameraRef', new ZodValidationPipe(AiRouteIdSchema)) cameraRef: string,
     @Req() request: Request & { user?: RequestUser },
+    @Query('includeReadinessContext') includeReadinessContext?: string,
   ) {
-    return this.aiSync.getCurrentProjection(tenantId, cameraRef, request.user);
+    return this.aiSync.getCurrentProjection(tenantId, cameraRef, request.user, includeReadinessContext === 'true');
   }
 
   @Post('cameras/:cameraRef/current-projection/applied')

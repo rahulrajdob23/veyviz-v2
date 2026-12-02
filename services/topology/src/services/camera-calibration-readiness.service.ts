@@ -15,7 +15,7 @@ import { AiRuleCriteriaEntity } from '../models/ai-rule-criteria.model';
 import { CameraCalibrationEntity } from '../models/camera-calibration.model';
 import { CameraCalibrationReadinessEntity, CameraCalibrationAssignmentReadinessEntity } from '../models/camera-calibration-readiness.model';
 import { CameraEntity } from '../models/camera.model';
-import { TopologySyncEventEntity } from '../models/topology-sync-event.model';
+import { publishedCalibrationSyncEventFilter, TopologySyncEventEntity } from '../models/topology-sync-event.model';
 import { resolveCameraByRegistryId } from './camera-registry-lookup';
 import { rejectForbiddenContent } from './forbidden-content';
 
@@ -118,26 +118,7 @@ export class CameraCalibrationReadinessService {
       const publication =
         published &&
         (await this.syncEventModel
-          .findOne({
-            tenantId,
-            $or: [
-              {
-                entityId: published.id,
-                entityVersion: published.calibrationVersion,
-                type: 'topology.cameraCalibration.upsert',
-              },
-              {
-                entityType: 'aiRuleCriteria',
-                'payload.registryId': camera.id,
-                'payload.calibrationVersion': published.calibrationVersion,
-              },
-              {
-                entityType: 'aiRuleCriteria',
-                'tombstone.registryId': camera.id,
-                'tombstone.calibrationVersion': published.calibrationVersion,
-              },
-            ],
-          })
+          .findOne(publishedCalibrationSyncEventFilter(tenantId, published))
           .sort({ seq: -1 })
           .lean<TopologySyncEventEntity>()
           .exec());

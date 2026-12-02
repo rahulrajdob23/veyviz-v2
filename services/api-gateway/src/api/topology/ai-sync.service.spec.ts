@@ -103,6 +103,29 @@ describe('AI synchronization Gateway', () => {
       expect.objectContaining({ tenantId: peer.tenantId, registryId: 'registry-a', expectedCameraRef: 'registry-a' }));
   });
 
+  it('returns only requested, current-camera readiness context', async () => {
+    const peer = { tenantId: 'tenant-a', serviceClientId: 'sync-client-a', certificateFingerprint: 'a'.repeat(64) };
+    const user = { ...serviceClient, verifiedClientCertificateFingerprint: peer.certificateFingerprint };
+    const route = { tenantId: peer.tenantId, serviceClientId: peer.serviceClientId, family: 'topology',
+      scopeRef: 'registry-a', routeVersion: 1 };
+    identitySend.mockReturnValue(of({ data: { peer, mqttClientId: 'scoped-client', expiresAt: '2036-01-01T00:00:00Z',
+      routes: [route] } }));
+    const data = { tenantId: peer.tenantId, siteId: 'site-a', registryId: route.scopeRef, cameraId: 'cam-a',
+      calibrationVersion: 4, projectionSeq: 59, projectedAt: '2026-12-02T08:51:07Z', geometries: [], bindings: [], rules: [],
+      geometryRevisionIdByMeasurementBindingId: {}, geometryRevisionIdByRuleId: {} };
+    const readinessContext = { agentId: 'agent-a', streamVariant: 'hd_ai', topologyCursor: '27' };
+    topologySend.mockReturnValue(of({ data, readinessContext }));
+    const service = new AiSyncService();
+    await expect(service.getCurrentProjection(peer.tenantId, route.scopeRef, user)).resolves.toEqual({ data, route });
+    await expect(service.getCurrentProjection(peer.tenantId, route.scopeRef, user, true))
+      .resolves.toEqual({ data, route, readinessContext });
+    expect(topologySend).toHaveBeenLastCalledWith({ cmd: 'measurement-config-projection.read' },
+      expect.objectContaining({ registryId: route.scopeRef, includeReadinessContext: true }));
+    topologySend.mockReturnValue(of({ data }));
+    await expect(service.getCurrentProjection(peer.tenantId, route.scopeRef, user, true))
+      .rejects.toThrow('Managed readiness context is unavailable');
+  });
+
   it('binds HTTPS ACK to the maintained topology agent and rejects the independent job epoch', async () => {
     identitySend.mockReturnValue(of({ data: { ...registration, topologySyncAssociation: {
       ...currentAssociation, connectorAgentId: 'agent-a', associationVersion: 17,

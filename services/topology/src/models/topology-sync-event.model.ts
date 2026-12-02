@@ -1,4 +1,18 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { CameraCalibrationEntity } from './camera-calibration.model';
+
+export function publishedCalibrationSyncEventFilter(
+  tenantId: string,
+  calibration: Pick<CameraCalibrationEntity, 'id' | 'registryId' | 'calibrationVersion'>,
+) {
+  return { tenantId, $or: [
+    { entityId: calibration.id, entityVersion: calibration.calibrationVersion, type: 'topology.cameraCalibration.upsert' },
+    { entityType: 'aiRuleCriteria', 'payload.registryId': calibration.registryId,
+      'payload.calibrationVersion': calibration.calibrationVersion },
+    { entityType: 'aiRuleCriteria', 'tombstone.registryId': calibration.registryId,
+      'tombstone.calibrationVersion': calibration.calibrationVersion },
+  ] };
+}
 
 export type TopologySyncActor = {
   type: 'user' | 'client' | 'system';

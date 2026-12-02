@@ -49,6 +49,46 @@ function snapshotProjection(snapshot: Awaited<ReturnType<TopologySyncService['ge
     .measurementConfigProjection;
 }
 
+describe('managed projection readiness context', () => {
+  function fixture() {
+    const camera = { id: 'registry-a', tenantId: 'tenant-a', cameraId: 'cam-a', agentId: 'agent-a', siteId: 'site-a' };
+    const projection = { tenantId: camera.tenantId, registryId: camera.id, cameraId: camera.cameraId,
+      siteId: camera.siteId, calibrationVersion: 4, projectionSeq: 59 };
+    const calibration = { ...projection, id: 'calibration-a', agentId: camera.agentId, status: 'published',
+      frame: { streamVariant: 'hd_ai' } };
+    const issuedQuery = createSortedLeanQuery({ ...projection, projection });
+    const publicationQuery = createSortedLeanQuery<{ seq: number } | null>({ seq: 42 });
+    const findPublication = jest.fn().mockReturnValue(publicationQuery);
+    const projectionModel = { findOne: jest.fn().mockReturnValue(issuedQuery) };
+    const service = new TopologySyncService({} as never, {} as never, {} as never,
+      { findOne: () => createSortedLeanQuery(calibration) } as never, {} as never,
+      { db, findOne: findPublication } as never, {} as never, projectionModel as never);
+    return { service, projection, calibration, camera, projectionModel, issuedQuery, publicationQuery, findPublication };
+  }
+
+  it('issues readiness metadata for the same scoped publication and durable projection', async () => {
+    const h = fixture();
+    await expect(h.service.getManagedProjection(h.projection.tenantId, h.camera as never)).resolves.toEqual({
+      data: h.projection, readinessContext: { agentId: h.camera.agentId,
+        streamVariant: h.calibration.frame.streamVariant, topologyCursor: '42' },
+    });
+    expect(h.projectionModel.findOne).toHaveBeenCalledWith({ tenantId: h.projection.tenantId,
+      registryId: h.projection.registryId, calibrationVersion: h.projection.calibrationVersion });
+    expect(h.issuedQuery.session).toHaveBeenCalledWith(session);
+    expect(h.publicationQuery.session).toHaveBeenCalledWith(session);
+    expect(h.findPublication).toHaveBeenCalledWith(expect.objectContaining({ tenantId: h.projection.tenantId,
+      $or: expect.arrayContaining([expect.objectContaining({ entityId: h.calibration.id,
+        entityVersion: h.projection.calibrationVersion })]) }));
+  });
+
+  it('withholds managed context when there is no matching publication event', async () => {
+    const h = fixture();
+    h.publicationQuery.exec.mockResolvedValueOnce(null);
+    await expect(h.service.getManagedProjection(h.projection.tenantId, h.camera as never))
+      .rejects.toThrow('Managed readiness publication is unavailable');
+  });
+});
+
 describe('issued measurement snapshot', () => {
   it('joins the latest durable projection in the snapshot session, preserving its issued identity on reread', async () => {
     const h = issuedSnapshotFixture();

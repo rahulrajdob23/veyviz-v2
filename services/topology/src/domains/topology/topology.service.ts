@@ -153,6 +153,7 @@ type AiRuleCriteriaMessage = InternalMessage & {
 type DrawingRevisionMessage = InternalMessage & {
   registryId?: string;
   expectedCameraRef?: string;
+  includeReadinessContext?: boolean;
   ruleId?: string;
   measurementBindingId?: string;
   alertTypeKey?: string;
@@ -1032,7 +1033,10 @@ export class TopologyDomainService {
     const { tenantId, registryId } = this.drawingScope(payload);
     if (payload.expectedCameraRef !== undefined && payload.expectedCameraRef !== registryId)
       throw new ForbiddenException('Camera projection scope changed');
-    if (payload.expectedCameraRef !== undefined) await this.referenceValidation.resolveMeasurementWorkCamera(tenantId, registryId);
+    if (payload.expectedCameraRef !== undefined) {
+      const camera = await this.referenceValidation.resolveMeasurementWorkCamera(tenantId, registryId);
+      if (payload.includeReadinessContext === true) return this.topologySync.getManagedProjection(tenantId, camera);
+    }
     const result = await this.drawingRevisions.readProjection(tenantId, registryId, this.drawingCalibrationVersion(payload));
     if (payload.expectedCameraRef !== undefined && result.data && result.data.registryId !== registryId)
       throw new ForbiddenException('Camera projection scope changed');

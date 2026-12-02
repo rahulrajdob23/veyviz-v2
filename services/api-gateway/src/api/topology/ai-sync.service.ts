@@ -13,6 +13,7 @@ import {
   AiConfigurationAppliedRequestSchema,
   AI_CLIENT_MQTT_GRANT,
   AI_CLIENT_PROJECTION_APPLIED_RECORD,
+  AiClientProjectionReadinessContextSchema,
   AiClientMqttGrantSchema,
   type AiClientProjectionApplied,
   AiRouteIdSchema,
@@ -78,7 +79,7 @@ export class AiSyncService implements OnModuleDestroy {
     return this.currentAssociation(tenantId, user!);
   }
 
-  async getCurrentProjection(tenantId: string, cameraRef: string, user: RequestUser | undefined) {
+  async getCurrentProjection(tenantId: string, cameraRef: string, user: RequestUser | undefined, includeReadinessContext = false) {
     this.assertPrincipal(tenantId, user, 'topology.sync.read');
     const fingerprint = user?.verifiedClientCertificateFingerprint;
     if (!fingerprint) throw new ForbiddenException('Verified AI service certificate required');
@@ -100,13 +101,19 @@ export class AiSyncService implements OnModuleDestroy {
       }
     };
     const route = await assertCurrent();
-    const result = await firstValueFrom(this.topology.send<{ data: unknown }>({ cmd: 'measurement-config-projection.read' },
-      withInternalToken({ tenantId, registryId: cameraRef, expectedCameraRef: cameraRef })).pipe(timeout(5000)));
+    const result = await firstValueFrom(this.topology.send<{ data: unknown; readinessContext?: unknown }>({ cmd: 'measurement-config-projection.read' },
+      withInternalToken({ tenantId, registryId: cameraRef, expectedCameraRef: cameraRef,
+        ...(includeReadinessContext ? { includeReadinessContext: true } : {}) })).pipe(timeout(5000)));
     const projection = MeasurementConfigProjectionV2Schema.nullable().parse(result.data);
     if (projection && (projection.tenantId !== tenantId || projection.registryId !== cameraRef))
       throw new ForbiddenException('Camera projection scope changed');
     if ((await assertCurrent()).routeVersion !== route.routeVersion)
       throw new ForbiddenException('AI topology delivery route changed');
+    if (includeReadinessContext && projection) {
+      const context = AiClientProjectionReadinessContextSchema.safeParse(result.readinessContext);
+      if (!context.success) throw new ServiceUnavailableException('Managed readiness context is unavailable');
+      return { data: projection, route, readinessContext: context.data };
+    }
     return { data: projection, route };
   }
 

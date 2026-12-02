@@ -55,6 +55,12 @@ export const AiClientProjectionAppliedSchema = z.object({
 }).strict();
 export type AiClientProjectionApplied = z.infer<typeof AiClientProjectionAppliedSchema>;
 
+export const AiClientProjectionReadinessContextSchema = z.object({
+  agentId: z.string().min(1).max(180),
+  streamVariant: z.enum(['sd', 'hd', 'hd_ai', 'viewer_hd']),
+  topologyCursor: z.string().regex(/^[1-9]\d*$/).refine(value => Number.isSafeInteger(Number(value))),
+}).strict();
+
 export const AiClientMqttPeerSchema = z.object({
   tenantId: AiRouteIdSchema,
   serviceClientId: AiRouteIdSchema,
