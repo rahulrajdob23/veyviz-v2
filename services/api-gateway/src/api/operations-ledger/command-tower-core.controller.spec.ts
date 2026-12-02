@@ -278,8 +278,16 @@ describe('stale Command Tower actions', () => {
     await expect(controller.actOnTicket(tenantId, request, selection, command)).rejects.toMatchObject({ status: 404 });
     recheck.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     await expect(controller.actOnTicket(tenantId, request, selection, command)).rejects.toMatchObject({ status: 404 });
-    send.mockReturnValueOnce(of(owner));
+    send.mockReturnValueOnce(of(owner)).mockReturnValueOnce(of(owner));
     await expect(controller.actOnTicket(tenantId, request, selection, command)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('identifies a competing commit between the initial read and refused preflight without retrying the write', async () => {
+    send.mockReturnValueOnce(of(owner)).mockReturnValueOnce(of(current));
+    await expect(controller.actOnTicket(tenantId, request, selection, command))
+      .rejects.toMatchObject({ status: 409, response: { code: 'TICKET_VERSION_CONFLICT' } });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(executor).toHaveBeenCalledTimes(1);
   });
 
   it('refuses foreign owner details before attempting any write', async () => {

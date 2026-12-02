@@ -210,8 +210,9 @@ export class CommandTowerCoreController {
     const enabled = process.env[claimRelease ? 'TICKETING_LEDGER_CLAIM_RELEASE_ENABLED' : 'TICKETING_LEDGER_CLOSE_ENABLED'];
     if (enabled !== 'true' || tenantId !== process.env.TICKETING_STAFF_GROUPS_TENANT_ID) throw new NotFoundException();
     if (!this.objectAuth || !this.iam) throw new ServiceUnavailableException('TICKET_ACTION_AUTHORITY_UNAVAILABLE');
-    const { raw, read } = await this.readScoped(tenantId, request, { kind: 'ticket', selection: query });
-    const { status } = this.bindTicketDetail(raw, tenantId, query);
+    const resource = { kind: 'ticket' as const, selection: query };
+    const first = await this.readScoped(tenantId, request, resource);
+    const { status } = this.bindTicketDetail(first.raw, tenantId, query);
     const input = {
       tenantId, siteId: query.siteId, registryId: query.registryId, incidentId: query.incidentId,
       user: request.user, sourceIp: request.ip, rawBody: command,
@@ -225,12 +226,16 @@ export class CommandTowerCoreController {
     if (transition) return transition;
 
     // The exact command may be a replay. Only classify a stale selection after the owner path refuses it.
-    if (command.expectedVersion < status.task.eventVersion && request.user) {
+    const snapshot = status.task.eventVersion > command.expectedVersion
+      ? first
+      : await this.readScoped(tenantId, request, resource);
+    const latest = this.bindTicketDetail(snapshot.raw, tenantId, query);
+    if (command.expectedVersion < latest.status.task.eventVersion && request.user) {
       const reviewable = await this.objectAuth.resolveAllowedCameraIds({
         tenantId, permissionId: 'operations.events.review', user: request.user, sourceIp: request.ip,
         requireExplicitCameraIds: true,
       });
-      if (reviewable?.includes(query.registryId) && await read.recheckBeforeReadout()) {
+      if (reviewable?.includes(query.registryId) && await snapshot.read.recheckBeforeReadout()) {
         const code = 'TICKET_VERSION_CONFLICT';
         throw new ConflictException({ statusCode: 409, code, message: code });
       }

@@ -98,6 +98,25 @@ it('reads the current projected token per enabled request and rechecks current s
   await expect(second?.recheckBeforeReadout()).resolves.toBe(false);
 });
 
+it('binds site totals to the actual Core preflight and refuses a cursor or a foreign site', async () => {
+  process.env.VEYVIZ_COMMAND_TOWER_LEDGER_CORE_ENABLED = 'true';
+  const f = coreFixture();
+  const summary = { kind: 'drilldown' as const, query: { level: 'site' as const,
+    siteId: selection.siteId, from: 0, to: 1000, state: 'all' as const, limit: 50 } };
+  jest.mocked(readFile).mockResolvedValue('workload.example.signature');
+  const prepared = await prepareCommandTowerLedgerCoreReadV3({ ...f.input, resource: summary }, f.deps);
+  expect(prepared?.request.resource).toEqual(summary);
+  expect(prepared?.siteCameraIds).toEqual([selection.registryId]);
+  await expect(prepareCommandTowerLedgerCoreReadV3({ ...f.input, resource: {
+    ...summary, query: { ...summary.query, cursor: 'another-page' },
+  } }, f.deps)).resolves.toBeNull();
+  await expect(prepareCommandTowerLedgerCoreReadV3({ ...f.input, resource: {
+    ...summary, query: { ...summary.query, siteId: 'outside' },
+  } }, f.deps)).resolves.toBeNull();
+  f.revoked.mockResolvedValueOnce(true);
+  await expect(prepared?.recheckBeforeReadout()).resolves.toBe(false);
+});
+
 it('rejects bearer mismatch, unauthorized camera scope and missing or malformed projected tokens', async () => {
   process.env.VEYVIZ_COMMAND_TOWER_LEDGER_CORE_ENABLED = 'true';
   const f = coreFixture();

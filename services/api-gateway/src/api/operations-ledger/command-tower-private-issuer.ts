@@ -24,7 +24,7 @@ export function parseCommandTowerCoreReadResource(resource: unknown) {
   if (!parsed.success) return null;
   if (parsed.data.kind === 'ticket') return parsed.data;
   const { level, siteId, to, cursor } = parsed.data.query;
-  return level === 'tickets' && siteId && to <= MAX_DATE_MILLIS &&
+  return (level === 'tickets' || (level === 'site' && cursor === undefined)) && siteId && to <= MAX_DATE_MILLIS &&
     (cursor === undefined || /^[A-Za-z0-9_-]{1,1024}$/.test(cursor)) ? parsed.data : null;
 }
 
