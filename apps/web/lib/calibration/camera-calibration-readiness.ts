@@ -40,6 +40,23 @@ export function pickCameraCalibrationReadiness(
   );
 }
 
+export function publishedTopologyCursor(
+  state: CameraCalibrationReadinessState | null,
+  calibrationVersion: number | undefined,
+) {
+  const data = state?.data;
+  const receipt = data?.latestForPublished;
+  if (calibrationVersion == null || data?.publishedCalibrationVersion !== calibrationVersion ||
+      receipt?.calibrationVersion !== calibrationVersion || !receipt.topologyCursor) return null;
+
+  const cursor = receipt.topologyCursor;
+  // Topology validates the publication cursor before accepting an application receipt.
+  // Managed readback omits appliedAt until every current assignment is ready and applied.
+  const verified = receipt.status === 'ready' && !!receipt.appliedAt &&
+    /^\d+$/.test(cursor) && Number.isSafeInteger(Number(cursor));
+  return { cursor, verified };
+}
+
 export function pickCameraCalibrationRuleReadiness(
   readiness: CameraCalibrationReadiness | null,
   target: {

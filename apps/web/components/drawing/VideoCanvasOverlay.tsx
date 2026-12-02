@@ -64,6 +64,7 @@ import {
   pickCameraCalibrationReadiness,
   pickCameraCalibrationRuleReadiness,
   pickPublishedMeasurementReadiness,
+  publishedTopologyCursor,
   type CameraCalibrationReadinessState,
 } from '@/lib/calibration/camera-calibration-readiness';
 import {
@@ -517,6 +518,8 @@ const DEFAULT_UI_TEXT = {
   integrationStepRead: 'AI reads topology sync',
   integrationCursorReported: 'Reported, not verified',
   integrationCursorReportedDetail: 'Reported cursor: {cursor}. Current application is not verified.',
+  integrationCursorValidated: 'Publication cursor validated',
+  integrationCursorValidatedDetail: 'Topology validated cursor {cursor} for the published calibration.',
   integrationStepValidate: 'AI validates rules',
   integrationStepCallback: 'AI reports readiness status',
   integrationStepEmit: 'AI emits events back to Hub',
@@ -1845,8 +1848,9 @@ export default function VideoCanvasOverlay() {
   const downstreamImpactSummary = calibrationVersion
     ? formatCanvasText(UI_TEXT.publishedCalibrationSummary, { version: calibrationVersion })
     : UI_TEXT.noPublishedCalibration;
-  const latestTopologyCursor = calibrationVersion != null && calibrationReadiness?.data?.latestForPublished?.calibrationVersion === calibrationVersion
-    ? calibrationReadiness.data.latestForPublished.topologyCursor : undefined;
+  const cursorEvidence = publishedTopologyCursor(calibrationReadiness, calibrationVersion);
+  const latestTopologyCursor = cursorEvidence?.cursor;
+  const topologyCursorVerified = cursorEvidence?.verified;
   const readinessTone: OperationalTone =
     activeReadiness?.status === 'ready'
       ? 'ready'
@@ -2070,9 +2074,13 @@ export default function VideoCanvasOverlay() {
       {
         key: 'read',
         label: UI_TEXT.integrationStepRead,
-        status: latestTopologyCursor ? UI_TEXT.integrationCursorReported : UI_TEXT.waiting,
-        detail: latestTopologyCursor ? formatCanvasText(UI_TEXT.integrationCursorReportedDetail,{cursor:latestTopologyCursor}) : UI_TEXT.notReported,
-        tone: latestTopologyCursor ? 'neutral' : 'waiting',
+        status: topologyCursorVerified ? UI_TEXT.integrationCursorValidated
+          : latestTopologyCursor ? UI_TEXT.integrationCursorReported : UI_TEXT.waiting,
+        detail: latestTopologyCursor ? formatCanvasText(
+          topologyCursorVerified ? UI_TEXT.integrationCursorValidatedDetail : UI_TEXT.integrationCursorReportedDetail,
+          { cursor: latestTopologyCursor },
+        ) : UI_TEXT.notReported,
+        tone: topologyCursorVerified ? 'ready' : latestTopologyCursor ? 'neutral' : 'waiting',
       },
       {
         key: 'validate',
@@ -2104,6 +2112,7 @@ export default function VideoCanvasOverlay() {
       aiServiceAcknowledgement,
       calibrationVersion,
       latestTopologyCursor,
+      topologyCursorVerified,
       readinessTone,
     ],
   );
