@@ -282,11 +282,18 @@ describe('ReportsDomainService', () => {
       const assisted = await service.templateData({ ...keyed, browserSummary: { phase: 'prepare' } });
       expect(assisted).toMatchObject({ data: { incidentFacts: { completeness: 'complete' } } });
       if (!('data' in assisted) || !assisted.data) throw new Error('Expected a prepared report');
+      expect(incidentProjection.readFacts).toHaveBeenCalledTimes(1);
+      expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(2);
+      const [savedTenant, savedId, , saved] = fixture.reportSnapshots.freeze.mock.calls[1];
+      expect([savedTenant, savedId]).toEqual([request.tenantId, assisted.data.meta.reportId]);
+      expect(saved.template.incidentFacts.completeness).toBe('complete');
+      expect(preview).not.toMatchObject({ data: { meta: { reportId: savedId } } });
+
       const generated = await service.run(keyed);
-      expect(generated.reportId).toBe(assisted.data.meta.reportId);
+      expect(generated.reportId).toBe(savedId);
       expect(prepareGeneration).toHaveBeenCalledTimes(1);
       await expect(prepareGeneration.mock.results[0].value).resolves.toMatchObject({
-        incidentFacts: assisted.data.incidentFacts,
+        incidentFacts: saved.template.incidentFacts,
       });
       expect(incidentProjection.readFacts).toHaveBeenCalledTimes(1);
       expect(readCachedFacts).toHaveBeenCalledTimes(2);
