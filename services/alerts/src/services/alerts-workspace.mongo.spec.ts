@@ -3,6 +3,7 @@ import {ResponsePolicyTaskClosureOwner} from '../response-policy/response-policy
 import { randomUUID } from 'node:crypto';
 import { createConnection, type ClientSession, type Connection, type Model } from 'mongoose';
 import { of } from 'rxjs';
+import { TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { AppService } from '../app.service';
 import { AlertEntity, AlertSchema } from '../models/alert.model';
 import { AlertTypeEntity, AlertTypeSchema, type AlertTypeDocument } from '../models/alert-type.model';
@@ -97,6 +98,28 @@ function signal() {
     await connection.collection('alerts_daily').deleteMany({});
     await incidents.create({ id: 'incident-a', tenantId: 'tenant-a', activeMatchKey: 'match-a', cameraId: 'cam-a',
       status: 'active', severity: 'critical', type: 'intrusion', ruleId: 'rule-a', firstSeenAt: Date.now(), lastSeenAt: Date.now() });
+  });
+
+  it('resolves the exact linked incident once from a committed ticket Close', async () => {
+    const tenantId = 'tenant-a', incidentId = 'incident-a', siteId = 'site-a', registryId = 'cam-a';
+    const openingAlertId = 'ticket-alert';
+    await incidents.updateOne({ tenantId, id: incidentId }, { $set: { siteId, sourceEventIds: [openingAlertId] } });
+    await connection.model<AlertEntity>(AlertEntity.name).collection.insertOne({
+      tenantId, id: openingAlertId, incidentId, siteId, cameraId: registryId,
+    } as AlertEntity);
+    const fact = { version: 3, eventType: TICKET_TRANSITION_EVENT_V3, tenantId, incidentId, siteId, registryId,
+      openingAlertId, sourceEventId: openingAlertId, eventId: 'ticket-a', cycleId: 'open-a', eventVersion: 4,
+      commandId: 'close-a', actorId: 'operator-a', occurredAt: Date.now(), action: 'resolve', state: 'resolved',
+      severity: 'critical', assignedGroupId: 'group-a', staffGroupRevision: 1, assigneeId: 'operator-a', policyRevision: 'r1' };
+
+    await expect(triage.applyCommittedTicketResolution({ ...fact, openingAlertId: 'wrong-opening' })).rejects.toThrow('does not match');
+    await expect(triage.applyCommittedTicketResolution({ ...fact, action: 'attend', state: 'attended' })).rejects.toThrow('Invalid');
+    const receipt = { accepted: true, bodyHash: ruleEpisodeHash(fact) };
+    await expect(triage.applyCommittedTicketResolution(fact)).resolves.toEqual(receipt);
+    await expect(triage.applyCommittedTicketResolution(fact)).resolves.toEqual(receipt);
+    expect(await incidents.findOne({ tenantId, id: incidentId }).lean()).toMatchObject({ triageStatus: 'resolved', triageVersion: 1 });
+    expect(await receipts.countDocuments({ tenantId, incidentId })).toBe(1);
+    expect(await outbox.countDocuments({ tenantId, aggregateId: incidentId })).toBe(1);
   });
 
   async function seedPinAttempt(tenantId:string){

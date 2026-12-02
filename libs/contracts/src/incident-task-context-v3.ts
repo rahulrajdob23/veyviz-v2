@@ -134,3 +134,7 @@ export const TicketTransitionV3Schema = z.object({
   }
 });
 export type TicketTransitionV3 = z.infer<typeof TicketTransitionV3Schema>;
+
+export const TicketIncidentResolutionFactV3Schema = TicketTransitionV3Schema.refine(transition =>
+  (transition.action === 'resolve' && transition.state === 'resolved') ||
+  (transition.action === 'verify' && transition.state === 'verified'));

@@ -1,6 +1,7 @@
 import {LedgerTaskTransitionIdentitySchema} from '@veyviz/contracts/dist/ledger-task-transition-v1';
 import {GENERIC_LEDGER_FACT_COMMAND,GenericLedgerFactSchema,GenericLedgerFactReceiptSchema} from '@veyviz/contracts/dist/generic-ledger-fact-v1';
 import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
+import { TicketIncidentResolutionFactV3Schema, TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import {OperationsGenericAlertSourceSchema} from '@veyviz/shared/dist/domain/operations-ledger';
 import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
@@ -15,7 +16,8 @@ import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { OperationsLedgerOutboxEventEntity } from '../models/operations-ledger-outbox-event.model';
 import { OperationsAlertTriageTransitionEntity } from '../models/operations-alert-triage-transition.model';
 import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
-import {OperationsLedgerEventEntity} from '../models/operations-ledger-event.model';
+import { OperationsLedgerEventEntity, OperationsLedgerTicketV3Schema } from '../models/operations-ledger-event.model';
+import { OperationsAuditLogEntity } from '../models/operations-audit-log.model';
 
 const TYPES = ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1', 'operations.ledger.task.acceptance-overdue.v1'];
 @Injectable()
@@ -42,8 +44,11 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
     try {
       const stale = new Date(now.getTime() - 60000);
       const enabled = process.env.LEDGER_FACT_RESERVATIONS_ENABLED?.trim().toLowerCase() === 'true';
-      row = await this.outbox.findOneAndUpdate({ direction: 'outbound', eventType: { $in: TYPES },
-        ...(!enabled ? { 'ledgerFactDelivery.state': 'reserved' } : {}),
+      const legacy = { eventType: { $in: TYPES }, ...(!enabled ? { 'ledgerFactDelivery.state': 'reserved' } : {}) };
+      const ticketResolution = { eventType: TICKET_TRANSITION_EVENT_V3, sourceService: 'operations-ledger',
+        'envelope.action': { $in: ['resolve', 'verify'] } };
+      row = await this.outbox.findOneAndUpdate({ direction: 'outbound',
+        $and: [{ $or: [legacy, ticketResolution] }],
         $or: [{ status: 'pending', availableAt: { $lte: now } }, { status: 'processing', processingStartedAt: { $lte: stale } }] },
         { $set: { status: 'processing', processingStartedAt: now }, $inc: { attempts: 1 } },
         { sort: { availableAt: 1, id: 1 }, new: true }).lean().exec();
@@ -51,6 +56,7 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       const envelope = row.envelope as Record<string, any>;
       if (!envelope || envelope.tenantId !== row.tenantId || envelope.eventId !== row.eventId || envelope.eventType !== row.eventType)
         throw new Error('ledger_fact_owner_row_mismatch');
+      if (row.eventType === TICKET_TRANSITION_EVENT_V3) return await this.dispatchTicketResolution(row, now, this.client);
       if(envelope.sourceKind!==undefined&&envelope.sourceKind!=='generic_alert')throw new Error('ledger_fact_owner_row_mismatch');
       const sourceIds = Array.isArray(envelope.sourceEventIds) ? envelope.sourceEventIds : [];
       const acceptance = row.eventType === 'operations.ledger.task.acceptance-overdue.v1';
@@ -148,11 +154,49 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       });
       return true;
     } catch {
-      if (row) await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now },
+      if (row) await this.outbox.updateOne({ _id: row._id, status: 'processing', processingStartedAt: now, attempts: row.attempts },
         { $set: { status: 'pending', availableAt: new Date(now.getTime() + 60000), lastErrorCode: 'LEDGER_FACT_PENDING' }, $unset: { processingStartedAt: 1 } });
       return false;
     } finally { this.draining = false; }
   }
+
+  private async dispatchTicketResolution(row: OperationsLedgerOutboxEventEntity & { _id: unknown }, now: Date, client: ClientProxy) {
+    const fact = TicketIncidentResolutionFactV3Schema.parse(row.envelope);
+    const factId = `ticket-transition:${ruleEpisodeHash([fact.tenantId, fact.eventId, fact.cycleId, fact.commandId])}`;
+    if (row.sourceService !== 'operations-ledger' || row.id !== factId || row.idempotencyKey !== factId)
+      throw new Error('ledger_ticket_resolution_row_mismatch');
+    const claim = { _id: row._id, status: 'processing', processingStartedAt: now, attempts: row.attempts };
+    const terminal = await this.withFence(fact.tenantId, async session => {
+      const event = await this.outbox.db.model<OperationsLedgerEventEntity>(OperationsLedgerEventEntity.name)
+        .findOne({ tenantId: fact.tenantId, id: fact.eventId, siteId: fact.siteId, registryId: fact.registryId, cameraId: fact.registryId,
+          sourceKind: 'generic_alert', sourceEventIds: fact.sourceEventId, 'genericSource.incidentId': fact.incidentId,
+          'genericSource.openingAlertId': fact.openingAlertId, 'genericSource.sourceEventId': fact.sourceEventId })
+        .select('+ticketV3').session(session).lean().exec();
+      const audit = await this.outbox.db.model<OperationsAuditLogEntity>(OperationsAuditLogEntity.name)
+        .findOne({ tenantId: fact.tenantId, entityType: 'operations-ledger-ticket-v3', entityId: fact.eventId,
+          commandId: fact.commandId, action: `ticket.${fact.action}`, actorId: fact.actorId }).session(session).lean().exec();
+      const ticket = OperationsLedgerTicketV3Schema.safeParse(event?.ticketV3);
+      if (!event || !ticket.success || !audit || !isDeepStrictEqual(audit.commandOutcome, fact))
+        throw new Error('ledger_ticket_resolution_uncommitted');
+      if (event.version > fact.eventVersion) return false;
+      if (event.version !== fact.eventVersion || ticket.data.cycleId !== fact.cycleId || ticket.data.state !== fact.state)
+        throw new Error('ledger_ticket_resolution_state_mismatch');
+      return fact.action === 'verify' || !ticket.data.verificationRequired;
+    });
+    if (terminal) {
+      const tokenFile = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
+      const internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : '';
+      if (!internalToken) throw new Error('ledger_fact_token_unavailable');
+      const receipt: unknown = await firstValueFrom(client.send({ cmd: 'alerts.ledger.fact.accept.v1' },
+        { tenantId: fact.tenantId, internalToken, body: fact }).pipe(timeout(5000)));
+      if (!isDeepStrictEqual(receipt, { accepted: true, bodyHash: ruleEpisodeHash(fact) }))
+        throw new Error('ledger_ticket_resolution_invalid_receipt');
+    }
+    const saved = await this.withFence(fact.tenantId, session => this.outbox.updateOne(claim,
+      { $set: { status: 'processed', processedAt: new Date() }, $unset: { processingStartedAt: 1, lastErrorCode: 1 } }, { session }).exec());
+    return saved.modifiedCount === 1;
+  }
+
   private async withFence<T>(tenantId: string, operation: (session: import('mongoose').ClientSession) => Promise<T>): Promise<T> {
     const connection = this.outbox.db;
     if (!connection || this.projections.db !== connection) throw new Error('ledger_fact_models_require_same_mongo_connection');

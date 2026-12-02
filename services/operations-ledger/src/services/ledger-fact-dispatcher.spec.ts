@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { LedgerFactDispatcher } from './ledger-fact-dispatcher';
 import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
+import { TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 
 const opening = { ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'camera-a', openingAlertId: 'alert-a', sourceEventId: 'source-a' };
 function fixture(candidates: any[], current: any = candidates[0]) {
@@ -32,6 +33,32 @@ function fixture(candidates: any[], current: any = candidates[0]) {
 }
 const candidate = { _id: 'projection', tenantId: 'tenant-a', incidentId: 'incident-a', cameraId: 'camera-a', payloadDigest: 'digest', event: { opening } };
 describe('Ledger fact projection lookup', () => {
+  it.each([[false, true], [true, false]])('sends a committed Close only when verificationRequired=%s', async (verificationRequired, expectedSend) => {
+    const f = fixture([]);
+    const fact = { version: 3, eventType: TICKET_TRANSITION_EVENT_V3, tenantId: 'tenant-a', siteId: 'site-a', registryId: 'camera-a',
+      incidentId: 'incident-a', openingAlertId: 'source-a', sourceEventId: 'source-a', eventId: 'event-a', cycleId: 'cycle-a',
+      eventVersion: 4, commandId: 'command-a', actorId: 'human-a', occurredAt: 10, action: 'resolve', state: 'resolved',
+      severity: 'high', assignedGroupId: 'group-a', staffGroupRevision: 1, assigneeId: 'human-a', policyRevision: 'r1' };
+    const id = `ticket-transition:${ruleEpisodeHash([fact.tenantId, fact.eventId, fact.cycleId, fact.commandId])}`;
+    Object.assign(f.row, { eventType: fact.eventType, id, idempotencyKey: id, envelope: fact, attempts: 1 });
+    const ownerQuery = (value: unknown) => ({ select() { return this; }, session() { return this; }, lean() { return this; }, exec: async () => value });
+    const originalModel = f.outbox.db.model;
+    Reflect.set(f.outbox.db, 'model', (name: string) => {
+      if (name === 'OperationsLedgerEventEntity') return { findOne: () => ownerQuery({ version: 4, ticketV3: {
+        incidentId: fact.incidentId, openingAlertId: fact.openingAlertId, sourceEventId: fact.sourceEventId, cycleId: fact.cycleId,
+        state: fact.state, assigneeId: fact.assigneeId, assignedGroupId: fact.assignedGroupId, staffGroupRevision: 1,
+        workflowId: 'workflow-a', policyRevision: 'r1', severity: 'high', verificationRequired,
+      } }) };
+      if (name === 'OperationsAuditLogEntity') return { findOne: () => ownerQuery({ commandOutcome: fact }) };
+      return originalModel();
+    });
+    const send = jest.fn(() => of({ accepted: true, bodyHash: ruleEpisodeHash(fact) }));
+    Reflect.set(f.service.client, 'send', send);
+    Reflect.set(f.outbox, 'updateOne', jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })));
+    expect(await f.service.dispatchOne(f.now)).toBe(true);
+    expect(send).toHaveBeenCalledTimes(expectedSend ? 1 : 0);
+    if (expectedSend) expect(send).toHaveBeenCalledWith({ cmd: 'alerts.ledger.fact.accept.v1' }, expect.objectContaining({ body: fact }));
+  });
   it.each(['acceptance','attendance'] as const)('sends the owner-scheduled generic %s deadline and checks its matching ACK',async kind=>{
     const f=fixture([]),source={incidentId:'incident-a',openingAlertId:'source-a',sourceEventId:'source-a',sourceActionableId:'source-action',
       sourceActionableHash:'a'.repeat(64),admissionDigest:'b'.repeat(64),catalogBindingDigest:'c'.repeat(64)};

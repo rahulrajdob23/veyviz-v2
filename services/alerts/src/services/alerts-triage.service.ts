@@ -1,5 +1,7 @@
 import { AppService } from '../app.service';
 import { IncidentTaskOpeningSchema } from '@veyviz/contracts/dist/incident-task-context-v1';
+import { TicketIncidentResolutionFactV3Schema, type TicketTransitionV3 } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { ruleEpisodeHash } from '@veyviz/contracts/dist/rule-episode-v1';
 import {
   BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException,
 } from '@nestjs/common';
@@ -10,6 +12,7 @@ import {
   ALERT_TRIAGE_EVENT, AlertTriageEventSchema, AlertTriageRequestSchema, type AlertTriageRequest, type AlertTriageReceipt,
 } from '@veyviz/contracts/dist/alerts-workspace';
 import { AlertIncidentEntity } from '../models/alert-incident.model';
+import { AlertEntity } from '../models/alert.model';
 import { AlertTriageGenerationEntity, AlertTriageReceiptEntity } from '../models/alert-triage.model';
 import { ALERTS_OUTBOX_MODEL, AlertsWorkflowOutboxEntity } from '../workflow/alerts-outbox.store';
 import { normalizeId } from '../utils/normalize';
@@ -45,25 +48,53 @@ export class AlertsTriageService {
       idempotencyKey: input.idempotencyKey, ...(input.note === undefined ? {} : { note: input.note }),
     });
     if (!parsed.success) throw new BadRequestException('Invalid incident triage command');
-    const command = parsed.data;
+    const receipt = await this.applyTransition({ ...parsed.data, tenantId, actorId, incidentId,
+      allowedCameraIds: input.allowedCameraIds });
+    if (!receipt) throw new ConflictException('Incident triage was not applied');
+    return receipt;
+  }
+
+  async applyCommittedTicketResolution(raw: unknown) {
+    const parsed = TicketIncidentResolutionFactV3Schema.safeParse(raw);
+    if (!parsed.success) throw new BadRequestException('Invalid committed ticket resolution');
+    const fact = parsed.data;
+    await this.applyTransition({ tenantId: fact.tenantId, actorId: fact.actorId, incidentId: fact.incidentId,
+      allowedCameraIds: [fact.registryId], targetStatus: 'resolved', expectedVersion: 0,
+      idempotencyKey: `ticket-close:${ruleEpisodeHash([fact.tenantId, fact.eventId, fact.cycleId, fact.commandId])}` }, fact);
+    return { accepted: true, bodyHash: ruleEpisodeHash(fact) };
+  }
+
+  private async applyTransition(
+    { tenantId, actorId, incidentId, allowedCameraIds, ...command }: AlertTriageScope & AlertTriageRequest & { incidentId: string },
+    ticket?: TicketTransitionV3,
+  ) {
     const commandHash = createHash('sha256').update(JSON.stringify({
-      tenantId, actorId, incidentId, ...command,
+      tenantId, actorId, incidentId, ...command, ...(ticket ? { ticket } : {}),
     })).digest('hex');
-    await this.authorizedIncident(tenantId, incidentId, input.allowedCameraIds);
+    if (!ticket) await this.authorizedIncident(tenantId, incidentId, allowedCameraIds);
     const connection = this.incidents.db;
     if (!connection || [this.receipts, this.generations, this.outbox].some((model) => model.db !== connection)) {
       throw new ServiceUnavailableException('Incident triage requires one transactional owner connection');
     }
     return this.workspace.transaction(tenantId, async session => {
-        const incident = await this.authorizedIncident(tenantId, incidentId, input.allowedCameraIds, session);
+        const incident = await this.authorizedIncident(tenantId, incidentId, allowedCameraIds, session);
+        if (ticket) {
+          const opening = await connection.model<AlertEntity>(AlertEntity.name).exists({
+            tenantId, incidentId, id: ticket.openingAlertId, siteId: ticket.siteId, cameraId: ticket.registryId,
+          }).session(session).exec();
+          if (!opening || incident.siteId !== ticket.siteId || incident.cameraId !== ticket.registryId ||
+              incident.sourceEventIds?.[0] !== ticket.sourceEventId)
+            throw new ConflictException('Ticket resolution does not match the incident opening');
+        }
         const prior = await this.receipts.findOne({ tenantId, idempotencyKey: command.idempotencyKey })
           .session(session).lean().exec();
         if (prior) {
           return matchingReceipt(prior, commandHash);
         }
         const version = incident.triageVersion ?? 0;
-        if (version !== command.expectedVersion) throw versionConflict(version);
+        if (!ticket && version !== command.expectedVersion) throw versionConflict(version);
         const previousTriageStatus = incident.triageStatus ?? 'new';
+        if (ticket && previousTriageStatus === 'resolved') return null;
         if (previousTriageStatus === 'resolved' || previousTriageStatus === command.targetStatus) {
           throw new ConflictException({ code: 'INVALID_TRANSITION', currentStatus: previousTriageStatus });
         }
