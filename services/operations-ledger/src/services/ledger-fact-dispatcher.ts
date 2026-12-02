@@ -1,7 +1,7 @@
 import {LedgerTaskTransitionIdentitySchema} from '@veyviz/contracts/dist/ledger-task-transition-v1';
 import {GENERIC_LEDGER_FACT_COMMAND,GenericLedgerFactSchema,GenericLedgerFactReceiptSchema} from '@veyviz/contracts/dist/generic-ledger-fact-v1';
 import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
-import { TicketIncidentResolutionFactV3Schema, TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { TICKET_INCIDENT_RESOLUTION_COMMAND_V3, TicketIncidentResolutionFactV3Schema, TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import {OperationsGenericAlertSourceSchema} from '@veyviz/shared/dist/domain/operations-ledger';
 import { businessTransitionClockBound } from '@veyviz/shared/dist/domain/kernel-clock-sample';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
@@ -18,37 +18,50 @@ import { OperationsAlertTriageTransitionEntity } from '../models/operations-aler
 import { OperationsAlertTriageTenantFenceEntity } from '../models/operations-alert-triage-tenant-fence.model';
 import { OperationsLedgerEventEntity, OperationsLedgerTicketV3Schema } from '../models/operations-ledger-event.model';
 import { OperationsAuditLogEntity } from '../models/operations-audit-log.model';
+import { createAlertsTicketingClient, requireAlertsTicketingPort } from './incident-task-opening.client';
 
 const TYPES = ['operations.ledger.task.transition.v1', 'operations.ledger.action.overdue.v1', 'operations.ledger.task.acceptance-overdue.v1'];
 @Injectable()
 export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(LedgerFactDispatcher.name);
   private client?: ClientProxy;
+  private ticketingClient?: ClientProxy;
+  private ticketingTenant?: string;
   private poller?: AdaptivePoller;
   private draining = false;
   constructor(@InjectModel(OperationsLedgerOutboxEventEntity.name) private readonly outbox: Model<OperationsLedgerOutboxEventEntity>,
     @InjectModel(OperationsAlertTriageTransitionEntity.name) private readonly projections: Model<OperationsAlertTriageTransitionEntity>) {}
   onModuleInit() {
-    if (process.env.ALERTS_SERVICE_TLS_ENABLED?.trim().toLowerCase() !== 'true') return;
-    this.client = createInternalTcpClient({ hostEnvKeys: ['ALERTS_SERVICE_HOST'], portEnvKeys: ['ALERTS_SERVICE_PORT'],
-      tlsEnabledEnvKeys: ['ALERTS_SERVICE_TLS_ENABLED'], defaultHost: 'alerts-service', defaultPort: 7001 });
+    if (process.env.ALERTS_SERVICE_TLS_ENABLED?.trim().toLowerCase() === 'true') {
+      this.client = createInternalTcpClient({ hostEnvKeys: ['ALERTS_SERVICE_HOST'], portEnvKeys: ['ALERTS_SERVICE_PORT'],
+        tlsEnabledEnvKeys: ['ALERTS_SERVICE_TLS_ENABLED'], defaultHost: 'alerts-service', defaultPort: 7001 });
+    }
+    const tenant = process.env.TICKETING_STAFF_GROUPS_TENANT_ID;
+    if (tenant && process.env.TICKETING_GROUP_ROUTING_ENABLED === 'true') {
+      try {
+        this.ticketingClient = createAlertsTicketingClient(requireAlertsTicketingPort(tenant));
+        this.ticketingTenant = tenant;
+      } catch { this.logger.warn('Ticket resolution transport is unavailable'); }
+    }
+    if (!this.client && !this.ticketingClient) return;
     this.poller = startAdaptivePoller({ activeIntervalMs: 5000, maxIdleIntervalMs: 15000 }, async () => {
       try { return await this.dispatchOne(); } catch { this.logger.warn('Ledger fact dispatch failed'); return false; }
     });
   }
-  async onModuleDestroy() { this.poller?.stop(); await this.client?.close(); }
+  async onModuleDestroy() { this.poller?.stop(); await Promise.all([this.client?.close(), this.ticketingClient?.close()]); }
   async dispatchOne(now = new Date()): Promise<boolean> {
-    if (this.draining || !this.client) return false;
+    if (this.draining || (!this.client && !this.ticketingClient)) return false;
     this.draining = true;
     let row: any;
     try {
       const stale = new Date(now.getTime() - 60000);
       const enabled = process.env.LEDGER_FACT_RESERVATIONS_ENABLED?.trim().toLowerCase() === 'true';
-      const legacy = { eventType: { $in: TYPES }, ...(!enabled ? { 'ledgerFactDelivery.state': 'reserved' } : {}) };
-      const ticketResolution = { eventType: TICKET_TRANSITION_EVENT_V3, sourceService: 'operations-ledger',
-        'envelope.action': { $in: ['resolve', 'verify'] } };
+      const eligible = [];
+      if (this.client) eligible.push({ eventType: { $in: TYPES }, ...(!enabled ? { 'ledgerFactDelivery.state': 'reserved' } : {}) });
+      if (this.ticketingClient) eligible.push({ tenantId: this.ticketingTenant, eventType: TICKET_TRANSITION_EVENT_V3,
+        sourceService: 'operations-ledger', 'envelope.action': { $in: ['resolve', 'verify'] } });
       row = await this.outbox.findOneAndUpdate({ direction: 'outbound',
-        $and: [{ $or: [legacy, ticketResolution] }],
+        $and: [{ $or: eligible }],
         $or: [{ status: 'pending', availableAt: { $lte: now } }, { status: 'processing', processingStartedAt: { $lte: stale } }] },
         { $set: { status: 'processing', processingStartedAt: now }, $inc: { attempts: 1 } },
         { sort: { availableAt: 1, id: 1 }, new: true }).lean().exec();
@@ -56,7 +69,11 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       const envelope = row.envelope as Record<string, any>;
       if (!envelope || envelope.tenantId !== row.tenantId || envelope.eventId !== row.eventId || envelope.eventType !== row.eventType)
         throw new Error('ledger_fact_owner_row_mismatch');
-      if (row.eventType === TICKET_TRANSITION_EVENT_V3) return await this.dispatchTicketResolution(row, now, this.client);
+      if (row.eventType === TICKET_TRANSITION_EVENT_V3) {
+        if (!this.ticketingClient || this.ticketingTenant !== row.tenantId) throw new Error('ledger_ticket_resolution_transport_unavailable');
+        return await this.dispatchTicketResolution(row, now, this.ticketingClient);
+      }
+      if (!this.client) throw new Error('ledger_fact_transport_unavailable');
       if(envelope.sourceKind!==undefined&&envelope.sourceKind!=='generic_alert')throw new Error('ledger_fact_owner_row_mismatch');
       const sourceIds = Array.isArray(envelope.sourceEventIds) ? envelope.sourceEventIds : [];
       const acceptance = row.eventType === 'operations.ledger.task.acceptance-overdue.v1';
@@ -187,7 +204,7 @@ export class LedgerFactDispatcher implements OnModuleInit, OnModuleDestroy {
       const tokenFile = process.env.LEDGER_FACT_INTERNAL_TOKEN_FILE?.trim();
       const internalToken = tokenFile ? readFileSync(tokenFile, 'utf8').trim() : '';
       if (!internalToken) throw new Error('ledger_fact_token_unavailable');
-      const receipt: unknown = await firstValueFrom(client.send({ cmd: 'alerts.ledger.fact.accept.v1' },
+      const receipt: unknown = await firstValueFrom(client.send({ cmd: TICKET_INCIDENT_RESOLUTION_COMMAND_V3 },
         { tenantId: fact.tenantId, internalToken, body: fact }).pipe(timeout(5000)));
       if (!isDeepStrictEqual(receipt, { accepted: true, bodyHash: ruleEpisodeHash(fact) }))
         throw new Error('ledger_ticket_resolution_invalid_receipt');

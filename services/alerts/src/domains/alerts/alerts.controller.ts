@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ALERTS_OBJECT_INTERNAL_COMMANDS } from '@veyviz/contracts';
 import { RULE_MILESTONE_COMMAND } from '@veyviz/contracts/dist/rule-milestone-v1';
+import { TICKET_INCIDENT_RESOLUTION_COMMAND_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import {RUNTIME_CONFIG_COMMANDS} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
 import { AlertsDomainService } from './alerts.service';
 
@@ -29,6 +30,11 @@ export class AlertsDomainController {
   @MessagePattern({ cmd: 'alerts.ledger.fact.accept.v1' })
   acceptLedgerFact(@Payload() payload: AlertsControllerPayload<'acceptLedgerFact'>) {
     return this.alertsService.acceptLedgerFact(payload);
+  }
+
+  @MessagePattern({ cmd: TICKET_INCIDENT_RESOLUTION_COMMAND_V3 })
+  acceptTicketResolution(@Payload() payload: AlertsControllerPayload<'acceptTicketResolution'>) {
+    return this.alertsService.acceptTicketResolution(payload);
   }
 
   @MessagePattern({cmd:'alerts.ledger.incident-task.opening.resolve.v1'})

@@ -8,7 +8,7 @@ import {
   type TicketingOpenLookupV3,
 } from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
 
-function requireAlertsTicketingPort(tenantId: string): number {
+export function requireAlertsTicketingPort(tenantId: string): number {
   const value = process.env.ALERTS_TICKETING_TLS_PORT?.trim() ?? '';
   const port = Number(value);
   const legacyPort = Number(process.env.ALERTS_SERVICE_PORT?.trim() || 7001);
@@ -20,7 +20,7 @@ function requireAlertsTicketingPort(tenantId: string): number {
   return port;
 }
 
-function createAlertsTicketingClient(port: number) {
+export function createAlertsTicketingClient(port: number) {
   return createInternalTcpClient({
     hostEnvKeys: [], portEnvKeys: [], defaultHost: 'alerts-service', defaultPort: port,
     tlsServername: 'alerts-service', tlsEnabledEnvKeys: ['ALERTS_TICKETING_TLS_ENABLED'],

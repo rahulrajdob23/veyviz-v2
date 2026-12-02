@@ -1,5 +1,6 @@
 import type { ServerTCP } from '@nestjs/microservices';
 import { TICKETING_OPEN_RESERVATION_V3 } from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
+import { TICKET_INCIDENT_RESOLUTION_COMMAND_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { TICKETING_ROUTING_CONFIGURE_V3 } from '@veyviz/contracts/dist/ticketing-routing-configure-v3';
 import { TICKETING_NATIVE_TYPE_CHOICES_READ_V3 } from '@veyviz/contracts/dist/ticketing-routing-native-type-choices-v3';
 import { TICKETING_PUBLISHED_LIST_READ_V3 } from '@veyviz/contracts/dist/ticketing-routing-published-list-v3';
@@ -38,7 +39,7 @@ describe('Alerts Ticketing TLS registration', () => {
     expect(secure.getHandlerByPattern(pattern(commands[4]))).toBe(handler);
   });
 
-  it.each([TICKETING_NATIVE_TYPE_CHOICES_READ_V3, TICKETING_PUBLISHED_LIST_READ_V3])(
+  it.each([TICKETING_NATIVE_TYPE_CHOICES_READ_V3, TICKETING_PUBLISHED_LIST_READ_V3, TICKET_INCIDENT_RESOLUTION_COMMAND_V3])(
     'registers %s only on the dedicated TLS listener', cmd => {
       const bare = new AlertsTicketingTcpServer(primary);
       bare.addHandler({ cmd }, handler);

@@ -28,6 +28,7 @@
     "alerts.ledger.incident-task.opening.resolve.v1": "Dedicated Ledger credential and actual canonical native Alerts opening owner read. Ledger incident-task-opening.client.ts calls the registered AlertsDomainController directly; no Gateway sender.",
     "alerts.ledger.ticket-opening.native-source.resolve.v3": "Ledger asks the Alerts owner for the exact admitted alert through its private owner client, without a Gateway sender.",
     "alerts.ledger.ticket-opening.reservation.resolve.v3": "Ledger asks Alerts to resolve a reservation over the scoped private owner transport, without a Gateway sender.",
+    "alerts.ledger.ticket-resolution.accept.v3": "Ledger dispatches committed ticket resolutions over the private Ticketing TLS listener. No API Gateway sender exists.",
     "alerts.measurement-count.reader-release.v1": "Private CountReaderReleaseController accepts trusted machine authentication and a server-configured exact expiring release permit. It derives the admission internally; no human Gateway route or caller-provided compatibility facts.",
     "alerts.measurement-plan.fence.install.v1": "Direct authenticated Device Identity measurement-work-writer.client.ts sender to the Alerts projection owner; no API Gateway route or sender is intended.",
     "alerts.measurement-work.fence.install.v1": "Direct authenticated Device Identity measurement-work-writer.client.ts sender to the Alerts projection owner; no API Gateway route or sender is intended.",

@@ -135,6 +135,7 @@ export const TicketTransitionV3Schema = z.object({
 });
 export type TicketTransitionV3 = z.infer<typeof TicketTransitionV3Schema>;
 
+export const TICKET_INCIDENT_RESOLUTION_COMMAND_V3 = 'alerts.ledger.ticket-resolution.accept.v3' as const;
 export const TicketIncidentResolutionFactV3Schema = TicketTransitionV3Schema.refine(transition =>
   (transition.action === 'resolve' && transition.state === 'resolved') ||
   (transition.action === 'verify' && transition.state === 'verified'));

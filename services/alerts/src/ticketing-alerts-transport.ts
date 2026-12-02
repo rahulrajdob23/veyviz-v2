@@ -1,11 +1,13 @@
 import { ServerTCP, type TcpOptions } from '@nestjs/microservices';
 import { TICKETING_OPEN_RESERVATION_V3 } from '@veyviz/contracts/dist/ticketing-open-reservation-v3';
 import { TICKETING_ROUTING_CONFIGURE_V3 } from '@veyviz/contracts/dist/ticketing-routing-configure-v3';
+import { TICKET_INCIDENT_RESOLUTION_COMMAND_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { TICKETING_NATIVE_TYPE_CHOICES_READ_V3 } from '@veyviz/contracts/dist/ticketing-routing-native-type-choices-v3';
 
 import { TICKETING_PUBLISHED_LIST_READ_V3 } from '@veyviz/contracts/dist/ticketing-routing-published-list-v3';
 
 const privateCommands = [
+  TICKET_INCIDENT_RESOLUTION_COMMAND_V3,
   TICKETING_PUBLISHED_LIST_READ_V3,
   TICKETING_OPEN_RESERVATION_V3.readReservation.command,
   TICKETING_OPEN_RESERVATION_V3.readNativeSource.command,

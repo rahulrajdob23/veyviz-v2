@@ -7,7 +7,7 @@ import {PreparedPolicyOperation} from '../../notification-decisions/prepared-pol
 import {RuleActionableStatusV1Schema} from '@veyviz/contracts/dist/measurement-rule-actionable-pin-v1';
 import { AlertsLedgerFactsService } from '../../services/alerts-ledger-facts.service';
 import { ResolveLedgerOpeningBodySchema } from '@veyviz/contracts/dist/incident-task-context-v1';
-import { TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { TicketIncidentResolutionFactV3Schema } from '@veyviz/contracts/dist/incident-task-context-v3';
 import {AlertsWorkCurrentProjection} from '../../notification-decisions/alerts-work-current-projection';
 import {RuntimeConfigInstallSchema} from '@veyviz/contracts/dist/runtime-config-projection-intent-v1';
 import { MeasurementRuleCountsService } from '../../measurement-rule-counts/measurement-rule-counts.service';
@@ -285,11 +285,18 @@ export class AlertsDomainService {
     if (!payload.body || typeof payload.body !== 'object' ||
         (payload.body as Record<string, unknown>).tenantId !== tenantId)
       throw new BadRequestException('Invalid Ledger fact envelope');
-    if ((payload.body as Record<string, unknown>).eventType === TICKET_TRANSITION_EVENT_V3) {
-      if (!this.triage) throw new ServiceUnavailableException('Ticket resolution receiver unavailable');
-      return this.triage.applyCommittedTicketResolution(payload.body);
-    }
     return this.ledgerFacts.accept(payload.body);
+  }
+
+  acceptTicketResolution(payload: InternalMessage & { body?: unknown }) {
+    const tenantId = this.requireTenant(payload);
+    if (!this.ledgerFacts || !this.triage || process.env.TICKETING_GROUP_ROUTING_ENABLED !== 'true' ||
+        !process.env.TICKETING_GROUP_ROUTING_TENANTS?.split(',').map(value => value.trim()).includes(tenantId))
+      throw new ServiceUnavailableException('Ticket resolution receiver unavailable');
+    this.ledgerFacts.authorizeLedgerFact(payload.internalToken);
+    const parsed = TicketIncidentResolutionFactV3Schema.safeParse(payload.body);
+    if (!parsed.success || parsed.data.tenantId !== tenantId) throw new BadRequestException('Invalid ticket resolution fact');
+    return this.triage.applyCommittedTicketResolution(parsed.data);
   }
 
   async ruleActionableOperationStatus(payload:unknown){

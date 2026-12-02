@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createInternalTcpClient } from '../common/internal-tcp-client';
 import { LedgerFactDispatcher } from './ledger-fact-dispatcher';
 import {ruleEpisodeHash} from '@veyviz/contracts/dist/rule-episode-v1';
-import { TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { TICKET_INCIDENT_RESOLUTION_COMMAND_V3, TICKET_TRANSITION_EVENT_V3 } from '@veyviz/contracts/dist/incident-task-context-v3';
 
 const opening = { ruleId: 'rule-a', episodeId: 'episode-a', registryId: 'camera-a', openingAlertId: 'alert-a', sourceEventId: 'source-a' };
 function fixture(candidates: any[], current: any = candidates[0]) {
@@ -53,11 +53,13 @@ describe('Ledger fact projection lookup', () => {
       return originalModel();
     });
     const send = jest.fn(() => of({ accepted: true, bodyHash: ruleEpisodeHash(fact) }));
-    Reflect.set(f.service.client, 'send', send);
+    f.service.client = undefined;
+    f.service.ticketingClient = { send };
+    f.service.ticketingTenant = fact.tenantId;
     Reflect.set(f.outbox, 'updateOne', jest.fn(() => ({ exec: async () => ({ modifiedCount: 1 }) })));
     expect(await f.service.dispatchOne(f.now)).toBe(true);
     expect(send).toHaveBeenCalledTimes(expectedSend ? 1 : 0);
-    if (expectedSend) expect(send).toHaveBeenCalledWith({ cmd: 'alerts.ledger.fact.accept.v1' }, expect.objectContaining({ body: fact }));
+    if (expectedSend) expect(send).toHaveBeenCalledWith({ cmd: TICKET_INCIDENT_RESOLUTION_COMMAND_V3 }, expect.objectContaining({ body: fact }));
   });
   it.each(['acceptance','attendance'] as const)('sends the owner-scheduled generic %s deadline and checks its matching ACK',async kind=>{
     const f=fixture([]),source={incidentId:'incident-a',openingAlertId:'source-a',sourceEventId:'source-a',sourceActionableId:'source-action',
