@@ -205,10 +205,14 @@ export class OperationsLedgerService implements OnModuleInit, OnModuleDestroy {
           try { await this.domain.runDueTasks({ tenantId, limit: 10 }); }
           catch { this.logger.warn('Ledger due facts remain pending for an eligible tenant'); }
           try {
-            await this.domain.runAcceptanceDueTasks({
+            const result = await this.domain.runAcceptanceDueTasks({
               tenantId, limit: 10,
               ...(this.ticketAcceptanceAuthorityV3 ? { ticketV3: this.ticketAcceptanceAuthorityV3 } : {}),
             });
+            if (('reconciliationPending' in result && result.reconciliationPending) ||
+                ('ticketV3' in result && result.ticketV3?.reconciliationPending)) {
+              this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant');
+            }
           }
           catch { this.logger.warn('Ledger acceptance facts remain pending for an eligible tenant'); }
         }

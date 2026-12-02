@@ -5,6 +5,7 @@ import {
 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { TicketDetailRequestError } from '@/components/operations-ledger/ticket-command-tower';
+import { SiteRowSchema } from '@/components/operations-ledger/ticket-command-tower-portfolio';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import type { CommandTowerReader } from './live-command-tower';
 
@@ -16,6 +17,12 @@ const ticketsPage = z.object({
   tickets: z.array(availableStatus).max(50),
   nextCursor: z.string().regex(/^[A-Za-z0-9_-]{1,1024}$/).optional(),
 }).strict();
+const siteSummary = z.object({
+  tenantId: ref,
+  status: z.literal('sites'),
+  query: TicketDrilldownQuerySchema,
+  sites: z.array(SiteRowSchema).length(1),
+}).strict();
 const ticketDetail = z.object({
   status: availableStatus,
   timeline: z.array(TicketTransitionV3Schema).max(50).nullable(),
@@ -25,7 +32,7 @@ function isLiveTicketAction(action: TicketTaskActionV3Body['action']) {
   return action === 'claim' || action === 'release' || action === 'attend' || action === 'resolve' || action === 'verify';
 }
 
-async function requestOwner(scope: string, operation: 'site-tickets' | 'ticket' | 'ticket-actions',
+async function requestOwner(scope: string, operation: 'site-summary' | 'site-tickets' | 'ticket' | 'ticket-actions',
   params: URLSearchParams, signal: AbortSignal, command?: TicketTaskActionV3Body) {
   signal.throwIfAborted();
   const response = await authenticatedFetch(scope, `/web-api/ticketing/command-tower/v3/${operation}?${params}`, {
@@ -42,14 +49,27 @@ async function requestOwner(scope: string, operation: 'site-tickets' | 'ticket' 
 export function createCommandTowerReader(scope: string, tenantId: string, actionsEnabled = false): CommandTowerReader {
   const reader: CommandTowerReader = {
     async readDrilldown(query, signal) {
-      if (query.level !== 'tickets' || !query.siteId || query.areaId !== undefined || query.staffGroupId !== undefined ||
-          query.limit > 50) throw new TicketDetailRequestError(400);
+      if ((query.level !== 'tickets' && query.level !== 'site') || !query.siteId || query.areaId !== undefined ||
+          query.staffGroupId !== undefined || query.limit > 50 || (query.level === 'site' && query.cursor !== undefined))
+        throw new TicketDetailRequestError(400);
       const { siteId, from, to, state, severity, cursor, limit } = query;
       const params = new URLSearchParams({ siteId, from: String(from), to: String(to), state, limit: String(limit) });
       if (severity !== undefined) params.set('severity', severity);
+      const expectedQuery = JSON.stringify(TicketDrilldownQuerySchema.parse(query));
+      if (query.level === 'site') {
+        const raw = await requestOwner(scope, 'site-summary', params, signal).catch(error => {
+          if (error instanceof TicketDetailRequestError && error.status === 404) return null;
+          throw error;
+        });
+        if (raw === null) return { tenantId, query, status: 'unavailable' };
+        const value = siteSummary.parse(raw);
+        if (value.tenantId !== tenantId || JSON.stringify(value.query) !== expectedQuery || value.sites[0]?.siteId !== siteId)
+          throw new TicketDetailRequestError(403);
+        return { ...value, query };
+      }
       if (cursor !== undefined) params.set('cursor', cursor);
       const value = ticketsPage.parse(await requestOwner(scope, 'site-tickets', params, signal));
-      if (value.tenantId !== tenantId || JSON.stringify(value.query) !== JSON.stringify(TicketDrilldownQuerySchema.parse(query)) ||
+      if (value.tenantId !== tenantId || JSON.stringify(value.query) !== expectedQuery ||
           value.tickets.length > limit || value.tickets.some(ticket => ticket.tenantId !== tenantId || ticket.siteId !== siteId) ||
           (value.nextCursor !== undefined && (value.nextCursor === cursor || value.tickets.length !== limit))) {
         throw new TicketDetailRequestError(403);

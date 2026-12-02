@@ -10,7 +10,8 @@ import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
 
 export const dynamic = 'force-dynamic';
 
-const siteParams = new Set(['siteId', 'from', 'to', 'state', 'severity', 'cursor', 'limit']);
+const siteSummaryParams = new Set(['siteId', 'from', 'to', 'state', 'severity', 'limit']);
+const siteParams = new Set([...siteSummaryParams, 'cursor']);
 const ticketSelectors = ['siteId', 'registryId', 'incidentId', 'eventId', 'cycleId'] as const;
 const ticketParams = new Set<string>(ticketSelectors);
 
@@ -42,7 +43,8 @@ function ownerUrl(req: NextRequest, operation: string, allowed: ReadonlySet<stri
 
 export async function GET(req: NextRequest, { params }: RouteContext) {
   const { operation } = await params;
-  const allowed = operation === 'site-tickets' ? siteParams : operation === 'ticket' ? ticketParams : null;
+  const allowed = operation === 'site-tickets' ? siteParams : operation === 'site-summary' ? siteSummaryParams :
+    operation === 'ticket' ? ticketParams : null;
   if (process.env.VEYVIZ_COMMAND_TOWER_WEB_ENABLED !== 'true' || !allowed) return reject(404);
   const auth = await commandTowerAuth(req);
   if (auth instanceof NextResponse) return auth;

@@ -6,6 +6,7 @@ const nativeFetch = globalThis.fetch;
 const fetcher = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
 const reader = createCommandTowerReader('current-login-scope', 'tenant-a');
 const query = TicketDrilldownQuerySchema.parse({ level: 'tickets', siteId: 'site-a', from: 1, to: 2, limit: 1, cursor: 'YW5jaG9y' });
+const summaryQuery = TicketDrilldownQuerySchema.parse({ level: 'site', siteId: 'site-a', from: 1, to: 2 });
 const selection = { tenantId: 'tenant-a', siteId: 'site-a', registryId: 'camera-a',
   eventId: 'event-a', incidentId: 'incident-a', cycleId: 'cycle-a' };
 const { cycleId, ...ticketIdentity } = selection;
@@ -44,6 +45,28 @@ it('preserves denied and unavailable owner statuses without a fallback read', as
   await expect(reader.readDrilldown(query, signal)).rejects.toMatchObject({ status: 403 });
   await expect(reader.read(selection, signal)).rejects.toMatchObject({ status: 503 });
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it('reads one owner site summary and keeps an older 404 separate from paginated tickets', async () => {
+  const { signal } = new AbortController();
+  const site = { siteId: 'site-a', label: 'North', total: 12, unattended: 3, sla_breached: 2,
+    in_progress: 3, pending_verify: 2, resolved: 4 };
+  const summary = { tenantId: 'tenant-a', status: 'sites', query: summaryQuery, sites: [site] };
+  fetcher.mockResolvedValueOnce(Response.json(summary))
+    .mockResolvedValueOnce(Response.json({ ...summary, sites: [{ ...site, siteId: 'other-site' }] }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(Response.json(page));
+  await expect(reader.readDrilldown(summaryQuery, signal)).resolves.toEqual(summary);
+  await expect(reader.readDrilldown(summaryQuery, signal)).rejects.toMatchObject({ status: 403 });
+  await expect(reader.readDrilldown(summaryQuery, signal)).resolves.toEqual({
+    tenantId: 'tenant-a', query: summaryQuery, status: 'unavailable',
+  });
+  await expect(reader.readDrilldown(query, signal)).resolves.toEqual(page);
+  await expect(reader.readDrilldown({ ...summaryQuery, cursor: 'YW5jaG9y' }, signal)).rejects.toMatchObject({ status: 400 });
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    ...Array(3).fill('/web-api/ticketing/command-tower/v3/site-summary?siteId=site-a&from=1&to=2&state=all&limit=50'),
+    '/web-api/ticketing/command-tower/v3/site-tickets?siteId=site-a&from=1&to=2&state=all&limit=1&cursor=YW5jaG9y',
+  ]);
 });
 
 it('refuses wrong-scope rows, mismatched ticket cycles and canceled identity results', async () => {

@@ -815,6 +815,36 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     return { authority, command, cut, group, request, history, member };
   }
 
+  it('counts the full authorized site even when a ticket page holds only one row', async () => {
+    const { authority, command } = await seedTicket();
+    const { tenantId, siteId, registryId } = authority;
+    const first = await events.findOne({ tenantId, id: command.eventId }).select('+ticketV3').lean();
+    if (!first?.ticketV3) throw new Error('Ticket fixture did not persist');
+    await areas.create({ tenantId, siteId, id: 'area', name: 'fixture area', areaType: 'custom', enabled: true });
+    await mappings.create({ tenantId, siteId, id: 'fixture-mapping', areaId: 'area', cameraId: registryId,
+      role: 'overview', drawingRef: { id: 'fixture' }, enabled: true });
+    for (const [id, camera] of [['ticket-two', registryId], ['ticket-outside', 'camera-outside']]) {
+      await seed(id);
+      await events.updateOne({ tenantId, id }, { $set: {
+        registryId: camera, cameraId: camera, sourceEventIds: [id],
+        ticketV3: { ...first.ticketV3, sourceEventId: id, cycleId: id, incidentId: id, openingAlertId: id },
+      } });
+    }
+    const scope = { tenantId, expiresAt: Date.now() + 60_000, sites: [
+      { siteId, label: 'Fixture site', areas: [{ areaId: 'area', registryIds: [registryId] }] },
+    ] };
+    const query = { level: 'site', siteId, from: 0, to: 5000, state: 'all', limit: 1 };
+    await expect(domain.listCommandTowerSiteTicketsV3(scope, query)).resolves.toEqual({
+      status: 'sites', tenantId, query, sites: [
+        { siteId, label: 'Fixture site', total: 2, unattended: 2, sla_breached: 2,
+          in_progress: 0, pending_verify: 0, resolved: 0 },
+      ],
+    });
+    await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...query, siteId: 'other-site' })).resolves.toBeNull();
+    await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...query, level: 'tickets' }))
+      .resolves.toMatchObject({ status: 'tickets', tickets: [expect.any(Object)], nextCursor: expect.any(String) });
+  });
+
   it('plans a deterministic V3 round-robin assignment only when its pinned deadline is due', async () => {
     const { cut, group, history, member } = await seedTicketAcceptanceEligibility();
     const result = { ...group, members: [
@@ -1193,6 +1223,44 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     expect(effects.isReady).toHaveBeenCalledTimes(2);
     expect(await audits.countDocuments({ entityId: cut.eventId, action: 'ticket.acceptance_escalation' })).toBe(1);
     expect(await outbox.countDocuments({ eventId: cut.eventId })).toBe(1);
+  });
+
+  it('rolls back an expired scheduled eligibility cut after the scheduler hands it to the owner', async () => {
+    const { cut } = await seedTicketAcceptanceEligibility();
+    const commit = domain.commitTicketAcceptanceEscalationV3.bind(domain);
+    const clock = jest.spyOn(Date, 'now');
+    const writer = jest.spyOn(domain, 'commitTicketAcceptanceEscalationV3')
+      .mockImplementationOnce((raw, expiresAt) => {
+        clock.mockReturnValue(expiresAt!);
+        return commit(raw, expiresAt);
+      });
+    try {
+      await expect(domain.runAcceptanceDueTasks({ tenantId: cut.tenantId, limit: 1, ticketV3: {
+        enabled: true,
+        effects: { isReady: async () => true },
+        candidates: { readDueCuts: async ({ sweepAsOf }) => [{ ...cut, sweepAsOf }] },
+      } })).resolves.toMatchObject({ ticketV3: { scanned: 1, confirmed: 0, reconciliationPending: true } });
+    } finally {
+      clock.mockRestore();
+      writer.mockRestore();
+    }
+    expect(await events.findOne({ tenantId: cut.tenantId, id: cut.eventId }).lean()).toMatchObject({ version: 1 });
+    expect(await audits.countDocuments({ entityId: cut.eventId })).toBe(0);
+    expect(await outbox.countDocuments({ eventId: cut.eventId })).toBe(0);
+  });
+
+  it('continues the V3 sweep and surfaces a corrupt legacy cursor', async () => {
+    const { cut } = await seedTicketAcceptanceEligibility();
+    await settings.updateOne({ tenantId: cut.tenantId }, { $set: { taskAcceptanceCursorVersion: -1 } });
+    await expect(domain.runAcceptanceDueTasks({ tenantId: cut.tenantId, limit: 1, ticketV3: {
+      enabled: true,
+      effects: { isReady: async () => true },
+      candidates: { readDueCuts: async ({ sweepAsOf }) => [{ ...cut, sweepAsOf }] },
+    } })).resolves.toMatchObject({
+      reconciliationPending: true,
+      ticketV3: { scanned: 1, confirmed: 1, reconciliationPending: false },
+    });
+    expect(await audits.countDocuments({ entityId: cut.eventId, action: 'ticket.acceptance_escalation' })).toBe(1);
   });
 
   it('holds a V3 sweep cut when a human claim commits during eligibility resolution', async () => {

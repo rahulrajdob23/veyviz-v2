@@ -1378,7 +1378,8 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     const parsed = TicketDrilldownQuerySchema.safeParse(raw);
     if (!parsed.success) return null;
     const query = parsed.data;
-    if (query.level !== 'tickets' || !query.siteId || query.areaId || query.staffGroupId) return null;
+    if ((query.level !== 'tickets' && query.level !== 'site') || !query.siteId || query.areaId ||
+        query.staffGroupId || (query.level === 'site' && query.cursor !== undefined)) return null;
     const from = new Date(query.from), to = new Date(query.to);
     if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime())) return null;
     const cursor = query.cursor === undefined ? null : readCommandTowerSiteCursorV3(query.cursor);
@@ -1405,6 +1406,19 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         if (!ticket || occurredAt === undefined || !Number.isSafeInteger(occurredAt)) return null;
         if (query.state !== 'all' && !commandTowerTicketBucketsV3(ticket.task, asOf)[query.state]) continue;
         matches.push({ ticket, occurredAt });
+      }
+      if (query.level === 'site') {
+        const counts = { unattended: 0, sla_breached: 0, in_progress: 0, pending_verify: 0, resolved: 0 };
+        for (const { ticket } of matches) {
+          const buckets = commandTowerTicketBucketsV3(ticket.task, asOf);
+          for (const key of Object.keys(counts) as Array<keyof typeof counts>) {
+            if (buckets[key]) counts[key]++;
+          }
+        }
+        return {
+          status: 'sites' as const, tenantId: scope.tenantId, query,
+          sites: [{ siteId: site.siteId, label: site.label, total: matches.length, ...counts }],
+        };
       }
       matches.sort((left, right) => (right.occurredAt - left.occurredAt) ||
         (left.ticket.eventId < right.ticket.eventId ? -1 : left.ticket.eventId > right.ticket.eventId ? 1 : 0));
@@ -3072,17 +3086,24 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     return this.evaluateTicketAcceptanceEscalationV3(raw, 'plan');
   }
 
-  // A future sweep must establish authenticated IAM eligibility and cursor custody before invoking this owner write.
-  commitTicketAcceptanceEscalationV3(raw: unknown) {
-    return this.evaluateTicketAcceptanceEscalationV3(raw, 'commit');
+  // The scheduled caller supplies the expiry of its checked IAM eligibility cut.
+  commitTicketAcceptanceEscalationV3(raw: unknown, sweepExpiresAt?: number) {
+    return this.evaluateTicketAcceptanceEscalationV3(raw, 'commit', sweepExpiresAt);
   }
 
   private evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'plan'): Promise<TicketAcceptanceOutcomeV3 | null>;
-  private evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'commit'): Promise<TicketAcceptanceReceiptV3 | null>;
-  private async evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'plan' | 'commit') {
+  private evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'commit', sweepExpiresAt?: number): Promise<TicketAcceptanceReceiptV3 | null>;
+  private async evaluateTicketAcceptanceEscalationV3(raw: unknown, mode: 'plan' | 'commit', sweepExpiresAt?: number) {
     const parsed = ticketAcceptanceEscalationCutV3.safeParse(raw);
     if (!parsed.success) return null;
     const { tenantId, eventId, cycleId, eventVersion, acceptanceDueAt, sweepAsOf, eligibility, history } = parsed.data;
+    if (sweepExpiresAt !== undefined && (!Number.isSafeInteger(sweepExpiresAt) ||
+        sweepExpiresAt !== sweepAsOf + 30_000)) return null;
+    const assertFreshSweep = () => {
+      if (sweepExpiresAt !== undefined && Date.now() >= sweepExpiresAt) {
+        throw new ConflictException('TICKET_ELIGIBILITY_EXPIRED');
+      }
+    };
     const { request, result: group } = eligibility;
     if (sweepAsOf > Date.now() || eligibility.tenantId !== tenantId || !group.available ||
         request.groupId !== group.groupId || history.tenantId !== tenantId || history.eventId !== eventId ||
@@ -3225,6 +3246,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       const decision = this.decideTicketAcceptanceEscalationV3(group, effectiveHistory, ticket.assigneeId, acceptanceDueAt <= sweepAsOf);
       if (!decision || mode === 'plan') return decision;
 
+      assertFreshSweep();
       const now = new Date();
       const next = { ...ticket };
       delete next.acceptanceDueAt;
@@ -3246,6 +3268,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       });
       const fenced = await this.workflows.updateOne(workflowScope, { $inc: { policyFence: 1 } }, { session });
       if (fenced.matchedCount !== 1) throw new ConflictException('TICKET_POLICY_UNAVAILABLE');
+      assertFreshSweep();
       const changed = await this.eventModel.updateOne({
         ...eventScope, version: eventVersion, 'ticketV3.cycleId': cycleId, 'ticketV3.state': ticket.state,
         'ticketV3.assigneeId': ticket.assigneeId, 'ticketV3.acceptanceDueAt': acceptanceDueAt,
@@ -3265,6 +3288,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
         sourceService: 'operations-ledger', idempotencyKey: commandId, status: 'pending', attempts: 0,
         availableAt: now, envelope: transition,
       }], { session });
+      assertFreshSweep();
       return outcome;
     }, true);
   }
@@ -3321,8 +3345,10 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     if (this.eventModel.db !== this.settingsModel.db || this.eventModel.db !== this.auditModel.db || this.eventModel.db !== this.outboxModel.db || this.workflows?.db !== this.eventModel.db) throw new Error('ledger_models_require_same_mongo_connection');
     const settings = await this.settingsModel.findOne({ tenantId: input.tenantId }).lean().exec();
     if (!settings?.enabled) return { scanned: 0, emitted: 0 };
-    const legacy = await this.runLegacyAcceptanceDueTasks(input, settings);
-    if (input.ticketV3?.enabled !== true) return legacy;
+    if (input.ticketV3?.enabled !== true) return this.runLegacyAcceptanceDueTasks(input, settings);
+    const legacy = await this.runLegacyAcceptanceDueTasks(input, settings).catch(() => ({
+      scanned: 0, emitted: 0, reconciliationPending: true as const,
+    }));
     const ticketV3 = await this.runTicketAcceptanceSweepV3(Object.freeze({
       tenantId: input.tenantId, limit: input.limit, sweepAsOf: Date.now(),
     }), input.ticketV3);
@@ -3336,6 +3362,7 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     try {
       if (await effects.isReady(input) !== true) return unavailable;
       const raw = await candidates.readDueCuts(input);
+      if (Array.isArray(raw) && raw.length > input.limit) return unavailable;
       const page = z.object({ cuts: ticketAcceptanceEscalationCutV3.array().max(input.limit),
         reconciliationPending: z.boolean() }).strict()
         .safeParse(Array.isArray(raw) ? { cuts: raw, reconciliationPending: false } : raw);
@@ -3347,11 +3374,11 @@ export class OperationsLedgerDomainService implements OnModuleInit {
       if (cuts.length === 0) return { scanned: 0, confirmed: 0, reconciliationPending };
       if (await effects.isReady(input) !== true || authority.enabled !== true) return unavailable;
       let confirmed = 0;
+      const sweepExpiresAt = input.sweepAsOf + 30_000;
       for (const cut of cuts) {
-        // The IAM eligibility claim is valid for at most 30 seconds from the frozen cut.
-        if (Date.now() >= input.sweepAsOf + 30_000) break;
+        if (Date.now() >= sweepExpiresAt) break;
         try {
-          if (await this.commitTicketAcceptanceEscalationV3(cut)) confirmed++;
+          if (await this.commitTicketAcceptanceEscalationV3(cut, sweepExpiresAt)) confirmed++;
         } catch {
           // The fenced owner rolls back failures. A later sweep can reconcile the same cut.
         }

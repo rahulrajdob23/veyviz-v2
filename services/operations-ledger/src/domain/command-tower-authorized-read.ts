@@ -79,7 +79,7 @@ export async function readAuthorizedCommandTowerV3(
   if (!wire.success || wire.data.body.tenantId !== wire.data.tenantId) return null;
   const request = wire.data.body;
   const { tenantId, resource } = request;
-  if (resource.kind === 'drilldown' && resource.query.level !== 'tickets') return null;
+  if (resource.kind === 'drilldown' && !['site', 'tickets'].includes(resource.query.level)) return null;
   const selectedSite = resource.kind === 'ticket' ? resource.selection.siteId : resource.query.siteId;
   if (!selectedSite) return null;
   const selectedCamera = resource.kind === 'ticket' ? resource.selection.registryId : undefined;
@@ -151,7 +151,7 @@ export async function readAuthorizedCommandTowerCoreV3(
   const request = CommandTowerCoreReadRequestV3Schema.safeParse(raw);
   if (!request.success) return refuse();
   const { tenantId, resource, coreWorkloadToken, browserAccessToken } = request.data;
-  if (resource.kind === 'drilldown' && resource.query.level !== 'tickets') return refuse();
+  if (resource.kind === 'drilldown' && !['site', 'tickets'].includes(resource.query.level)) return refuse();
   const siteId = resource.kind === 'ticket' ? resource.selection.siteId : resource.query.siteId;
   if (!siteId) return refuse();
   const registryId = resource.kind === 'ticket' ? resource.selection.registryId : undefined;

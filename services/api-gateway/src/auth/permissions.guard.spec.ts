@@ -138,6 +138,7 @@ describe('PermissionsGuard', () => {
     ['PUT', '/api/recordings/cameras/camera-a/retention', 'recording.retention.configure'],
     ['GET', '/api/media/lpr/visits/visit-a/snapshot', 'analytics.lnpr.read'],
     ['GET', '/api/media/lpr/recognitions/recognition-a/snapshot', 'analytics.lnpr.read'],
+    ['GET', '/api/ticketing/command-tower/v3/site-summary', 'operations.ledger.read'],
     ['GET', '/api/reports/history', 'report.summary.read'],
     ['GET', '/api/reports/report-a/artifact', 'report.summary.read'],
     ['POST', '/api/reports/report-a/artifact/refresh', 'report.summary.read'],

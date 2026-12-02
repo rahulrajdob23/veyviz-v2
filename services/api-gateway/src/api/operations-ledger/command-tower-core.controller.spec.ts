@@ -209,6 +209,24 @@ it('refuses site pages with forged or out-of-scope cameras and incomplete contin
   await expect(controller.listSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 404 });
 });
 
+it('returns an exact site summary and rejects an out-of-scope result or inconsistent counts', async () => {
+  const controller = new CommandTowerCoreController(authority);
+  const summaryQuery = { ...query, level: 'site' as const };
+  const summaryResource = { kind: 'drilldown' as const, query: summaryQuery };
+  const row = { siteId: query.siteId, label: 'Site A', total: 2, unattended: 1,
+    sla_breached: 1, in_progress: 1, pending_verify: 0, resolved: 0 };
+  const summary = { status: 'sites', tenantId, query: summaryQuery, sites: [row] };
+  preflight.mockResolvedValue({ request: { ...assertion, resource: summaryResource }, recheckBeforeReadout: recheck,
+    siteCameraIds: [selection.registryId] });
+  send.mockReturnValueOnce(of(summary));
+  await expect(controller.summarizeSiteTickets(tenantId, request, query)).resolves.toEqual(summary);
+  expect(preflight).toHaveBeenCalledWith(request, summaryResource, authority);
+  send.mockReturnValueOnce(of({ ...summary, sites: [{ ...row, siteId: 'outside' }] }));
+  await expect(controller.summarizeSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 404 });
+  send.mockReturnValueOnce(of({ ...summary, sites: [{ ...row, unattended: 3 }] }));
+  await expect(controller.summarizeSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 503 });
+});
+
 describe('stale Command Tower actions', () => {
   const executor = jest.mocked(executeTicketingClaimRelease);
   const command = { action: 'claim' as const, eventId: selection.eventId, cycleId: selection.cycleId,

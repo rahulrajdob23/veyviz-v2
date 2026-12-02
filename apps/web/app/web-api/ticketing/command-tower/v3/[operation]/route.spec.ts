@@ -89,6 +89,26 @@ it('refuses duplicate selectors and preserves the verified stale-session refusal
   expect(fetcher).not.toHaveBeenCalled();
 });
 
+it('authenticates exact site summary queries without allowing pagination or alternate scopes', async () => {
+  const summary = context('site-summary');
+  const params = 'siteId=site-a&from=1&to=2&state=all&limit=50';
+  expect((await GET(browser(params, null), summary)).status).toBe(401);
+  expect((await GET(browser(`${params}&cursor=YW5jaG9y`), summary)).status).toBe(400);
+  expect((await GET(browser(`${params}&areaId=other-area`), summary)).status).toBe(400);
+  expect(fetcher).not.toHaveBeenCalled();
+
+  fetcher.mockResolvedValueOnce(Response.json({ status: 'sites' }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const response = await GET(browser(params), summary);
+  expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  const [url, init] = fetcher.mock.calls[0]!;
+  expect(String(url)).toBe(`http://api-gateway-core:3001/api/ticketing/command-tower/v3/site-summary?${params}`);
+  expect(new Headers(init?.headers).get('authorization')).toBe('Bearer server-token');
+  expect((await GET(browser(params), summary)).status).toBe(404);
+});
+
 const actionQuery = 'siteId=site-a&registryId=camera-a&incidentId=incident-a&eventId=event-a&cycleId=cycle-a';
 const release = { action: 'release', eventId: 'event-a', cycleId: 'cycle-a', expectedVersion: 3, commandId: 'command-a' };
 const releaseReceipt = { version: 3, eventType: 'operations.ledger.ticket.transition.v3', tenantId: 'tenant-a',

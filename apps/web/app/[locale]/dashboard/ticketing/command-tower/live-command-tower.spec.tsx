@@ -42,6 +42,9 @@ let root: ReturnType<typeof createRoot>;
 
 const drilldown = () => jest.fn<ReturnType<CommandTowerReader['readDrilldown']>, Parameters<CommandTowerReader['readDrilldown']>>();
 const read = () => jest.fn<ReturnType<CommandTowerReader['read']>, Parameters<CommandTowerReader['read']>>();
+const ticketRows = (current = () => status) => drilldown().mockImplementation(async query => query.level === 'site'
+  ? { status: 'unavailable', tenantId: selection.tenantId, query }
+  : { status: 'tickets', tenantId: selection.tenantId, query, tickets: [current()] });
 const render = (reader?: CommandTowerReader, gatewayActionsEnabled = false) =>
   act(async () => root.render(<LiveCommandTower tenantId="tenant-a" actorId="actor-a" reader={reader} {...{ gatewayActionsEnabled }} />));
 
@@ -73,15 +76,16 @@ it('shows unavailable in Arabic without an adapter and waits for a chosen site b
 
 it('reads only the selected site and opens its exact ticket with no mutation controls', async () => {
   mockSiteId = 'site-a';
-  const readDrilldown = drilldown().mockImplementation(async query => ({
-    status: 'tickets', tenantId: selection.tenantId, query, tickets: [status],
-  }));
+  const readDrilldown = drilldown().mockImplementation(async query => query.level === 'site' ? {
+    status: 'sites', tenantId: selection.tenantId, query, sites: [{ siteId: 'site-a', label: 'North',
+      total: 11, unattended: 5, sla_breached: 3, pending_verify: 2, in_progress: 3, resolved: 1 }],
+  } : { status: 'tickets', tenantId: selection.tenantId, query, tickets: [status] });
   const readTicket = read().mockResolvedValue({ status, timeline: [] });
   await render({ readDrilldown, read: readTicket });
-  expect(readDrilldown).toHaveBeenCalledTimes(1);
+  expect(readDrilldown).toHaveBeenCalledTimes(2);
+  expect(readDrilldown).toHaveBeenCalledWith(expect.objectContaining({ level: 'site', siteId: 'site-a' }), expect.any(AbortSignal));
   expect(readDrilldown).toHaveBeenCalledWith(expect.objectContaining({ level: 'tickets', siteId: 'site-a' }), expect.any(AbortSignal));
-  expect(Array.from(host.querySelectorAll('dl dd'), value => value.textContent)).toEqual(Array(4).fill('Unavailable'));
-  expect(host.textContent).toContain('Portfolio ranking is unavailable.');
+  expect(Array.from(host.querySelectorAll('dl dd'), value => value.textContent)).toEqual(['5', '3', '2', '11']);
   expect(host.textContent).toContain('Unattended ticket past acceptance due');
   expect(host.textContent).toContain('Owner · Unassigned');
   expect(host.textContent).toContain('Acceptance due');
@@ -114,9 +118,7 @@ it('shows committed assignment and escalation history and links evidence only fo
     occurredAt: 2, action: 'escalate', state: 'assigned', severity: 'critical', assigneeId: 'backup-b', escalationLevel: 2 };
   const closed: TicketTransitionV3 = { ...opened, eventVersion: 3, commandId: 'close-a',
     actorId: 'backup-b', occurredAt: 3, action: 'resolve', state: 'resolved', severity: 'critical', assigneeId: 'backup-b' };
-  const readDrilldown = drilldown().mockImplementation(async query => ({
-    status: 'tickets', tenantId: selection.tenantId, query, tickets: [current],
-  }));
+  const readDrilldown = ticketRows(() => current);
   const readTicket = read().mockResolvedValue({ status: current, timeline: [opened, escalated, closed] });
   const reader = { readDrilldown, read: readTicket };
   const openTicket = async () => {
@@ -148,9 +150,7 @@ it('shows committed assignment and escalation history and links evidence only fo
 
 it('rejects a cross-site result without exposing a ticket from the previous site', async () => {
   mockSiteId = 'site-a';
-  const readDrilldown = drilldown().mockImplementation(async query => ({
-    status: 'tickets', tenantId: selection.tenantId, query, tickets: [status],
-  }));
+  const readDrilldown = ticketRows();
   const reader = { readDrilldown, read: read() };
   await render(reader);
   expect(host.textContent).toContain(selection.eventId);
@@ -164,7 +164,14 @@ it('rejects a cross-site result without exposing a ticket from the previous site
 it('mounts the authenticated browser reader when the server enables Gateway reads', async () => {
   mockSiteId = 'site-a';
   const previousFetch = globalThis.fetch;
-  const fetcher = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+  const fetcher = jest.fn(async (resource: string) => {
+    const url = new URL(resource, 'https://hub.example.test');
+    if (url.pathname.endsWith('/site-summary')) return { ok: false, status: 404 };
+    const params = Object.fromEntries(url.searchParams.entries());
+    return { ok: true, json: async () => ({ status: 'tickets', tenantId: selection.tenantId,
+      query: { ...params, level: 'tickets', from: Number(params.from), to: Number(params.to), limit: Number(params.limit) },
+      tickets: [status] }) };
+  });
   const needsAbortCheck = typeof AbortSignal.prototype.throwIfAborted !== 'function';
   if (needsAbortCheck) {
     // Jest's jsdom supplies AbortSignal without the browser's synchronous abort check.
@@ -175,17 +182,18 @@ it('mounts the authenticated browser reader when the server enables Gateway read
       },
     });
   }
-  globalThis.fetch = fetcher;
+  globalThis.fetch = fetcher as unknown as typeof fetch;
   try {
     await act(async () => root.render(<LiveCommandTower tenantId="tenant-a" actorId="actor-a" gatewayReadsEnabled />));
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(
+      /^\/web-api\/ticketing\/command-tower\/v3\/site-summary\?siteId=site-a&/,
+    ), expect.objectContaining({ cache: 'no-store', headers: { [AUTHENTICATED_SCOPE_HEADER]: 'scope-a' } }));
     expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(
       /^\/web-api\/ticketing\/command-tower\/v3\/site-tickets\?siteId=site-a&/,
     ), expect.objectContaining({ cache: 'no-store', headers: { [AUTHENTICATED_SCOPE_HEADER]: 'scope-a' } }));
-    expect(host.textContent).toContain('Site tickets could not be read.');
-    const tables = host.querySelectorAll('tbody');
-    expect(tables).toHaveLength(1);
-    expect(tables[0]?.textContent).toContain('Inspect site');
+    expect(host.textContent).toContain('Site totals could not be read.');
+    expect(host.querySelector('button[aria-label="Open ticket event-a"]')).not.toBeNull();
   } finally {
     globalThis.fetch = previousFetch;
     if (needsAbortCheck) Reflect.deleteProperty(AbortSignal.prototype, 'throwIfAborted');
@@ -200,9 +208,7 @@ it('reuses the exact note-free Release command on an uncertain result and review
     ...status, task: { ...status.task, state: 'accepted', assigneeId: 'actor-a' },
     actions: [{ action: 'release', evidenceRefs: {} }],
   };
-  const readDrilldown = drilldown().mockImplementation(async query => ({
-    status: 'tickets', tenantId: selection.tenantId, query, tickets: [current],
-  }));
+  const readDrilldown = ticketRows(() => current);
   const readTicket = read().mockImplementation(async () => ({ status: current, timeline: [] }));
   const transition = jest.fn<ReturnType<NonNullable<CommandTowerReader['transition']>>, Parameters<NonNullable<CommandTowerReader['transition']>>>()
     .mockRejectedValueOnce(new TicketDetailRequestError(503))
@@ -244,7 +250,7 @@ it('reuses the exact note-free Release command on an uncertain result and review
     expect(reconciled?.textContent).toContain('No actions are available');
     expect(reconciled?.querySelector('form')).toBeNull();
     await click('Close investigation');
-    expect(readDrilldown).toHaveBeenCalledTimes(2);
+    expect(readDrilldown.mock.calls.map(([query]) => query.level)).toEqual(['site', 'tickets', 'site', 'tickets']);
     expect(host.textContent).toContain('other');
   } finally {
     if (uuid) Object.defineProperty(crypto, 'randomUUID', uuid);

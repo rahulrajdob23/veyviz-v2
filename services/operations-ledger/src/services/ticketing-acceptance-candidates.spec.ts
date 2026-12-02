@@ -90,7 +90,7 @@ it('resumes a persisted ordered position and refuses lost cursor ownership', asy
   const persisted = { dueAt: 90, eventId: 'event-a', asOf: 150 };
   const first = fixture([earlier, current]);
   await expect(first.service.readDueCuts({ tenantId, sweepAsOf: 150, limit: 1 }))
-    .resolves.toMatchObject({ reconciliationPending: true });
+    .resolves.toMatchObject({ reconciliationPending: false });
   expect(first.domain.advanceTicketV3AcceptanceCursor).toHaveBeenCalledWith(tenantId, undefined, persisted);
   const resumed = fixture([current], { ticketV3AcceptanceCursor: persisted, ticketV3AcceptanceCursorVersion: 1 });
   resumed.domain.advanceTicketV3AcceptanceCursor.mockResolvedValueOnce(false);

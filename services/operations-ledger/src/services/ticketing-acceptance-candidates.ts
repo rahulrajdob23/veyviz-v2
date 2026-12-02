@@ -84,7 +84,7 @@ export class TicketAcceptanceCandidates {
     }
     const resolved = await Promise.allSettled(page.map(row => this.readCut(row, sweepAsOf)));
     const cuts = resolved.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []);
-    return { cuts, reconciliationPending: hasNextPage || cuts.length !== page.length };
+    return { cuts, reconciliationPending: cuts.length !== page.length };
   }
 
   private async readCut(event: OperationsLedgerEventEntity, sweepAsOf: number) {

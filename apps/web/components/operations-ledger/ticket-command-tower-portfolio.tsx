@@ -13,7 +13,7 @@ import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { TicketCommandTower, TicketDetailRequestError, type TicketCommandTowerProps } from './ticket-command-tower';
 
 const count = z.number().int().min(0).max(500);
-const SiteRowSchema = z.object({ siteId: ref, label: ref, total: count, unattended: count, sla_breached: count,
+export const SiteRowSchema = z.object({ siteId: ref, label: ref, total: count, unattended: count, sla_breached: count,
   in_progress: count, pending_verify: count, resolved: count }).strict().refine(row =>
   [row.unattended, row.sla_breached, row.in_progress, row.pending_verify, row.resolved].every(amount => amount <= row.total));
 const ScopeSchema = z.object({ tenantId: ref, query: TicketDrilldownQuerySchema });
@@ -172,9 +172,10 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
   const ticketHeadingId = useId();
   const back = useRef<HTMLButtonElement | null>(null);
   const hasPortfolio = Boolean(onBack);
+  const showSummary = hasPortfolio || liveLayout === true;
   useEffect(() => { back.current?.focus(); }, []);
-  const siteQuery = useMemo(() => canRead && hasPortfolio
-    ? TicketDrilldownQuerySchema.parse({ level: 'site', siteId, from, to }) : null, [canRead, hasPortfolio, siteId, from, to]);
+  const siteQuery = useMemo(() => canRead && showSummary
+    ? TicketDrilldownQuerySchema.parse({ level: 'site', siteId, from, to }) : null, [canRead, showSummary, siteId, from, to]);
   const site = useDrilldown(tenantId, siteQuery, refresh, readDrilldown);
   const summary = site.status === 'sites' ? site.sites.find(item => item.siteId === siteId) : undefined;
   const canList = canRead && (!hasPortfolio || Boolean(summary));
@@ -194,7 +195,6 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
   const rtl = locale.startsWith('ar');
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
-  const unavailable = t('Unavailable', 'غير متاح');
   const urgent = liveLayout && tickets.status === 'tickets'
     ? tickets.tickets.filter(({ task }) => (task.state === 'unclaimed' || task.state === 'assigned') &&
       task.acceptanceDueAt !== undefined && task.acceptanceDueAt < to)
@@ -221,8 +221,7 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
     {denied ? <p role="alert">{t('This site is unavailable for your access.', 'هذا الموقع غير متاح لصلاحياتك.')}</p> :
       onBack && site.status === 'loading' ? <p role="status">{t('Loading site…', 'جارٍ تحميل الموقع…')}</p> :
         onBack && !summary ? <p role="alert">{t('Site totals could not be read.', 'تعذرت قراءة إجماليات الموقع.')}</p> : <>
-          {liveLayout && <>
-            {urgent && urgentDue !== undefined && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-red-700 to-rose-700 p-3.5 text-white shadow-sm">
+          {urgent && urgentDue !== undefined && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-red-700 to-rose-700 p-3.5 text-white shadow-sm">
               <div className="flex items-center gap-3">
                 <AlertTriangle aria-hidden="true" className="size-5 shrink-0" />
                 <div><p className="text-xs font-bold uppercase tracking-wider">{t('Unattended ticket past acceptance due', 'تذكرة دون استجابة تجاوزت موعد القبول')}</p>
@@ -235,35 +234,9 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
                   onClick={() => setSelection(ticketSelection(urgent))}>{t('Inspect ticket', 'عرض التذكرة')}</button>
               </div>
             </div>}
-            <dl className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-              {[t('Unattended now', 'دون استجابة الآن'), t('SLA breached (active)', 'تجاوز المهلة (نشطة)'),
-                t('Pending supervisor verification', 'بانتظار تحقق المشرف'), t('SLA compliance', 'الالتزام بالمهل')].map(label =>
-                <div key={label} className="rounded-2xl border bg-card p-4 shadow-sm">
-                  <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
-                  <dd className="mt-1.5 text-lg font-bold">{unavailable}</dd>
-                </div>)}
-            </dl>
-            <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-              <div className="border-b px-5 py-3.5">
-                <h3 className="text-sm font-bold">{t('Portfolio by site', 'المحفظة حسب الموقع')}</h3>
-                <p className="text-xs text-muted-foreground">{t('Showing the selected site. Portfolio ranking is unavailable.', 'يُعرض الموقع المحدد. ترتيب المحفظة غير متاح.')}</p>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-start text-sm">
-                  <thead className="border-b bg-muted/40 text-xs text-muted-foreground"><tr>
-                    {[t('Site', 'الموقع'), t('Unattended', 'دون استجابة'), t('SLA breached', 'تجاوز المهلة'),
-                      t('Total tickets', 'إجمالي التذاكر'), t('SLA compliance', 'الالتزام بالمهل'), t('Drill down', 'عرض التفاصيل')]
-                      .map((label, index) => <th key={label} scope="col" className={index === 0 ? 'px-5 py-2.5 text-start' : 'px-4 py-2.5 text-center'}>{label}</th>)}
-                  </tr></thead>
-                  <tbody><tr>
-                    <th scope="row" className="px-5 py-3 text-start font-medium">{displayResourceName(siteLabel ?? siteId, 'site', locale)}</th>
-                    {['unattended', 'breached', 'total', 'compliance'].map(metric => <td key={metric} className="px-4 py-3 text-center text-muted-foreground">{unavailable}</td>)}
-                    <td className="px-4 py-3 text-center"><a className="font-semibold underline underline-offset-2" href={`#${ticketHeadingId}`}>{t('Inspect site', 'عرض الموقع')}</a></td>
-                  </tr></tbody>
-                </table>
-              </div>
-            </div>
-          </>}
+          {liveLayout && !summary && (site.status === 'loading'
+            ? <p role="status">{t('Loading site totals…', 'جارٍ تحميل إجماليات الموقع…')}</p>
+            : <p role="status">{t('Site totals could not be read.', 'تعذرت قراءة إجماليات الموقع.')}</p>)}
           {summary && summary.sla_breached > 0 && <BreachWarning label={t('SLA breaches reported at this site', 'تم الإبلاغ عن تجاوز مدة الاستجابة في هذا الموقع')}
             detail={`${t('Reported breaches', 'التجاوزات المبلغ عنها')}: ${number.format(summary.sla_breached)}`} />}
           {summary && <Metrics locale={locale} metrics={[[t('Unattended', 'دون استجابة'), summary.unattended],

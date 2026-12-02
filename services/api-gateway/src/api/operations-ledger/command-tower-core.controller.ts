@@ -44,6 +44,17 @@ const siteQuery = TicketDrilldownQuerySchema.innerType()
   .pick({ state: true, severity: true, from: true, to: true, cursor: true, limit: true })
   .extend({ siteId: ref, limit: z.coerce.number().int().min(1).max(50).default(50) })
   .strict().refine(query => query.from < query.to);
+const siteSummaryQuery = siteQuery.innerType().omit({ cursor: true }).refine(query => query.from < query.to);
+const count = z.number().int().min(0).max(500);
+const siteSummary = z.object({
+  status: z.literal('sites'), tenantId: ref,
+  query: siteSummaryQuery.innerType().extend({ level: z.literal('site') }).strict(),
+  sites: z.tuple([z.object({
+    siteId: ref, label: ref, total: count, unattended: count, sla_breached: count,
+    in_progress: count, pending_verify: count, resolved: count,
+  }).strict().refine(row =>
+    [row.unattended, row.sla_breached, row.in_progress, row.pending_verify, row.resolved].every(value => value <= row.total))]),
+}).strict();
 const cursorToken = z.string().regex(/^[A-Za-z0-9_-]{1,1024}$/);
 const cursorAnchor = z.object({
   version: z.literal(3), scopeDigest: z.string().regex(/^[a-f0-9]{64}$/),
@@ -116,6 +127,22 @@ export class CommandTowerCoreController {
       !matchesPageCursor(nextCursor, last.eventId, query)
     ))) throw new ServiceUnavailableException('COMMAND_TOWER_SITE_READ_UNAVAILABLE');
     return { ...checked.data, query: TicketDrilldownQuerySchema.parse(resource.query) };
+  }
+
+  @Get('site-summary')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('operations.ledger.read')
+  async summarizeSiteTickets(@Tenant() tenantId: string, @Req() request: GuardedRequest,
+    @Query(new ZodValidationPipe(siteSummaryQuery)) query: z.infer<typeof siteSummaryQuery>) {
+    const resource = { kind: 'drilldown' as const, query: { level: 'site' as const, ...query } };
+    const { raw, read } = await this.readScoped(tenantId, request, resource);
+    const result = siteSummary.safeParse(raw);
+    if (!result.success) throw new ServiceUnavailableException('COMMAND_TOWER_SITE_READ_UNAVAILABLE');
+    if (result.data.tenantId !== tenantId || result.data.sites[0].siteId !== query.siteId ||
+        read.siteCameraIds.length === 0 || !isDeepStrictEqual(result.data.query, resource.query)) {
+      throw new NotFoundException();
+    }
+    return { ...result.data, query: TicketDrilldownQuerySchema.parse(resource.query) };
   }
 
   private bindTicketDetail(raw: unknown, tenantId: string, selection: TicketQuery) {

@@ -656,7 +656,7 @@ export class PermissionsGuard implements CanActivate {
     if (verb === 'PUT' && /^\/api\/recordings\/cameras\/[^/]+\/retention$/.test(normalized)) return true;
     if (verb === 'DELETE') return /^\/api\/recordings\/[^/]+$/.test(normalized);
     return (verb === 'GET' || verb === 'HEAD') && (
-      /^\/api\/ticketing\/command-tower\/v3\/(?:site-tickets|ticket)$/.test(normalized) ||
+      /^\/api\/ticketing\/command-tower\/v3\/(?:site-tickets|site-summary|ticket)$/.test(normalized) ||
       /^\/api\/recordings\/exports\/[^/]+(?:\/content)?$/.test(normalized) ||
       /^\/api\/media\/lpr\/(?:visits|recognitions)\/[^/]+\/snapshot$/.test(normalized) ||
       normalized === '/api/reports/history' ||
