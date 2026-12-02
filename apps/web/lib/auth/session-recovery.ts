@@ -1,5 +1,26 @@
 export const SESSION_EXPIRED_NOTICE_STORAGE_KEY = 'vv_session_expired_notice';
 
+export function sessionReturnPath(candidate: string | null | undefined, origin: string): string | null {
+  if (!candidate || (!candidate.startsWith('/') && !candidate.startsWith(origin + '/'))) {
+    return null;
+  }
+
+  try {
+    const url = new URL(candidate, origin);
+    const path = decodeURIComponent(url.pathname).replace(/^\/(?:ar|en)(?=\/|$)/i, '');
+    if (
+      url.origin !== origin || url.username || url.password ||
+      path.startsWith('//') || path.includes('\\') ||
+      /^\/(?:login|api\/auth)(?:\/|$)/i.test(path)
+    ) {
+      return null;
+    }
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+
 export function sessionRecoveryLogin(
   status: 'loading' | 'authenticated' | 'unauthenticated',
   error: string | undefined,
@@ -9,12 +30,6 @@ export function sessionRecoveryLogin(
 ): string | null {
   if (status === 'loading' || (status === 'authenticated' && !error)) return null;
   const fallback = `/${locale === 'ar' ? 'ar' : 'en'}`;
-  let callback = fallback;
-  try {
-    const url = new URL(currentUrl, origin);
-    if ((currentUrl.startsWith('/') || currentUrl.startsWith(`${origin}/`)) && url.origin === origin && !url.username && !url.password && !url.pathname.startsWith('//')) {
-      callback = `${url.pathname}${url.search}${url.hash}`;
-    }
-  } catch { /* Invalid destinations return to the localized root. */ }
+  const callback = sessionReturnPath(currentUrl, origin) ?? fallback;
   return `/login?callbackUrl=${encodeURIComponent(callback)}`;
 }
