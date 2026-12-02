@@ -1,4 +1,5 @@
 import {
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
@@ -226,16 +227,21 @@ export class RecordingExportWorker implements OnModuleInit, OnModuleDestroy {
       await this.writerDrained(job, nativeWrite.state);
       return;
     }
+    const completion = {
+      tenantId: job.tenantId,
+      workerId: this.workerId,
+      jobId: job.id,
+      claimToken: job.claimToken,
+      sizeBytes: copied.sizeBytes,
+      nativeWriteState: 'confirmed' as const,
+      ...(copied.checksumSha256 ? { checksumSha256: copied.checksumSha256 } : {}),
+      ...(copied.actualFrameBounds ? { actualFrameBounds: copied.actualFrameBounds, durationMs: copied.durationMs } : {}),
+    };
     try {
-      await this.jobs.complete({
-        tenantId: job.tenantId,
-        workerId: this.workerId,
-        jobId: job.id,
-        claimToken: job.claimToken,
-        sizeBytes: copied.sizeBytes,
-        nativeWriteState: 'confirmed',
-        ...(copied.checksumSha256 ? { checksumSha256: copied.checksumSha256 } : {}),
-        ...(copied.actualFrameBounds ? { actualFrameBounds: copied.actualFrameBounds, durationMs: copied.durationMs } : {}),
+      await this.jobs.complete(completion).catch((error: unknown) => {
+        if (error instanceof HttpException) throw error;
+        // The native write has settled. Replay only the completion behind the original claim fence.
+        return this.jobs.complete(completion);
       });
     } catch (error) {
       // Native success is already verified, independent of this RPC's result.

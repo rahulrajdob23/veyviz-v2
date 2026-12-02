@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { normalizeDiscoveryEmail } from '@/lib/auth/tenant-discovery';
-import { SESSION_EXPIRED_NOTICE_STORAGE_KEY } from '@/lib/auth/session-recovery';
+import { SESSION_EXPIRED_NOTICE_STORAGE_KEY, sessionReturnPath } from '@/lib/auth/session-recovery';
 
 type LoginRedirectClientProps = {
   callbackUrl: string;
@@ -110,6 +110,7 @@ export default function LoginRedirectClient({
     null,
   );
   const [storageReady, setStorageReady] = useState(false);
+  const [recoveryCallback, setRecoveryCallback] = useState<string | null>(null);
   const [discoveryMatches, setDiscoveryMatches] = useState<DiscoveryTenant[]>([]);
   const [discovering, setDiscovering] = useState(false);
   const [resolvedWorkspaceName, setResolvedWorkspaceName] = useState<string | null>(tenant ?? null);
@@ -140,11 +141,18 @@ export default function LoginRedirectClient({
           setRedirecting(false);
           autoRedirectStartedRef.current = true;
         }
+        const returnPath = sessionReturnPath(sessionExpired, window.location.origin);
+        if (returnPath && callbackUrl === '/') {
+          setRecoveryCallback(returnPath);
+          const loginUrl = new URL(window.location.href);
+          loginUrl.searchParams.set('callbackUrl', returnPath);
+          window.history.replaceState(window.history.state, '', loginUrl);
+        }
       }
     } catch {
       // Login remains usable when browser storage is unavailable.
     }
-  }, [error, tLogin]);
+  }, [callbackUrl, error, tLogin]);
 
   const persistIdentifierPreference = useCallback(
     (normalizedEmail: string, selectedTenant: string) => {
@@ -202,7 +210,7 @@ export default function LoginRedirectClient({
 
         const fields: Record<string, string> = {
           csrfToken: csrfPayload.csrfToken,
-          callbackUrl,
+          callbackUrl: callbackUrl === '/' ? recoveryCallback ?? callbackUrl : callbackUrl,
         };
 
         for (const [name, value] of Object.entries(fields)) {
@@ -224,7 +232,7 @@ export default function LoginRedirectClient({
         setRedirecting(false);
       }
     },
-    [callbackUrl, savedPreference, tenant, tLogin],
+    [callbackUrl, recoveryCallback, savedPreference, tenant, tLogin],
   );
 
   const submitDiscovery = useCallback(

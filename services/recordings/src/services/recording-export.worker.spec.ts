@@ -275,13 +275,44 @@ describe('RecordingExportWorker', () => {
     expect(jobs.fail).toHaveBeenCalledWith(expect.objectContaining({ nativeWriteState: 'not_started', retryable: false }));
     expect(jobs.complete).not.toHaveBeenCalled();
   });
-  it('preserves a verified terminal native witness when completion RPC response is lost', async () => {
+  it('preserves a verified terminal native witness when completion remains unconfirmed after replay', async () => {
     const exporter = { export: confirmed({ sizeBytes: 1000, checksumSha256: 'a'.repeat(64), actualFrameBounds: { from: 2000, to: 3966 }, durationMs: 2000 }) };
     const { worker, jobs } = makeWorker(boundClaim(), exporter);
-    jobs.complete.mockRejectedValue(Object.assign(new Error('RPC response lost'), { code: 'ETIMEDOUT' }));
+    jobs.complete.mockRejectedValue(Object.assign(new Error('Owner response timed out'), { code: 'ETIMEDOUT' }));
     await worker.processNext();
+    expect(jobs.complete).toHaveBeenCalledTimes(2);
     expect(jobs.fail).toHaveBeenCalledWith(expect.objectContaining({ code: 'writer_drained', nativeWriteState: 'confirmed', retryable: false }));
     expect(exporter.export).toHaveBeenCalledTimes(1);
+  });
+  it('replays a verified completion after a temporary owner interruption without writing another export', async () => {
+    const receipt = {
+      sizeBytes: 1000,
+      checksumSha256: 'a'.repeat(64),
+      actualFrameBounds: { from: 2000, to: 3966 },
+      durationMs: 2000,
+    };
+    const exporter = { export: confirmed(receipt) };
+    const { worker, jobs } = makeWorker(boundClaim(), exporter);
+    jobs.complete.mockRejectedValueOnce(Object.assign(new Error('Owner unavailable'), { code: 'ECONNRESET' }));
+
+    await worker.processNext();
+
+    expect(exporter.export).toHaveBeenCalledTimes(1);
+    expect(jobs.complete).toHaveBeenCalledTimes(2);
+    expect(jobs.complete).toHaveBeenNthCalledWith(2, jobs.complete.mock.calls[0][0]);
+    expect(jobs.complete).toHaveBeenLastCalledWith(expect.objectContaining({ ...receipt, nativeWriteState: 'confirmed' }));
+    expect(jobs.fail).not.toHaveBeenCalled();
+  });
+  it('preserves drainage without replaying an explicit completion rejection', async () => {
+    const exporter = { export: confirmed({ sizeBytes: 1000, checksumSha256: 'a'.repeat(64), actualFrameBounds: { from: 2000, to: 3966 }, durationMs: 2000 }) };
+    const { worker, jobs } = makeWorker(boundClaim(), exporter);
+    jobs.complete.mockRejectedValue(new NotFoundException('original claim is no longer active'));
+
+    await worker.processNext();
+
+    expect(exporter.export).toHaveBeenCalledTimes(1);
+    expect(jobs.complete).toHaveBeenCalledTimes(1);
+    expect(jobs.fail).toHaveBeenCalledWith(expect.objectContaining({ code: 'writer_drained', nativeWriteState: 'confirmed', retryable: false }));
   });
   it('does not treat a fulfilled helper without a terminal witness as proof a provider writer drained', async () => {
     const exporter = { export: jest.fn().mockResolvedValue({ sizeBytes: 1000 }) };

@@ -203,9 +203,20 @@ describe('logout helper', () => {
     );
     expect(sessionStorage.setItem).toHaveBeenCalledWith('vv_session_expired_notice', '1');
 
+    const destination = '/en/recordings?cameraId=camera-1#playback';
+    await performLogout({
+      tenant: 'demo',
+      idToken: 'id-token',
+      redirectTo: '/login?error=SessionExpired&callbackUrl=' + encodeURIComponent(destination),
+    });
+    expect(new URL(assign.mock.calls[1][0]).searchParams.get('post_logout_redirect_uri')).toBe(
+      'https://hub.localtest.me/en/login',
+    );
+    expect(sessionStorage.setItem).toHaveBeenLastCalledWith('vv_session_expired_notice', destination);
+
     const callbackUrl = '/login?callbackUrl=%2Fen%2Fdrawing%3FsiteId%3Dsite-a';
     await performLogout({ tenant: 'demo', idToken: 'id-token', redirectTo: callbackUrl });
-    expect(new URL(assign.mock.calls[1][0]).searchParams.get('post_logout_redirect_uri')).toBe(
+    expect(new URL(assign.mock.calls[2][0]).searchParams.get('post_logout_redirect_uri')).toBe(
       'https://hub.localtest.me/en/login?callbackUrl=%2Fen%2Fdrawing%3FsiteId%3Dsite-a',
     );
 

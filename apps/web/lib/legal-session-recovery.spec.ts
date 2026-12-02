@@ -1,3 +1,4 @@
+/** @jest-environment jsdom */
 jest.mock('./logout', () => ({
   performLogout: jest.fn().mockResolvedValue(undefined),
 }));
@@ -25,6 +26,20 @@ describe('legal session recovery', () => {
       skipLocalSignOutRequest: false,
       preserveTaxonomyDraft: true,
     });
+  });
+
+  it('preserves the exact locale, route, filter and position for reauthentication', async () => {
+    const destination = '/ar/recordings?cameraId=camera-1#playback';
+    const previous = window.location.pathname + window.location.search + window.location.hash;
+    window.history.replaceState(null, '', destination);
+    try {
+      await recoverExpiredLegalSession({ tenant: 'demo', idToken: 'id-token', authMode: 'oidc' });
+      expect(performLogout).toHaveBeenCalledWith(expect.objectContaining({
+        redirectTo: '/login?error=SessionExpired&callbackUrl=' + encodeURIComponent(destination),
+      }));
+    } finally {
+      window.history.replaceState(null, '', previous);
+    }
   });
 
   it('keeps local E2E recovery local-only while still returning to login', async () => {

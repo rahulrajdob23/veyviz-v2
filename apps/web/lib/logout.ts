@@ -4,7 +4,7 @@ import { signOut } from 'next-auth/react';
 import { PWA_CACHE_PREFIX, PWA_CLEAR_RUNTIME_CACHE, PWA_SHELL_CACHE } from '@/lib/pwa/cache-names';
 import { clearPwaStorage } from '@/lib/pwa/indexed-db';
 import { normalizeInternalRedirectPath } from '@/lib/auth/redirect';
-import { SESSION_EXPIRED_NOTICE_STORAGE_KEY } from '@/lib/auth/session-recovery';
+import { SESSION_EXPIRED_NOTICE_STORAGE_KEY, sessionReturnPath } from '@/lib/auth/session-recovery';
 import { getBrowserLocale, localizePathname } from '@/lib/i18n';
 import { clearRememberedAlertsUrl } from '@/lib/alerts-url-state';
 import { clearTaxonomyDraft } from '@/lib/settings-taxonomy-draft';
@@ -117,8 +117,11 @@ export async function performLogout({
   );
   const redirectUrl = new URL(redirectPath, window.location.origin).toString();
   const redirectTarget = new URL(redirectUrl);
+  const recoveryPath = redirectTarget.searchParams.get('callbackUrl');
   const sessionExpired = redirectTarget.searchParams.get('error') === 'SessionExpired'
-    && redirectTarget.searchParams.size === 1;
+    && (redirectTarget.searchParams.size === 1 || (
+      redirectTarget.searchParams.size === 2 && recoveryPath !== null
+    ));
   let redirected = false;
   const finalizeLogout = () => {
     if (redirected) return;
@@ -157,7 +160,10 @@ export async function performLogout({
       sessionStorage.removeItem('veyviz-notification-recipients');
       sessionStorage.removeItem('veyviz-analytics-persistence');
       if (sessionExpired) {
-        sessionStorage.setItem(SESSION_EXPIRED_NOTICE_STORAGE_KEY, '1');
+        sessionStorage.setItem(
+          SESSION_EXPIRED_NOTICE_STORAGE_KEY,
+          sessionReturnPath(recoveryPath, window.location.origin) ?? '1',
+        );
       }
     }
   } catch {

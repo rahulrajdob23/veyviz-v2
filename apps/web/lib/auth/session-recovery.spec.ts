@@ -11,6 +11,13 @@ describe('settled session recovery', () => {
     const target = sessionRecoveryLogin(status, 'expired', destination, origin, 'ar');
     expect(target).toBe(`/login?callbackUrl=${encodeURIComponent('/ar/admin/tools/drawing?siteId=site-a&cameraId=camera-2#shape')}`);
   });
+  it.each(['/en/login', '/ar/%6cogin?callbackUrl=%2F', '/api/auth/signin/keycloak'])(
+    'does not return to an authentication route %s',
+    candidate => {
+      expect(sessionRecoveryLogin('unauthenticated', undefined, candidate, origin, 'ar'))
+        .toBe('/login?callbackUrl=%2Far');
+    },
+  );
   it.each(['https://foreign.example/drawing', '//foreign.example/drawing', '/\\foreign.example/drawing', 'javascript:alert(1)', 'https://user:password@staging.veyviz.com/drawing', 'https://[invalid', 'not-a-path'])('rejects an unsafe destination %s', candidate => {
     expect(sessionRecoveryLogin('unauthenticated', undefined, candidate, origin, 'ar')).toBe('/login?callbackUrl=%2Far');
   });
