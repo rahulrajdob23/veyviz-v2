@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { displayResourceName } from '@veyviz/shared/dist/domain/operator-presentation';
-import { IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, type TicketDrilldownQuery } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { IncidentTaskStatusV3ResultSchema, TicketCommandTowerFilterChoicesV3Schema, TicketDrilldownQuerySchema,
+  type TicketDrilldownQuery } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { TicketCommandTower, TicketDetailRequestError, type TicketCommandTowerProps } from './ticket-command-tower';
 
@@ -18,7 +19,8 @@ export const SiteRowSchema = z.object({ siteId: ref, label: ref, total: count, u
   [row.unattended, row.sla_breached, row.in_progress, row.pending_verify, row.resolved].every(amount => amount <= row.total));
 const ScopeSchema = z.object({ tenantId: ref, query: TicketDrilldownQuerySchema });
 const ReadResultSchema = z.discriminatedUnion('status', [
-  ScopeSchema.extend({ status: z.literal('sites'), sites: z.array(SiteRowSchema).max(16) }).strict(),
+  ScopeSchema.extend({ status: z.literal('sites'), sites: z.array(SiteRowSchema).max(16),
+    filterChoices: TicketCommandTowerFilterChoicesV3Schema.optional() }).strict(),
   ScopeSchema.extend({ status: z.literal('tickets'), tickets: z.array(IncidentTaskStatusV3ResultSchema.options[1]).max(50),
     nextCursor: z.string().min(1).max(1024).optional() }).strict(),
   ScopeSchema.extend({ status: z.literal('unavailable') }).strict(),
@@ -65,12 +67,14 @@ function useDrilldown(tenantId: string, query: TicketDrilldownQuery | null, refr
         else if (result.status === 'sites') {
           const ids = new Set(result.sites.map(site => site.siteId));
           value = query.level === 'tickets' || ids.size !== result.sites.length ||
+            (result.filterChoices !== undefined && (query.level !== 'site' || query.includeFilterChoices !== '1')) ||
             (query.siteId && result.sites.some(site => site.siteId !== query.siteId)) ? fail('denied') : result;
         } else if (result.status === 'tickets') {
           const ids = new Set(result.tickets.map(ticket => selectionKey(ticketSelection(ticket))));
           value = query.level !== 'tickets' || ids.size !== result.tickets.length || result.tickets.length > query.limit ||
             (result.nextCursor !== undefined && result.nextCursor === query.cursor) ||
-            result.tickets.some(ticket => ticket.tenantId !== tenantId || ticket.siteId !== query.siteId) ? fail('denied') : result;
+            result.tickets.some(ticket => ticket.tenantId !== tenantId || ticket.siteId !== query.siteId ||
+              (query.staffGroupId !== undefined && ticket.task.assignedGroupId !== query.staffGroupId)) ? fail('denied') : result;
         } else value = result;
       } catch (error) {
         value = fail(error instanceof TicketDetailRequestError && [401, 403, 404].includes(error.status) ? 'denied' : 'unavailable');
@@ -167,6 +171,8 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
   const [refresh, setRefresh] = useState(0);
   const [cursor, setCursor] = useState<string>();
   const [state, setState] = useState<TicketDrilldownQuery['state']>('all');
+  const [areaId, setAreaId] = useState<string>();
+  const [staffGroupId, setStaffGroupId] = useState<string>();
   const [selection, setSelection] = useState<Selection | null>(null);
   const refreshAfterClose = useRef(false);
   const ticketHeadingId = useId();
@@ -175,12 +181,25 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
   const showSummary = hasPortfolio || liveLayout === true;
   useEffect(() => { back.current?.focus(); }, []);
   const siteQuery = useMemo(() => canRead && showSummary
-    ? TicketDrilldownQuerySchema.parse({ level: 'site', siteId, from, to }) : null, [canRead, showSummary, siteId, from, to]);
+    ? TicketDrilldownQuerySchema.parse({ level: 'site', siteId, from, to,
+      ...(liveLayout && { includeFilterChoices: '1' }) }) : null, [canRead, showSummary, siteId, from, to, liveLayout]);
   const site = useDrilldown(tenantId, siteQuery, refresh, readDrilldown);
   const summary = site.status === 'sites' ? site.sites.find(item => item.siteId === siteId) : undefined;
-  const canList = canRead && (!hasPortfolio || Boolean(summary));
-  const ticketQuery = useMemo(() => canList ? TicketDrilldownQuerySchema.parse({ level: 'tickets', siteId, from, to, state, ...(cursor && { cursor }) }) : null,
-    [canList, siteId, from, to, state, cursor]);
+  const choices = summary && site.status === 'sites' ? site.filterChoices : undefined;
+  const activeAreaId = choices?.areas.some(area => area.areaId === areaId) ? areaId : undefined;
+  const activeGroupId = staffGroupId && choices?.staffGroupIds.includes(staffGroupId) ? staffGroupId : undefined;
+  const exactFilters = areaId === activeAreaId && staffGroupId === activeGroupId;
+  useEffect(() => {
+    if (site.status === 'loading' || exactFilters) return;
+    setAreaId(activeAreaId);
+    setStaffGroupId(activeGroupId);
+    setSelection(null);
+    setCursor(undefined);
+  }, [site.status, exactFilters, activeAreaId, activeGroupId]);
+  const canList = canRead && exactFilters && (!hasPortfolio || Boolean(summary));
+  const ticketQuery = useMemo(() => canList ? TicketDrilldownQuerySchema.parse({ level: 'tickets', siteId, from, to, state,
+    ...(areaId && { areaId }), ...(staffGroupId && { staffGroupId }), ...(cursor && { cursor }) }) : null,
+    [canList, siteId, from, to, state, areaId, staffGroupId, cursor]);
   const tickets = useDrilldown(tenantId, ticketQuery, refresh, readDrilldown);
   const visibleSelection = selection && tickets.status === 'tickets' && tickets.tickets.some(item =>
     selectionKey(ticketSelection(item)) === selectionKey(selection)) ? selection : null;
@@ -191,7 +210,7 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
       setRefresh(value => value + 1);
     }
   }
-  const denied = !canRead || site.status === 'denied' || tickets.status === 'denied';
+  const denied = !canRead || site.status === 'denied' || (tickets.status === 'denied' && !areaId && !staffGroupId);
   const rtl = locale.startsWith('ar');
   const number = new Intl.NumberFormat(locale);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
@@ -244,12 +263,31 @@ export function TicketCommandTowerSite({ siteId, locale, onBack, siteLabel, onRe
             [t('Pending verification', 'بانتظار التحقق'), summary.pending_verify], [t('Total tickets', 'إجمالي التذاكر'), summary.total]]} />}
           <div className={liveLayout ? 'space-y-3 overflow-hidden rounded-2xl border bg-card p-4 shadow-sm' : 'border-border bg-card space-y-3 rounded-xl border p-4'}>
           <h3 id={ticketHeadingId} className="font-semibold">{t('Site tickets', 'تذاكر الموقع')}</h3>
+          {choices && <div className="flex flex-wrap gap-2">
+            {choices.areas.length > 0 && <label className="grid gap-1 text-sm">
+              {t('Area', 'المنطقة')}
+              <select className="border-input bg-background rounded-md border px-3 py-2" value={activeAreaId ?? ''}
+                onChange={event => { setAreaId(event.currentTarget.value || undefined); setSelection(null); setCursor(undefined); }}>
+                <option value="">{t('All areas', 'جميع المناطق')}</option>
+                {choices.areas.map(area => <option key={area.areaId} value={area.areaId}>{area.label ?? area.areaId}</option>)}
+              </select>
+            </label>}
+            {choices.staffGroupIds.length > 0 && <label className="grid gap-1 text-sm">
+              {t('Staff group reference', 'مرجع مجموعة الموظفين')}
+              <select className="border-input bg-background rounded-md border px-3 py-2" value={activeGroupId ?? ''}
+                onChange={event => { setStaffGroupId(event.currentTarget.value || undefined); setSelection(null); setCursor(undefined); }}>
+                <option value="">{t('All staff groups', 'جميع مجموعات الموظفين')}</option>
+                {choices.staffGroupIds.map(id => <option key={id} value={id}>{id}</option>)}
+              </select>
+            </label>}
+          </div>}
           <div role="group" aria-label={t('Ticket status filters', 'تصفية حسب حالة التذكرة')} className="flex flex-wrap gap-2">
             {filters.map(([value, label]) => <Button key={value} size="sm" variant={state === value ? 'default' : 'outline'} aria-pressed={state === value}
               onClick={() => { setSelection(null); setCursor(undefined); setState(value); }}>{label}</Button>)}
           </div>
           {tickets.status === 'loading' && <p role="status">{t('Loading tickets…', 'جارٍ تحميل التذاكر…')}</p>}
           {tickets.status === 'unavailable' && <p role="alert">{t('Site tickets could not be read.', 'تعذرت قراءة تذاكر الموقع.')}</p>}
+          {tickets.status === 'denied' && <p role="alert">{t('This ticket selection is unavailable.', 'اختيار التذاكر هذا غير متاح.')}</p>}
           {tickets.status === 'tickets' && <>
             {!tickets.tickets.length && <p>{t('No tickets in this selection.', 'لا توجد تذاكر في هذا الاختيار.')}</p>}
             {!!tickets.tickets.length && <div className="overflow-x-auto"><table aria-labelledby={ticketHeadingId} className="w-full text-start text-sm">

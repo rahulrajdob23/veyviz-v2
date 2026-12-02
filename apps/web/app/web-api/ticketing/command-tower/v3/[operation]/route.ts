@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { TicketTaskActionV3BodySchema, TicketTransitionV3Schema } from '@veyviz/contracts/dist/incident-task-context-v3';
-import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER, TicketTaskActionV3BodySchema,
+  TicketTransitionV3Schema } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
 import { proxyJsonResponse, requestId } from '@/app/web-api/_shared';
 import { withLocaleHeaders } from '@/app/web-api/locale';
@@ -11,8 +11,9 @@ import { resolveCoreApiBase } from '@/lib/server/upstream-policy';
 
 export const dynamic = 'force-dynamic';
 
-const siteSummaryParams = new Set(['siteId', 'from', 'to', 'state', 'severity', 'limit']);
-const siteParams = new Set([...siteSummaryParams, 'cursor']);
+const siteScopeParams = ['siteId', 'from', 'to', 'state', 'severity', 'limit'];
+const siteSummaryParams = new Set([...siteScopeParams, 'includeFilterChoices']);
+const siteParams = new Set([...siteScopeParams, 'cursor', 'areaId', 'staffGroupId']);
 const ticketSelectors = ['siteId', 'registryId', 'incidentId', 'eventId', 'cycleId'] as const;
 const ticketParams = new Set<string>(ticketSelectors);
 

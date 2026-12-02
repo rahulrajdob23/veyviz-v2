@@ -1,5 +1,5 @@
 import { TicketDrilldownQuerySchema } from '@veyviz/contracts/dist/incident-task-context-v3';
-import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
 import { createCommandTowerReader } from './command-tower-reader';
 
@@ -70,6 +70,35 @@ it('reads one owner site summary and keeps an older 404 separate from paginated 
     ...Array(3).fill('/web-api/ticketing/command-tower/v3/site-summary?siteId=site-a&from=1&to=2&state=all&limit=50'),
     '/web-api/ticketing/command-tower/v3/site-tickets?siteId=site-a&from=1&to=2&state=all&limit=1&cursor=YW5jaG9y',
   ]);
+});
+
+it('uses signed-summary choices where available and reads the older summary on a rejected opt-in', async () => {
+  const { signal } = new AbortController();
+  const site = { siteId: 'site-a', label: 'North', total: 4, unattended: 1, sla_breached: 0,
+    in_progress: 2, pending_verify: 0, resolved: 1 };
+  const base = { tenantId: 'tenant-a', status: 'sites', query: summaryQuery, sites: [site] };
+  const requested = TicketDrilldownQuerySchema.parse({ ...summaryQuery, includeFilterChoices: '1' });
+  const extended = { ...base, query: requested, filterChoices: { areas: [{ areaId: 'area-a', label: 'Front' }], staffGroupIds: ['team-a'] } };
+  fetcher.mockResolvedValueOnce(Response.json(extended))
+    .mockResolvedValueOnce(new Response(null, { status: 400 }))
+    .mockResolvedValueOnce(Response.json(base));
+  await expect(reader.readDrilldown(requested, signal)).resolves.toEqual(extended);
+  await expect(reader.readDrilldown(requested, signal)).resolves.toEqual({ ...base, query: requested });
+  expect(fetcher.mock.calls.map(([url]) => new URL(String(url), 'https://hub.example.test').searchParams.get('includeFilterChoices')))
+    .toEqual(['1', '1', null]);
+});
+
+it('sends both Ticketing filters and refuses a row whose assigned group disagrees', async () => {
+  const { signal } = new AbortController();
+  const filtered = TicketDrilldownQuerySchema.parse({ ...query, areaId: 'area-a', staffGroupId: 'team-a' });
+  fetcher.mockResolvedValueOnce(Response.json({ ...page, query: filtered }))
+    .mockResolvedValueOnce(Response.json({ ...page, query: filtered, tickets: [{ ...status, task: { ...status.task,
+      assignedGroupId: 'team-b' } }] }));
+  await expect(reader.readDrilldown(filtered, signal)).resolves.toMatchObject({ tickets: [status] });
+  await expect(reader.readDrilldown(filtered, signal)).rejects.toMatchObject({ status: 403 });
+  const url = new URL(String(fetcher.mock.calls[0]?.[0]), 'https://hub.example.test');
+  expect(url.searchParams.get('areaId')).toBe('area-a');
+  expect(url.searchParams.get('staffGroupId')).toBe('team-a');
 });
 
 it('refuses wrong-scope rows, mismatched ticket cycles and canceled identity results', async () => {

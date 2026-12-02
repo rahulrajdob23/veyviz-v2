@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { of } from 'rxjs';
-import { COMMAND_TOWER_ESCALATION_REASONS_HEADER, COMMAND_TOWER_READ_PURPOSE_V3 } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/incident-task-context-v3';
+import { COMMAND_TOWER_READ_PURPOSE_V3 } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import { createInternalTcpClient } from '../../common/internal-tcp-client';
 import { withInternalToken } from '../../common/internal-payload';
 import { PERMISSIONS_KEY } from '../../auth/permissions.decorator';
@@ -226,6 +227,21 @@ it('refuses site pages with forged or out-of-scope cameras and incomplete contin
   await expect(controller.listSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 404 });
 });
 
+it('signs both ticket filters and rejects rows outside the requested group', async () => {
+  const controller = new CommandTowerCoreController(authority);
+  const filtered = { ...query, areaId: 'area-a', staffGroupId: 'team-a' };
+  const selected = { ...siteResource, query: { level: 'tickets' as const, ...filtered } };
+  preflight.mockResolvedValue({ request: { ...assertion, resource: selected }, recheckBeforeReadout: recheck,
+    siteCameraIds: [selection.registryId] });
+  send.mockReturnValueOnce(of({ ...page, query: selected.query }));
+  await expect(controller.listSiteTickets(tenantId, request, filtered)).resolves.toMatchObject({ query: selected.query });
+  expect(preflight).toHaveBeenCalledWith(request, selected, authority);
+  send.mockReturnValueOnce(of({ ...page, query: selected.query, tickets: [{ ...owner.status, task: {
+    ...owner.status.task, assignedGroupId: 'team-b',
+  } }] }));
+  await expect(controller.listSiteTickets(tenantId, request, filtered)).rejects.toMatchObject({ status: 404 });
+});
+
 it('returns an exact site summary and rejects an out-of-scope result or inconsistent counts', async () => {
   const controller = new CommandTowerCoreController(authority);
   const summaryQuery = { ...query, level: 'site' as const };
@@ -242,6 +258,17 @@ it('returns an exact site summary and rejects an out-of-scope result or inconsis
   await expect(controller.summarizeSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 404 });
   send.mockReturnValueOnce(of({ ...summary, sites: [{ ...row, unattended: 3 }] }));
   await expect(controller.summarizeSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 503 });
+  const filterChoices = { areas: [{ areaId: 'area-a', label: 'Front' }], staffGroupIds: ['team-a'] };
+  send.mockReturnValueOnce(of({ ...summary, filterChoices }));
+  await expect(controller.summarizeSiteTickets(tenantId, request, query)).rejects.toMatchObject({ status: 404 });
+  const optedInQuery = { ...summaryQuery, includeFilterChoices: '1' as const };
+  const optedInResource = { ...summaryResource, query: optedInQuery };
+  preflight.mockResolvedValueOnce({ request: { ...assertion, resource: optedInResource }, recheckBeforeReadout: recheck,
+    siteCameraIds: [selection.registryId] });
+  send.mockReturnValueOnce(of({ ...summary, query: optedInQuery, filterChoices }));
+  await expect(controller.summarizeSiteTickets(tenantId, request, { ...query, includeFilterChoices: '1' }))
+    .resolves.toEqual({ ...summary, query: optedInQuery, filterChoices });
+  expect(preflight).toHaveBeenLastCalledWith(request, optedInResource, authority);
 });
 
 describe('stale Command Tower actions', () => {

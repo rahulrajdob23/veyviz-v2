@@ -1,35 +1,12 @@
 import { z } from 'zod';
-import { IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTransitionV3Schema } from './incident-task-context-v3';
+import { TicketDrilldownQuerySchema } from './incident-task-context-v3';
 import { ref } from './response-policy-v1';
 import { ruleEpisodeHash } from './rule-episode-v1';
 
 export const COMMAND_TOWER_READ_AUDIENCE_V3 = 'veyviz-operations-ledger-command-tower-read';
 export const COMMAND_TOWER_READ_PURPOSE_V3 = 'operations.ledger.command-tower.read.v3';
 export const COMMAND_TOWER_READ_MAX_TTL_SECONDS_V3 = 15;
-export const COMMAND_TOWER_ESCALATION_REASONS_HEADER = 'x-veyviz-ticket-escalation-reasons';
-
 const epoch = z.number().int().nonnegative().safe();
-export const TicketCommandTowerEscalationReasonV3Schema = z.enum([
-  'no_eligible_members', 'group_policy', 'automatic_limit', 'no_untried_member',
-]);
-export const TicketCommandTowerEscalationV3Schema = z.object({
-  eventVersion: z.number().int().positive().safe(),
-  commandId: ref,
-  reason: TicketCommandTowerEscalationReasonV3Schema,
-}).strict();
-export type TicketCommandTowerEscalationV3 = z.infer<typeof TicketCommandTowerEscalationV3Schema>;
-
-export const TicketCommandTowerDetailV3Schema = z.object({
-  status: IncidentTaskStatusV3ResultSchema.options[1],
-  timeline: z.array(TicketTransitionV3Schema).max(50).nullable(),
-  escalationReasons: z.array(TicketCommandTowerEscalationV3Schema).min(1).max(50).optional(),
-}).strict().refine(detail => {
-  if (!detail.escalationReasons) return true;
-  const versions = new Set(detail.escalationReasons.map(reason => reason.eventVersion));
-  return versions.size === detail.escalationReasons.length && detail.escalationReasons.every(reason =>
-    detail.timeline?.some(item => item.action === 'escalate' && item.eventVersion === reason.eventVersion &&
-      item.commandId === reason.commandId));
-}, { path: ['escalationReasons'], message: 'Each escalation reason must identify a distinct timeline transition' });
 
 const issuer = z.string().max(512).url().refine(value => {
   try {
@@ -44,15 +21,19 @@ const query = TicketDrilldownQuerySchema.innerType().shape;
 const readQuery = z.object({
   level: query.level.extract(['portfolio', 'site', 'tickets']),
   siteId: query.siteId,
+  areaId: query.areaId,
+  staffGroupId: query.staffGroupId,
   state: query.state.removeDefault(),
   severity: query.severity,
   from: epoch,
   to: epoch,
   cursor: query.cursor,
   limit: z.number().int().min(1).max(100),
+  includeFilterChoices: query.includeFilterChoices,
 }).strict().refine(value => value.from < value.to &&
   (value.level === 'portfolio' || value.siteId !== undefined) &&
-  (value.level === 'tickets' || value.cursor === undefined));
+  (value.level === 'tickets' || (value.cursor === undefined && value.areaId === undefined && value.staffGroupId === undefined)) &&
+  (value.includeFilterChoices === undefined || (value.level === 'site' && value.state === 'all' && value.severity === undefined)));
 
 export const CommandTowerReadResourceV3Schema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('drilldown'), query: readQuery }).strict(),

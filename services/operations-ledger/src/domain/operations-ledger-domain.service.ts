@@ -69,11 +69,9 @@ import { OperationsFinancialBasisEntity } from '../models/operations-financial-b
 import { OperationsIdentityEnableRequestEntity } from '../models/operations-identity-enable-request.model';
 import { OperationsIngestionCheckpointEntity } from '../models/operations-ingestion-checkpoint.model';
 import { OperationsLedgerEventEntity, OperationsLedgerTicketV3Schema, type OperationsLedgerTicketV3 } from '../models/operations-ledger-event.model';
-import { TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema, TicketTransitionV3Schema, TICKET_TRANSITION_EVENT_V3,
+import { TicketCommandTowerEscalationReasonV3Schema, TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema,
+  TicketTransitionV3Schema, TICKET_TRANSITION_EVENT_V3, type TicketCommandTowerEscalationV3,
   type TicketDrilldownQuery, type TicketTaskActionV3Body, type TicketTransitionV3 } from '@veyviz/contracts/dist/incident-task-context-v3';
-import {
-  TicketCommandTowerEscalationReasonV3Schema, type TicketCommandTowerEscalationV3,
-} from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import {
   ResolvedGroupMemberSchema, StaffGroupResolveMembersBodySchema, StaffGroupResolveMembersResultSchema,
 } from '@veyviz/contracts/dist/staff-group-v1';
@@ -1381,23 +1379,29 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     const parsed = TicketDrilldownQuerySchema.safeParse(raw);
     if (!parsed.success) return null;
     const query = parsed.data;
-    if ((query.level !== 'tickets' && query.level !== 'site') || !query.siteId || query.areaId ||
-        query.staffGroupId || (query.level === 'site' && query.cursor !== undefined)) return null;
+    if ((query.level !== 'tickets' && query.level !== 'site') || !query.siteId ||
+        (query.level === 'site' && (query.cursor !== undefined || query.areaId !== undefined || query.staffGroupId !== undefined)) ||
+        (query.includeFilterChoices && (query.level !== 'site' || query.state !== 'all' || query.severity !== undefined))) return null;
     const from = new Date(query.from), to = new Date(query.to);
     if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime())) return null;
     const cursor = query.cursor === undefined ? null : readCommandTowerSiteCursorV3(query.cursor);
     if (query.cursor !== undefined && !cursor) return null;
     const asOf = Date.now();
     return this.withCommandTowerScopeV3(authority, async (scope, session) => {
-      const site = scope.sites.find(site => site.siteId === query.siteId);
-      if (!site) return null;
+      const visibleSite = scope.sites.find(site => site.siteId === query.siteId);
+      if (!visibleSite) return null;
+      const site = query.areaId === undefined ? visibleSite : {
+        ...visibleSite, areas: visibleSite.areas.filter(area => area.areaId === query.areaId),
+      };
+      if (site.areas.length === 0) return null;
       const areas = site.areas.map(area => [area.areaId, [...area.registryIds].sort()] as const)
         .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
       const scopeDigest = ruleEpisodeHash([
         'ticket-site-keyset-v3', scope.tenantId, site.siteId, areas, query.from, query.to, query.state, query.severity ?? null,
+        ...(query.areaId !== undefined || query.staffGroupId !== undefined ? [query.areaId ?? null, query.staffGroupId ?? null] : []),
       ]);
       if (cursor && cursor.scopeDigest !== scopeDigest) return null;
-      const rows = await this.findCommandTowerTicketRowsV3(scope.tenantId, site, { from, to }, query.severity, session);
+      const rows = await this.findCommandTowerTicketRowsV3(scope.tenantId, site, { from, to }, query, session);
       if (rows.length > commandTowerPortfolioRowLimit) return null;
       const nativeAreas = await this.readCommandTowerNativeAreas(scope.tenantId, rows, session);
       const matches: Array<{ ticket: NonNullable<ReturnType<typeof projectCommandTowerTicketV3>>; occurredAt: number }> = [];
@@ -1418,10 +1422,22 @@ export class OperationsLedgerDomainService implements OnModuleInit {
             if (buckets[key]) counts[key]++;
           }
         }
-        return {
+        const result = {
           status: 'sites' as const, tenantId: scope.tenantId, query,
           sites: [{ siteId: site.siteId, label: site.label, total: matches.length, ...counts }],
         };
+        if (query.includeFilterChoices !== '1') return result;
+        const areaRows = await this.areaModel.find({ tenantId: scope.tenantId, siteId: site.siteId, enabled: true,
+          id: { $in: site.areas.map(area => area.areaId) } }).select({ _id: 0, id: 1, name: 1 })
+          .limit(site.areas.length).maxTimeMS(5000).session(session).lean().exec();
+        const labels = new Map(areaRows.map(area => [area.id, ref.safeParse(area.name)] as const));
+        return { ...result, filterChoices: {
+          areas: site.areas.map(({ areaId }) => {
+            const label = labels.get(areaId);
+            return label?.success ? { areaId, label: label.data } : { areaId };
+          }).sort((left, right) => left.areaId.localeCompare(right.areaId)),
+          staffGroupIds: [...new Set(matches.map(({ ticket }) => ticket.task.assignedGroupId))].sort(),
+        } };
       }
       matches.sort((left, right) => (right.occurredAt - left.occurredAt) ||
         (left.ticket.eventId < right.ticket.eventId ? -1 : left.ticket.eventId > right.ticket.eventId ? 1 : 0));
@@ -1445,13 +1461,14 @@ export class OperationsLedgerDomainService implements OnModuleInit {
     tenantId: string,
     site: CommandTowerReadScopeV3['sites'][number],
     time: { from: Date; to: Date },
-    severity: TicketDrilldownQuery['severity'],
+    { severity, staffGroupId }: Pick<TicketDrilldownQuery, 'severity' | 'staffGroupId'>,
     session: ClientSession,
   ) {
     return this.eventModel.find({
       tenantId, siteId: site.siteId, occurredAt: { $gte: time.from, $lt: time.to },
       task: { $exists: false }, ticketV3: { $exists: true },
       ...(severity === undefined ? {} : { 'ticketV3.severity': severity }),
+      ...(staffGroupId === undefined ? {} : { 'ticketV3.assignedGroupId': staffGroupId }),
       $or: [
         ...site.areas.map(area => ({
           sourceKind: { $ne: 'generic_alert' }, areaId: area.areaId, registryId: { $in: area.registryIds },

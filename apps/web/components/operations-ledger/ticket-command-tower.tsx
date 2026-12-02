@@ -9,12 +9,10 @@ import { useEffectiveAccess } from '@/hooks/use-effective-access';
 import { Link } from '@/i18n/navigation';
 import { hasAccess } from '@/lib/access-control';
 import {
-  IncidentTaskStatusV3ResultSchema, TICKET_RESOLUTION_CODES, TicketTaskActionV3BodySchema, TicketTransitionV3Schema,
-  type IncidentTaskStatusV3Result, type TicketTaskActionV3Body, type TicketTransitionV3,
+  IncidentTaskStatusV3ResultSchema, TICKET_RESOLUTION_CODES, TicketCommandTowerDetailV3Schema,
+  TicketTaskActionV3BodySchema, TicketTransitionV3Schema, type IncidentTaskStatusV3Result,
+  type TicketCommandTowerEscalationV3, type TicketTaskActionV3Body, type TicketTransitionV3,
 } from '@veyviz/contracts/dist/incident-task-context-v3';
-import {
-  TicketCommandTowerDetailV3Schema, type TicketCommandTowerEscalationV3,
-} from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 
 type TicketSelection = Pick<TicketTransitionV3, 'tenantId' | 'siteId' | 'registryId' | 'incidentId' | 'eventId' | 'cycleId'>;
 type CurrentStatus = Extract<IncidentTaskStatusV3Result, { available: true }>;

@@ -366,6 +366,57 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
         };
       }
 
+      it('filters current site tickets by committed area and staff group without disclosing hidden choices', async () => {
+        const { tenantId, routing: { areaId }, groupId } = reservation.witness;
+        const { siteId, registryId } = opening;
+        const areasInScope = [areaId, 'another-area'];
+        const fixtures = [
+          [areaId, groupId],
+          [areaId, groupId],
+          ['another-area', 'another-group'],
+          ['hidden-area', 'hidden-group'],
+        ];
+        for (const id of [...areasInScope, 'hidden-area']) {
+          await areas.create({ tenantId, siteId, id, name: `Name for ${id}`, areaType: 'custom', enabled: true });
+          await mappings.create({ tenantId, siteId, id, areaId: id, cameraId: registryId,
+            role: 'overview', drawingRef: { id: 'fixture' }, enabled: true });
+        }
+        const ids: string[] = [];
+        for (const [index, [ticketArea, ticketGroup]] of fixtures.entries()) {
+          const source = 'filter-opening-' + index;
+          const selected = makeTicketingOpenReservationV3({
+            ...reservation.witness, decisionId: 'filter-decision-' + index, groupId: ticketGroup,
+            routing: { ...reservation.witness.routing, areaId: ticketArea },
+            opening: { ...opening, incidentId: 'filter-incident-' + index, openingAlertId: source,
+              sourceEventId: source, sourceActionableId: 'filter-action-' + index },
+          });
+          ids.push((await openOverdueTicket(selected)).eventId);
+        }
+        const scope = { tenantId, expiresAt: Date.now() + 60_000, sites: [{ siteId, label: 'Fixture site',
+          areas: areasInScope.map(id => ({ areaId: id, registryIds: [registryId] })) }] };
+        const summary = { level: 'site', state: 'all', siteId, from: 0, to: 3000, limit: 1 };
+        const legacy = await domain.listCommandTowerSiteTicketsV3(scope, summary);
+        expect(legacy).toMatchObject({ status: 'sites', sites: [{ total: 3 }] });
+        expect(legacy).not.toHaveProperty('filterChoices');
+        await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...summary, includeFilterChoices: '1' }))
+          .resolves.toMatchObject({ status: 'sites', sites: [{ total: 3 }], filterChoices: {
+            areas: [...areasInScope].sort().map(id => ({ areaId: id, label: `Name for ${id}` })),
+            staffGroupIds: [groupId, 'another-group'].sort(),
+          } });
+        const filter = { ...summary, level: 'tickets', areaId, staffGroupId: groupId };
+        const page = await domain.listCommandTowerSiteTicketsV3(scope, filter);
+        if (page?.status !== 'tickets' || !page.nextCursor) throw new Error('Missing scoped ticket page');
+        const next = await domain.listCommandTowerSiteTicketsV3(scope, { ...filter, cursor: page.nextCursor });
+        expect(next?.status).toBe('tickets');
+        expect([...page.tickets, ...(next?.status === 'tickets' ? next.tickets : [])].map(ticket => ticket.eventId).sort())
+          .toEqual(ids.slice(0, 2).sort());
+        await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...filter, cursor: page.nextCursor,
+          areaId: 'another-area', staffGroupId: 'another-group' })).resolves.toBeNull();
+        await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...filter, staffGroupId: 'another-group' }))
+          .resolves.toMatchObject({ status: 'tickets', tickets: [] });
+        await expect(domain.listCommandTowerSiteTicketsV3(scope, { ...filter, areaId: 'hidden-area' })).resolves.toBeNull();
+      });
+
       it('revisits a due page left unprocessed when the sweep is interrupted after saving its position', async () => {
         const first = await openOverdueTicket();
         const second = await openOverdueTicket(makeTicketingOpenReservationV3({
@@ -1462,18 +1513,33 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
         .rejects.toThrow('TICKET_EVIDENCE_INVALID');
       await expect(domain.closeTicketV3({ ...resolver, incidentId }, resolve)).rejects.toThrow('TICKET_TRANSITION_CONFLICT');
 
-      const attended = await domain.closeTicketV3(attendee, attend);
+      const [attended, replayedAttendance] = await Promise.all([
+        domain.closeTicketV3(attendee, attend), domain.closeTicketV3(attendee, attend),
+      ]);
       expect(attended).toMatchObject({ action: 'attend', state: 'attended', eventVersion: 2, assigneeId: actorId });
+      expect(replayedAttendance).toEqual(attended);
       await expect(domain.closeTicketV3(attendee, attend)).resolves.toEqual(attended);
       const stored = await events.findOne({ tenantId, id: attend.eventId }).select('+ticketV3').lean().orFail().exec();
       expect(stored.ticketV3).not.toHaveProperty('attendanceDueAt');
       await expect(domain.readTicketActionFactsV3(scope, target, request)).resolves.toMatchObject({ receiptVersion: 2 });
 
-      await expect(domain.closeTicketV3({ ...resolver, incidentId }, { ...resolve, expectedVersion: 2 }))
-        .resolves.toMatchObject({ action: 'resolve', state: 'resolved', eventVersion: 3, assigneeId: actorId });
+      const closeCommands = [{ ...resolve, expectedVersion: 2 }, { ...resolve, expectedVersion: 2, commandId: 'other-close' }];
+      const closed = await Promise.allSettled(closeCommands.map(command => domain.closeTicketV3({ ...resolver, incidentId }, command)));
+      const winningClose = closed.findIndex(result => result.status === 'fulfilled');
+      expect(closed[winningClose]).toMatchObject({ status: 'fulfilled',
+        value: { action: 'resolve', state: 'resolved', eventVersion: 3, assigneeId: actorId } });
+      expect(closed[1 - winningClose]).toMatchObject({ status: 'rejected', reason: { message: 'TICKET_VERSION_CONFLICT' } });
+      await expect(domain.closeTicketV3({ ...resolver, incidentId }, closeCommands[winningClose]))
+        .resolves.toMatchObject({ commandId: closeCommands[winningClose].commandId, eventVersion: 3 });
       await expect(domain.closeTicketV3({ ...verifier, incidentId, actorId }, { ...verify, expectedVersion: 3 })).resolves.toBeNull();
-      await expect(domain.closeTicketV3({ ...verifier, incidentId }, { ...verify, expectedVersion: 3 }))
-        .resolves.toMatchObject({ action: 'verify', state: 'verified', eventVersion: 4, actorId: verifier.actorId });
+      const verifyCommands = [{ ...verify, expectedVersion: 3 }, { ...verify, expectedVersion: 3, commandId: 'other-verify' }];
+      const verified = await Promise.allSettled(verifyCommands.map(command => domain.closeTicketV3({ ...verifier, incidentId }, command)));
+      const winningVerify = verified.findIndex(result => result.status === 'fulfilled');
+      expect(verified[winningVerify]).toMatchObject({ status: 'fulfilled',
+        value: { action: 'verify', state: 'verified', eventVersion: 4, actorId: verifier.actorId } });
+      expect(verified[1 - winningVerify]).toMatchObject({ status: 'rejected', reason: { message: 'TICKET_VERSION_CONFLICT' } });
+      await expect(domain.closeTicketV3({ ...verifier, incidentId }, verifyCommands[winningVerify]))
+        .resolves.toMatchObject({ commandId: verifyCommands[winningVerify].commandId, eventVersion: 4 });
       expect(await audits.countDocuments({ tenantId, entityId: attend.eventId })).toBe(3);
       expect(await outbox.countDocuments({ tenantId, eventId: attend.eventId })).toBe(3);
     } finally {
@@ -1728,8 +1794,11 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
     await domain.executeTicketActionV3(authority, command);
     const release = { ...command, action: 'release', expectedVersion: 2, commandId: 'ticket-release' };
     await expect(domain.executeTicketActionV3({ ...authority, actorId: 'another-staff' }, release)).resolves.toBeNull();
-    const released = await domain.executeTicketActionV3(authority, release);
+    const [released, replayed] = await Promise.all([
+      domain.executeTicketActionV3(authority, release), domain.executeTicketActionV3(authority, release),
+    ]);
     expect(released).toMatchObject({ state: 'unclaimed', assigneeId: null, eventVersion: 3, cycleId: 'ticket-cycle' });
+    expect(replayed).toEqual(released);
     await expect(domain.executeTicketActionV3(authority, release)).resolves.toEqual(released);
     const stored = await events.findOne({ tenantId: 'tenant', id: command.eventId }).select('+ticketV3').lean().orFail().exec();
     expect(stored.ticketV3?.acceptanceDueAt).toBe((stored.lastUpdatedAt?.getTime() ?? NaN) + 5000);
@@ -1751,11 +1820,14 @@ describe('Ledger decisions and overdue facts — real Mongo', () => {
       ...command, action: 'force_assign', commandId: 'ticket-force', expectedVersion: 2, assigneeId: operator.assignee.principalId,
       reasonCode: 'shift_handover', note: 'Hand over to the on-duty responder',
     };
-    const action = await domain.forceAssignTicketV3(operator, force);
+    const [action, replayed] = await Promise.all([
+      domain.forceAssignTicketV3(operator, force), domain.forceAssignTicketV3(operator, force),
+    ]);
     expect(action).toMatchObject({
       eventType: 'operations.ledger.ticket.transition.v3', cycleId: command.cycleId, eventVersion: 3,
       actorId: 'operator', state: 'assigned', assigneeId: 'staff-target', severity: 'critical',
     });
+    expect(replayed).toEqual(action);
     await expect(domain.forceAssignTicketV3(operator, force)).resolves.toEqual(action);
     await expect(domain.forceAssignTicketV3(operator, { ...force, reasonCode: 'skill_match' }))
       .rejects.toThrow('TICKET_COMMAND_CONFLICT');

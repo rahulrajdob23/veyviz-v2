@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRequestAuth } from '@/lib/auth/request-auth';
 import { AUTHENTICATED_SCOPE_HEADER } from '@/lib/authenticated-scope';
-import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
+import { COMMAND_TOWER_ESCALATION_REASONS_HEADER } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { GET, POST } from './route';
 
 jest.mock('@/lib/auth/request-auth', () => ({ requireRequestAuth: jest.fn() }));
@@ -96,6 +96,7 @@ it('authenticates exact site summary queries without allowing pagination or alte
   expect((await GET(browser(params, null), summary)).status).toBe(401);
   expect((await GET(browser(`${params}&cursor=YW5jaG9y`), summary)).status).toBe(400);
   expect((await GET(browser(`${params}&areaId=other-area`), summary)).status).toBe(400);
+  expect((await GET(browser(`${params}&staffGroupId=team-a`), summary)).status).toBe(400);
   expect(fetcher).not.toHaveBeenCalled();
 
   fetcher.mockResolvedValueOnce(Response.json({ status: 'sites' }))
@@ -108,6 +109,20 @@ it('authenticates exact site summary queries without allowing pagination or alte
   expect(String(url)).toBe(`http://api-gateway-core:3001/api/ticketing/command-tower/v3/site-summary?${params}`);
   expect(new Headers(init?.headers).get('authorization')).toBe('Bearer server-token');
   expect((await GET(browser(params), summary)).status).toBe(404);
+});
+
+it('forwards filter choices only through the summary route and exact selectors only through the ticket list', async () => {
+  const params = 'siteId=site-a&from=1&to=2&state=all&limit=50';
+  const choices = `${params}&includeFilterChoices=1`;
+  const filtered = `${params}&areaId=area-a&staffGroupId=team-a`;
+  fetcher.mockResolvedValue(Response.json({}));
+  expect((await GET(browser(choices), context())).status).toBe(400);
+  expect((await GET(browser(choices), context('site-summary'))).status).toBe(200);
+  expect((await GET(browser(filtered), context())).status).toBe(200);
+  expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([
+    `http://api-gateway-core:3001/api/ticketing/command-tower/v3/site-summary?${choices}`,
+    `http://api-gateway-core:3001/api/ticketing/command-tower/v3/site-tickets?${filtered}`,
+  ]);
 });
 
 it('forwards the reason opt-in only for an authenticated ticket detail read', async () => {

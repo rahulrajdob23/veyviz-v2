@@ -9,12 +9,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { firstValueFrom, timeout } from 'rxjs';
 import { z } from 'zod';
 import {
-  COMMAND_TOWER_ESCALATION_REASONS_HEADER, COMMAND_TOWER_READ_PURPOSE_V3,
-  CommandTowerReadResourceV3Schema, TicketCommandTowerDetailV3Schema,
+  COMMAND_TOWER_READ_PURPOSE_V3, CommandTowerReadResourceV3Schema,
   type CommandTowerCoreReadRequestV3, type CommandTowerReadAuthorityRequestV3,
 } from '@veyviz/contracts/dist/ticket-command-tower-read-authority-v3';
 import {
-  IncidentTaskStatusV3ResultSchema, TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema,
+  COMMAND_TOWER_ESCALATION_REASONS_HEADER, IncidentTaskStatusV3ResultSchema, TicketCommandTowerDetailV3Schema,
+  TicketCommandTowerFilterChoicesV3Schema, TicketDrilldownQuerySchema, TicketTaskActionV3BodySchema,
   type TicketTaskActionV3Body,
 } from '@veyviz/contracts/dist/incident-task-context-v3';
 import { ref } from '@veyviz/contracts/dist/response-policy-v1';
@@ -42,10 +42,12 @@ import {
 export const COMMAND_TOWER_CORE_HTTP_AUTHORITY_V3 = Symbol('COMMAND_TOWER_CORE_HTTP_AUTHORITY_V3');
 const ticketQuery = CommandTowerReadResourceV3Schema.options[1].shape.selection;
 const siteQuery = TicketDrilldownQuerySchema.innerType()
-  .pick({ state: true, severity: true, from: true, to: true, cursor: true, limit: true })
+  .pick({ state: true, severity: true, from: true, to: true, cursor: true, limit: true, areaId: true, staffGroupId: true })
   .extend({ siteId: ref, limit: z.coerce.number().int().min(1).max(50).default(50) })
   .strict().refine(query => query.from < query.to);
-const siteSummaryQuery = siteQuery.innerType().omit({ cursor: true }).refine(query => query.from < query.to);
+const siteSummaryQuery = siteQuery.innerType().omit({ cursor: true, areaId: true, staffGroupId: true })
+  .extend({ includeFilterChoices: z.literal('1').optional() }).refine(query => query.from < query.to &&
+    (query.includeFilterChoices === undefined || (query.state === 'all' && query.severity === undefined)));
 const count = z.number().int().min(0).max(500);
 const siteSummary = z.object({
   status: z.literal('sites'), tenantId: ref,
@@ -55,6 +57,7 @@ const siteSummary = z.object({
     in_progress: count, pending_verify: count, resolved: count,
   }).strict().refine(row =>
     [row.unattended, row.sla_breached, row.in_progress, row.pending_verify, row.resolved].every(value => value <= row.total))]),
+  filterChoices: TicketCommandTowerFilterChoicesV3Schema.optional(),
 }).strict();
 const cursorToken = z.string().regex(/^[A-Za-z0-9_-]{1,1024}$/);
 const cursorAnchor = z.object({
@@ -116,7 +119,8 @@ export class CommandTowerCoreController {
     const { tickets, nextCursor } = checked.data;
     if (checked.data.tenantId !== tenantId || !isDeepStrictEqual(checked.data.query, resource.query) ||
         tickets.some(row => row.tenantId !== tenantId || row.siteId !== query.siteId ||
-          !read.siteCameraIds.includes(row.registryId) || (query.severity && row.task.severity !== query.severity)) ||
+          !read.siteCameraIds.includes(row.registryId) || (query.severity && row.task.severity !== query.severity) ||
+          (query.staffGroupId !== undefined && row.task.assignedGroupId !== query.staffGroupId)) ||
         new Set(tickets.map(row => row.eventId)).size !== tickets.length) throw new NotFoundException();
     const last = tickets[tickets.length - 1];
     if (tickets.length > query.limit || (nextCursor !== undefined && (
@@ -136,6 +140,7 @@ export class CommandTowerCoreController {
     const result = siteSummary.safeParse(raw);
     if (!result.success) throw new ServiceUnavailableException('COMMAND_TOWER_SITE_READ_UNAVAILABLE');
     if (result.data.tenantId !== tenantId || result.data.sites[0].siteId !== query.siteId ||
+        (result.data.filterChoices !== undefined && query.includeFilterChoices !== '1') ||
         read.siteCameraIds.length === 0 || !isDeepStrictEqual(result.data.query, resource.query)) {
       throw new NotFoundException();
     }

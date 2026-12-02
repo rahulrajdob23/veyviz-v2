@@ -166,6 +166,30 @@ it('rejects a cross-site result without exposing a ticket from the previous site
   expect(reader.read).not.toHaveBeenCalled();
 });
 
+it('filters the ticket list using authorized choices while preserving the overall site totals', async () => {
+  mockSiteId = 'site-a';
+  const other = { ...status, eventId: 'event-b', task: { ...status.task, assignedGroupId: 'team-b' } };
+  const readDrilldown = drilldown().mockImplementation(async query => query.level === 'site' ? {
+    status: 'sites', tenantId: selection.tenantId, query,
+    sites: [{ siteId: 'site-a', label: 'North', total: 11, unattended: 5, sla_breached: 3,
+      pending_verify: 2, in_progress: 3, resolved: 1 }],
+    filterChoices: { areas: [{ areaId: 'area-a', label: 'Front desk' }, { areaId: 'area-b' }], staffGroupIds: ['team-a', 'team-b'] },
+  } : { status: 'tickets', tenantId: selection.tenantId, query,
+    tickets: query.areaId === 'area-a' || query.staffGroupId === 'team-a' ? [status] : [status, other] });
+  await render({ readDrilldown, read: read() });
+  expect(host.textContent).toContain('event-b');
+  expect(readDrilldown).toHaveBeenCalledWith(expect.objectContaining({ level: 'site', includeFilterChoices: '1' }), expect.any(AbortSignal));
+  const [area, group] = host.querySelectorAll('select');
+  if (!area || !group) throw new Error('Expected owner-provided ticket filters');
+  expect(Array.from(area.options, option => option.textContent)).toEqual(['All areas', 'Front desk', 'area-b']);
+  await act(async () => { area.value = 'area-a'; area.dispatchEvent(new Event('change', { bubbles: true })); });
+  await act(async () => { group.value = 'team-a'; group.dispatchEvent(new Event('change', { bubbles: true })); });
+  expect(readDrilldown.mock.calls.at(-1)?.[0]).toMatchObject({ level: 'tickets', siteId: 'site-a', areaId: 'area-a', staffGroupId: 'team-a' });
+  expect(readDrilldown.mock.calls.filter(([query]) => query.level === 'site')).toHaveLength(1);
+  expect(Array.from(host.querySelectorAll('dl dd'), value => value.textContent)).toEqual(['5', '3', '2', '11']);
+  expect(host.textContent).not.toContain('event-b');
+});
+
 it('mounts the authenticated browser reader when the server enables Gateway reads', async () => {
   mockSiteId = 'site-a';
   const previousFetch = globalThis.fetch;
@@ -190,7 +214,7 @@ it('mounts the authenticated browser reader when the server enables Gateway read
   globalThis.fetch = fetcher as unknown as typeof fetch;
   try {
     await act(async () => root.render(<LiveCommandTower tenantId="tenant-a" actorId="actor-a" gatewayReadsEnabled />));
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
     expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(
       /^\/web-api\/ticketing\/command-tower\/v3\/site-summary\?siteId=site-a&/,
     ), expect.objectContaining({ cache: 'no-store', headers: { [AUTHENTICATED_SCOPE_HEADER]: 'scope-a' } }));
@@ -198,6 +222,7 @@ it('mounts the authenticated browser reader when the server enables Gateway read
       /^\/web-api\/ticketing\/command-tower\/v3\/site-tickets\?siteId=site-a&/,
     ), expect.objectContaining({ cache: 'no-store', headers: { [AUTHENTICATED_SCOPE_HEADER]: 'scope-a' } }));
     expect(host.textContent).toContain('Site totals could not be read.');
+    expect(host.querySelector('select')).toBeNull();
     expect(host.querySelector('button[aria-label="Open ticket event-a"]')).not.toBeNull();
   } finally {
     globalThis.fetch = previousFetch;

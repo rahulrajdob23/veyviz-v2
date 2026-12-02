@@ -99,6 +99,7 @@ export const TicketDrilldownQuerySchema = z.object({
   to: z.coerce.number().int().nonnegative().safe(),
   cursor: z.string().min(1).max(1024).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
+  includeFilterChoices: z.literal('1').optional(),
 }).strict().refine(query => query.from < query.to, { path: ['to'], message: 'End must follow start' });
 export type TicketDrilldownQuery = z.infer<typeof TicketDrilldownQuerySchema>;
 
@@ -134,6 +135,35 @@ export const TicketTransitionV3Schema = z.object({
   }
 });
 export type TicketTransitionV3 = z.infer<typeof TicketTransitionV3Schema>;
+
+export const COMMAND_TOWER_ESCALATION_REASONS_HEADER = 'x-veyviz-ticket-escalation-reasons';
+export const TicketCommandTowerFilterChoicesV3Schema = z.object({
+  areas: z.array(z.object({ areaId: ref, label: ref.optional() }).strict()).max(64)
+    .refine(areas => new Set(areas.map(area => area.areaId)).size === areas.length),
+  staffGroupIds: z.array(ref).max(500).refine(ids => new Set(ids).size === ids.length),
+}).strict();
+
+export const TicketCommandTowerEscalationReasonV3Schema = z.enum([
+  'no_eligible_members', 'group_policy', 'automatic_limit', 'no_untried_member',
+]);
+export const TicketCommandTowerEscalationV3Schema = z.object({
+  eventVersion: revision,
+  commandId: ref,
+  reason: TicketCommandTowerEscalationReasonV3Schema,
+}).strict();
+export type TicketCommandTowerEscalationV3 = z.infer<typeof TicketCommandTowerEscalationV3Schema>;
+
+export const TicketCommandTowerDetailV3Schema = z.object({
+  status: IncidentTaskStatusV3ResultSchema.options[1],
+  timeline: z.array(TicketTransitionV3Schema).max(50).nullable(),
+  escalationReasons: z.array(TicketCommandTowerEscalationV3Schema).min(1).max(50).optional(),
+}).strict().refine(detail => {
+  if (!detail.escalationReasons) return true;
+  const versions = new Set(detail.escalationReasons.map(reason => reason.eventVersion));
+  return versions.size === detail.escalationReasons.length && detail.escalationReasons.every(reason =>
+    detail.timeline?.some(item => item.action === 'escalate' && item.eventVersion === reason.eventVersion &&
+      item.commandId === reason.commandId));
+}, { path: ['escalationReasons'], message: 'Each escalation reason must identify a distinct timeline transition' });
 
 export const TICKET_INCIDENT_RESOLUTION_COMMAND_V3 = 'alerts.ledger.ticket-resolution.accept.v3' as const;
 export const TicketIncidentResolutionFactV3Schema = TicketTransitionV3Schema.refine(transition =>

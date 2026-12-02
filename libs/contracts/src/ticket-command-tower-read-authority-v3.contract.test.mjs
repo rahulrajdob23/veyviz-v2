@@ -3,8 +3,9 @@ import test from 'node:test';
 import {
   COMMAND_TOWER_READ_AUDIENCE_V3, COMMAND_TOWER_READ_MAX_TTL_SECONDS_V3, COMMAND_TOWER_READ_PURPOSE_V3,
   CommandTowerCoreReadRequestV3Schema, CommandTowerReadAuthorityRequestV3Schema, CommandTowerReadVerifiedClaimsV3Schema,
-  TicketCommandTowerDetailV3Schema, bindVerifiedCommandTowerReadClaimsV3, commandTowerReadResourceDigestV3,
+  bindVerifiedCommandTowerReadClaimsV3, commandTowerReadResourceDigestV3,
 } from '../dist/ticket-command-tower-read-authority-v3.js';
+import { TicketCommandTowerDetailV3Schema } from '../dist/incident-task-context-v3.js';
 
 const query = { level: 'portfolio', state: 'all', from: 1000, to: 2000, limit: 50 };
 const selection = { siteId: 'site-a', registryId: 'camera-a', incidentId: 'incident-a', eventId: 'event-a', cycleId: 'cycle-a' };
@@ -78,7 +79,9 @@ test('accepts only the Command Tower read selector shapes and preserves the opaq
   assert.deepEqual(request, wire);
   for (const resource of [
     { kind: 'drilldown', query: { ...query, level: 'site', siteId: 'site-a' } },
+    { kind: 'drilldown', query: { ...query, level: 'site', siteId: 'site-a', includeFilterChoices: '1' } },
     { kind: 'drilldown', query: { ...query, level: 'tickets', siteId: 'site-a', cursor: 'opaque-cursor' } },
+    { kind: 'drilldown', query: { ...query, level: 'tickets', siteId: 'site-a', areaId: 'area-a', staffGroupId: 'team-a' } },
     { kind: 'ticket', selection },
   ]) {
     assert.deepEqual(CommandTowerReadAuthorityRequestV3Schema.parse({ ...wire, resource }).resource, resource);
@@ -89,11 +92,29 @@ test('accepts only the Command Tower read selector shapes and preserves the opaq
     { kind: 'drilldown', query: { ...query, from: query.to } },
     { kind: 'drilldown', query: { ...query, level: 'area', siteId: 'site-a' } },
     { kind: 'drilldown', query: { ...query, level: 'tickets' } },
+    { kind: 'drilldown', query: { ...query, level: 'site', siteId: 'site-a', areaId: 'area-a' } },
+    { kind: 'drilldown', query: { ...query, level: 'site', siteId: 'site-a', staffGroupId: 'team-a' } },
+    { kind: 'drilldown', query: { ...query, level: 'tickets', siteId: 'site-a', includeFilterChoices: '1' } },
+    { kind: 'drilldown', query: { ...query, level: 'site', siteId: 'site-a', severity: 'high', includeFilterChoices: '1' } },
     { kind: 'drilldown', query: { ...query, cursor: 'unexpected-cursor' } },
     { kind: 'ticket', selection: { ...selection, cycleId: undefined } },
     { kind: 'action', selection: { ...selection, action: 'claim' } },
   ]) {
     assert.equal(CommandTowerReadAuthorityRequestV3Schema.safeParse({ ...wire, resource }).success, false);
+  }
+});
+
+test('binds area and staff group filters to the signed owner read', () => {
+  const filtered = CommandTowerReadAuthorityRequestV3Schema.parse({ ...wire, resource: {
+    kind: 'drilldown', query: { ...query, level: 'tickets', siteId: 'site-a', areaId: 'area-a', staffGroupId: 'team-a' },
+  } });
+  const proof = { ...verified, resourceDigest: commandTowerReadResourceDigestV3(filtered) };
+  assert.deepEqual(bindVerifiedCommandTowerReadClaimsV3(proof, filtered, actor), proof);
+  for (const change of [{ areaId: 'area-b' }, { staffGroupId: undefined }]) {
+    const changed = CommandTowerReadAuthorityRequestV3Schema.parse({ ...filtered, resource: {
+      ...filtered.resource, query: { ...filtered.resource.query, ...change },
+    } });
+    assert.equal(bindVerifiedCommandTowerReadClaimsV3(proof, changed, actor), null);
   }
 });
 
