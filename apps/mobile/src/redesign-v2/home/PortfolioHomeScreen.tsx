@@ -45,7 +45,7 @@ function MetricDoor({
   destination,
   value,
   caption,
-  stateLabel = 'Unavailable',
+  stateLabel,
   onPress,
   stacked,
 }: {
@@ -65,7 +65,8 @@ function MetricDoor({
 }) {
   const { t } = useTranslation('home');
   const { locale } = useAppLanguage();
-  const spokenValue = `${value === null ? stateLabel : localizedNumber(value, locale)}${caption ? ` ${caption}` : ''}`;
+  const missingLabel = stateLabel?.trim() || t('unavailable');
+  const spokenValue = `${value === null ? missingLabel : localizedNumber(value, locale)}${caption ? ` ${caption}` : ''}`;
   const destinationSeparator = /[.!?]$/.test(spokenValue) ? ' ' : '. ';
   return (
     <Pressable
