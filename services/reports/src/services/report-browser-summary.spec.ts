@@ -9,7 +9,9 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   const previousToken = process.env.INTERNAL_SERVICE_TOKEN;
   const previousMode = process.env.REPORTS_INCIDENT_SOURCE_MODE;
   const request = { internalToken: 'browser-summary-token', tenantId: 'tenant-1', site: 'site-a',
-    windowMs: 3_600_000, timezone: 'UTC', locale: 'en', idempotencyKey: 'browser-summary-001' };
+    windowMs: 3_600_000, timezone: 'UTC', locale: 'en', idempotencyKey: 'browser-summary-001',
+    generationScope: { tenantId: 'tenant-1', principalId: 'test-operator',
+      allowedCameraIds: ['cam-a-1', 'cam-b-1'], tenantWideAuthority: true } };
   beforeEach(() => {
     process.env.INTERNAL_SERVICE_TOKEN = request.internalToken;
     process.env.REPORTS_INCIDENT_SOURCE_MODE = 'legacy';
@@ -59,6 +61,7 @@ describe('REPORT-WEBGPU-001 frozen browser summary bridge', () => {
   it('prepares/reuses one plain-v1 freeze with the complete coverage catalogue and no inference or summary write', async () => {
     const { fixture, prepare } = setup();
     const first = await prepare();
+    if (!first.data) throw new Error('Expected prepared report data');
     const meta = browser(first);
     expect(meta.finalized).toBe(false);
     expect(Object.keys(meta.catalogue).length).toBeGreaterThanOrEqual(2);
