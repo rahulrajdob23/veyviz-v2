@@ -1,4 +1,6 @@
+import { mongo } from 'mongoose';
 import { readReportBusinessAnalysis, type ReportBusinessAnalysisInput, type ReportBusinessOwnerRead } from './report-business-analysis';
+import { ReportSnapshotsService } from './report-snapshots.service';
 
 jest.mock('node:perf_hooks', () => ({ performance: { now: () => Date.now() } }));
 const from = Date.UTC(2026, 9, 30, 6), to = from + 2 * 3_600_000;
@@ -83,13 +85,68 @@ it('reads published configuration and canonical owner history, preserving zero a
   expect(read).toHaveBeenCalledWith('analytics', 'analytics.dashboard.areas.history', { tenantId: 'tenant-a', siteId: 'site-a',
     allowedCameraIds: ['registry-a'], from: new Date(from).toISOString(), to: new Date(to).toISOString(), limit: 500 });
   expect(area).toMatchObject({ title: 'Entrance lobby', configured: 'configured', status: 'partial',
-    comparison: { status: 'unavailable' }, configurationRefs: ['binding-revision-a'] });
+    comparison: { status: 'unavailable' }, configurationRefs: ['binding-revision-a', 'geometry-revision-a'] });
   expect(area.metrics.find(metric => metric.label === 'Lowest observed')?.value).toBe('0');
   expect(area.metrics.find(metric => metric.label === 'Highest observed')).toMatchObject({ value: '20', observedAt: new Date(from + 20 * 60_000).toISOString() });
   expect(area.series?.[0].points.map(point => point.value)).toEqual([10, 10, null]);
   expect(area.coverage.missingPeriods?.length).toBeGreaterThan(0);
   expect(result.limitations.join(' ')).toContain('were not summed');
   expect(result.continuity.status).toBe('unavailable');
+});
+
+it('reopens the saved analysis with identical geometry and observation evidence after an owner correction', async () => {
+  const current = projection().data;
+  const [geometry] = current.geometries;
+  const ruleGeometry = { ...geometry, geometryId: 'geometry-rule', geometryRevisionId: 'geometry-rule-a' };
+  const config = { data: { ...current, geometries: [geometry, ruleGeometry], rules: [{
+    ruleId: 'rule-a', ruleRevisionId: 'rule-revision-a', ruleHash: `sha256:${'b'.repeat(64)}`,
+    name: 'Review lobby occupancy', tenantId: current.tenantId, registryId: current.registryId,
+    cameraId: current.cameraId, calibrationVersion: current.calibrationVersion, geometryId: ruleGeometry.geometryId,
+    measurementBindingIds: ['binding-a'],
+    condition: { operator: 'all', predicates: [{ predicate: 'occupancy_count', comparison: 'gte', value: 10 }] },
+    schedule: { mode: 'always_active', timezone: 'UTC' },
+    episodePolicy: { clearDurationSeconds: 0, cooldownSeconds: 0, evidenceLossGraceSeconds: 0 },
+    enabled: true, active: true, reviewStatus: 'approved', updatedBy: 'operator-a', updatedAt: capturedAt,
+  }], geometryRevisionIdByRuleId: { 'rule-a': ruleGeometry.geometryRevisionId } } };
+  const fixed = await readReportBusinessAnalysis(input(), owners({ config, areaPages: [areaPage([observation('first', 10, 7)])] }));
+  const originalArea = fixed.sections.find(section => section.id === areaId);
+  expect(originalArea?.configurationRefs).toEqual(['binding-revision-a', 'geometry-revision-a', 'rule-revision-a', 'geometry-rule-a']);
+
+  const rows = new Map<string, Uint8Array>();
+  const key = ({ tenantId, reportRunId }: { tenantId: string; reportRunId: string }) => `${tenantId}:${reportRunId}`;
+  const model = {
+    createIndexes: async () => undefined,
+    findOne: (query: Parameters<typeof key>[0]) => ({ lean: () => ({ exec: async () => {
+      const stored = rows.get(key(query));
+      return stored ? mongo.BSON.deserialize(stored) : null;
+    } }) }),
+    updateOne: (query: Parameters<typeof key>[0], update: { $setOnInsert: Record<string, unknown> }) => ({ exec: async () => {
+      if (!rows.has(key(query))) rows.set(key(query), mongo.BSON.serialize(update.$setOnInsert));
+    } }),
+  };
+  const store = new ReportSnapshotsService(model as never);
+  const scope = 'site-a:analysis-window';
+  const first = await store.freeze('tenant-a', 'saved-analysis', scope, { template: { reportBusinessAnalysis: fixed } });
+
+  const corrected = structuredClone(config);
+  corrected.data.geometries[0].geometryRevisionId = 'geometry-revision-b';
+  corrected.data.geometries[1].geometryRevisionId = 'geometry-rule-b';
+  corrected.data.geometryRevisionIdByMeasurementBindingId['binding-a'] = 'geometry-revision-b';
+  corrected.data.geometryRevisionIdByRuleId['rule-a'] = 'geometry-rule-b';
+  const live = await readReportBusinessAnalysis(input(), owners({ config: corrected, areaPages: [areaPage([observation('first', 10, 99)])] }));
+  const changedArea = live.sections.find(section => section.id === areaId);
+  expect(changedArea?.configurationRefs).toEqual(['binding-revision-a', 'geometry-revision-b', 'rule-revision-a', 'geometry-rule-b']);
+  expect(changedArea?.series).not.toEqual(originalArea?.series);
+
+  const reopenedOwner = new ReportSnapshotsService(model as never);
+  const retry = await reopenedOwner.freeze('tenant-a', 'saved-analysis', scope, { template: { reportBusinessAnalysis: live } });
+  const reopened = await reopenedOwner.readRun('tenant-a', 'saved-analysis');
+  expect(retry.snapshot).toEqual(first.snapshot);
+  expect(reopened.snapshot.template).toEqual(first.snapshot.template);
+  expect(reopened.snapshot.template).toMatchObject({ reportBusinessAnalysis: { sections: expect.arrayContaining([expect.objectContaining({
+    id: areaId, configurationRefs: originalArea?.configurationRefs, series: originalArea?.series,
+  })]) } });
+  expect(await reopenedOwner.read('tenant-b', 'saved-analysis', scope)).toBeNull();
 });
 
 it.each(['tenant', 'site', 'registry', 'alias', 'nested binding', 'geometry reference'])(

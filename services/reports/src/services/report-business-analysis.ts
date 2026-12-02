@@ -316,7 +316,13 @@ export async function readReportBusinessAnalysis(input: ReportBusinessAnalysisIn
       limitations.add(tr(`${area.label} is explicitly labeled as a synthetic demonstration area; this does not classify other areas or incidents as simulated.`,
         `${area.label} موسومة صراحةً كمنطقة عرض اصطناعية؛ وهذا لا يصنف المناطق أو الحوادث الأخرى على أنها محاكاة.`));
     }
-    section.configurationRefs = [area.binding.bindingRevisionId, ...area.projection.rules.filter(rule => rule.measurementBindingIds.includes(area.binding.measurementBindingId)).map(rule => rule.ruleRevisionId)].slice(0, 100);
+    const { measurementBindingId, bindingRevisionId } = area.binding;
+    const relatedRules = area.projection.rules.filter(rule => rule.measurementBindingIds.includes(measurementBindingId));
+    section.configurationRefs = [...new Set([
+      bindingRevisionId,
+      area.projection.geometryRevisionIdByMeasurementBindingId[measurementBindingId],
+      ...relatedRules.flatMap(rule => [rule.ruleRevisionId, area.projection.geometryRevisionIdByRuleId[rule.ruleId]]),
+    ])].slice(0, 100);
     if (Date.parse(area.binding.updatedAt) >= scope.from && Date.parse(area.binding.updatedAt) < scope.to) {
       section.coverage.changes.push(tr('The current binding revision was saved during this report window; a consistent historical configuration is not established.',
         'تم حفظ إصدار الربط الحالي خلال فترة التقرير؛ ولم يثبت اتساق الإعدادات التاريخية.'));
