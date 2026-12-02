@@ -1158,6 +1158,9 @@ export class TopologyDomainService {
       const discovery = body.measurementWorkDiscovery !== undefined;
       if (discovery && (body.measurementWorkScope !== undefined || body.measurementWorkCompleteCurrentSet !== undefined))
         throw new BadRequestException('Measurement discovery requires camera scope only');
+      const discoveryVersion = body.measurementWorkDiscoveryVersion;
+      if (discoveryVersion !== undefined && (!discovery || discoveryVersion !== 2))
+        throw new BadRequestException('Invalid measurement work discovery version');
       if (body.measurementWorkCompleteCurrentSet !== undefined && typeof body.measurementWorkCompleteCurrentSet !== 'boolean')
         throw new BadRequestException('invalid measurement work completeness selector');
       const complete = body.measurementWorkCompleteCurrentSet === true;
@@ -1198,7 +1201,13 @@ export class TopologyDomainService {
           ? enabledBindings.filter(binding => binding.intent === 'count_zone' && binding.measurementKind === 'occupancy')
             .map(binding => binding.measurementBindingId).sort()
           : [];
-        return MeasurementWorkDiscoveryProofSchema.parse({ ...proof, countingBindingIds });
+        const queueBindingIds = discoveryVersion === 2 && camera.enabledAiRuleIntents?.includes('queue_zone')
+          ? enabledBindings.filter(binding => binding.intent === 'queue_zone' &&
+              (binding.measurementKind === 'queue_depth' || binding.measurementKind === 'occupancy'))
+            .map(binding => binding.measurementBindingId)
+          : [];
+        return MeasurementWorkDiscoveryProofSchema.parse({ ...proof, countingBindingIds,
+          ...(discoveryVersion === 2 && { eligibleBindingIds: [...countingBindingIds, ...queueBindingIds].sort() }) });
       }
       return MeasurementWorkTopologyProofSchema.parse(proof);
     }

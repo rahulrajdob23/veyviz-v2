@@ -55,8 +55,12 @@ export const MeasurementWorkTopologyProofSchema = z.object({ tenantId: id, regis
 export const MeasurementWorkDiscoveryScopeSchema = MeasurementWorkTopologyScopeSchema.pick({ tenantId: true, registryId: true }).strict();
 export const MeasurementWorkDiscoveryProofSchema = MeasurementWorkTopologyProofSchema.extend({
   countingBindingIds: CameraMeasurementWorkSnapshotBindingIdsSchema,
-}).strict().refine(proof => proof.countingBindingIds.every(id => proof.measurementBindingIds.includes(id)),
-  'Counting work must be part of the current enabled projection');
+  eligibleBindingIds: CameraMeasurementWorkSnapshotBindingIdsSchema.optional(),
+}).strict().refine(proof => {
+  const eligible = proof.eligibleBindingIds ?? proof.countingBindingIds;
+  return eligible.every(id => proof.measurementBindingIds.includes(id)) &&
+    proof.countingBindingIds.every(id => eligible.includes(id));
+}, 'Eligible work must be part of the current enabled projection and include the legacy counting work');
 
 export const CameraMeasurementWorkSnapshotSchema = z.object({ data: CameraMeasurementWorkSnapshotRequestSchema.extend({
   calibrationVersion: generation, projectionSeq: generation, complete: z.literal(true),
