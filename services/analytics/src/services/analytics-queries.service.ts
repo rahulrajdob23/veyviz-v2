@@ -164,7 +164,13 @@ type TrendDataRow = {
   peak_occupancy: number | null;
 };
 type TotalInBucket = { _id: AggregationBucketId; totalIn: number };
-type PerimeterAverageOccupancyBucket = { _id: string; avgOcc: number; samples?: number };
+type PerimeterAverageOccupancyBucket = { _id: string; avgOcc: number | null; samples?: number };
+
+function estimatedDwellMinutes(averageOccupancy: number | null | undefined, entries: number | null, hours: number) {
+  return typeof averageOccupancy === 'number' && Number.isFinite(averageOccupancy) && entries !== null && entries > 0
+    ? Math.round((averageOccupancy / entries) * hours * 60)
+    : null;
+}
 type FootfallTotalBucket = {
   _id: string;
   entries: number;
@@ -1293,7 +1299,7 @@ export class AnalyticsQueriesService {
   }
 
   /** Leaderboards for boundary activity, named direct readings, conversion, and dwell estimates. */
-  async getLeaderboards(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+  async getLeaderboards(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string, range?: string) {
     allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
@@ -1313,7 +1319,7 @@ export class AnalyticsQueriesService {
       }))
       .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
       .slice(0, 5);
-    const directory = await this.getDirectory(tenantId, agentId, allowedCameraIds);
+    const directory = await this.getDirectory(tenantId, agentId, allowedCameraIds, siteId, range);
     const topStores = directory.stores
       .flatMap((row) =>
         row.storeEntries === null
@@ -1582,7 +1588,9 @@ export class AnalyticsQueriesService {
   /**
    * Directory — stores, passages, perimeters table data.
    */
-  async getDirectory(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string) {
+  async getDirectory(tenantId: string, agentId?: string, allowedCameraIds?: string[], siteId?: string, range = 'day') {
+    const sampleHours = range === 'day' ? 24 : range === 'week' ? 168 : range === 'month' ? 720 : null;
+    if (sampleHours === null) throw new BadRequestException('Invalid Analytics directory range');
     allowedCameraIds = await this.siteCameraIds(tenantId, siteId, allowedCameraIds);
     const baseFilter: Record<string, unknown> = { tenantId };
     if (agentId) baseFilter.agentId = agentId;
@@ -1610,35 +1618,29 @@ export class AnalyticsQueriesService {
       .lean();
 
     const sampleTo = Date.now();
-    const sampleFrom = sampleTo - 24 * 60 * 60 * 1000;
-    const sampledFootfall = await this.sampledFootfallTotals(
-      tenantId,
-      [...stallEntries, ...passageItems].map((line) => line.id),
-      sampleFrom,
-      sampleTo,
-    );
+    const sampleFrom = sampleTo - sampleHours * 60 * 60 * 1000;
+    const sampledOccupancy = (ids: string[]) => ids.length
+      ? this.eventModel.aggregate<PerimeterAverageOccupancyBucket>([
+          { $match: { tenantId, perimeterId: { $in: ids }, ts: { $gte: sampleFrom, $lte: sampleTo }, type: 'perimeter' } },
+          { $group: { _id: '$perimeterId', avgOcc: { $avg: '$count' }, samples: { $sum: 1 } } },
+        ])
+      : Promise.resolve([]);
+    const [sampledFootfall, storeOccupancy] = await Promise.all([
+      this.sampledFootfallTotals(tenantId, [...stallEntries, ...passageItems].map((line) => line.id), sampleFrom, sampleTo),
+      sampledOccupancy(stallPerimeters.map((perimeter) => perimeter.id)),
+    ]);
+    const storeOccupancyById = new Map(storeOccupancy.map((row) => [row._id, row.avgOcc]));
 
     const stores = stallEntries.map((se) => {
-      // Pair store entry (footfall) with store perimeter by cameraId + zoneName.
-      // Using zoneName alone can mispair stores sharing a zone name on the same floor.
-      const sameFloorZone = stallPerimeters.filter(
-        (sp) => sp.agentId === se.agentId && sp.zoneName === se.zoneName,
+      const matches = stallPerimeters.filter(
+        (sp) => se.zoneName && se.cameraId && sp.agentId === se.agentId &&
+          sp.cameraId === se.cameraId && sp.zoneName === se.zoneName,
       );
-      const sameCamera = sameFloorZone.filter((sp) => sp.cameraId === se.cameraId);
-      const peri =
-        sameCamera.length === 1
-          ? sameCamera[0]
-          : sameCamera.length === 0 && sameFloorZone.length === 1
-            ? sameFloorZone[0]
-            : undefined;
+      const peri = matches.length === 1 ? matches[0] : undefined;
       const directReading = peri ? currentObservation(peri.latestCount, peri.lastUpdated) : null;
       const storeTotals = sampledFootfall.get(se.id);
       const storeEntries = storeTotals?.entrySamples ? storeTotals.entries : null;
-      const arrivalRate = storeEntries === null ? null : storeEntries / 24;
-      const dwellMinutes =
-        directReading !== null && arrivalRate !== null && arrivalRate > 0
-          ? Math.round((directReading / arrivalRate) * 60)
-          : null;
+      const dwellMinutes = estimatedDwellMinutes(peri && storeOccupancyById.get(peri.id), storeEntries, sampleHours);
       return {
         id: se.id,
         name: se.label,
@@ -1689,7 +1691,7 @@ export class AnalyticsQueriesService {
         floor: agentNameMap.get(p.agentId) ?? p.agentId,
         entries,
         exits,
-        entriesPerHour: entries === null ? null : Math.round((entries / 24) * 10) / 10,
+        entriesPerHour: entries === null ? null : Math.round((entries / sampleHours) * 10) / 10,
         peakHour: passagePeakMap.get(p.id) ?? null,
         cameraId: p.cameraId,
         calibrationCorrelation: projectCalibrationCorrelation(p as Record<string, unknown>),
@@ -1706,8 +1708,8 @@ export class AnalyticsQueriesService {
       .lean();
 
     // Directory perimeters avgDwell: perimeter events have occupancy count while
-    // arrivals come from footfall line IDs (not perimeter IDs). Map lines by
-    // camera/zone so entry totals align with each perimeter polygon.
+    // Arrivals come from the exact camera and named area. Repeated area names on the
+    // same camera are ambiguous without an explicit lineage link.
     const periIds = perimeterItems.map((p) => p.id);
     const allFootfallLines = await this.perimeterModel
       .find({ ...baseFilter, type: 'footfall' })
@@ -1717,30 +1719,20 @@ export class AnalyticsQueriesService {
     const lineIdsByPerimeter = new Map<string, string[]>();
     const uniqueLineIds = new Set<string>();
     for (const peri of perimeterItems) {
+      if (!peri.cameraId || !peri.zoneName || !peri.agentId || perimeterItems.some(
+        (other) => other.id !== peri.id && other.cameraId === peri.cameraId &&
+          other.agentId === peri.agentId && other.zoneName === peri.zoneName,
+      )) continue;
       const exactMatches = allFootfallLines.filter(
-        (f) => f.cameraId === peri.cameraId && f.zoneName === peri.zoneName,
+        (f) => f.cameraId === peri.cameraId && f.agentId === peri.agentId && f.zoneName === peri.zoneName,
       );
-      const floorZoneFallback = allFootfallLines.filter(
-        (f) => f.agentId === peri.agentId && f.zoneName === peri.zoneName,
-      );
-      const selectedLines = exactMatches.length > 0 ? exactMatches : floorZoneFallback;
-      const selected = selectedLines.map((f) => f.id).filter(Boolean);
+      const selected = exactMatches.map((f) => f.id).filter(Boolean);
       lineIdsByPerimeter.set(peri.id, selected);
       for (const lineId of selected) uniqueLineIds.add(lineId);
     }
 
     const [periOccResults, periEntryResults] = await Promise.all([
-      this.eventModel.aggregate<PerimeterAverageOccupancyBucket>([
-        {
-          $match: {
-            tenantId,
-            perimeterId: { $in: periIds },
-            ts: { $gte: sampleFrom, $lte: sampleTo },
-            type: 'perimeter',
-          },
-        },
-        { $group: { _id: '$perimeterId', avgOcc: { $avg: '$count' }, samples: { $sum: 1 } } },
-      ]),
+      sampledOccupancy(periIds),
       this.eventModel.aggregate<TotalInBucket>([
         {
           $match: {
@@ -1769,9 +1761,7 @@ export class AnalyticsQueriesService {
     const periDwellMap = new Map<string, number | null>(
       periOccResults.map((r) => [
         r._id,
-        periEntryMap.get(r._id) && periEntryMap.get(r._id)! > 0
-          ? Math.round((r.avgOcc / (periEntryMap.get(r._id)! / 24)) * 60)
-          : null,
+        estimatedDwellMinutes(r.avgOcc, periEntryMap.get(r._id) ?? null, sampleHours),
       ]),
     );
 
@@ -1797,7 +1787,8 @@ export class AnalyticsQueriesService {
       stores,
       passages,
       perimeters:[...perimeters,...measurementPerimeters],
-      sampledWindow: { from: sampleFrom, to: sampleTo, basis: 'rolling_24h_event_time' as const },
+      sampledWindow: { from: sampleFrom, to: sampleTo,
+        basis: sampleHours === 24 ? 'rolling_24h_event_time' as const : 'rolling_selected_event_time' as const },
       crossingTotals: unavailableLegacyCrossingTotals(),
     };
   }

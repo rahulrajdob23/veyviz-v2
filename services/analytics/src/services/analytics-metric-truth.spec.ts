@@ -269,6 +269,8 @@ describe('Analytics known-event truth', () => {
     event('tenant-a', 'floor-entry-a', 'footfall', 4, 1, 2 * 60 * 60 * 1000, 'floor-a-1'),
     event('tenant-a', 'floor-entry-a', 'footfall', 2, 1, 23 * 60 * 60 * 1000, 'floor-a-late'),
     event('tenant-a', 'store-line', 'footfall', 36, 10, 3 * 60 * 60 * 1000, 'store-a-1'),
+    event('tenant-a', 'store-area', 'perimeter', 0, 0, 2 * 60 * 60 * 1000, 'store-area-a-1', 3),
+    event('tenant-a', 'store-area', 'perimeter', 0, 0, 26 * 60 * 60 * 1000, 'store-area-a-old', 6),
     event('tenant-a', 'passage-line', 'footfall', 9, 4, 60 * 60 * 1000, 'passage-a-1'),
     event('tenant-a', 'lobby-line', 'footfall', 4, 2, 10 * 60 * 1000, 'lobby-a-1'),
     event('tenant-a', 'lobby-area', 'perimeter', 0, 0, 10 * 60 * 1000, 'area-a-1', 4),
@@ -276,6 +278,15 @@ describe('Analytics known-event truth', () => {
     event('tenant-a', 'passage-line', 'footfall', 100, 100, -60 * 60 * 1000, 'passage-future'),
     event('tenant-b', 'passage-line', 'footfall', 100, 100, 60 * 60 * 1000, 'other-tenant'),
   ];
+
+  it('uses selected-window occupancy and arrivals and never borrows an entry from another camera', async () => {
+    const differentlyScopedRows = rows.map(row => row.id === 'lobby-line' ? { ...row, cameraId: 'cam-b' } : row);
+    const { service } = buildService(differentlyScopedRows, events);
+    const directory = await service.getDirectory('tenant-a', undefined, undefined, undefined, 'week');
+    expect(directory.sampledWindow.to - directory.sampledWindow.from).toBe(168 * 60 * 60 * 1000);
+    expect(directory.stores[0]).toMatchObject({ storeEntries: 136, directReading: 3, dwellMinutes: 334 });
+    expect(directory.perimeters[0]).toMatchObject({ directReading: 4, dwellMinutes: null });
+  });
 
   it('reconciles floor, store, passage, dwell and ranking outputs from timestamped events', async () => {
     const { service, eventModel } = buildService(rows, events);

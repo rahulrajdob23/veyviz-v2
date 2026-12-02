@@ -560,6 +560,8 @@ export function MallOccupancyCard({
     crossingHistory?.payload ?? null, from, to);
   const hasCrossings = peopleHistory.some((point) => point.crossings);
   const hasHistory = hasCrossings || peopleHistory.some((point) => point.value !== null);
+  const showBaseline = !siteSelectionRequired && !loading && !incomplete && !reconnecting &&
+    !crossingHistory?.loading && !crossingHistory?.error;
   return (
     <Card className="border-border/70 bg-card dark:bg-card/60 flex min-h-[360px] flex-col">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-6">
@@ -611,8 +613,8 @@ export function MallOccupancyCard({
       </CardHeader>
       <p className="text-muted-foreground px-6 pb-2 text-xs">{t('occupancy.past24Hours')}</p>
       <CardContent data-testid="dashboard-people-history" className="relative h-[260px] overflow-hidden p-0 pb-4">
-        {hasHistory ? (
-          <OccupancyTrendChart data={peopleHistory} from={from} to={to} />
+        {hasHistory || showBaseline ? (
+          <OccupancyTrendChart data={peopleHistory} from={from} to={to} showBaseline={showBaseline} />
         ) : (
           <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
             {siteSelectionRequired
@@ -622,6 +624,9 @@ export function MallOccupancyCard({
           </p>
         )}
       </CardContent>
+      {showBaseline && !hasHistory && (
+        <p className="text-muted-foreground px-6 pb-4 text-xs">{t('occupancy.historyEmpty')}</p>
+      )}
       {!siteSelectionRequired && crossingHistory && (
         crossingHistory.error ? hasHistory && <p role="status" className="text-muted-foreground px-6 pb-4 text-xs">{facts('updatesDelayed')}</p>
           : hasCrossings && crossingHistory.recordedActivity?.status === 'available' && crossingHistory.recordedActivity.coverage === 'partial' ? (

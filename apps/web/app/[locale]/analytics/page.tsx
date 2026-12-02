@@ -951,6 +951,9 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
       if (operatorFactsSiteId) scopeParams.set('siteId', operatorFactsSiteId);
       const scopeQuery = scopeParams.toString();
       const qs = scopeQuery ? `?${scopeQuery}` : '';
+      const directoryParams = new URLSearchParams(scopeParams);
+      directoryParams.set('range', timeRange.toLowerCase());
+      const directoryQs = `?${directoryParams.toString()}`;
       const incidentParams = new URLSearchParams();
       if (agentIdForFilter) incidentParams.set('agentId', agentIdForFilter);
       if (operatorFactsSiteId) incidentParams.set('siteId', operatorFactsSiteId);
@@ -1044,7 +1047,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
           setSectionVisibility((current) => ({ ...current, infrastructure: nextVisibility.infrastructure }));
           if (sectionErrors.length) setSectionWarnings((current) => [...current, ...sectionErrors]);
         }),
-        run('leaderboards', allowedSections.leaderboards ? fetchWithAuth<Leaderboards>(`/api/analytics/leaderboards${qs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (leaderRes) => {
+        run('leaderboards', allowedSections.leaderboards ? fetchWithAuth<Leaderboards>(`/api/analytics/leaderboards${directoryQs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (leaderRes) => {
           const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
           const sectionErrors: string[] = [];
       if (!allowedSections.leaderboards) {
@@ -1093,7 +1096,7 @@ function AnalyticsContent({ fixedPeriod }: { fixedPeriod?: IncidentPeriod }) {
           setSectionVisibility((current) => ({ ...current, hotColdZones: nextVisibility.hotColdZones }));
           if (sectionErrors.length) setSectionWarnings((current) => [...current, ...sectionErrors]);
         }),
-        run('directory', allowedSections.directory ? fetchWithAuth<DirectoryData>(`/api/analytics/directory${qs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (directoryRes) => {
+        run('directory', allowedSections.directory ? fetchWithAuth<DirectoryData>(`/api/analytics/directory${directoryQs}`, () => isCurrentAnalyticsRefresh(dashboardRefreshCursorRef.current, refreshToken)) : Promise.resolve(null), (directoryRes) => {
           const nextVisibility: AnalyticsSectionVisibility = { ...allowedSections };
           const sectionErrors: string[] = [];
       if (!allowedSections.directory) {

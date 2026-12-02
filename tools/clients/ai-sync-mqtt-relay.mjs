@@ -13,7 +13,7 @@ const topic = `tenants/${route.tenantId}/agents/${route.connectorAgentId}/ai-not
 const fields = ['schemaVersion', 'noticeId', 'tenantId', 'connectorAgentId', 'serviceClientId', 'associationVersion', 'createdAt', 'expiresAt', 'kind', 'family'];
 const routePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,179}$/;
 
-function strictFlatJSON(raw) {
+function strictFlatJSON(raw, expectedFields = fields) {
   // The notice schema is flat; scan every scalar member to reject duplicate keys.
   const body = JSON.parse(raw);
   assert(body && !Array.isArray(body) && typeof body === 'object');
@@ -31,7 +31,7 @@ function strictFlatJSON(raw) {
     if (match[3] === '}') break;
   }
   assert(raw.slice(position).trim() === '');
-  assert.deepEqual([...keys].sort(), [...fields].sort());
+  assert.deepEqual([...keys].sort(), [...expectedFields].sort());
   return body;
 }
 
@@ -47,6 +47,25 @@ function instant(value) {
   const result = Date.parse(value);
   assert(Number.isFinite(result));
   return result;
+}
+
+export function managedTopologyTopic(route) {
+  const { tenantId, serviceClientId, family, scopeRef, routeVersion } = route;
+  assert([tenantId, serviceClientId, scopeRef].every(value => typeof value === 'string' && routePattern.test(value)));
+  assert(family === 'topology' && Number.isSafeInteger(routeVersion) && routeVersion > 0);
+  return `tenants/${tenantId}/ai-clients/${serviceClientId}/${family}/${scopeRef}/${routeVersion}`;
+}
+
+export function validateManagedTopologyNotice(actualTopic, payload, packet, route, grantExpiresAt, now = Date.now()) {
+  assert(actualTopic === managedTopologyTopic(route) && packet.qos === 1 && packet.retain === false);
+  assert(Buffer.isBuffer(payload) && payload.length <= 2048);
+  const fields = ['schemaVersion', 'tenantId', 'serviceClientId', 'family', 'scopeRef', 'routeVersion', 'noticeId', 'createdAt', 'expiresAt'];
+  const notice = strictFlatJSON(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(payload), fields);
+  assert(notice.schemaVersion === 'veyviz.ai-client-wake.v1' && typeof notice.noticeId === 'string' && routePattern.test(notice.noticeId));
+  assert(managedTopologyTopic(notice) === actualTopic);
+  const created = instant(notice.createdAt), expires = instant(notice.expiresAt);
+  assert(created <= now && now < expires && now < grantExpiresAt);
+  return notice;
 }
 
 export function validateNotice(actualTopic, payload, packet, version, now = Date.now()) {
@@ -80,6 +99,19 @@ function selfTest() {
   }
   for (const invalid of [{ qos: 0, retain: false }, { qos: 1, retain: true }]) assert.throws(() => validateNotice(topic, encode(body), invalid, 1, now));
   assert.throws(() => validateNotice(topic + '/extra', encode(body), packet, 1, now));
+  const managedRoute = { tenantId: 'example-tenant', serviceClientId: 'service-client', scopeRef: 'camera-1',
+    routeVersion: 3, family: 'topology' };
+  const managedTopic = managedTopologyTopic(managedRoute);
+  const managedNotice = { ...managedRoute, schemaVersion: 'veyviz.ai-client-wake.v1', noticeId: 'wake-1',
+    createdAt: body.createdAt, expiresAt: body.expiresAt };
+  const expires = Date.parse(body.expiresAt);
+  const validateManaged = (notice, candidateTopic = managedTopic) =>
+    validateManagedTopologyNotice(candidateTopic, encode(notice), packet, managedRoute, expires, now);
+  assert.deepEqual(validateManaged(managedNotice), managedNotice);
+  for (const fields of [{ scopeRef: 'camera-2' }, { routeVersion: 2 }, { expiresAt: body.createdAt }, { path: '/untrusted' }]) {
+    assert.throws(() => validateManaged({ ...managedNotice, ...fields }));
+  }
+  assert.throws(() => validateManaged(managedNotice, managedTopic + '/extra'));
   console.error('MQTT relay boundary self-check passed (no connection)');
 }
 

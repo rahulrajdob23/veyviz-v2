@@ -48,6 +48,7 @@ type AnalyticsSimpleMessage = InternalMessage & {
   agentId?: string;
   allowedCameraIds?: string[];
   siteId?: string;
+  range?: string;
 };
 
 type AnalyticsOperatorFactsMessage = InternalMessage & {
@@ -588,6 +589,7 @@ export class AnalyticsService {
     user?: RequestUser,
     sourceIp?: string,
     siteId?: string,
+    range?: string,
   ) {
     return this.sendSimple(
       'analytics.leaderboards',
@@ -597,6 +599,7 @@ export class AnalyticsService {
       user,
       sourceIp,
       siteId,
+      range,
     );
   }
 
@@ -651,6 +654,7 @@ export class AnalyticsService {
     user?: RequestUser,
     sourceIp?: string,
     siteId?: string,
+    range?: string,
   ) {
     return this.sendSimple(
       'analytics.directory',
@@ -660,6 +664,7 @@ export class AnalyticsService {
       user,
       sourceIp,
       siteId,
+      range,
     );
   }
 
@@ -1108,6 +1113,7 @@ export class AnalyticsService {
     user?: RequestUser,
     sourceIp?: string,
     siteId?: string,
+    range?: string,
   ) {
     return this.sendScoped(
       tenantId,
@@ -1122,6 +1128,7 @@ export class AnalyticsService {
             agentId,
             siteId,
             allowedCameraIds,
+            ...(range !== undefined ? { range } : {}),
           }) satisfies AnalyticsSimpleMessage,
         ),
     );
