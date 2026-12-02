@@ -9,6 +9,10 @@ import ts from 'typescript';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = path.resolve(__dirname, '..', '..');
 const defaultOutDir = path.join(defaultRepoRoot, 'artifacts', 'architecture', 'latest');
+const auditedStandaloneCommands = new Map([
+  ['libs/contracts/src/incident-task-context-v3.ts', 'TICKET_INCIDENT_RESOLUTION_COMMAND_V3'],
+  ['libs/contracts/src/watchlist-recognition-v1.ts', 'WATCHLIST_RECOGNITION_COMMAND'],
+]);
 
 const IGNORED_DIRS = new Set([
   '.git',
@@ -318,15 +322,16 @@ async function scanSharedInternalCommandConstants(repoRoot, files) {
         const initializer = declaration.initializer
           ? unwrapCommandConstantInitializer(declaration.initializer)
           : undefined;
-        if (
-          !ts.isIdentifier(declaration.name) ||
-          !declaration.name.text.endsWith('_COMMANDS') ||
-          !initializer ||
-          !ts.isObjectLiteralExpression(initializer)
+        if (!ts.isIdentifier(declaration.name) || !initializer) continue;
+        const name = declaration.name.text;
+        if (name.endsWith('_COMMANDS') && ts.isObjectLiteralExpression(initializer)) {
+          collectInternalCommandConstants(initializer, name, sourceFile, constants);
+        } else if (
+          auditedStandaloneCommands.get(rel) === name &&
+          ts.isStringLiteral(initializer)
         ) {
-          continue;
+          constants.set(name, { kind: 'literal', value: initializer.text });
         }
-        collectInternalCommandConstants(initializer, declaration.name.text, sourceFile, constants);
       }
     }
   }
@@ -603,11 +608,26 @@ function scanAuditedGatewayHelperCalls(file, source, sharedCommandConstants) {
       if (resolved.command) commands.push(resolved.command);
     }
   }
+  if (normalized === 'services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts') {
+    const pattern = /\bthis\.sendNative\s*\(\s*(API_GATEWAY_INTERNAL_COMMANDS\.nativeLpr\.snapshotUpload)\s*,/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = resolveSharedCommandConstant(match[1], sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
+  }
+  if (normalized === 'services/api-gateway/src/api/media/media.service.ts') {
+    const pattern = /\bthis\.sendMediaMetadata(?:<[^>]+>)?\s*\(\s*this\.lprClient\s*,\s*\{\s*command:\s*(API_GATEWAY_INTERNAL_COMMANDS\.nativeLpr\.recognitionSnapshotMediaMetadata)\s*,/g;
+    for (const match of source.matchAll(pattern)) {
+      const resolved = resolveSharedCommandConstant(match[1], sharedCommandConstants);
+      if (resolved.command) commands.push(resolved.command);
+    }
+  }
   // This shared RPC helper builds client.send({cmd: request.command}, request.payload).
   // Resolve the invoked static command in these audited adapters, including tenantId-first options.
   if (normalized.endsWith('services/api-gateway/src/api/topology/ai-rule-measurements.service.ts') ||
       normalized.endsWith('services/api-gateway/src/api/service-clients/service-clients.service.ts') ||
-      normalized === 'services/api-gateway/src/api/media/media.service.ts') {
+      normalized === 'services/api-gateway/src/api/media/media.service.ts' ||
+      normalized === 'services/api-gateway/src/api/watchlist/watchlist.service.ts') {
     const pattern = /\bsendNestTcpInternalRpc\s*\(\s*[^,]+,\s*\{\s*(?:tenantId\s*,\s*)?command:\s*(?:['"`]([^'"`]+)['"`]|([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*))/g;
     for (const match of source.matchAll(pattern)) {
       const resolved = commandFromMatch(match, sharedCommandConstants);

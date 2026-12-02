@@ -50,6 +50,7 @@ export const INTERNAL_COMMANDS = [
   'alerts.ledger.incident-task.opening.resolve.v1',
   'alerts.ledger.ticket-opening.native-source.resolve.v3',
   'alerts.ledger.ticket-opening.reservation.resolve.v3',
+  'alerts.ledger.ticket-resolution.accept.v3',
   'alerts.list',
   'alerts.measurement-count.reader-release.v1',
   'alerts.measurement-plan.fence.install.v1',
@@ -538,6 +539,7 @@ export const INTERNAL_COMMANDS = [
   'redis-publisher-access.list',
   'redis-publisher-access.measurement-route.resolve.v1',
   'redis-publisher-access.reactivate',
+  'redis-publisher-access.renew-expiry.v1',
   'redis-publisher-access.revoke',
   'redis-publisher-access.rotate-password',
   'redis-publisher-access.runtime-registry',
@@ -896,6 +898,11 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'alerts.ledger.ticket-opening.reservation.resolve.v3',
     handlers: ['services/alerts/src/response-policy/generic-ledger-opening.controller.ts'],
+    gatewaySenders: [],
+  },
+  {
+    command: 'alerts.ledger.ticket-resolution.accept.v3',
+    handlers: ['services/alerts/src/domains/alerts/alerts.controller.ts'],
     gatewaySenders: [],
   },
   {
@@ -1609,7 +1616,10 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'cameras.registry',
     handlers: ['services/topology/src/domains/topology/topology.controller.ts'],
-    gatewaySenders: ['services/api-gateway/src/api/cameras/cameras.service.ts'],
+    gatewaySenders: [
+      'services/api-gateway/src/api/cameras/cameras.service.ts',
+      'services/api-gateway/src/api/live/live.service.ts',
+    ],
   },
   {
     command: 'cameras.upsert',
@@ -2467,7 +2477,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'lpr.lnpr_event.media_metadata',
     handlers: ['services/lpr/src/domains/lpr-read.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/media/media.service.ts'],
   },
   {
     command: 'lpr.lnpr_events',
@@ -2502,7 +2512,7 @@ export const INTERNAL_COMMAND_SOURCES = [
   {
     command: 'lpr.snapshot-uploads.issue.v1',
     handlers: ['services/lpr/src/uploads/lpr-snapshot-upload.controller.ts'],
-    gatewaySenders: [],
+    gatewaySenders: ['services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts'],
   },
   {
     command: 'lpr.tenant.purge',
@@ -3413,6 +3423,13 @@ export const INTERNAL_COMMAND_SOURCES = [
       'services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts',
     ],
     gatewaySenders: [],
+  },
+  {
+    command: 'redis-publisher-access.renew-expiry.v1',
+    handlers: [
+      'services/redis-publisher-lifecycle/src/domain/redis-publisher-access.controller.ts',
+    ],
+    gatewaySenders: ['services/api-gateway/src/api/redis-publishers/redis-publishers.service.ts'],
   },
   {
     command: 'redis-publisher-access.revoke',

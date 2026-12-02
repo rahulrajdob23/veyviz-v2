@@ -125,6 +125,27 @@ test('preserves generatedAt when inventory content is unchanged', async () => {
   assert.equal(second.generatedAt, '2000-01-01T00:00:00.000Z');
 });
 
+test('catalogs the shared Watchlist recognition command and audited RPC sender', async () => {
+  const repoRoot = await makeFixtureRepo();
+  const contract = 'libs/contracts/src/watchlist-recognition-v1.ts';
+  const handler = 'services/watchlist/src/domains/watchlist/watchlist.controller.ts';
+  const sender = 'services/api-gateway/src/api/watchlist/watchlist.service.ts';
+  const command = 'watchlist.recognitions.ingest.v1';
+
+  for (const file of [contract, handler, sender]) {
+    const source = await readFile(new URL('../../' + file, import.meta.url), 'utf8');
+    await writeFileEnsured(path.join(repoRoot, file), source);
+  }
+
+  const inventory = await buildArchitectureInventory(repoRoot);
+  assert.deepEqual(inventory.messagePatterns.filter(entry => entry.command === command), [
+    { file: handler, command },
+  ]);
+  assert.deepEqual(inventory.gatewayClientSends.filter(entry => entry.command === command), [
+    { file: sender, command },
+  ]);
+});
+
 test('resolves nested command constants without leaf collisions and preserves unresolved references', async () => {
   const repoRoot = await makeFixtureRepo();
   await writeFileEnsured(
@@ -388,6 +409,57 @@ test('resolves literal and shared-constant V2 Gateway RPC senders without catalo
   const inventory = await buildArchitectureInventory(repoRoot);
   assert.deepEqual(inventory.gatewayClientSends.filter(item => item.file.endsWith('ai-rule-measurements.service.ts')).map(item => item.command),
     ['analytics.crossing-observation.submit', 'analytics.measurement-frame.submit']);
+});
+
+test('records the audited LPR senders and the private Ticketing resolution handler', async () => {
+  const repoRoot = await makeFixtureRepo();
+  const lprSender = 'services/api-gateway/src/api/lpr/lpr-authority-routing.service.ts';
+  const mediaSender = 'services/api-gateway/src/api/media/media.service.ts';
+  const ticketHandler = 'services/alerts/src/domains/alerts/alerts.controller.ts';
+  const resolution = 'alerts.ledger.ticket-resolution.accept.v3';
+  const snapshot = 'lpr.snapshot-uploads.issue.v1';
+  const metadata = 'lpr.lnpr_event.media_metadata';
+  const snapshotCall =
+    'this.sendNative(API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.snapshotUpload, payload);';
+  const metadataCall = `this.sendMediaMetadata<MediaMetadata>(this.lprClient, {
+    command: API_GATEWAY_INTERNAL_COMMANDS.nativeLpr.recognitionSnapshotMediaMetadata,
+    tenantId, payload,
+  });`;
+
+  await writeFileEnsured(
+    path.join(repoRoot, 'libs/contracts/src/api-gateway-commands.ts'),
+    `export const API_GATEWAY_INTERNAL_COMMANDS = { nativeLpr: {
+      snapshotUpload: '${snapshot}', recognitionSnapshotMediaMetadata: '${metadata}',
+    } } as const;`,
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, 'libs/contracts/src/incident-task-context-v3.ts'),
+    `export const TICKET_INCIDENT_RESOLUTION_COMMAND_V3 = '${resolution}' as const;`,
+  );
+  await writeFileEnsured(path.join(repoRoot, lprSender), snapshotCall);
+  await writeFileEnsured(path.join(repoRoot, mediaSender), metadataCall);
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/api-gateway/src/unrelated.service.ts'),
+    `${snapshotCall}\n${metadataCall}`,
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, ticketHandler),
+    'class Alerts { @MessagePattern({ cmd: TICKET_INCIDENT_RESOLUTION_COMMAND_V3 }) accept() {} }',
+  );
+  await writeFileEnsured(
+    path.join(repoRoot, 'services/operations-ledger/src/services/ledger-fact-dispatcher.ts'),
+    'client.send({ cmd: TICKET_INCIDENT_RESOLUTION_COMMAND_V3 }, payload);',
+  );
+
+  const inventory = await buildArchitectureInventory(repoRoot);
+  const commands = new Set([snapshot, metadata, resolution]);
+  assert.deepEqual(inventory.gatewayClientSends.filter((item) => commands.has(item.command)), [
+    { file: mediaSender, command: metadata },
+    { file: lprSender, command: snapshot },
+  ]);
+  assert.deepEqual(inventory.messagePatterns.filter((item) => item.command === resolution), [
+    { file: ticketHandler, command: resolution },
+  ]);
 });
 
 test('records implemented versioned Ledger senders without promoting unused constants', async () => {
@@ -703,9 +775,12 @@ async function writeFileEnsured(filePath, content) {
 test('finds the actual audited media preflight sender and never invents a dynamic call', async () => {
   const repoRoot = await makeFixtureRepo();
   const mediaPath = 'services/api-gateway/src/api/media/media.service.ts';
-  const actual = await readFile(new URL('../../services/api-gateway/src/api/media/media.service.ts', import.meta.url), 'utf8');
-  const call = "command:'alerts.ingest.camera.preflight.v1'";
-  assert(actual.includes(call), 'fixture must use the actual reviewed Gateway sender');
+  const contractsPath = 'libs/contracts/src/api-gateway-commands.ts';
+  const actual = await readFile(new URL(`../../${mediaPath}`, import.meta.url), 'utf8');
+  const contracts = await readFile(new URL(`../../${contractsPath}`, import.meta.url), 'utf8');
+  const call = /(\bclient\.send\(\s*\{\s*cmd:\s*)API_GATEWAY_INTERNAL_COMMANDS\.alerts\.ingestCameraPreflight(?=\s*[,}])/;
+  assert.match(actual, call, 'fixture must use the actual reviewed Gateway sender');
+  await writeFileEnsured(path.join(repoRoot, contractsPath), contracts);
   const scan = async source => {
     await writeFileEnsured(path.join(repoRoot, mediaPath), source);
     const inventory = await buildArchitectureInventory(repoRoot, { generatedAt: '2026-06-02T00:00:00.000Z' });
@@ -713,9 +788,9 @@ test('finds the actual audited media preflight sender and never invents a dynami
   };
   const valid = await scan(actual);
   assert(valid.includes('alerts.ingest.camera.preflight.v1'));
-  const dynamic = await scan(actual.replace(call, 'command:dynamicCameraPreflight'));
+  const dynamic = await scan(actual.replace(call, '$1dynamicCameraPreflight'));
   assert(!dynamic.includes('alerts.ingest.camera.preflight.v1'), 'unresolved dynamic call cannot become a sender');
-  const changed = await scan(actual.replace(call, "command:'alerts.ingest.camera.preflight.v2'"));
+  const changed = await scan(actual.replace(call, "$1'alerts.ingest.camera.preflight.v2'"));
   assert(!changed.includes('alerts.ingest.camera.preflight.v1'));
   assert(changed.includes('alerts.ingest.camera.preflight.v2'));
   await writeFileEnsured(path.join(repoRoot, 'services/api-gateway/src/api/media/unaudited.service.ts'),
