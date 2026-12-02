@@ -423,6 +423,28 @@ describe('LprRecognitionMaterializer', () => {
   const input = { tenantId: 'tenant-a', sourceEventId: 'stable-evaluation', cameraId: 'camera-1', agentId: 'agent-1',
     plateText: 'MH12AB1234', ts: 1_781_222_400_000, direction: 'inbound' };
 
+  it('repeats the same scoped Topology read once after a socket reset before committing recognition', async () => {
+    const f = createService();
+    f.topologyClient.send.mockReturnValueOnce(throwError(() => new Error('Connection closed')));
+
+    await expect(f.service.materialize(input)).resolves.toMatchObject({ lnprUpserted: 1 });
+    expect(f.topologyClient.send).toHaveBeenCalledTimes(2);
+    expect(f.topologyClient.send.mock.calls[1]).toEqual(f.topologyClient.send.mock.calls[0]);
+    expect(f.lnprEventModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    await expect(f.service.materialize(input)).resolves.toMatchObject({ lnprUpserted: 0 });
+    expect(f.topologyClient.send).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves recognition uncommitted when both scoped lookup attempts lose their socket', async () => {
+    const f = createService();
+    f.topologyClient.send.mockReturnValue(throwError(() => Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })));
+
+    await expect(f.service.materialize(input)).rejects.toMatchObject({ status: 503 });
+    expect(f.topologyClient.send).toHaveBeenCalledTimes(2);
+    expect(f.lnprEventModel.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(f.visitSessionModel.updateOne).not.toHaveBeenCalled();
+  });
+
   it('retains the first committed policy through a visit failure, changed policy, retry and rebuild', async () => {
     const { service, rows, lnprEventModel, visitSessionModel, vehiclePolicyModel } = createService();
     vehiclePolicyModel.findOne.mockReturnValueOnce({ lean: async () => ({ _id: 'policy-first', mode: 'monitor' }) } as never);

@@ -4,7 +4,7 @@ import type { ClientProxy } from '@nestjs/microservices';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Types, type Model } from 'mongoose';
-import { firstValueFrom, timeout } from 'rxjs';
+import { TimeoutError, defer, firstValueFrom, retry, throwError, timeout, timer } from 'rxjs';
 // By path, not the `@veyviz/shared` barrel: that barrel is `export *` CommonJS, so taking one
 // symbol off it loads all 46 modules — roughly 14 MB RSS and 60-100 ms per process (RSS varies by host) (measured: require the
 // barrel in a bare node process, diff process.memoryUsage().rss and require.cache size).
@@ -22,6 +22,7 @@ import { createInternalTcpClient } from '../common/internal-tcp-client';
 
 type LprDoc = Record<string, unknown>;
 type CameraFlowRole = 'entry' | 'exit' | 'bidirectional';
+type CameraReply = { data?: LprDoc[]; meta?: { page?: number; limit?: number } };
 type ResolvedCamera = {
   cameraId: string;
   agentId: string;
@@ -385,13 +386,26 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
   }
 
   private async resolveCamera(tenantId: string, cameraId: string, agentId?: string): Promise<ResolvedCamera> {
-    const reply = await firstValueFrom(this.topologyClient.send({ cmd: 'cameras.list' }, {
+    const payload = {
       tenantId, internalToken: resolveSecretEnvValue({
         fileKeys: ['INTERNAL_SERVICE_TOKEN_FILE'], valueKeys: ['INTERNAL_SERVICE_TOKEN'],
         readFile: path => readFileSync(path, 'utf8'),
       }) || undefined,
       query: { page: 1, limit: 2, cameraRef: cameraId, ...(agentId ? { agentId } : {}) },
-    }).pipe(timeout(2_000))) as { data?: LprDoc[]; meta?: { page?: number; limit?: number } };
+    };
+    let reply: CameraReply;
+    try {
+      reply = await firstValueFrom(defer(() => this.topologyClient.send<CameraReply>({ cmd: 'cameras.list' }, payload)).pipe(
+        // The exact read can be repeated when Nest loses the socket. Keep one deadline across both attempts.
+        retry({ count: 1, delay: error => this.isTopologySocketReset(error) ? timer(50) : throwError(() => error) }),
+        timeout(2_000),
+      ));
+    } catch (error) {
+      if (error instanceof TimeoutError || this.isTopologySocketReset(error)) {
+        throw new ServiceUnavailableException('Topology recognition camera lookup unavailable');
+      }
+      throw error;
+    }
     if (!Array.isArray(reply?.data) || reply.data.length > 2 || reply.meta?.page !== 1 || reply.meta.limit !== 2) {
       throw new ServiceUnavailableException('Invalid bounded Topology camera reply');
     }
@@ -410,6 +424,11 @@ export class LprRecognitionMaterializer implements OnModuleDestroy {
       agentId: String(camera.agentId), siteId: String(camera.siteId),
       ...(authoredRole ? { lprFlowRole: role } : {}),
     };
+  }
+
+  private isTopologySocketReset(error: unknown): boolean {
+    return error === 'Connection closed' || (error instanceof Error &&
+      (error.message === 'Connection closed' || (error as NodeJS.ErrnoException).code === 'ECONNRESET'));
   }
 
   private validateEvaluation(value: unknown): LprDoc {
