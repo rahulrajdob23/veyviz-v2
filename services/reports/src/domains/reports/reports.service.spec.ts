@@ -400,7 +400,7 @@ describe('ReportsDomainService', () => {
         site: 'site-a',
         locale: 'en',
       }),
-      generationScope('tenant-1'),
+      generationScope('tenant-1'), true,
     );
   });
 
