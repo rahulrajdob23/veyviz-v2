@@ -253,13 +253,16 @@ describe('ReportsDomainService', () => {
       }).mockRejectedValueOnce(new Error('missing projection'));
       const requestRefresh = jest.fn(async () => undefined);
       Object.assign(incidentProjection, { requestRefresh, readCachedFacts });
+      const prepareGeneration = jest.fn((...args: Parameters<ReportsService['run']>) =>
+        fixture.service.buildTemplateData(args[0], args[1], args[3], args[5], args[6], undefined, undefined, args[9]),
+      );
       const service = createService({}, {
         buildTemplateData: fixture.service.buildTemplateData.bind(fixture.service),
         buildBrowserSummaryTemplateData: fixture.service.buildBrowserSummaryTemplateData.bind(fixture.service),
         renderTemplateHtml: fixture.service.renderTemplateHtml.bind(fixture.service),
-        run: (...args: Parameters<ReportsService['run']>) => fixture.service.buildTemplateData(
-          args[0], args[1], args[3], args[5], args[6], undefined, undefined, args[9],
-        ),
+        run: async (...args: Parameters<ReportsService['run']>) => ({
+          reportId: (await prepareGeneration(...args)).meta.reportId,
+        }),
       });
       const request = { internalToken: 'test-token', tenantId: 'tenant-1',
         site: 'site-a', windowMs: 3_600_000, timezone: 'UTC', generationScope: generationScope('tenant-1') };
@@ -278,10 +281,13 @@ describe('ReportsDomainService', () => {
       const keyed = { ...request, idempotencyKey: 'prepare-to-generate', email: false };
       const assisted = await service.templateData({ ...keyed, browserSummary: { phase: 'prepare' } });
       expect(assisted).toMatchObject({ data: { incidentFacts: { completeness: 'complete' } } });
+      if (!('data' in assisted) || !assisted.data) throw new Error('Expected a prepared report');
       const generated = await service.run(keyed);
-      expect(generated).toMatchObject({ incidentFacts: { completeness: 'complete' } });
-      expect((generated as { meta: { reportId: string } }).meta.reportId)
-        .toBe((assisted as { data: { meta: { reportId: string } } }).data.meta.reportId);
+      expect(generated.reportId).toBe(assisted.data.meta.reportId);
+      expect(prepareGeneration).toHaveBeenCalledTimes(1);
+      await expect(prepareGeneration.mock.results[0].value).resolves.toMatchObject({
+        incidentFacts: assisted.data.incidentFacts,
+      });
       expect(incidentProjection.readFacts).toHaveBeenCalledTimes(1);
       expect(readCachedFacts).toHaveBeenCalledTimes(2);
       expect(fixture.reportSnapshots.freeze).toHaveBeenCalledTimes(2);
