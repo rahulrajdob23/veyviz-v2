@@ -5,7 +5,7 @@ import { NavigationContext } from '@react-navigation/native';
 import type { MobileApiResult } from '../../services/mobileApiClient';
 import type { AlertEvidenceInput } from '../../services/mobileAlertEvidenceRuntime';
 import { useScope } from '../state/ScopeContext';
-import { useServices } from '../state/ServicesContext';
+import { useOptionalServices, useServices } from '../state/ServicesContext';
 
 export type MediaError = { status?: number; retryable: boolean; message: string };
 export type MediaResult<T> =
@@ -59,6 +59,7 @@ function useScopedTransfer<T extends { alertId: string; expiresAt: string }>(
 }
 
 export function useVisibleAlertScreen() {
+  const checkingForegroundAccess = useOptionalServices()?.checkingForegroundAccess === true;
   const navigation = useContext(NavigationContext);
   const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
   const [foreground, setForeground] = useState(() => AppState.currentState == null || AppState.currentState === 'active');
@@ -69,7 +70,7 @@ export function useVisibleAlertScreen() {
     const app = AppState.addEventListener('change', state => setForeground(state === 'active'));
     return () => { blur?.(); focus?.(); app.remove(); };
   }, [navigation]);
-  return focused && foreground;
+  return focused && foreground && !checkingForegroundAccess;
 }
 
 export function useAlertEvidence(alertId: string, enabled = true) {

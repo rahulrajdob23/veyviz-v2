@@ -71,6 +71,40 @@ function wrap(node: React.ReactElement, services: unknown) {
 }
 
 describe('EvidenceViewerScreen', () => {
+  it('holds evidence through foreground validation and discards the previous clip completion', async () => {
+    const { services, previewDeferred, clipDeferred } = harness();
+    const validatedClip = deferred<unknown>();
+    services.evidenceRuntime.prepareClipPlayback.mockReturnValueOnce(clipDeferred.promise)
+      .mockReturnValueOnce(validatedClip.promise);
+    const screen = (checkingForegroundAccess: boolean) => <ThemeProvider scheme="dark">
+      <ServicesProvider value={{ ...services, checkingForegroundAccess } as never}>
+        <EvidenceViewerScreen evidence={evidence()} onClose={jest.fn()} />
+      </ServicesProvider>
+    </ThemeProvider>;
+    const view = render(screen(false));
+    await act(async () => {
+      previewDeferred.resolve({ ok: true, data: { alertId: 'alert-1', uri: 'file:///old.jpg', expiresAt: '' } });
+    });
+    expect(view.getByTestId('evidence-viewer.still')).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Play video' }));
+    expect(services.evidenceRuntime.prepareClipPlayback).toHaveBeenCalledTimes(1);
+
+    view.rerender(screen(true));
+    expect(view.queryByRole('header')).toBeNull();
+    expect(view.queryByTestId('evidence-viewer.still')).toBeNull();
+    expect(view.queryByTestId('evidence-viewer.video')).toBeNull();
+    expect(services.evidenceRuntime.loadPreview).toHaveBeenCalledTimes(1);
+    expect(services.evidenceRuntime.prepareClipPlayback).toHaveBeenCalledTimes(1);
+
+    view.rerender(screen(false));
+    expect(services.evidenceRuntime.prepareClipPlayback).toHaveBeenCalledTimes(2);
+    const clip = (uri: string) => ({ ok: true, data: { alertId: 'alert-1', source: { uri }, expiresAt: '' } });
+    await act(async () => { clipDeferred.resolve(clip('file:///stale.mp4')); });
+    expect(view.queryByTestId('evidence-viewer.video')).toBeNull();
+    await act(async () => { validatedClip.resolve(clip('file:///current.mp4')); });
+    expect(view.getByTestId('evidence-viewer.video')).toBeTruthy();
+  });
+
   it('discards a late still authorization from the previous session for the same alert', async () => {
     const old = harness();
     const current = harness();

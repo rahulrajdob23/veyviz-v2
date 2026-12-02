@@ -174,6 +174,7 @@ export function AlertDetailScreen({
   const { locale, isRTL } = useAppLanguage();
   const theme = useTheme();
   const services = useServices();
+  const checkingForegroundAccess = services.checkingForegroundAccess === true;
   const { scopeGeneration } = useScope();
   const liveEnabled = useCapability('live');
   const alertsReadEnabled = useCapability('notifications');
@@ -190,7 +191,8 @@ export function AlertDetailScreen({
   }, [navigation, route.params]);
   const canAcknowledge = services.access?.canAcknowledge === true;
 
-  const loader = useCallback(async (): Promise<LoaderResult<DetailModel>> => {
+  const loader = useCallback(async (): Promise<LoaderResult<DetailModel | null>> => {
+    if (checkingForegroundAccess) return { ok: true, data: null };
     const result = await services.api.getAlertDetail(services.session, alertId);
     if (!result.ok) return { ok: false, error: result.error };
     const model = projectAlertDetail(services.names, result.data.alert);
@@ -205,16 +207,16 @@ export function AlertDetailScreen({
       };
     }
     return { ok: true, data: { ...model, ticketSiteId: result.data.alert.siteId } };
-  }, [services, alertId, scopeGeneration, t]);
+  }, [services, alertId, scopeGeneration, t, checkingForegroundAccess]);
 
-  const resource = useResource<DetailModel>(loader);
+  const resource = useResource(loader);
   const pendingLoader = useCallback(async () => {
-    if (!canAcknowledge) return { ok: true as const, data: { intent: null } };
+    if (checkingForegroundAccess || !canAcknowledge) return { ok: true as const, data: { intent: null } };
     const result = await services.acknowledgement.pending(services.session, alertId);
     return result.ok
       ? { ok: true as const, data: { intent: result.intent } }
       : { ok: false as const, error: { code: 'saved_acknowledgement_check_failed', message: t('savedAcknowledgementFailed'), retryable: true } };
-  }, [services.acknowledgement, services.session, services.activeWorkspaceId, alertId, canAcknowledge, scopeGeneration, t]);
+  }, [services.acknowledgement, services.session, services.activeWorkspaceId, alertId, canAcknowledge, scopeGeneration, t, checkingForegroundAccess]);
   const pendingResource = useResource<{ intent: { note?: string } | null }>(pendingLoader);
   const pendingChecked = pendingResource.status === 'ready' && !pendingResource.refreshing && !pendingResource.stale;
   const savedIntent = pendingChecked ? pendingResource.data?.intent : undefined;
@@ -248,8 +250,8 @@ export function AlertDetailScreen({
   const workspaceId = services.activeWorkspaceId;
   const allowed = canAcknowledge && pendingChecked && detailCurrent && evidenceActive && !acknowledging &&
     !acknowledgedLocally && Boolean(resource.data && !isAlertAcknowledged(resource.data));
-  const authority = useMemo(() => ({ session, workspaceId, scopeGeneration, alertId, allowed }),
-    [session, workspaceId, scopeGeneration, alertId, services.access, pendingResource.data, allowed]);
+  const authority = useMemo(() => ({ session, workspaceId, scopeGeneration, alertId, allowed, checkingForegroundAccess }),
+    [session, workspaceId, scopeGeneration, alertId, services.access, pendingResource.data, allowed, checkingForegroundAccess]);
   const actionAuthority = useRef({
     active: true,
     foreground: AppState.currentState === 'active',
@@ -290,8 +292,9 @@ export function AlertDetailScreen({
   // the pending record this phone is holding: sixteen unreleased ones and the
   // device stops accepting acknowledgements at all.
   const confirmPending = useCallback(async () => {
+    if (!ownsAction() || actionAuthority.current.authority.checkingForegroundAccess) return false;
     const detail = await services.api.getAlertDetail(services.session, alertId);
-    if (!ownsAction() || !detail.ok) return false;
+    if (!ownsAction() || actionAuthority.current.authority.checkingForegroundAccess || !detail.ok) return false;
     const { tenantId, principalId } = services.session;
     if (!tenantId || !principalId) return false;
     const confirmation = await services.acknowledgement.confirmTerminalReceipt(
@@ -416,6 +419,7 @@ export function AlertDetailScreen({
     );
   }, [authority, runAcknowledge, note, t]);
 
+  if (checkingForegroundAccess) return null;
   return (
     // The bar names the screen, not the record (dc.html:690). Putting the
     // alert's own headline up here printed it twice: once in the bar and
@@ -432,7 +436,7 @@ export function AlertDetailScreen({
           onRetry={resource.reload}
           onReauthenticate={services.onRequestReauth}
         >
-          {(model) => (
+          {(model) => model && (
             <View style={{ gap: theme.spacing.md }}>
               {model.testReplay ? <Text accessibilityLabel="TEST REPLAY" style={{ paddingHorizontal: theme.spacing.md, color: theme.color.warning, fontFamily: theme.fontFamily.bold, fontSize: theme.fontSize.label }}>TEST REPLAY</Text> : null}
               {/* The photograph of what happened leads the screen, edge to

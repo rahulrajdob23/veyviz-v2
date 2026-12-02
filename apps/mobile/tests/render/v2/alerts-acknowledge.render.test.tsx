@@ -118,6 +118,19 @@ describe('acknowledging an alert', () => {
 
   afterEach(() => alertSpy.mockRestore());
 
+  it('holds alert detail and saved acknowledgements until foreground access is validated', async () => {
+    const services = buildServices(NEW_ALERT);
+    const view = wrap({ ...services, checkingForegroundAccess: true });
+    expect(services.api.getAlertDetail).not.toHaveBeenCalled();
+    expect(services.acknowledgement.pending).not.toHaveBeenCalled();
+    expect(view.queryByText('Perimeter breach')).toBeNull();
+
+    view.rerender(tree({ ...services, checkingForegroundAccess: false }));
+    await view.findByText('Perimeter breach');
+    expect(services.api.getAlertDetail).toHaveBeenCalledWith(services.session, 'alert-1');
+    expect(services.acknowledgement.pending).toHaveBeenCalledWith(services.session, 'alert-1');
+  });
+
   it('requires a new confirmation after the app backgrounds and returns', async () => {
     const listeners: Array<(state: AppStateStatus) => void> = [];
     const subscribe = AppState.addEventListener;
@@ -203,16 +216,18 @@ describe('acknowledging an alert', () => {
 
   it('a failed saved-intent read blocks writing until its explicit check retry succeeds', async () => {
     const services = buildServices(NEW_ALERT);
-    services.acknowledgement.pending.mockResolvedValueOnce({ ok: false, intent: null });
+    services.acknowledgement.pending.mockResolvedValue({ ok: false, intent: null });
     const view = wrap(services);
     await view.findByText('Saved acknowledgement could not be checked.');
     expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(false);
     fireEvent.press(view.getByLabelText('Acknowledge'));
     expect(alertSpy).not.toHaveBeenCalled();
     expect(services.acknowledgement.acknowledge).not.toHaveBeenCalled();
+    const attempts = services.acknowledgement.pending.mock.calls.length;
+    services.acknowledgement.pending.mockResolvedValue({ ok: true, intent: null });
     fireEvent.press(view.getByLabelText('Check saved acknowledgement'));
     await waitFor(() => expect(view.getByLabelText('Acknowledgement note (optional)').props.editable).toBe(true));
-    expect(services.acknowledgement.pending).toHaveBeenCalledTimes(2);
+    expect(services.acknowledgement.pending).toHaveBeenCalledTimes(attempts + 1);
   });
 
   it('a late pending-note read cannot leak into a replacement actor', async () => {
@@ -352,16 +367,18 @@ describe('acknowledging an alert', () => {
   });
 
   it('does not confirm an old pending receipt after its authority changes during the detail read', async () => {
-    const services = buildServices(NEW_ALERT, { status: 'pending-confirmation', alertId: 'alert-1' });
+    const services = buildServices(NEW_ALERT);
     let finish!: (result: { ok: true; data: { alert: typeof NEW_ALERT; evidence: { previewPath: string; clipPath: string; downloadPath: string } }; meta: object }) => void;
-    services.api.getAlertDetail.mockImplementationOnce(() => apiResult({
-      alert: NEW_ALERT, evidence: { previewPath: '', clipPath: '', downloadPath: '' },
-    })).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    services.acknowledgement.acknowledge.mockImplementationOnce(async () => {
+      services.api.getAlertDetail.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      return { status: 'pending-confirmation', alertId: 'alert-1' };
+    });
     const view = wrap(services);
-    await waitFor(() => expect(view.getByText('Perimeter breach')).toBeTruthy());
+    await view.findByText('Perimeter breach');
+    await waitFor(() => expect(view.getByLabelText('Acknowledge').props.accessibilityState.disabled).toBe(false));
     fireEvent.press(view.getByLabelText('Acknowledge'));
     await confirmDialog(alertSpy);
-    await waitFor(() => expect(services.api.getAlertDetail).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(finish).toEqual(expect.any(Function)));
     view.rerender(tree({
       ...services,
       session: { accessToken: 'replacement', tenantId: 'tenant-b', principalId: 'principal-b' },
