@@ -1,5 +1,44 @@
 # Load Testing
 
+## K1 capacity preparation for staging
+
+Use the existing scenario tool to calculate expected totals before preparing a signed Cloud Build run. The command reads a synthetic JSON profile and sends no traffic.
+
+```text
+node tools/load-tests/describe-scenarios.mjs --capacity-plan tools/load-tests/k1-capacity-plan.json
+```
+
+The sample has two busy reporting groups and one separate control group. It plans 150 steady frames, 75 frames during the interruption, and 150 newly generated recovery frames. The two paused groups hold 69 of the 75 interruption frames. Recovery offers 224 attempts, including 69 queued frames and five exact replays. The plan expects 375 unique frames and 840 observations once every legitimate frame is applied. The illustrative 510,000 payload bytes cover the unique frames only. Actual storage and cost depend on measured sizes, indexes, retention, replication and replay traffic.
+
+Keep one variable different per comparison. Adjust cameras, authorized sender slots, reporting interval, bindings, recovery time or concurrent viewers. Choose HTTPS or Redis for each reporting group. Every window must contain whole intervals. Sender slots and viewer counts are planned resources. The same camera or report must never be counted twice. Run separate authenticated sessions for distinct viewers because an existing k6 run shares one login across its virtual users. Use the existing `analytics-focus`, `alerts-focus` or `high-concurrency-core-ops` profile, with an explicitly authorized test account per session.
+
+For a later authorized run, bind each synthetic group to the approved camera, current projection and writer scope. The planner does not launch senders or bind identities; the operator must supply and reconcile those bindings. Use the current mock sender's schedule and exact outbox replay. Use the existing authenticated read profiles for latency. The revised Redis visibility checker scans during publication and correlates source stream and message ID. Its synthetic Cloud checks passed in build `d3be7ee0-9472-4813-96f4-da9be74e8b1f` against source `20600ca7c6723e188b669ed4a71f3ae6b48a35d2`. Its observation time is a polling upper bound for bridge visibility, not proof of durable Analytics processing. The publisher uses Redis stream trimming and therefore needs a dedicated synthetic stream and separate effect approval; do not run it on shared streams. A timed-out write may still have reached Redis, so its outcome is unknown. Confirm Redis ingress and committed Analytics results separately. Durable measurement evidence must also identify the tenant, camera, current writer generation and stable observation ID.
+
+| Check | Record |
+|---|---|
+| Intake and replay | Offered attempts, unique admitted frames, applied observations, buffered frames, exact retries, conflicts and quarantined frames. Reconcile stable IDs. |
+| Slow consumer | Oldest pending age and retained IDs before pause, at recovery and after drain. Compare the two reporting groups with the uninterrupted control. During drain, measure continued intake and unique recovery throughput, including the backlog. |
+| Alert processing and Analytics | Correlate capture, admission, Analytics application, incident decision and signed-in read using an observation or trace ID. Record sample count and p50, p95, p99 and max. Keep applied observations, incident decisions and provider delivery separate. |
+| Storage and cost | Measure average stored bytes by owner, indexes and replication, daily ingress, retention, spool size, DB and Redis growth, worker resources and infrastructure cost. Record the approved tier, currency and measurement window. |
+| Busy and quiet customers | Compare quiet synthetic customer counts, backlog age and read latency before and during busy-customer traffic. Keep their identity and evidence separate. |
+
+These are preparation checklists, not executable isolation tests. Prepare one allowed action paired with each authorization check on disposable fixtures. Each negative varies just one boundary.
+
+The offline synthetic comparator checks supplied observation IDs, replay, conflicts, missing or delayed records, paired authorization outcomes, a revoked writer and busy-customer isolation. It sends no requests and does not establish that the supplied outcomes occurred:
+
+```text
+node tools/load-tests/synthetic-reconciliation.mjs tools/load-tests/synthetic-reconciliation.sample.json
+```
+
+| Check | Change | Expected result |
+|---|---|---|
+| Wrong role | Use a restricted human role for the allowed customer, camera and area. | The privileged operation is refused. |
+| Wrong camera | Keep the allowed customer and role. Select a second camera outside the actor grant. | Data for the second camera is undisclosed. |
+| Wrong area | Keep the allowed customer, role and camera. Select a second area outside the actor grant. | Data for the second area is undisclosed when area grants apply. |
+| Wrong customer | Keep the allowed role. Use a camera in the other synthetic customer. | Other-customer data is undisclosed and both tenants' expected counts stay intact. |
+
+K1 execution still needs the released feature dependencies, signed workload profile and budget, scoped test identities and cameras, traffic approval, clock correlation and recovery reserve. A consumer pause, two-hour backlog, 24-hour spool replay and any larger tier need their own approved effect and elapsed window. The user requires mock traffic to originate from their machine; use staging Browser for visible user results. Cloud Build is for source qualification, not the mock sender.
+
 This repo now carries two `k6` harnesses under `tools/load-tests`:
 
 - `scenario-catalog.json` + `scenarios/article-top-10.js`

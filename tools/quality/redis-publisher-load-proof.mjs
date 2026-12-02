@@ -23,6 +23,8 @@ const DEFAULTS = {
   maxP95VisibilityMs: 1000,
   maxErrorRate: 0.01,
 };
+const MAX_RUN_MS = 300_000;
+const MAX_COMMAND_MS = 10_000;
 
 function defaultRunId(now = new Date()) {
   return now
@@ -82,16 +84,20 @@ function buildRedisOptions(env, caCertFileEnv) {
   return { lazyConnect: true, tls: { ca: readFileSync(caFile, 'utf8') } };
 }
 
-async function connectClient(ClientCtor, redisUrl, options) {
+async function connectClient(ClientCtor, redisUrl, options, signal) {
   const client = new ClientCtor(redisUrl, options);
-  if (typeof client.connect === 'function') await client.connect();
-  return client;
+  try {
+    if (typeof client.connect === 'function') await bounded(client.connect(), signal);
+    return client;
+  } catch (error) {
+    client.disconnect();
+    throw error;
+  }
 }
 
 async function closeClients(clients) {
   for (const client of Object.values(clients || {})) {
-    if (client && typeof client.quit === 'function') await client.quit();
-    else if (client && typeof client.disconnect === 'function') client.disconnect();
+    if (client && typeof client.disconnect === 'function') client.disconnect();
   }
 }
 
@@ -124,8 +130,28 @@ function streamEntries(entries) {
     }));
 }
 
-async function sleep(ms) {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+function bounded(promise, signal, timeoutMs = MAX_COMMAND_MS) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(new Error('load proof cancelled')); return; }
+    const timer = setTimeout(() => finish(reject, new Error('load proof operation timed out')), timeoutMs);
+    const aborted = () => finish(reject, new Error('load proof cancelled'));
+    function finish(callback, value) {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', aborted);
+      callback(value);
+    }
+    signal.addEventListener('abort', aborted, { once: true });
+    Promise.resolve(promise).then(value => finish(resolve, value), error => finish(reject, error));
+  });
+}
+
+async function sleep(ms, signal) {
+  await new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(new Error('load proof cancelled')); return; }
+    const timer = setTimeout(() => { signal.removeEventListener('abort', abort); resolve(); }, ms);
+    const abort = () => { clearTimeout(timer); reject(new Error('load proof cancelled')); };
+    signal.addEventListener('abort', abort, { once: true });
+  });
 }
 
 function eventPayload({ tenantId, cameraCount, sequence, runId }) {
@@ -153,23 +179,35 @@ function tenantStreamKey(keySchema, tenantId, username, stream) {
     : `tenant:${tenantId}:${stream}`;
 }
 
-async function waitForVisibility({ redis, internalStream, sent, timeoutMs, intervalMs }) {
-  const remaining = new Map(sent.map((item) => [item.messageId, item]));
-  const deadline = Date.now() + timeoutMs;
-  while (remaining.size > 0 && Date.now() <= deadline) {
-    const entries = streamEntries(await redis.xrevrange(internalStream, '+', '-', 'COUNT', 200));
+async function waitForVisibility({ redis, internalStream, sourceStream, cursor, state, options }) {
+  const scanLimit = Math.max(20_000, options.eventCount * 100);
+  let scanned = 0;
+  while (!state.failed) {
+    const entries = streamEntries(await bounded(redis.xrange(internalStream, `(${cursor}`, '+', 'COUNT', 200), state.signal));
     const now = Date.now();
+    scanned += entries.length;
+    if (scanned > scanLimit) throw new Error('visibility scan limit exceeded');
     for (const entry of entries) {
-      const sourceMessageId = entry.fields.source_message_id;
-      const item = remaining.get(sourceMessageId);
+      cursor = entry.id;
+      if (entry.fields.source_stream !== sourceStream) continue;
+      let meta;
+      try { meta = JSON.parse(entry.fields.meta); } catch { continue; }
+      if (meta?.load_proof_run_id !== options.runId || !Number.isSafeInteger(meta.sequence) ||
+          meta.sequence < 0 || meta.sequence >= options.eventCount) continue;
+      const messageId = entry.fields.source_message_id;
+      if (typeof messageId !== 'string' || !/^\d+-\d+$/.test(messageId)) continue;
+      const observation = { at: now, duringPublish: !state.done };
+      const item = state.pending.get(messageId);
       if (item) {
-        item.visibleAtMs = now;
-        remaining.delete(sourceMessageId);
-      }
+        item.visibleAtMs = observation.at;
+        item.observedDuringPublish = observation.duringPublish;
+        state.pending.delete(messageId);
+      } else if (!state.seen.has(messageId)) state.seen.set(messageId, observation);
+      if (state.seen.size > options.eventCount * 2) throw new Error('visibility candidate limit exceeded');
     }
-    if (remaining.size > 0) await sleep(intervalMs);
+    if (state.done && (state.pending.size === 0 || now >= state.deadline)) break;
+    if (entries.length < 200) await sleep(options.pollIntervalMs, state.signal);
   }
-  return sent;
 }
 
 function validateOptions({ checks, options, env, clients }) {
@@ -211,6 +249,15 @@ function validateOptions({ checks, options, env, clients }) {
       `${name} must be a positive number.`,
     );
   }
+  for (const [name, value] of [['event-count', options.eventCount], ['batch-size', options.batchSize], ['camera-count', options.cameraCount]]) {
+    addCheck(checks, Number.isSafeInteger(value) && value <= 20_000, `${name} bounded integer`, `${name} must be an integer at most 20000.`);
+  }
+  const plannedMs = Math.ceil(options.eventCount / options.batchSize) *
+    Math.ceil(options.batchSize / options.targetRatePerSecond * 1000);
+  addCheck(checks, options.batchSize <= 1000 && options.targetRatePerSecond >= 1 &&
+    options.pollTimeoutMs <= 60_000 && options.pollIntervalMs <= 10_000 &&
+    Number.isFinite(plannedMs) && plannedMs <= MAX_RUN_MS - 60_000,
+  'run duration bounded', 'Batch size, rate, polling and planned duration must fit the five-minute limit.');
   addCheck(
     checks,
     Number.isFinite(options.maxErrorRate) && options.maxErrorRate >= 0 && options.maxErrorRate < 1,
@@ -219,25 +266,31 @@ function validateOptions({ checks, options, env, clients }) {
   );
 }
 
-async function buildLiveClients(options, env) {
+async function buildLiveClients(options, env, signal) {
   const { default: Redis } = await import('ioredis');
-  const redisOptions = buildRedisOptions(env, options.caCertFileEnv);
-  return {
-    gatewayRedis: await connectClient(Redis, envValue(env, options.redisUrlEnv), redisOptions),
-    internalRedis: await connectClient(Redis, envValue(env, options.internalRedisUrlEnv), {
-      lazyConnect: true,
-    }),
-  };
+  const redisOptions = { ...buildRedisOptions(env, options.caCertFileEnv), connectTimeout: MAX_COMMAND_MS,
+    commandTimeout: MAX_COMMAND_MS, retryStrategy: () => null, enableOfflineQueue: false };
+  const gatewayRedis = await connectClient(Redis, envValue(env, options.redisUrlEnv), redisOptions, signal);
+  try {
+    const internalRedis = await connectClient(Redis, envValue(env, options.internalRedisUrlEnv), {
+      lazyConnect: true, connectTimeout: MAX_COMMAND_MS, commandTimeout: MAX_COMMAND_MS,
+      retryStrategy: () => null, enableOfflineQueue: false,
+    }, signal);
+    return { gatewayRedis, internalRedis };
+  } catch (error) {
+    gatewayRedis.disconnect();
+    throw error;
+  }
 }
 
-async function publishLoad({ gatewayRedis, options, username }) {
-  const streamKey = tenantStreamKey(options.keySchema, options.tenantId, username, options.stream);
-  const sent = [];
+async function publishLoad({ gatewayRedis, options, username, sourceStream, state }) {
+  const sent = state.sent;
   const batchPauseMs = Math.max(
     0,
     Math.round((options.batchSize / options.targetRatePerSecond) * 1000),
   );
   for (let sequence = 0; sequence < options.eventCount; sequence += options.batchSize) {
+    if (state.failed) throw new Error('visibility collection failed');
     const batch = [];
     for (
       let offset = 0;
@@ -249,7 +302,7 @@ async function publishLoad({ gatewayRedis, options, username }) {
       batch.push(
         gatewayRedis
           .xadd(
-            streamKey,
+            sourceStream,
             'MAXLEN',
             '~',
             20000,
@@ -265,13 +318,21 @@ async function publishLoad({ gatewayRedis, options, username }) {
             ),
           )
           .then((messageId) => {
-            sent.push({ sequence: itemSequence, messageId, startedAtMs, ackAtMs: Date.now() });
+            if (state.signal.aborted) return;
+            const item = { sequence: itemSequence, messageId, startedAtMs, ackAtMs: Date.now() };
+            const observation = state.seen.get(messageId);
+            if (observation) {
+              item.visibleAtMs = observation.at;
+              item.observedDuringPublish = observation.duringPublish;
+              state.seen.delete(messageId);
+            } else state.pending.set(messageId, item);
+            sent.push(item);
           }),
       );
     }
-    await Promise.all(batch);
+    await bounded(Promise.all(batch), state.signal);
     if (batchPauseMs > 0 && sequence + options.batchSize < options.eventCount) {
-      await sleep(batchPauseMs);
+      await sleep(batchPauseMs, state.signal);
     }
   }
   return sent.sort((a, b) => a.sequence - b.sequence);
@@ -292,6 +353,7 @@ function summarize({ sent, options }) {
     cameraCount: options.cameraCount,
     targetRatePerSecond: options.targetRatePerSecond,
     observedVisible: visible.length,
+    observedDuringPublish: visible.filter((item) => item.observedDuringPublish).length,
     errorCount,
     errorRate,
     ackLatencyMs: {
@@ -304,6 +366,7 @@ function summarize({ sent, options }) {
       p95: percentile(visibilityLatencies, 95),
       max: visibilityLatencies.length ? Math.max(...visibilityLatencies) : null,
     },
+    visibilityLatencyMeaning: 'poll-observed upper bound; excludes durable processing and UI',
   };
 }
 
@@ -349,19 +412,28 @@ export async function runRedisPublisherLoadProof(rawOptions = {}) {
     };
   }
 
-  const clients = rawOptions.clients || (await buildLiveClients(options, env));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MAX_RUN_MS);
+  let clients;
+  const sourceStream = tenantStreamKey(options.keySchema, options.tenantId, username, options.stream);
   let summary;
   try {
-    const sent = await publishLoad({ gatewayRedis: clients.gatewayRedis, options, username });
-    await waitForVisibility({
-      redis: clients.internalRedis,
-      internalStream: options.stream,
-      sent,
-      timeoutMs: options.pollTimeoutMs,
-      intervalMs: options.pollIntervalMs,
-    });
-    summary = summarize({ sent, options });
+    clients = rawOptions.clients || (await buildLiveClients(options, env, controller.signal));
+    const baseline = streamEntries(await bounded(clients.internalRedis.xrevrange(options.stream, '+', '-', 'COUNT', 1), controller.signal));
+    const state = { sent: [], seen: new Map(), pending: new Map(), signal: controller.signal, done: false, failed: false, deadline: Infinity };
+    const collector = waitForVisibility({ redis: clients.internalRedis, internalStream: options.stream,
+      sourceStream, cursor: baseline[0]?.id ?? '0-0', state, options }).catch(error => { state.failed = true; controller.abort(); throw error; });
+    const publisher = publishLoad({ gatewayRedis: clients.gatewayRedis, options, username, sourceStream, state })
+      .then(() => { state.done = true; state.deadline = Date.now() + options.pollTimeoutMs; })
+      .catch(error => { state.failed = true; controller.abort(); throw error; });
+    const settled = await Promise.allSettled([collector, publisher]);
+    const failure = settled.find(result => result.status === 'rejected' && result.reason?.message !== 'load proof cancelled') ??
+      settled.find(result => result.status === 'rejected');
+    if (failure) throw failure.reason;
+    summary = summarize({ sent: state.sent, options });
   } finally {
+    clearTimeout(timer);
+    controller.abort();
     if (!rawOptions.clients) await closeClients(clients);
   }
 
@@ -369,6 +441,8 @@ export async function runRedisPublisherLoadProof(rawOptions = {}) {
     Number.isFinite(summary.visibilityLatencyMs.p95) &&
     summary.visibilityLatencyMs.p95 <= options.maxP95VisibilityMs;
   const errorRateOk = summary.errorRate <= options.maxErrorRate;
+  addCheck(checks, summary.observedVisible === options.eventCount, 'all submitted IDs have visibility evidence',
+    `visible=${summary.observedVisible} submitted=${options.eventCount}; missing or trimmed evidence cannot pass`);
   addCheck(
     checks,
     p95Ok,

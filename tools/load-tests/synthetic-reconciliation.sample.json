@@ -1,0 +1,408 @@
+{
+  "fixture": "synthetic-only-v1",
+  "expected": [
+    {
+      "id": "synthetic-observation-a",
+      "customer": "synthetic-customer-a",
+      "camera": "synthetic-camera-a",
+      "area": "synthetic-area-a",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "deadlineMs": 1000,
+      "expectedReplays": 1
+    },
+    {
+      "id": "synthetic-observation-b",
+      "customer": "synthetic-customer-b",
+      "camera": "synthetic-camera-b",
+      "area": "synthetic-area-b",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "deadlineMs": 1000,
+      "expectedReplays": 0
+    },
+    {
+      "id": "synthetic-observation-other-camera",
+      "customer": "synthetic-customer-a",
+      "camera": "synthetic-camera-other",
+      "area": "synthetic-area-a",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "deadlineMs": 1000,
+      "expectedReplays": 0
+    },
+    {
+      "id": "synthetic-observation-other-area",
+      "customer": "synthetic-customer-a",
+      "camera": "synthetic-camera-a",
+      "area": "synthetic-area-other",
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "deadlineMs": 1000,
+      "expectedReplays": 0
+    }
+  ],
+  "observed": [
+    {
+      "id": "synthetic-observation-a",
+      "customer": "synthetic-customer-a",
+      "camera": "synthetic-camera-a",
+      "area": "synthetic-area-a",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "atMs": 100,
+      "status": "applied"
+    },
+    {
+      "id": "synthetic-observation-a",
+      "customer": "synthetic-customer-a",
+      "camera": "synthetic-camera-a",
+      "area": "synthetic-area-a",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "atMs": 200,
+      "status": "replayed"
+    },
+    {
+      "id": "synthetic-observation-b",
+      "customer": "synthetic-customer-b",
+      "camera": "synthetic-camera-b",
+      "area": "synthetic-area-b",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "atMs": 150,
+      "status": "applied"
+    },
+    {
+      "id": "synthetic-observation-other-camera",
+      "customer": "synthetic-customer-a",
+      "camera": "synthetic-camera-other",
+      "area": "synthetic-area-a",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "atMs": 100,
+      "status": "applied"
+    },
+    {
+      "id": "synthetic-observation-other-area",
+      "customer": "synthetic-customer-a",
+      "camera": "synthetic-camera-a",
+      "area": "synthetic-area-other",
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "atMs": 100,
+      "status": "applied"
+    }
+  ],
+  "isolation": [
+    {
+      "kind": "wrong-role",
+      "positive": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-a"
+          ]
+        }
+      },
+      "negative": {
+        "actor": {
+          "role": "viewer",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "denied",
+          "disclosed": []
+        }
+      },
+      "targetControl": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-a"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "wrong-camera",
+      "positive": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-a"
+          ]
+        }
+      },
+      "negative": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-other",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "denied",
+          "disclosed": []
+        }
+      },
+      "targetControl": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-other",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-other",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-other-camera"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "wrong-area",
+      "positive": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-a"
+          ]
+        }
+      },
+      "negative": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-other"
+        },
+        "result": {
+          "status": "denied",
+          "disclosed": []
+        }
+      },
+      "targetControl": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-other",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-other"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-other-area"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "wrong-customer",
+      "positive": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-a"
+          ]
+        }
+      },
+      "negative": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-b",
+          "camera": "synthetic-camera-b",
+          "area": "synthetic-area-b"
+        },
+        "result": {
+          "status": "denied",
+          "disclosed": []
+        }
+      },
+      "targetControl": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-b",
+          "camera": "synthetic-camera-b",
+          "area": "synthetic-area-b",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-b",
+          "camera": "synthetic-camera-b",
+          "area": "synthetic-area-b"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-b"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "revoked-writer",
+      "positive": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-a"
+          ]
+        }
+      },
+      "negative": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": true
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "denied",
+          "disclosed": []
+        }
+      },
+      "targetControl": {
+        "actor": {
+          "role": "operator",
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a",
+          "revoked": false
+        },
+        "target": {
+          "customer": "synthetic-customer-a",
+          "camera": "synthetic-camera-a",
+          "area": "synthetic-area-a"
+        },
+        "result": {
+          "status": "allowed",
+          "disclosed": [
+            "synthetic-observation-a"
+          ]
+        }
+      }
+    }
+  ],
+  "overload": {
+    "busyCamera": "synthetic-camera-a",
+    "offeredBusyFrames": 100,
+    "minimumBusyFrames": 100,
+    "quietBefore": [
+      "synthetic-observation-b"
+    ],
+    "quietDuring": [
+      "synthetic-observation-b"
+    ],
+    "maxLatencyMs": 500,
+    "duringLatencyMs": 200
+  }
+}

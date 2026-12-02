@@ -14,16 +14,27 @@ function fieldArrayToMap(fields) {
 class FakeInternalRedis {
   constructor() {
     this.streams = new Map();
+    this.sameMillisecond = false;
+    this.counter = 0;
   }
 
   addEntry(stream, fields) {
     const entries = this.streams.get(stream) || [];
-    entries.push([`${1710000000000 + entries.length}-0`, fields]);
+    const ordinal = this.counter++;
+    entries.push([this.sameMillisecond ? `1710000000000-${ordinal}` : `${1710000000000 + ordinal}-0`, fields]);
     this.streams.set(stream, entries);
   }
 
-  async xrevrange(stream) {
-    return [...(this.streams.get(stream) || [])].reverse();
+  async xrevrange(stream, _max, _min, _count, count) {
+    return [...(this.streams.get(stream) || [])].reverse().slice(0, count);
+  }
+
+  async xrange(stream, min, _max, _count, count) {
+    const [cursorMs, cursorSeq] = min.slice(1).split('-').map(BigInt);
+    return (this.streams.get(stream) || []).filter(([id]) => {
+      const [ms, seq] = id.split('-').map(BigInt);
+      return ms > cursorMs || (ms === cursorMs && seq > cursorSeq);
+    }).slice(0, count);
   }
 
   async quit() {
@@ -133,6 +144,128 @@ test('Redis publisher load proof fails when events are not visible internally', 
     result.failed.map((check) => check.name).join('\n'),
     /publish-to-visibility p95 within target|external publisher load proof error rate/u,
   );
+});
+
+test('Redis publisher load proof rejects a colliding ID from a different publisher stream', async () => {
+  const clients = createClients({ forward: false });
+  const originalAdd = clients.gatewayRedis.xadd.bind(clients.gatewayRedis);
+  clients.gatewayRedis.xadd = async (stream, ...args) => {
+    const id = await originalAdd(stream, ...args);
+    const fields = fieldArrayToMap(args.slice(args.indexOf('*') + 1));
+    clients.internalRedis.addEntry('img:stream', [
+      'source_stream', 'tenant:tenant-one:publisher:other_writer:img:stream',
+      'source_message_id', id, 'meta', fields.meta,
+    ]);
+    return id;
+  };
+  const result = await runRedisPublisherLoadProof({
+    clients, env, runId: 'load-proof-foreign-source', tenantId: 'tenant-one', keySchema: 'v2',
+    eventCount: 1, batchSize: 1, cameraCount: 1, pollTimeoutMs: 2, pollIntervalMs: 1,
+    maxErrorRate: 0,
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.summary.observedVisible, 0);
+  assert.equal(result.summary.errorCount, 1);
+  assert.equal(result.evidenceRef, null);
+});
+
+test('incrementally observes more than 200 messages among other publishers while the run continues', async () => {
+  const clients = createClients();
+  clients.internalRedis.sameMillisecond = true;
+  const originalAdd = clients.gatewayRedis.xadd.bind(clients.gatewayRedis);
+  clients.gatewayRedis.xadd = async (stream, ...args) => {
+    clients.internalRedis.addEntry('img:stream', [
+      'source_stream', 'foreign-stream', 'source_message_id', '1710000000001-0',
+    ]);
+    return originalAdd(stream, ...args);
+  };
+  const result = await runRedisPublisherLoadProof({
+    clients, env, runId: 'incremental', eventCount: 250, batchSize: 50, cameraCount: 2,
+    targetRatePerSecond: 1000, pollTimeoutMs: 100, pollIntervalMs: 1,
+    maxP95VisibilityMs: 1000, maxErrorRate: 0,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.summary.observedVisible, 250);
+  assert.ok(result.summary.observedDuringPublish > 0);
+  assert.match(result.summary.visibilityLatencyMeaning, /upper bound/);
+});
+
+test('matches a bridged message seen before its source acknowledgement arrives', async () => {
+  const clients = createClients();
+  let observed;
+  const observedByCollector = new Promise(resolve => { observed = resolve; });
+  const originalRange = clients.internalRedis.xrange.bind(clients.internalRedis);
+  clients.internalRedis.xrange = async (...args) => {
+    const entries = await originalRange(...args);
+    if (entries.length) observed();
+    return entries;
+  };
+  const originalAdd = clients.gatewayRedis.xadd.bind(clients.gatewayRedis);
+  clients.gatewayRedis.xadd = async (stream, ...args) => {
+    const id = await originalAdd(stream, ...args);
+    await observedByCollector;
+    await new Promise(resolve => setImmediate(resolve));
+    return id;
+  };
+  const result = await runRedisPublisherLoadProof({
+    clients, env, runId: 'delayed-ack', eventCount: 1, batchSize: 1, cameraCount: 1,
+    pollTimeoutMs: 100, pollIntervalMs: 1, maxP95VisibilityMs: 1000, maxErrorRate: 0,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.summary.observedVisible, 1);
+  assert.equal(result.summary.observedDuringPublish, 1);
+});
+
+test('missing or trimmed evidence cannot pass even with a permissive error threshold', async () => {
+  const clients = createClients();
+  clients.internalRedis.xrange = async () => [];
+  const result = await runRedisPublisherLoadProof({
+    clients, env, runId: 'trimmed', eventCount: 2, batchSize: 2, cameraCount: 1,
+    pollTimeoutMs: 2, pollIntervalMs: 1, maxErrorRate: 0.99,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.evidenceRef, null);
+  assert.match(result.failed.map(check => check.name).join('\n'), /all submitted IDs/);
+});
+
+test('visibility read errors stop the run without producing proof', async () => {
+  const clients = createClients();
+  clients.internalRedis.xrange = async () => { throw new Error('internal read unavailable'); };
+  await assert.rejects(() => runRedisPublisherLoadProof({
+    clients, env, runId: 'read-error', eventCount: 2, batchSize: 1, cameraCount: 1,
+    targetRatePerSecond: 1000, pollTimeoutMs: 5, pollIntervalMs: 1,
+  }), /internal read unavailable/);
+});
+
+test('publisher failure wakes a stalled collector without hanging', async () => {
+  const clients = createClients();
+  clients.internalRedis.xrange = () => new Promise(() => {});
+  clients.gatewayRedis.xadd = async () => { throw new Error('publisher unavailable'); };
+  await assert.rejects(() => runRedisPublisherLoadProof({
+    clients, env, runId: 'publisher-error', eventCount: 1, batchSize: 1, cameraCount: 1,
+    pollTimeoutMs: 5, pollIntervalMs: 1,
+  }), /publisher unavailable/);
+});
+
+test('collector failure wakes a stalled publisher without hanging', async () => {
+  const clients = createClients();
+  clients.internalRedis.xrange = async () => { throw new Error('collector unavailable'); };
+  clients.gatewayRedis.xadd = () => new Promise(() => {});
+  await assert.rejects(() => runRedisPublisherLoadProof({
+    clients, env, runId: 'collector-error', eventCount: 1, batchSize: 1, cameraCount: 1,
+    pollTimeoutMs: 5, pollIntervalMs: 1,
+  }), /collector unavailable/);
+});
+
+test('unbounded run configuration is rejected before connecting or publishing', async () => {
+  const clients = createClients();
+  const result = await runRedisPublisherLoadProof({
+    clients, env, eventCount: 1000, batchSize: 1, targetRatePerSecond: 0.001,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(clients.gatewayRedis.counter, 0);
+  assert.match(result.failed.map(check => check.name).join('\n'), /run duration bounded/);
 });
 
 test('Redis publisher load proof publishes to the key shape the publisher ACL grants', async () => {
