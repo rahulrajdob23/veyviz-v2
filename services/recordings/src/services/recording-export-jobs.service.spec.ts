@@ -543,6 +543,73 @@ describe('RecordingExportJobsService', () => {
     expect(JSON.stringify(update)).not.toContain('claim-secret');
   });
 
+  it('replays only the same committed worker, claim and completion receipt while the row remains valid', async () => {
+    const { service, model, storage, findOneAndUpdate } = makeService();
+    const input = { tenantId: 'tenant-a', workerId: 'worker-a', jobId: 'job-1', claimToken: 'claim-secret',
+      nativeWriteState: 'confirmed' as const, sizeBytes: 4096, checksumSha256: 'a'.repeat(64) };
+    let row = baseJob({ status: 'running', attemptCount: 1 });
+    model.findOne.mockImplementation((filter: any) => ({ lean: () => ({ exec: async () => {
+      if (filter.status === 'completed') return row.status === 'completed' && row.completionReceipt?.digest === filter['completionReceipt.digest'] &&
+        row.expiresAt > now && row.purgeAt > now && !row.purgeId && !row.outputCleanup ? row : null;
+      return row.status === 'running' ? row : null;
+    } }) }) as never);
+    findOneAndUpdate.mockImplementation(async (_filter, update) => {
+      row = baseJob({ ...update.$set, status: 'completed' }); return row;
+    });
+    expect(await service.complete(input, now)).toEqual({ id: 'job-1', status: 'completed' });
+    expect(await service.complete(input, now)).toEqual({ id: 'job-1', status: 'completed' });
+    expect(storage.readStoredObjectMetadata).toHaveBeenCalledTimes(1);
+    for (const changed of [{ claimToken: 'other' }, { workerId: 'other' }, { sizeBytes: 4097 }, { checksumSha256: 'b'.repeat(64) }]) {
+      await expect(service.complete({ ...input, ...changed }, now)).rejects.toBeInstanceOf(NotFoundException);
+    }
+    const receipt = row.completionReceipt;
+    row.completionReceipt = undefined;
+    await expect(service.complete(input, now)).rejects.toBeInstanceOf(NotFoundException);
+    row.completionReceipt = receipt;
+    row.expiresAt = now;
+    await expect(service.complete(input, now)).rejects.toBeInstanceOf(NotFoundException);
+    row.expiresAt = new Date(now.getTime() + 60_000);
+    row.purgeId = 'purge';
+    await expect(service.complete(input, now)).rejects.toBeInstanceOf(NotFoundException);
+    row.purgeId = undefined;
+    row.outputCleanup = { state: 'pending' };
+    await expect(service.complete(input, now)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('uses current time for the replay query and rejects a completion that expires before it returns', async () => {
+    const { service, model, findOneAndUpdate, findOneExec } = makeService();
+    const input = { tenantId: 'tenant-a', workerId: 'worker-a', jobId: 'job-1', claimToken: 'claim-secret',
+      nativeWriteState: 'confirmed' as const, sizeBytes: 4096 };
+    const expiresAt = new Date(now.getTime() + 2);
+    const queryAt = new Date(now.getTime() + 1);
+    let row = baseJob({ status: 'running', expiresAt });
+    findOneExec.mockResolvedValue(row);
+    findOneAndUpdate.mockImplementation(async (_filter, update) => {
+      row = baseJob({ ...update.$set, expiresAt });
+      return row;
+    });
+    await service.complete(input, now);
+
+    jest.useFakeTimers({ now });
+    try {
+      findOneExec.mockResolvedValueOnce(null).mockImplementationOnce(async () => {
+        jest.setSystemTime(queryAt);
+        return null;
+      }).mockImplementationOnce(async () => {
+        jest.setSystemTime(expiresAt);
+        return row;
+      });
+
+      await expect(service.complete(input)).rejects.toBeInstanceOf(NotFoundException);
+      expect(model.findOne).toHaveBeenLastCalledWith(expect.objectContaining({
+        status: 'completed', expiresAt: { $gt: queryAt }, purgeAt: { $gt: queryAt },
+      }));
+      expect(findOneAndUpdate).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it.each([undefined, 'unknown'] as const)('retains the original writer fence for unknown failure state %s, even after expiry', async nativeWriteState => {
     const { service, findOneAndUpdate, storage } = makeService();
     findOneAndUpdate.mockResolvedValue(baseJob({ status: 'failed', nativeWriteState: 'unknown', attemptCount: 1 }));

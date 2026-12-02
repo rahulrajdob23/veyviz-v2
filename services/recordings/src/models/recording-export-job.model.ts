@@ -140,6 +140,9 @@ export class RecordingExportJobEntity {
   failureMessage?: string;
 
   @Prop({ type: Object })
+  completionReceipt?: { version: 1; digest: string };
+
+  @Prop({ type: Object })
   output?: RecordingExportOutput;
 
   @Prop({ type: [Object], default: [] })

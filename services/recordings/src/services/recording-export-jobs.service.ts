@@ -386,7 +386,8 @@ export class RecordingExportJobsService {
     };
   }
 
-  async complete(input: CompleteRecordingExportInput, now = new Date()) {
+  async complete(input: CompleteRecordingExportInput, at?: Date) {
+    const now = at ?? new Date();
     const binding = this.requireWorkerMutationBinding(input);
     const sizeBytes = this.requirePositiveInteger(input.sizeBytes, 'sizeBytes');
     const checksumSha256 = this.optionalChecksum(input.checksumSha256);
@@ -395,8 +396,32 @@ export class RecordingExportJobsService {
       await this.recordUnknownWriter(binding, now);
       throw new ConflictException('recording export native writer disposition unknown');
     }
+    const { actualFrameBounds, durationMs } = input;
+    if ((actualFrameBounds !== undefined && (!Number.isSafeInteger(actualFrameBounds?.from) || !Number.isSafeInteger(actualFrameBounds?.to))) ||
+        (durationMs !== undefined && !Number.isFinite(durationMs))) {
+      throw new BadRequestException('recording export completion fields are invalid');
+    }
+    const receiptDigest = this.hashBinding('recording-export-completion-v1', binding.tenantId, binding.jobId,
+      binding.workerHash, binding.leaseTokenHash, JSON.stringify([sizeBytes, checksumSha256 ?? null,
+        actualFrameBounds ? [actualFrameBounds.from, actualFrameBounds.to] : null, durationMs ?? null, nativeWriteState]));
+    const replay = async () => {
+      const queriedAt = at ?? new Date();
+      const prior = await this.findOne({ tenantId: binding.tenantId, id: binding.jobId, identityVersion: 1,
+        status: 'completed', purgeId: { $exists: false }, outputCleanup: { $exists: false },
+        expiresAt: { $gt: queriedAt }, purgeAt: { $gt: queriedAt }, 'completionReceipt.version': 1, 'completionReceipt.digest': receiptDigest });
+      const checkedAt = (at ?? new Date()).getTime();
+      return prior?.identityVersion === 1 && prior.tenantId === binding.tenantId && prior.id === binding.jobId &&
+        prior.status === 'completed' && !prior.purgeId && !prior.outputCleanup && prior.expiresAt.getTime() > checkedAt &&
+        prior.purgeAt.getTime() > checkedAt && prior.completionReceipt?.version === 1 &&
+        prior.completionReceipt.digest === receiptDigest && prior.output && this.isApprovedOutput(prior, prior.output);
+    };
     if (await this.acknowledgeDrainedWriter(binding, nativeWriteState, now)) return { id: binding.jobId, status: 'failed' as const };
-    const job = await this.findActiveClaim(binding, now);
+    let job: RecordingExportJobRecord;
+    try { job = await this.findActiveClaim(binding, now); }
+    catch (error) {
+      if (error instanceof NotFoundException && await replay()) return { id: binding.jobId, status: 'completed' as const };
+      throw error;
+    }
     this.assertWorkerObjectBindings(job);
     const reference = this.outputObjectReference(job);
     const metadata = await this.storage.readStoredObjectMetadata(reference);
@@ -435,6 +460,7 @@ export class RecordingExportJobsService {
           $set: {
             status: 'completed',
             nativeWriteState: 'confirmed',
+            completionReceipt: { version: 1, digest: receiptDigest },
             output,
             outputReference: reference,
             writerDrainedAt: now,
@@ -456,7 +482,10 @@ export class RecordingExportJobsService {
         { new: true },
       ),
     );
-    if (!completed) throw new NotFoundException('active recording export claim not found');
+    if (!completed) {
+      if (await replay()) return { id: binding.jobId, status: 'completed' as const };
+      throw new NotFoundException('active recording export claim not found');
+    }
     return { id: this.toPlain(completed).id, status: 'completed' as const };
   }
 
